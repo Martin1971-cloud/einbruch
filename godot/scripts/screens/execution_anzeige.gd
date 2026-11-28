@@ -353,6 +353,9 @@ func _update_sight_and_rings() -> void:
 			line.position = (a + b) * 0.5
 			line.look_at(b, Vector3.UP)
 
+## Höhe des Sichtkegels über dem Boden: deutlich über der Bodenplatte (0,1 m), sonst wirkt er im Schrägblick versunken.
+const KEGEL_HOEHE := 0.3
+
 func _update_cones() -> void:
 	# Einfache Darstellung: keine Sichtkegel, Sichtlinien und Ringe (weniger Rechenzeit, übersichtlicher)
 	if bool(Game.settings.get("einfach", false)):
@@ -375,7 +378,7 @@ func _update_cones() -> void:
 		var pts := sim.view_cone(g.pos, g.facing, float(g.vision))
 		var verts := PackedVector3Array()
 		for pt in pts:
-			verts.append(_L(Vector3(pt.x + 0.5, 0.14, pt.y + 0.5)))
+			verts.append(_L(Vector3(pt.x + 0.5, KEGEL_HOEHE, pt.y + 0.5)))
 		var idx := PackedInt32Array()
 		for i in range(1, pts.size() - 1):
 			idx.append_array([0, i, i + 1])

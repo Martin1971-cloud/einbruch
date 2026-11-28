@@ -191,7 +191,7 @@ const ACTION_NAMES := {
 }
 
 ## Zielgebäude: "Museum Varenhafen". Karte 20 x 12 Zellen.
-## o = Außen, . = Boden, W = Wand, F = Fenster (blockiert, Sicht durch Glas möglich), D = verschlossene Tür.
+## o = Außen, . = Boden, W = Wand, F = Fenster (blockiert Bewegung und Sicht wie eine Wand), D = verschlossene Tür.
 ## Porträts (2D, Krimi-Stil) je Figur, nach Geschlecht und Rolle (weiblich: Mira, Ilja, Rosa, Greta). Dateien in assets/portraits/.
 ## Sprecherinnen und Sprecher der Stadtansicht: jede Anzeige wechselt zwischen weiblich und männlich.
 const SPRECHER := [
@@ -247,6 +247,8 @@ const TUER_BILD := {
 	"stahltuer": "res://assets/objekte/tueren/stahltuer.png",
 	"tresortuer": "res://assets/objekte/tueren/tresortuer.png",
 }
+## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
+const VITRINE_BILD := "res://assets/objekte/einrichtung/vitrine.png"
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 const TUER_ZUSTAND_2D := {
 	"eingangstuer": "tuer",

@@ -314,7 +314,7 @@ func _obj_at(x: int, y: int) -> Dictionary:
 ## ID der Tür an dieser Zelle, leer wenn dort keine Tür liegt.
 func _tuer_id_at(c: Vector2i) -> String:
 	for d in target.get("doors", []):
-		if _c(d.pos) == c:
+		if _c(d.pos) == Vector2(c):
 			return str(d.id)
 	return ""
 
