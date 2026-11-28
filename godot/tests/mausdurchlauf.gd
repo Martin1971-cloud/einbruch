@@ -288,6 +288,14 @@ func _kurz(a: Dictionary) -> String:
 
 
 ## Ein Planungsschritt: Feld anklicken, Menü abwarten, Eintrag wählen. Die Planung ist fertig, wenn keine Schritte übrig sind.
+## Sichtbare Warn-Dialoge (Planer) schließen, so wie der Spieler auf OK klickt.
+func _schliesse_dialoge(n: Node) -> void:
+	for c in n.get_children():
+		if c is AcceptDialog and (c as AcceptDialog).visible:
+			(c as AcceptDialog).hide()
+		_schliesse_dialoge(c)
+
+
 func _plan_schritt() -> void:
 	if not _in_planung():
 		var sk = _main.current.get_script() if _main.current != null else null
@@ -299,6 +307,8 @@ func _plan_schritt() -> void:
 		return
 	if _warte == 0:
 		var schritt: Array = _plan[0]
+		# Warnungen blockieren den Planer, wie beim Spieler: erst mit OK schließen
+		_schliesse_dialoge(root)
 		_maus(_zelle_pos(schritt[0]))
 		print("Plan: Feld %s" % str(schritt[0]))
 		_warte = 1

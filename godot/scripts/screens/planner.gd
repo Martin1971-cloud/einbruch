@@ -71,10 +71,24 @@ func _ready() -> void:
 	_on_preview()
 
 # ---------------------------------------------------------------- Aufbau
+var _nav: Control  # Navigationsleiste oben; wird nach jeder Planänderung neu aufgebaut
+
+## „Ausführung“ in der Leiste ist nur klickbar, wenn der Plan gültig ist. Nach jeder Änderung neu aufbauen.
+func _aktualisiere_nav() -> void:
+	if _nav == null:
+		return   # Plan vor dem Aufbau der Leiste
+	var neu := Navigation.leiste(main, "planung")
+	var box := _nav.get_parent()
+	box.add_child(neu)
+	box.move_child(neu, _nav.get_index())
+	_nav.queue_free()
+	_nav = neu
+
 func _header() -> PanelContainer:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
-	col.add_child(Navigation.leiste(main, "planung"))
+	_nav = Navigation.leiste(main, "planung")
+	col.add_child(_nav)
 	# Planungswerkzeuge in einer zweiten Zeile, die Navigation bleibt oben gleich
 	var werkzeuge := HBoxContainer.new()
 	werkzeuge.add_theme_constant_override("separation", 12)

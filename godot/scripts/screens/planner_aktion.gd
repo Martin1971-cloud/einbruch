@@ -301,6 +301,10 @@ func _on_vorschau() -> void:
 ## Zuletzt angezeigte Fehler: der Hinweis erscheint nur, wenn sich etwas geändert hat.
 var _gezeigt := ""
 
+## Wird vom Planer überschrieben: baut die Navigationsleiste neu auf, damit „Ausführung“ den aktuellen Stand zeigt.
+func _aktualisiere_nav() -> void:
+	pass
+
 func _on_preview() -> void:
 	var cfg := _config()
 	var res := Sim.preview(cfg.target, cfg.team, cfg.plans, cfg.car, cfg.karte, cfg.hehler)
@@ -311,6 +315,7 @@ func _on_preview() -> void:
 	var koennte := _koennte_zu_gross()
 	# Ausführung ist nur bereit, wenn die Planung ohne Fehler ist und Team und Fahrzeug stimmen
 	Game.ausfuehrung_cfg = cfg if _problems.is_empty() and not Game.team.is_empty() and Game.car_id != "" else {}
+	_aktualisiere_nav()
 	if koennte and zu_gross.is_empty():
 		msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.fahrzeug_vielleicht") % Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))))
 	# Auffällige Fehler und Fahrzeugprobleme im Planungsfenster: ein Hinweis, den man wegklicken muss (nur bei Änderung)
