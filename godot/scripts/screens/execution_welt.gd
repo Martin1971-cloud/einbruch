@@ -398,7 +398,8 @@ func _build_world() -> void:
 	else:
 		out = Vector2(0.0, out.y)
 	# Der Wagen steht außerhalb des Gebäudes, Front zum Gebäude
-	car.position = Vector3(ex.x + 0.5 + out.x * 2.5, 0, ex.y + 0.5 + out.y * 2.5)
+	# Halbe Wagenlänge (2,1 m) plus Wandabstand: der Wagen darf die Außenwand nicht berühren
+	car.position = Vector3(ex.x + 0.5 + out.x * 3.0, 0, ex.y + 0.5 + out.y * 3.0)
 	if absf(out.y) > 0.0:
 		car.rotation_degrees.y = 90.0
 	if out.x > 0.0:

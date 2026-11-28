@@ -460,7 +460,10 @@ func _ziel_name(a: Dictionary) -> String:
 
 
 func _case_word(l: Dictionary) -> String:
-	return Texte.t("obj.kasse") if str(l.get("id", "")) == "kasse" else Texte.t("obj.vitrine")
+	var id := str(l.get("id", ""))
+	if id == "kasse":
+		return Texte.t("obj.kasse")
+	return Texte.t("obj.wertschrank") if id == "safe" else Texte.t("obj.vitrine")
 
 ## Zustand aller Türen und Vitrinen, Schlüssel "x,y" (für Grafik und Planung).
 func _obj_states() -> Dictionary:
