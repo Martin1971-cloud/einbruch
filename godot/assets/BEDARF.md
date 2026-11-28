@@ -28,7 +28,7 @@ Die Oberflächen stehen zusätzlich in `OBERFLAECHEN.md`.
 | Gruppe | Heute | Ziel | Hinweis |
 |---|---|---|---|
 | Beute | 16 (2D-Draufsicht: `assets/objekte/beute/`, Schrägansicht fehlt) | 30 | Gemälde groß fehlt (`gemaelde`), Rest siehe Liste |
-| Einrichtung ohne Beute | 16 | 30 | Tische, Stühle, Regale, Vitrinen, Pflanzen, Kisten |
+| Einrichtung ohne Beute | 16 (Schrägansicht, `assets/objekte/einrichtung/`) | 30 | Draufsicht für 2D fehlt noch |
 | Werkzeuge | 13 | 13 | vollständig, Auswahl wird nicht erweitert |
 | Kleidung (Icons) | 3 | 10 | Mäntel, Schuhe, Hüte, Handschuhe |
 
