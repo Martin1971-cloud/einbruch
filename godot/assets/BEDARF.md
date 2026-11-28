@@ -20,8 +20,8 @@ Die Oberflächen stehen zusätzlich in `OBERFLAECHEN.md`.
 | Innenwände | 3 (Putz, Vertäfelung, Ziegel) | 10 | ohne Tapeten |
 | Außenwände | 4 | 8 | Backstein, Quader, Naturstein, Putz, Holz, Metall |
 | Außenboden / Gehweg | 5 (Pflaster, Asphalt, Kies, Gully) | 8 | |
-| Fenster | 1 (Schaufenster, 3D: `assets/objekte/tueren/schaufenster.png`) | 4 | Sprossen, Bleiglas, Milchglas, Schaufenster |
-| Türen | 5 (3D: `assets/objekte/tueren/`) | 10 | Haus, Hinter, Mittel, Stahl, Tresor, Glas, Laden, Keller, Kühl, Holz |
+| Fenster | 4 (3D: Schaufenster, Sprossen, Milchglas, Bleiglas; 2D: intakt und zerbrochen in `objekte/zustand/2d/`) | 4 | im Spiel: Schaufenster (Kiosk, Juwelier), Sprossen (Kuriositätenladen). Milchglas und Bleiglas sind Vorrat |
+| Türen | 5 (3D: `assets/objekte/tueren/`, 2D: zu und offen in `objekte/zustand/2d/`) | 10 | im Spiel: Haus, Hinter, Mittel, Stahl, Tresor. Glas, Laden, Keller, Kühl, Holz sind Vorrat |
 
 ## Objekte
 
@@ -29,6 +29,7 @@ Die Oberflächen stehen zusätzlich in `OBERFLAECHEN.md`.
 |---|---|---|---|
 | Beute | 16 (2D-Draufsicht: `assets/objekte/beute/`, Schrägansicht fehlt) | 30 | Gemälde groß fehlt (`gemaelde`), Rest siehe Liste |
 | Einrichtung ohne Beute | 16 (Schrägansicht, `assets/objekte/einrichtung/`) | 30 | Draufsicht für 2D fehlt noch |
+| Zustände Vitrine und Safe | 4 (2D: Vitrine zu/offen, Safe zu/offen; 3D: Safe offen) | 4 | im Spiel (Grundriss und 3D-Safe); 3D-Vitrine bleibt Kasten mit Deckel |
 | Werkzeuge | 13 | 13 | vollständig, Auswahl wird nicht erweitert |
 | Kleidung (Icons) | 3 | 10 | Mäntel, Schuhe, Hüte, Handschuhe |
 
