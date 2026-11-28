@@ -492,6 +492,12 @@ func _build_fine(spec: Dictionary) -> void:
 				_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97))
 			"W":
 				pass  # Wände werden unten als durchgehende Stücke gebaut (_build_walls)
+			"T":
+				# Treppe: unten steigt sie bis zur nächsten Etage, oben liegt nur der Boden (Podest)
+				if _floor_idx_z(p.z) == 0:
+					_treppe(p, sz)
+				else:
+					_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97))
 			"F":
 				var fsz := _wall_size(sz)
 				var anc_w := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
@@ -716,6 +722,16 @@ func _cut_runs(arr: Array, a: float, b: float) -> Array:
 		if iv[1] > b:
 			out.append([b, iv[1]])
 	return out
+
+## Treppe im Feld: zwölf Stufen steigen von der unteren Etage bis zur Höhe der nächsten Etage.
+func _treppe(p: Vector3, sz: Vector3) -> void:
+	var n := 12
+	var stufe := LEVEL_H / float(n)
+	var tiefe := sz.z / float(n)
+	for i in range(n):
+		var h := stufe * float(i + 1)
+		var z := p.z - sz.z * 0.5 + tiefe * (float(i) + 0.5)
+		_box_m(Vector3(sz.x, h, tiefe), Vector3(p.x, h * 0.5, z), _mat(Color(0.5, 0.36, 0.22), 0.6))
 
 ## Etagen: nur die gewählte Etage zeigen. Die Zuordnung kommt aus der Höhe (Zeile der Karte).
 func _floor_idx_z(z: float) -> int:
