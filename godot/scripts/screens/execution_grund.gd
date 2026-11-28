@@ -165,7 +165,8 @@ func _bild_mat(pfad: String, ausschnitt := [0.0, 0.0, 1.0, 1.0]) -> StandardMate
 	_mat_cache[key] = m
 	return m
 
-func _box_m(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+## Körper mit Gebäudematerial. Ohne Umriss, wenn er als Teil einer Säulenreihe (Treppe) sonst als schwarzer Block erscheint.
+func _box_m(size: Vector3, pos: Vector3, mat: Material, umriss := true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
@@ -173,7 +174,8 @@ func _box_m(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	mi.material_override = mat
 	mi.position = pos
 	add_child(mi)
-	_outline(self, bm, 0.1, pos, size)
+	if umriss:
+		_outline(self, bm, 0.1, pos, size)
 	return mi
 
 var _wand_cache := {}

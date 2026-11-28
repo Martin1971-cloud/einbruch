@@ -789,7 +789,7 @@ func _treppe(p: Vector3, sz: Vector3) -> void:
 	for i in range(n):
 		var h := stufe * float(i + 1)
 		var z := p.z - sz.z * 0.5 + tiefe * (float(i) + 0.5)
-		_box_m(Vector3(sz.x, h, tiefe), Vector3(p.x, h * 0.5, z), _mat(Color(0.5, 0.36, 0.22), 0.6))
+		_box_m(Vector3(sz.x, h, tiefe), Vector3(p.x, h * 0.5, z), _mat(Color(0.5, 0.36, 0.22), 0.6), false)
 
 ## Etagen: nur die gewählte Etage zeigen. Die Zuordnung kommt aus der Höhe (Zeile der Karte).
 func _floor_idx_z(z: float) -> int:
