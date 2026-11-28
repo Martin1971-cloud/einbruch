@@ -311,6 +311,13 @@ func _obj_at(x: int, y: int) -> Dictionary:
 	var src: Dictionary = _frame.get("obj", {}) if (not _frame.is_empty() and not show_end) else _planned_obj
 	return src.get("%d,%d" % [x, y], {})
 
+## ID der Tür an dieser Zelle, leer wenn dort keine Tür liegt.
+func _tuer_id_at(c: Vector2i) -> String:
+	for d in target.get("doors", []):
+		if _c(d.pos) == c:
+			return str(d.id)
+	return ""
+
 func _is_open(x: int, y: int) -> bool:
 	if _frame.is_empty() or show_end:
 		return bool(_obj_at(x, y).get("open", false))

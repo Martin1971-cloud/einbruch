@@ -56,13 +56,13 @@ Status: ✔ vorhanden und im Spiel, ◐ vorhanden, aber nicht passend oder nicht
 | Tresen (Kiosk) | [10,y] | `tresen` ✔ | Typ H | |
 | Vitrine (leer, Testgebäude) | Halle, Tresorraum, OG | `vitrine` ✔ | `vitrine_zu/offen` ✔ | |
 
-**Hinweis Geldbeutel:** Im Spiel gibt es keinen Geldbeutel als Beute. Eine Grafik dafür gibt es nicht. Entscheidung offen: soll ein Geldbeutel als Beute hinzukommen?
+**Geldbeutel:** Entscheidung: kein Geldbeutel als Beute. Eine Grafik dafür ist nicht nötig.
 
 ## 4. Türen und Fenster
 | Element | Gebäude | 3D | 2D | Status |
 |---|---|---|---|---|
 | Eingangstür (Holz) | Kiosk, Testgebäude | `haustuer` ✔ | `tuer_zu/offen` ✔ | |
-| Stahltür | Testgebäude | `stahltuer` ✔ | `zustand/2d/stahltuer_zu` ✔ und `stahltuer_offen` ✔ (neu) | Spiel muss die Stahltür-Grafik nutzen |
+| Stahltür | Testgebäude | `stahltuer` ✔ | `zustand/2d/stahltuer_zu` ✔ und `stahltuer_offen` ✔ | ✔ im Spiel (Draufsicht über `TUER_ZUSTAND_2D`) |
 | Schaufenster | Kiosk | `schaufenster` ✔ | `fenster_intakt/zerbrochen` ✔ | |
 | Tresortür | Safe | `tresortuer` ✔ | – | |
 
@@ -89,11 +89,8 @@ Dietrich-Set, Brecheisen, Glasschneider, Stethoskop, Schneidbrenner, Kernbohrer,
 | `rasen` | außen | ✔ | Standard |
 
 ## 7. Offen (Stand heute)
-1. **Gemälde** (Testgebäude, Wandbild): Grafik fehlt.
-2. **Vitrinen in 3D:** nur Kasten mit Deckel, keine Grafik.
-3. **Kasse in 3D:** Kasten mit Schublade, keine eigene Grafik.
-4. **Stahltür in 2D:** Draufsicht geschlossen und offen vorhanden.
-5. **Wandgestaltung im Testgebäude:** Standardwerte, nicht gestaltet (Architekt-Regel).
-6. **Bodengestaltung im Testgebäude:** Standard `parkett`, nicht gestaltet.
-7. **Außenwand Testgebäude:** Standard, nicht gestaltet.
-8. **Wachen-Figuren:** Innen-Wache vorhanden, weitere Figuren (Streife, Chef) nicht im Testgebäude.
+1. **Vitrinen in 3D:** nur Kasten mit Deckel, keine Grafik. Prompt folgt.
+2. **Kasse in 3D:** Kasten mit Schublade, keine eigene Grafik.
+3. **Wachen-Figuren:** Innen-Wache vorhanden, weitere Figuren (Streife, Chef) nicht im Testgebäude.
+
+Bestätigt: Bestandsliste (Stand nach Rückmeldung), Testgebäude Boden `schiffsboden`, Innenwand `kalkputz`, Außenwand `aussen_putz`.

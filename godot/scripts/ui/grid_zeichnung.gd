@@ -101,7 +101,8 @@ func _draw_fine(spec: Dictionary) -> void:
 			"D":
 				# Tür: zu oder offen, je nach Zustand der Tür
 				var anc := _anker(r)
-				_tex_in(rect, _zustand("tuer_offen" if _is_open(anc.x, anc.y) else "tuer_zu"))
+				var stamm: String = GameData.TUER_ZUSTAND_2D.get(_tuer_id_at(anc), "tuer")
+				_tex_in(rect, _zustand(stamm + ("_offen" if _is_open(anc.x, anc.y) else "_zu")))
 			"T":
 				# Treppe: Stufen als Striche, deutlich vom Boden abgesetzt
 				draw_rect(rect, Color(0.42, 0.34, 0.24))

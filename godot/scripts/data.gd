@@ -247,6 +247,11 @@ const TUER_BILD := {
 	"stahltuer": "res://assets/objekte/tueren/stahltuer.png",
 	"tresortuer": "res://assets/objekte/tueren/tresortuer.png",
 }
+## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
+const TUER_ZUSTAND_2D := {
+	"eingangstuer": "tuer",
+	"stahltuer": "stahltuer",
+}
 ## 3D-Bilder der Fenster, Schlüssel "fenster" im Ziel. Die Sprossen-, Milchglas- und Bleiglas-Fenster sind Vorrat für weitere Gebäude.
 const FENSTER_BILD := {
 	"schaufenster": "res://assets/objekte/tueren/schaufenster.png",
@@ -537,7 +542,7 @@ const ZIELE_ROH := {
 		"guard_rate": 60.0,
 		"escape_km": 15.0,
 		"max_volume": 150.0,
-		"oberflaeche": {"boden": "schiffsboden", "wand": "kalkputz"},
+		"oberflaeche": {"boden": "schiffsboden", "wand": "kalkputz", "aussen": "aussen_putz"},
 		"name": "ziel.testhaus.name",
 		"info": "ziel.testhaus.info",
 		"desc": "ziel.testhaus.desc",

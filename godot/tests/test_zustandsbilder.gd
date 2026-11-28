@@ -10,9 +10,14 @@ func _check(ok: bool, n: String) -> void:
 
 func _initialize() -> void:
 	# Draufsicht für den Grundriss: je Zustand eine Datei
-	for n in ["tuer_zu", "tuer_offen", "fenster_intakt", "fenster_zerbrochen", "safe_zu", "safe_offen", "vitrine_zu", "vitrine_offen"]:
+	for n in ["tuer_zu", "tuer_offen", "stahltuer_zu", "stahltuer_offen", "fenster_intakt", "fenster_zerbrochen", "safe_zu", "safe_offen", "vitrine_zu", "vitrine_offen"]:
 		var p := "res://assets/objekte/zustand/2d/%s.png" % n
 		_check(ResourceLoader.exists(p) and load(p) is Texture2D, "2D-Bild ladbar: %s" % n)
+	# Jede Tür mit Draufsicht-Stamm hat beide Zustandsbilder
+	for id in GameData.TUER_ZUSTAND_2D:
+		for zustand in ["_zu", "_offen"]:
+			var p := "res://assets/objekte/zustand/2d/%s%s.png" % [GameData.TUER_ZUSTAND_2D[id], zustand]
+			_check(ResourceLoader.exists(p), "Draufsicht Tür %s: %s" % [id, p.get_file()])
 	# Schrägansicht/Frontansicht für 3D
 	for n in ["safe_offen", "fenster_sprossen", "fenster_milchglas", "fenster_bleiglas"]:
 		var p := "res://assets/objekte/zustand/3d/%s.png" % n
