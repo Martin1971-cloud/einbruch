@@ -398,8 +398,18 @@ func _build_world() -> void:
 	else:
 		out = Vector2(0.0, out.y)
 	# Der Wagen steht außerhalb des Gebäudes, Front zum Gebäude
-	# Halbe Wagenlänge (2,1 m) plus Wandabstand: der Wagen darf die Außenwand nicht berühren
-	car.position = Vector3(ex.x + 0.5 + out.x * 3.0, 0, ex.y + 0.5 + out.y * 3.0)
+	# Vom Gebäuderand aus: halbe Wagenlänge (2,1 m) plus 0,5 m Abstand, damit der Wagen die Außenwand nicht berührt
+	var umriss := _building_box(cfg.target)
+	var rand := Vector2(ex.x + 0.5, ex.y + 0.5)
+	if out.x < 0.0:
+		rand.x = umriss.position.x
+	elif out.x > 0.0:
+		rand.x = umriss.end.x
+	if out.y < 0.0:
+		rand.y = umriss.position.y
+	elif out.y > 0.0:
+		rand.y = umriss.end.y
+	car.position = Vector3(rand.x + out.x * 2.6, 0, rand.y + out.y * 2.6)
 	if absf(out.y) > 0.0:
 		car.rotation_degrees.y = 90.0
 	if out.x > 0.0:
