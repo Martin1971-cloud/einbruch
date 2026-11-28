@@ -17,7 +17,7 @@ var _plan_laeuft := false
 var _versuche := 0
 var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
 var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
-const MAX_WARTEN := 3600   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
+const MAX_WARTEN := 40000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
 
 
 func _snap(name: String) -> void:
