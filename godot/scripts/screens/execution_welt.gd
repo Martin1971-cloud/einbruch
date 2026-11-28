@@ -612,9 +612,7 @@ func _build_fine(spec: Dictionary) -> void:
 				# Tresen: dunkles Holz, kein Glasdeckel
 				_box(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0), Color(0.36, 0.22, 0.13), 0.7)
 			"C":
-				var vitrine_kasten := _box(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0), Color(0.93, 0.9, 0.86), 0.25)
-				# Kasten bleibt als Kollisionskörper, sichtbar ist das Vitrinenbild
-				vitrine_kasten.visible = false
+				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0))
 				_vitrine_bild(p, sz)
 				# Glasdeckel: an der Rückkante gelenkt, hebt sich beim Öffnen der Vitrine (siehe _sync)
 				var anc_c := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
@@ -627,7 +625,7 @@ func _build_fine(spec: Dictionary) -> void:
 				lid.mesh = lbm
 				lid.material_override = _mat(Color(0.72, 0.86, 0.95), 0.05, 0.0, 0.15)
 				lid.position = Vector3(0, 0.025, sz.z * 0.5)
-				lid.visible = false
+				lid.layers = 0   # Deckel nicht zeichnen: das Vitrinenbild zeigt die Vitrine
 				hinge_c.add_child(lid)
 				_case_lids[anc_c] = hinge_c
 			"S":
@@ -659,6 +657,19 @@ func _build_fine(spec: Dictionary) -> void:
 				# Kassenschublade: fährt beim Öffnen heraus (siehe _sync)
 				var anc_k := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				_drawer_nodes[anc_k] = _box(Vector3(0.45, 0.9, 0.45), p + Vector3(0, 1.0 + 0.45, 0), Color(0.85, 0.2, 0.2), 0.4)
+
+## Unsichtbarer Kollisionskörper der Vitrine: ohne Umriss und ohne Zeichnung (layers 0). Die Sichtbarkeit
+## wird jeden Frame gesetzt, deshalb steuert hier die Ebene und nicht das Flag "visible".
+func _kollisionskasten(size: Vector3, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = _mat(Color(0.93, 0.9, 0.86), 0.25)
+	mi.position = pos
+	mi.layers = 0
+	add_child(mi)
+	return mi
 
 ## Vitrine als aufrecht stehendes Bild (wie das Fahrzeug): Breite = Feldbreite, Fuß auf dem Boden.
 func _vitrine_bild(p: Vector3, sz: Vector3) -> void:
