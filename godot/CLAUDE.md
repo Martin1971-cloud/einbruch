@@ -6,6 +6,9 @@
   - Das Objekt ist nicht eingeschlossen (mindestens zwei freie Nachbarfelder).
   - Kein anderes Objekt (Beute, Tür, Alarmpanel) liegt auf einem der vier Nachbarfelder. Diagonal ist erlaubt, Wände dürfen sein.
 - `tests/test_deko_abstand.gd` prüft das für alle Ziele mit Dekoobjekten. Vor dem Commit laufen lassen.
+- Abstände im Grundriss (2D): `tests/test_ueberlappung_2d.gd` prüft, dass sich Einrichtung, Vitrinen, Treppen und Türen nicht überschneiden und nicht in Wände ragen. Ausnahmen: Türen und Fenster liegen absichtlich in der Wandlinie, die Kasse darf auf dem Tresen liegen.
+- Abstände in 3D: `tests/test_ueberlappung_3d.gd` prüft die 3D-Körper in der Ausführung der drei bestehenden Gebäude. Beute in Vitrinen und Safes, Türblätter, Bilder und Gemälde zählen nicht.
+- Beim Platzieren eines Objekts in 3D die Körpergröße berücksichtigen (Halbe Breite plus Abstand zur Wand), nicht nur das Raster. Der Fluchtwagen steht vom Gebäuderand aus, nicht von einer festen Zahl.
 - Dekoobjekte nutzen dieselben Grundrisskacheln wie die Beute (C, S, K) oder die Dekotypen R, Z, P, damit Kollision und Sichtregel gleich sind.
 
 ## Alarm und Einstieg
