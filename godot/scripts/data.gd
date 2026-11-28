@@ -223,6 +223,8 @@ const OBERFLAECHEN := {
 	"boden_schachbrett": {"art": "boden", "datei": "boden_schachbrett"},
 	"boden_marmor": {"art": "boden", "datei": "boden_marmor"},
 	"wand_putz": {"art": "wand", "datei": "wand_putz"},
+	"schiffsboden": {"art": "boden", "datei": "schiffsboden"},
+	"kalkputz": {"art": "wand", "datei": "kalkputz"},
 	"vertaefelung": {"art": "wand", "datei": "vertaefelung"},
 	"wand_streifen": {"art": "wand", "datei": "wand_streifen"},
 	"wand_damast_gruen": {"art": "wand", "datei": "wand_damast_gruen"},
@@ -434,7 +436,7 @@ const ZIELE_ROH := {
 	},
 	"kiosk": {
 		"id": "kiosk",
-		"oberflaeche": {"boden": "boden_dielen", "wand": "wand_putz", "aussen": "aussen_backstein"},
+		"oberflaeche": {"boden": "schiffsboden", "wand": "kalkputz", "aussen": "aussen_backstein"},
 		"fenster": "schaufenster",
 		"sprecher": "karl_oster",
 		"hauptweg": ["eingangstuer"],  # Haupteingang und Schwachstelle: Schutz der Streife bis zum Schließen
@@ -530,6 +532,7 @@ const ZIELE_ROH := {
 		"guard_rate": 60.0,
 		"escape_km": 15.0,
 		"max_volume": 150.0,
+		"oberflaeche": {"boden": "schiffsboden", "wand": "kalkputz"},
 		"name": "ziel.testhaus.name",
 		"info": "ziel.testhaus.info",
 		"desc": "ziel.testhaus.desc",
