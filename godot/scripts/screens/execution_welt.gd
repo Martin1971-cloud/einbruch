@@ -497,7 +497,7 @@ func _build_fine(spec: Dictionary) -> void:
 				var anc_w := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				_box(Vector3(fsz.x, WALL_H, fsz.z), p + Vector3(0, WALL_H * 0.5, 0), Color(0.2, 0.24, 0.34), 0.9)
 				# Glasscheibe: zerbricht beim Öffnen (siehe _sync)
-				_window_nodes[anc_w] = _box(Vector3(fsz.x * 0.6, WALL_H - 0.9, fsz.z * 0.6), p + Vector3(0, 0.45 + (WALL_H - 0.9) * 0.5, 0), Color(0.45, 0.8, 1.0), 0.05, 0.0, 0.5)
+				_window_nodes[anc_w] = _box_m(Vector3(fsz.x * 0.6, WALL_H - 0.9, fsz.z * 0.6), p + Vector3(0, 0.45 + (WALL_H - 0.9) * 0.5, 0), _bild_mat(GameData.FENSTER_BILD[str(cfg.target.get("fenster", "schaufenster"))]))
 			"D":
 				# Schlüssel wie in der Simulation (door_key): die Mitte des Türrechtecks kann in der Nachbarzelle liegen
 				var anc := sim.door_key(Vector2i(floori((float(r[0]) + float(r[2])) * 0.5), floori((float(r[1]) + float(r[3])) * 0.5)))
@@ -525,7 +525,7 @@ func _build_fine(spec: Dictionary) -> void:
 				var lbm := BoxMesh.new()
 				lbm.size = leaf_size
 				leaf.mesh = lbm
-				leaf.material_override = _mat(Color(0.42, 0.26, 0.14), 0.5)
+				leaf.material_override = _bild_mat(GameData.TUER_BILD.get(str(sim.doors.get(anc, {}).get("id", "")), GameData.TUER_BILD["eingangstuer"]))
 				leaf.position = Vector3((0.5 if along_x else 0.0), 1.05, (0.0 if along_x else 0.5))
 				hinge.add_child(leaf)
 				_door_nodes[anc] = hinge
@@ -599,10 +599,20 @@ func _build_fine(spec: Dictionary) -> void:
 				var dbm := BoxMesh.new()
 				dbm.size = Vector3(sz.x * 0.9, 1.4, 0.06)
 				door_s.mesh = dbm
-				door_s.material_override = _mat(Color(0.36, 0.36, 0.42), 0.4, 0.6)
+				door_s.material_override = _bild_mat(GameData.TUER_BILD["tresortuer"])
 				door_s.position = Vector3(sz.x * 0.45, 0.75, 0.03)
 				hinge_s.add_child(door_s)
 				_safe_nodes[anc_s] = hinge_s
+				# Innenansicht des Safes: erscheint, sobald die Tresortür offen ist
+				var innen := Sprite3D.new()
+				innen.texture = load(GameData.SAFE_OFFEN_BILD)
+				innen.pixel_size = minf(sz.x / float(innen.texture.get_width()), 1.6 / float(innen.texture.get_height()))
+				innen.position = Vector3(p.x, 0.8, p.z + sz.z * 0.5 + 0.03)
+				innen.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+				innen.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				innen.visible = false
+				add_child(innen)
+				_safe_innen[anc_s] = innen
 			"K":
 				# Kassenschublade: fährt beim Öffnen heraus (siehe _sync)
 				var anc_k := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))

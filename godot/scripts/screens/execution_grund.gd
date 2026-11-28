@@ -55,6 +55,7 @@ var _drawer_nodes := {}   # Kassenschubladen (Zelle -> Knoten), fahren beim Öff
 var _drawer_pos := {}
 
 var _safe_nodes := {}     # Tresortüren (Zelle -> Drehpunkt)
+var _safe_innen := {}     # Innenansicht des Safes (Zelle -> Sprite), sichtbar wenn offen
 var _deko_anim := {}      # Dekoobjekte ohne Beute: Zelle -> {node, kind, rest} (Klappe, Zeitungsstapel, Schublade)
 
 var _window_nodes := {}   # Glasscheiben der Schaufenster (Zelle -> Knoten)
@@ -143,6 +144,22 @@ func _outline(parent: Node3D, mesh: Mesh, grow: float, pos: Vector3, size: Vecto
 	mi.scale = Vector3((size.x + grow) / maxf(size.x, 0.001), (size.y + grow) / maxf(size.y, 0.001), (size.z + grow) / maxf(size.z, 0.001))
 	mi.position = pos
 	parent.add_child(mi)
+
+## Material mit Bild (Türblatt, Fenster, Tresortür): das Bild liegt auf allen Flächen, Ränder sind ausgestanzt.
+func _bild_mat(pfad: String) -> StandardMaterial3D:
+	var key := "bild|" + pfad
+	if _mat_cache.has(key):
+		return _mat_cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(pfad)
+	m.roughness = 0.7
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	_mat_cache[key] = m
+	return m
 
 func _box_m(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

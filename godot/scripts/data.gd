@@ -237,6 +237,24 @@ const OBERFLAECHEN := {
 }
 
 ## Kachel für Boden oder Wand eines Gebäudes; ohne Angabe bleibt es beim Standard (parkett, mauer).
+## 3D-Bilder aus assets/objekte: Türblätter nach Tür-ID (Frontansicht, Blatt 207).
+const TUER_BILD := {
+	"eingangstuer": "res://assets/objekte/tueren/haustuer.png",
+	"hintertuer": "res://assets/objekte/tueren/hintertuer.png",
+	"mitteltuer": "res://assets/objekte/tueren/mitteltuer.png",
+	"stahltuer": "res://assets/objekte/tueren/stahltuer.png",
+	"tresortuer": "res://assets/objekte/tueren/tresortuer.png",
+}
+## 3D-Bilder der Fenster, Schlüssel "fenster" im Ziel. Die Sprossen-, Milchglas- und Bleiglas-Fenster sind Vorrat für weitere Gebäude.
+const FENSTER_BILD := {
+	"schaufenster": "res://assets/objekte/tueren/schaufenster.png",
+	"fenster_sprossen": "res://assets/objekte/zustand/3d/fenster_sprossen.png",
+	"fenster_milchglas": "res://assets/objekte/zustand/3d/fenster_milchglas.png",
+	"fenster_bleiglas": "res://assets/objekte/zustand/3d/fenster_bleiglas.png",
+}
+## Innenansicht des offenen Safes (3D), erscheint bei geöffneter Tresortür.
+const SAFE_OFFEN_BILD := "res://assets/objekte/zustand/3d/safe_offen.png"
+
 static func oberflaeche(target: Dictionary, art: String, standard: String) -> String:
 	return str(target.get("oberflaeche", {}).get(art, standard))
 
@@ -417,6 +435,7 @@ const ZIELE_ROH := {
 	"kiosk": {
 		"id": "kiosk",
 		"oberflaeche": {"boden": "boden_dielen", "wand": "wand_putz", "aussen": "aussen_backstein"},
+		"fenster": "schaufenster",
 		"sprecher": "karl_oster",
 		"hauptweg": ["eingangstuer"],  # Haupteingang und Schwachstelle: Schutz der Streife bis zum Schließen
 		# Original (TCBUILD.DAT, Nr. 10): Polizeizeit 600 s, Lautstärkegrenze 200, keine Wache
@@ -627,6 +646,7 @@ const ZIELE_ROH := {
 	"curiosity": {
 		"id": "curiosity",
 		"oberflaeche": {"boden": "boden_eiche", "wand": "vertaefelung", "aussen": "aussen_putz"},
+		"fenster": "fenster_sprossen",
 		"sprecher": "mira_calder",
 		"hauptweg": ["eingangstuer"],  # Haupteingang und Schwachstelle: Schutz der Streife bis zum Schließen
 		"guard_rate": 90.0,
@@ -751,6 +771,7 @@ const ZIELE_ROH := {
 	"juwelier": {
 		"id": "juwelier",
 		"oberflaeche": {"boden": "boden_schachbrett", "wand": "wand_putz", "aussen": "aussen_quader"},
+		"fenster": "schaufenster",
 		"sprecher": "jonas_berg",
 		"hauptweg": ["eingangstuer", "schaufenster"],  # Haupteingang und Schwachstelle: Schutz der Streife bis zum Schließen
 		"guard_rate": 100.0,

@@ -269,6 +269,7 @@ func _sync_body() -> void:
 		var hs: Node3D = _safe_nodes[scell]
 		var target_s := -PI * 0.62 if bool(sl.get("opened", false)) else 0.0
 		hs.rotation.y = move_toward(hs.rotation.y, target_s, 0.03)
+		_safe_innen[scell].visible = bool(sl.get("opened", false))
 	# Kasse geöffnet: die Schublade gleitet heraus (weich, bis zur Endposition)
 	for lid in sim.loot:
 		var kl: Dictionary = sim.loot[lid]

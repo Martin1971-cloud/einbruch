@@ -8,14 +8,6 @@ func _frect(x0: float, y0: float, x1: float, y1: float) -> Rect2:
 	return Rect2(_origin + Vector2(x0 * _cw / sb, y0 * _ch / sb), Vector2((x1 - x0) * _cw / sb, (y1 - y0) * _ch / sb))
 
 ## Feiner Grundriss: Innenraum, Wände, Fenster, Türen und Vitrinen als Rechtecke.
-## Türblatt: 1,0 m breit, in der Öffnung zentriert, 25 cm dick.
-func _thin_leaf(r: Rect2) -> Rect2:
-	var t := 0.25 * sqrt(_cw * _ch)
-	var leaf := 1.0 * sqrt(_cw * _ch)
-	if r.size.x >= r.size.y:
-		return Rect2(r.get_center().x - leaf * 0.5, r.get_center().y - t * 0.5, leaf, t)
-	return Rect2(r.get_center().x - t * 0.5, r.get_center().y - leaf * 0.5, t, leaf)
-
 ## Mauerstück als dünne Linie (25 cm) auf der Mittelachse. Richtung aus den Nachbarn: Wände laufen
 ## in Richtung der Wand-Nachbarn, Ecken und Einzelstücke nach der Form.
 func _wall_line(r: Array, rect: Rect2) -> Rect2:
@@ -39,13 +31,6 @@ func _wall_line(r: Array, rect: Rect2) -> Rect2:
 	if vertical:
 		return Rect2(c.x - t * 0.5, rect.position.y, t, rect.size.y)
 	return Rect2(rect.position.x, c.y - t * 0.5, rect.size.x, t)
-
-## Wand oder Tür im Grundriss: wie in 3D 25 cm dick, zentriert auf dem Originalmaß.
-func _thin(r: Rect2) -> Rect2:
-	var t := 0.25 * sqrt(_cw * _ch)
-	if r.size.x >= r.size.y:
-		return Rect2(r.position.x, r.get_center().y - t * 0.5, r.size.x, t)
-	return Rect2(r.get_center().x - t * 0.5, r.position.y, t, r.size.y)
 
 ## Rechteck der Limousine auf dem Bildschirm (für Zeichnung und Klick).
 func _car_rect(ex: Vector2i) -> Rect2:
@@ -110,36 +95,13 @@ func _draw_fine(spec: Dictionary) -> void:
 				draw_rect(line.grow(1.0), Color(0.08, 0.09, 0.14))
 				draw_rect(line, WALL_TOP)
 			"F":
-				# Schaufenster: offen = Öffnung (Boden sichtbar), zu = Glas
-				var anc_w := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
-				if _is_open(anc_w.x, anc_w.y):
-					draw_rect(rect, Color(0.8, 0.84, 0.9) * 0.97)
-				else:
-					rect = _thin(rect)
-					draw_rect(rect, GLASS)
+				# Fenster: intakt, oder zerbrochen wenn die Scheibe offen ist
+				var anc_w := _anker(r)
+				_tex_in(rect, _zustand("fenster_zerbrochen" if _is_open(anc_w.x, anc_w.y) else "fenster_intakt"))
 			"D":
-				rect = _thin_leaf(rect)
-				var anc := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
-				# Weiche Bewegung: das Blatt schwingt von zu (0) nach offen (1) und zurück
-				var goal := 1.0 if _is_open(anc.x, anc.y) else 0.0
-				var cur: float = _door_swing.get(anc, goal)
-				if absf(cur - goal) > 0.001:
-					cur = move_toward(cur, goal, 0.12)
-					queue_redraw()
-				_door_swing[anc] = cur
-				var leaf := 1.0 * sqrt(_cw * _ch)
-				var tk := 0.25 * sqrt(_cw * _ch)
-				if cur > 0.001:
-					# Blatt im Winkel zur Wand, am Scharnier; Winkel wächst mit der Bewegung
-					var horiz := rect.size.x > rect.size.y
-					var hinge_p := rect.position + (Vector2(0, rect.size.y * 0.5) if horiz else Vector2(rect.size.x * 0.5, 0))
-					var ang := -PI * 0.5 * cur if horiz else PI * 0.5 * cur
-					var tip := hinge_p + Vector2(cos(ang), sin(ang)) * leaf if horiz else hinge_p + Vector2(cos(ang), sin(ang)) * leaf
-					draw_line(hinge_p, tip, DOOR, tk)
-				if cur < 0.999:
-					draw_rect(rect, DOOR.lerp(Color(0, 0, 0, 0), cur))
-					if goal < 0.5:
-						draw_circle(rect.get_center() + Vector2(rect.size.x * 0.3, 0), maxf(1.5, _cell * 0.06), GOLD)
+				# Tür: zu oder offen, je nach Zustand der Tür
+				var anc := _anker(r)
+				_tex_in(rect, _zustand("tuer_offen" if _is_open(anc.x, anc.y) else "tuer_zu"))
 			"T":
 				# Treppe: Stufen als Striche, deutlich vom Boden abgesetzt
 				draw_rect(rect, Color(0.42, 0.34, 0.24))
@@ -148,8 +110,9 @@ func _draw_fine(spec: Dictionary) -> void:
 					draw_line(Vector2(rect.position.x + 2.0, sy), Vector2(rect.end.x - 2.0, sy), Color(0.95, 0.85, 0.6), maxf(1.0, _cell * 0.05))
 				draw_rect(rect, GOLD, false, 1.0)
 			"C":
-				draw_rect(rect, Color(0.93, 0.9, 0.86))
-				draw_rect(rect, GOLD, false, 1.0)
+				# Vitrine: Deckel zu oder offen
+				var anc_c := _anker(r)
+				_tex_in(rect, _zustand("vitrine_offen" if _obj_offen(anc_c) else "vitrine_zu"))
 			"H":
 				# Tresen: dunkles Holz, damit er nicht wie eine Vitrine oder ein Durchgang wirkt
 				draw_rect(rect, Color(0.36, 0.22, 0.13))
@@ -172,13 +135,42 @@ func _draw_fine(spec: Dictionary) -> void:
 				draw_rect(rect.grow(-rect.size.x * 0.12), Color(0.62, 0.46, 0.3))
 				draw_rect(rect, GOLD, false, 1.0)
 			"S":
-				draw_rect(rect, Color(0.55, 0.55, 0.6))
-				draw_rect(rect, GOLD, false, 1.0)
+				# Safe: Tür zu oder offen
+				var anc_s := _anker(r)
+				_tex_in(rect, _zustand("safe_offen" if _obj_offen(anc_s) else "safe_zu"))
 			"K":
 				# Kassengerät, 0,45 m, auf dem Tresen
 				var kc := rect.get_center()
 				var ks := 0.45 * sqrt(_cw * _ch)
 				draw_rect(Rect2(kc - Vector2(ks, ks) * 0.5, Vector2(ks, ks)), Color(0.85, 0.2, 0.2))
+
+## Zustandsbild aus assets/objekte/zustand/2d (Draufsicht), einmal geladen.
+func _zustand(name: String) -> Texture2D:
+	var key := "zustand_" + name
+	if not _tiles.has(key):
+		var path := "res://assets/objekte/zustand/2d/%s.png" % name
+		_tiles[key] = load(path) if ResourceLoader.exists(path) else null
+	return _tiles[key]
+
+## Bild in ein Rechteck einpassen. Ist das Rechteck hochkant, wird das Bild um 90° gedreht.
+func _tex_in(r: Rect2, tex: Texture2D) -> void:
+	if tex == null:
+		draw_rect(r, GLASS)
+		return
+	if r.size.y > r.size.x:
+		draw_set_transform(r.get_center(), PI * 0.5, Vector2.ONE)
+		draw_texture_rect(tex, Rect2(-r.size.y * 0.5, -r.size.x * 0.5, r.size.y, r.size.x), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		draw_texture_rect(tex, r, false)
+
+## Zelle eines Unterfeld-Rechtecks (Mitte des Rechtecks).
+func _anker(r: Array) -> Vector2i:
+	return Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
+
+## Ist das Schloss (Vitrine, Safe) an dieser Zelle offen?
+func _obj_offen(c: Vector2i) -> bool:
+	return bool(_obj_at(c.x, c.y).get("open", false))
 
 func _tile_tex(name: String) -> Texture2D:
 	if not _tiles.has(name):

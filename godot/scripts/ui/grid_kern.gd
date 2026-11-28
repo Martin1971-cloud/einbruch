@@ -13,7 +13,6 @@ var _waypoints: Array = []
 
 var selected_id := ""  # die gerade ausgewählte Person (wird markiert)
 
-var _door_swing := {}    # Öffnungsgrad der Türen (0 = zu, 1 = offen), für die weiche Bewegung
 
 var follow := false    # beim Abspielen der gewählten Person folgen (Verschieben beendet es)
 
