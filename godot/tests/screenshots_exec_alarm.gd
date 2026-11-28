@@ -42,7 +42,7 @@ func _process(_delta: float) -> bool:
 			"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen"}],
 			"rosa": [{"t": "MOVE", "to": "fluchtwagen"}],
 		}
-		var cfg := {"target": GameData.TARGETS.museum, "team": G.team, "plans": plans, "car": GameData.car_now("limo", 85.0)}
+		var cfg := {"target": GameData.TARGETS.museum, "team": G.team, "plans": plans, "car": GameData.car_now("limo", 85.0), "karte": false, "hehler": "allround"}
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)
 		_main.go("execution", {"config": cfg})
