@@ -306,7 +306,8 @@ func _build_world() -> void:
 			continue
 		if not fine_on:
 			_box(Vector3(0.7, 0.9, 0.7), lp + Vector3(0, 0.45, 0), Color(0.93, 0.9, 0.86), 0.25)
-		var n := _box(Vector3(0.3, 0.3, 0.3), lp + Vector3(0, 1.05, 0), Color(1.0, 0.82, 0.25), 0.2, 1.0, 1.4)
+		# Beutewürfel auf dem Samt der Vitrine, ohne Umriss (sonst ragt der dunkle Rand über das Vitrinenbild)
+		var n := _box_m(Vector3(0.3, 0.3, 0.3), lp + Vector3(0, 0.8, 0), _mat(Color(1.0, 0.82, 0.25), 0.2, 1.0, 1.4), false)
 		n.position = _L(n.position)
 		_loot_nodes[l.id] = n
 		if not fine_on:
