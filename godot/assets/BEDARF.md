@@ -20,8 +20,8 @@ Die Oberflächen stehen zusätzlich in `OBERFLAECHEN.md`.
 | Innenwände | 3 (Putz, Vertäfelung, Ziegel) | 10 | ohne Tapeten |
 | Außenwände | 4 | 8 | Backstein, Quader, Naturstein, Putz, Holz, Metall |
 | Außenboden / Gehweg | 5 (Pflaster, Asphalt, Kies, Gully) | 8 | |
-| Fenster | 1 (Schaufenster) | 4 | Sprossen, Bleiglas, Milchglas, Schaufenster |
-| Türen | 5 | 10 | Haus, Hinter, Mittel, Stahl, Tresor, Glas, Laden, Keller, Kühl, Holz |
+| Fenster | 1 (Schaufenster, 3D: `assets/objekte/tueren/schaufenster.png`) | 4 | Sprossen, Bleiglas, Milchglas, Schaufenster |
+| Türen | 5 (3D: `assets/objekte/tueren/`) | 10 | Haus, Hinter, Mittel, Stahl, Tresor, Glas, Laden, Keller, Kühl, Holz |
 
 ## Objekte
 
