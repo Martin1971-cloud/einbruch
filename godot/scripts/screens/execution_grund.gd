@@ -101,6 +101,7 @@ var _result_btn: Button
 var _pause_btn: Button
 
 const WALL_H := 2.6   # 1 Feld = 1 m: Wandhöhe ca. 2,6 m
+const DOOR_H := 2.08  # Türhöhe: Standardmaß einer Innentür (2,08 m)
 
 const LEVEL_H := 3.2  # Höhe einer Etage (Wand plus Decke)
 
@@ -146,8 +147,9 @@ func _outline(parent: Node3D, mesh: Mesh, grow: float, pos: Vector3, size: Vecto
 	parent.add_child(mi)
 
 ## Material mit Bild (Türblatt, Fenster, Tresortür): das Bild liegt auf allen Flächen, Ränder sind ausgestanzt.
-func _bild_mat(pfad: String) -> StandardMaterial3D:
-	var key := "bild|" + pfad
+## Ausschnitt [x0, y0, x1, y1] in Bruchteilen des Bildes: nur dieser Teil wird auf den Körper gelegt (ohne Türrahmen).
+func _bild_mat(pfad: String, ausschnitt := [0.0, 0.0, 1.0, 1.0]) -> StandardMaterial3D:
+	var key := "bild|%s|%s" % [pfad, str(ausschnitt)]
 	if _mat_cache.has(key):
 		return _mat_cache[key]
 	var m := StandardMaterial3D.new()
@@ -158,6 +160,8 @@ func _bild_mat(pfad: String) -> StandardMaterial3D:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	m.alpha_scissor_threshold = 0.5
+	m.uv1_scale = Vector3(ausschnitt[2] - ausschnitt[0], ausschnitt[3] - ausschnitt[1], 1.0)
+	m.uv1_offset = Vector3(ausschnitt[0], ausschnitt[1], 0.0)
 	_mat_cache[key] = m
 	return m
 

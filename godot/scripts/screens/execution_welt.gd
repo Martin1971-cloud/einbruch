@@ -418,6 +418,16 @@ func _build_world() -> void:
 	_car_node = car
 	_car_node.visible = false
 
+## Eine Tür liegt an der Außenkante, wenn ein Nachbarfeld außen ist (Zeichen "o" in der Karte).
+func _grenzt_an_aussen(c: Vector2i) -> bool:
+	var rows: Array = cfg.target.map
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var n: Vector2i = c + d
+		if n.y >= 0 and n.y < rows.size() and n.x >= 0 and n.x < String(rows[n.y]).length():
+			if String(rows[n.y]).substr(n.x, 1) == "o":
+				return true
+	return false
+
 ## Gebäude aus dem feinen Grundriss: jedes Rechteck wird ein Körper (Maße in Feldern).
 ## Umriss des Gebäudes in Feldkoordinaten: aus dem feinen Grundriss, sonst aus der Karte.
 func _building_box(target: Dictionary) -> Rect2:
@@ -528,7 +538,8 @@ func _build_fine(spec: Dictionary) -> void:
 				var leaf_t := minf(dsz.x, dsz.z) if minf(dsz.x, dsz.z) < 0.5 else 0.12
 				# 90 % der Öffnung: zu jeder Seite bleibt ein kleiner Spalt, damit die Kanten nicht fast in der Ebene der Wand liegen (Flimmern)
 				# 80 % der Öffnung: die Umrisse der Wände ragen 5 cm in die Öffnung, das Blatt darf nicht in deren Ebene liegen
-				var leaf_size := Vector3(dsz.x * 0.8, 2.1, dsz.z * 0.8)
+				# Blatt 0,96 m breit (kleiner Spalt zur Zarge), 2,08 m hoch: Standardmaß einer Innentür
+				var leaf_size := Vector3(dsz.x * 0.96, DOOR_H, dsz.z * 0.96)
 				if dsz.x > dsz.z:
 					leaf_size.z = leaf_t
 				else:
@@ -542,18 +553,28 @@ func _build_fine(spec: Dictionary) -> void:
 				var lbm := BoxMesh.new()
 				lbm.size = leaf_size
 				leaf.mesh = lbm
-				leaf.material_override = _bild_mat(GameData.TUER_BILD.get(str(sim.doors.get(anc, {}).get("id", "")), GameData.TUER_BILD["eingangstuer"]))
+				var tuer_id := str(sim.doors.get(anc, {}).get("id", ""))
+				leaf.material_override = _bild_mat(GameData.TUER_BILD.get(tuer_id, GameData.TUER_BILD["eingangstuer"]), GameData.TUER_AUSSCHNITT.get(tuer_id, [0.0, 0.0, 1.0, 1.0]))
 				leaf.position = Vector3((0.5 if along_x else 0.0), 1.05, (0.0 if along_x else 0.5))
 				hinge.add_child(leaf)
 				_door_nodes[anc] = hinge
 				# Fester dunkler Türrahmen in den Spalten neben dem Blatt: sonst sieht man dort den Boden und es flimmert (Z-Fighting)
 				var jamb_col := Color(0.12, 0.1, 0.09)
-				var jamb_h := 2.0
+				# Wand über der Tür bis zur Decke: ohne sie sähe man in den Hohlraum über dem Blatt
+				var sturz_h := WALL_H - (0.1 + DOOR_H + 0.09)
+				var sturz_size := Vector3(dsz.x, sturz_h, leaf_t + 0.04) if along_x else Vector3(leaf_t + 0.04, sturz_h, dsz.z)
+				var sturz_art := "aussen" if _grenzt_an_aussen(anc) else "wand"
+				_box_m(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), _wand_mat(GameData.oberflaeche(cfg.target, sturz_art, "mauer")))
+				# Zarge: zwei Seitenteile und ein Sturz um die Öffnung (6 cm dick)
 				for sgn in [-1.0, 1.0]:
 					if along_x:
-						_box(Vector3(0.06, jamb_h, leaf_t + 0.04), p + Vector3(sgn * 0.45, 0.1 + jamb_h * 0.5, 0), jamb_col, 0.8)
+						_box(Vector3(0.06, DOOR_H + 0.03, leaf_t + 0.04), p + Vector3(sgn * 0.47, 0.1 + (DOOR_H + 0.03) * 0.5, 0), jamb_col, 0.8)
 					else:
-						_box(Vector3(leaf_t + 0.04, jamb_h, 0.06), p + Vector3(0, 0.1 + jamb_h * 0.5, sgn * 0.45), jamb_col, 0.8)
+						_box(Vector3(leaf_t + 0.04, DOOR_H + 0.03, 0.06), p + Vector3(0, 0.1 + (DOOR_H + 0.03) * 0.5, sgn * 0.47), jamb_col, 0.8)
+				if along_x:
+					_box(Vector3(dsz.x, 0.06, leaf_t + 0.04), p + Vector3(0, 0.1 + DOOR_H + 0.03, 0), jamb_col, 0.8)
+				else:
+					_box(Vector3(leaf_t + 0.04, 0.06, dsz.z), p + Vector3(0, 0.1 + DOOR_H + 0.03, 0), jamb_col, 0.8)
 			"R":
 				# Regal ohne Beute: hohes Holzregal mit zwei Böden; die Klappe vorn schwingt beim Öffnen auf (Kollision wie Vitrine)
 				var rholz := Color(0.42, 0.28, 0.17)

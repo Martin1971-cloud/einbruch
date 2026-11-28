@@ -254,6 +254,11 @@ const FENSTER_BILD := {
 	"fenster_milchglas": "res://assets/objekte/zustand/3d/fenster_milchglas.png",
 	"fenster_bleiglas": "res://assets/objekte/zustand/3d/fenster_bleiglas.png",
 }
+## Türblatt-Ausschnitt im Bild (Bruchteile [x0, y0, x1, y1]): Haus- und Mitteltür haben einen Rahmen im Bild, der nicht in die 1-Meter-Öffnung gehört.
+const TUER_AUSSCHNITT := {
+	"eingangstuer": [0.2, 0.14, 0.85, 0.93],
+	"mitteltuer": [0.2, 0.1, 0.85, 0.92],
+}
 ## Innenansicht des offenen Safes (3D), erscheint bei geöffneter Tresortür.
 const SAFE_OFFEN_BILD := "res://assets/objekte/zustand/3d/safe_offen.png"
 
