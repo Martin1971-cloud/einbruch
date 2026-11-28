@@ -579,13 +579,13 @@ func _build_fine(spec: Dictionary) -> void:
 			"R":
 				# Regal ohne Beute: hohes Holzregal mit zwei Böden; die Klappe vorn schwingt beim Öffnen auf (Kollision wie Vitrine)
 				var rholz := Color(0.42, 0.28, 0.17)
-				_box(Vector3(sz.x, 2.0, sz.z), p + Vector3(0, 1.0, 0), rholz, 0.8)
-				for hy in [0.6, 1.3]:
-					_box(Vector3(sz.x + 0.02, 0.05, sz.z + 0.02), p + Vector3(0, hy, 0), Color(0.55, 0.4, 0.26), 0.7)
+				_kollisionskasten(Vector3(sz.x, 2.0, sz.z), p + Vector3(0, 1.0, 0), rholz)
+				_objekt_bild(GameData.REGAL_BILD, p, 2.0 * GameData.REGAL_SEITENVERHAELTNIS)
 				var rklappe := Node3D.new()
 				rklappe.position = Vector3(p.x - sz.x * 0.47, 0.0, p.z + sz.z * 0.5 + 0.02)
 				add_child(rklappe)
 				_mesh_in(rklappe, Vector3(sz.x * 0.92, 1.9, 0.04), Vector3(sz.x * 0.47, 1.0, 0.0), Color(0.5, 0.34, 0.2), 0.6)
+				rklappe.get_child(0).layers = 0   # die Klappe steckt im Bild; ihre Bewegung läuft unsichtbar mit
 				_deko_anim[Vector2i(floori(float(r[0] + r[2]) * 0.5 / Sim.SUB), floori(float(r[1] + r[3]) * 0.5 / Sim.SUB))] = {"node": rklappe, "kind": "R", "rest": rklappe.position}
 			"Z":
 				# Zeitungsständer: grauer Ständer, der Zeitungsstapel obenauf hebt sich beim Öffnen leicht und kippt (Kollision wie Vitrine)
@@ -614,7 +614,7 @@ func _build_fine(spec: Dictionary) -> void:
 				_box(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0), Color(0.36, 0.22, 0.13), 0.7)
 			"C":
 				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0))
-				_vitrine_bild(p, sz)
+				_objekt_bild(GameData.VITRINE_BILD, p, sz.x)
 				# Glasdeckel: an der Rückkante gelenkt, hebt sich beim Öffnen der Vitrine (siehe _sync)
 				var anc_c := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var hinge_c := Node3D.new()
@@ -630,7 +630,8 @@ func _build_fine(spec: Dictionary) -> void:
 				hinge_c.add_child(lid)
 				_case_lids[anc_c] = hinge_c
 			"S":
-				_box(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56), 0.4, 0.6)
+				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56))
+				_objekt_bild(GameData.SAFE_BILD, p, 1.6 * GameData.SAFE_SEITENVERHAELTNIS)
 				# Tresortür auf der Vorderseite: Drehpunkt am linken Rand, schwingt beim Öffnen auf
 				var anc_s := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var hinge_s := Node3D.new()
@@ -638,11 +639,12 @@ func _build_fine(spec: Dictionary) -> void:
 				add_child(hinge_s)
 				var door_s := MeshInstance3D.new()
 				var dbm := BoxMesh.new()
-				dbm.size = Vector3(sz.x * 0.9, 1.4, 0.06)
+				dbm.size = Vector3(sz.x * 0.96, 1.5, 0.06)
 				door_s.mesh = dbm
 				door_s.material_override = _bild_mat(GameData.TUER_BILD["tresortuer"])
-				door_s.position = Vector3(sz.x * 0.45, 0.75, 0.03)
+				door_s.position = Vector3(sz.x * 0.48, 0.8, 0.03)
 				hinge_s.add_child(door_s)
+				door_s.layers = 0   # die Tür steckt im Bild, ihre Öffnung läuft unsichtbar mit
 				_safe_nodes[anc_s] = hinge_s
 				# Innenansicht des Safes: erscheint, sobald die Tresortür offen ist
 				var innen := Sprite3D.new()
@@ -657,31 +659,36 @@ func _build_fine(spec: Dictionary) -> void:
 			"K":
 				# Kassenschublade: fährt beim Öffnen heraus (siehe _sync)
 				var anc_k := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
-				_drawer_nodes[anc_k] = _box(Vector3(0.45, 0.9, 0.45), p + Vector3(0, 1.0 + 0.45, 0), Color(0.85, 0.2, 0.2), 0.4)
+				_drawer_nodes[anc_k] = _kollisionskasten(Vector3(0.45, 0.9, 0.45), p + Vector3(0, 1.0 + 0.45, 0), Color(0.85, 0.2, 0.2))
+				_objekt_bild(GameData.KASSE_BILD, p, sz.x, 1.0)
 
 ## Unsichtbarer Kollisionskörper der Vitrine: ohne Umriss und ohne Zeichnung (layers 0). Die Sichtbarkeit
 ## wird jeden Frame gesetzt, deshalb steuert hier die Ebene und nicht das Flag "visible".
-func _kollisionskasten(size: Vector3, pos: Vector3) -> MeshInstance3D:
+func _kollisionskasten(size: Vector3, pos: Vector3, col := Color(0.93, 0.9, 0.86)) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
 	mi.mesh = bm
-	mi.material_override = _mat(Color(0.93, 0.9, 0.86), 0.25)
+	mi.material_override = _mat(col, 0.25)
 	mi.position = pos
 	mi.layers = 0
 	add_child(mi)
 	return mi
 
-## Vitrine als aufrecht stehendes Bild (wie das Fahrzeug): Breite = Feldbreite, Fuß auf dem Boden.
-func _vitrine_bild(p: Vector3, sz: Vector3) -> void:
-	var bild: Texture2D = load(GameData.VITRINE_BILD)
+## Standard-Fuß: die Oberkante der Bodenplatte (0,1 m), sonst steht das Bild im Boden.
+const BODEN_OBEN := 0.1
+
+## Objekt als aufrecht stehendes Bild (wie das Fahrzeug): Breite in Metern, Fuß auf der Höhe fuss.
+func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -> Sprite3D:
+	var bild: Texture2D = load(pfad)
 	var sp := Sprite3D.new()
 	sp.texture = bild
-	sp.pixel_size = sz.x / float(bild.get_width())
-	sp.position = Vector3(p.x, float(bild.get_height()) * sp.pixel_size * 0.5, p.z)
+	sp.pixel_size = breite / float(bild.get_width())
+	sp.position = Vector3(p.x, fuss + float(bild.get_height()) * sp.pixel_size * 0.5, p.z)
 	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
 	add_child(sp)
+	return sp
 
 ## Wände als durchgehende Stücke entlang der Mittellinie. Gleich liegende Rechtecke werden zusammengefasst,
 ## Türöffnungen bleiben frei. So entstehen keine Blöcke, Pfosten oder Lücken an den Übergängen.

@@ -61,7 +61,7 @@ func _planung() -> void:
 		["MOVE", {"to": "aussen_eingang"}],
 		["TOOL", {"tool": "lockpick", "on": "eingangstuer"}],
 		["OPEN", {"on": "eingangstuer"}],
-		["MOVE", {"cell": [9, 3]}],
+		["MOVE", {"cell": [11, 3]}],
 		["TOOL", {"tool": "lockpick", "on": "kasse"}],
 		["OPEN", {"on": "kasse"}],
 		["TAKE", {"loot": "kasse"}],

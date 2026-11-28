@@ -61,7 +61,10 @@ func _process(_d: float) -> bool:
 			_fits("Planung")
 			_main.current._on_example()
 			_check(_main.current._res.get("status", "") != "", "Vorschau berechnet")
-			_main.current.ausfuehren()
+			for d in _main.current.get_children():
+				if d is AcceptDialog:
+					d.queue_free()   # offene Hinweise blockieren den Wechsel in die Ausführung
+			_main.current._run_execution()   # direkt starten: ausfuehren() würde bei mehreren gespeicherten Plänen einen Auswahldialog öffnen
 			_step = 4
 		4:
 			print("Ausführung:")

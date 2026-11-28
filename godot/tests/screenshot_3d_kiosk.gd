@@ -62,7 +62,7 @@ func _process(_d: float) -> bool:
 				{"t": "MOVE", "to": "aussen_eingang"},
 				{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 				{"t": "OPEN", "on": "eingangstuer"},
-				{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]},
+				{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [11, 3]},
 				{"t": "TOOL", "tool": "lockpick", "on": "kasse"},
 				{"t": "OPEN", "on": "kasse"},
 				{"t": "TAKE", "loot": "kasse"},

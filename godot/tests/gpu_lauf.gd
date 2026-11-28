@@ -56,7 +56,7 @@ func _process(d: float) -> bool:
 		var pl = _main.current
 		pl.plans["teo"] = [
 			{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
-			{"t": "OPEN", "on": "eingangstuer"}, {"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]},
+			{"t": "OPEN", "on": "eingangstuer"}, {"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [11, 3]},
 			{"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"},
 			{"t": "TAKE", "loot": "kasse"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"}]
 		if pl.plans.has("otto"):

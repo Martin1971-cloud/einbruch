@@ -249,6 +249,15 @@ const TUER_BILD := {
 }
 ## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
 const VITRINE_BILD := "res://assets/objekte/einrichtung/vitrine.png"
+## 3D-Bild der Kasse auf dem Tresen (freigestellt, aufrecht stehend).
+const KASSE_BILD := "res://assets/objekte/einrichtung/kasse.png"
+## 3D-Bild des geschlossenen Wertschranks (freigestellt, aufrecht stehend).
+const SAFE_BILD := "res://assets/objekte/einrichtung/safe.png"
+## Breite zu Höhe des Wertschrankbildes (863 zu 1110 Pixel), damit das Bild die Höhe von 1,6 m bekommt.
+const SAFE_SEITENVERHAELTNIS := 0.777
+## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
+const REGAL_BILD := "res://assets/objekte/einrichtung/regal.png"
+const REGAL_SEITENVERHAELTNIS := 0.479
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 const TUER_ZUSTAND_2D := {
 	"eingangstuer": "tuer",
@@ -491,8 +500,8 @@ const ZIELE_ROH := {
 					[128, 24, 152, 41, "S"],
 					[192, 48, 200, 96, "H"],  # Tresen: 3 m lang, 0,5 m tief, 1 m Gang zur Ostwand (Holz, blockiert wie eine Vitrine)
 					[192, 48, 200, 64, "K"],  # Kasse auf dem Tresen, Mitte des Tresens
-					[128, 80, 144, 96, "Z"],  # Zeitungsständer neben dem Tresen, frei von der Sitzgruppe (Dekoration, Kollision wie Vitrine)
-					[112, 48, 128, 64, "R"],  # Regal (Dekoration, Kollision wie Vitrine)
+					[144, 96, 160, 112, "Z"],  # Zeitungsständer neben dem Eingang, rechts von der Tür: der Kunde sieht ihn zuerst (Dekoration, Kollision wie Vitrine)
+					[160, 32, 176, 48, "R"],  # Regal an der Nordwand, östlich des Wertschranks (Dekoration, Kollision wie Vitrine)
 				],
 		},
 		"doors": [
@@ -515,8 +524,8 @@ const ZIELE_ROH := {
 			{"id": "kasse", "pos": [12, 3], "kat": "bargeld", "value": 6000},
 			# Wertschrank (Original: Geld 500 g und eine Zigarrenkiste 2 kg, im selben Behälter)
 			# Aufteilung: Geld 16.000 € (500 g), Zigarrenkiste 6.000 € (2 kg). Im Spiel ein Beutestück.
-			{"id": "deko_regal", "pos": [7, 3], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_zeitung", "pos": [8, 5], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_regal", "pos": [10, 2], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_zeitung", "pos": [9, 6], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "safe", "pos": [8, 2], "kat": "bargeld", "value": 22000, "parts": [["ziel.kiosk.teil.safe.0", 16000], ["ziel.kiosk.teil.safe.1", 6000]]},
 		],
 		"guards": [],
@@ -1041,10 +1050,7 @@ static func target_now(stufe: int, id := "museum") -> Dictionary:
 ## rect in Unterfeldern (1 Feld = 16), kind: tisch, stuhl, regal, bild, pflanze, kiste.
 const DEKO := {
 	"kiosk": [
-		{"kind": "regal", "rect": [104, 24, 120, 40]},
-		{"kind": "tisch", "rect": [108, 84, 124, 100]},
-		{"kind": "stuhl", "rect": [108, 102, 116, 110]},
-		{"kind": "pflanze", "rect": [154, 24, 162, 34]},
+		{"kind": "pflanze", "rect": [106, 106, 118, 118]},
 		{"kind": "bild", "rect": [104, 96, 107, 112]},
 	],
 	"curiosity": [

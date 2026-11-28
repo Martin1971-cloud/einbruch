@@ -3,7 +3,7 @@ extends SceneTree
 func _init() -> void:
 	var plan := [
 		{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"}, {"t": "OPEN", "on": "eingangstuer"},
-		{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"},
+		{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [11, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"},
 		{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"},
 	]
 	for variant in ["ohne Kleidung", "Brecheisen mit Kleidung"]:
