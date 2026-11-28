@@ -116,7 +116,7 @@ func _start() -> void:
 		["Grundriss: Alles", func(): _klick_key("grid.alles")],
 		["Plan bauen", func(): _plan_einrichten()],
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
-		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("plan.ausfuehrung_btn")],
+		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("nav.ausfuehrung")],
 		["Ausführung läuft", func(): _snap("15_ausfuehrung_start")],
 		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
 		["Ausführung abwarten", func(): _warten_ende()],
