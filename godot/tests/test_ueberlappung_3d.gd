@@ -40,6 +40,14 @@ func _freistehend(m: MeshInstance3D) -> bool:
 			return false   # Türblätter und Scheiben mit Bild: liegen auf dem Körper
 	return true
 
+## Berührung an der Kante zählt nicht: Überlappung nur, wenn sie mehr als eine Toleranz beträgt.
+## Kein grow() mit negativem Wert, weil das bei dünnen Körpern eine negative Größe ergibt.
+func _ueberlappt(a: AABB, b: AABB) -> bool:
+	var tol := Vector3.ONE * 0.02
+	var lo := a.position.max(b.position) + tol
+	var hi := a.end.min(b.end) - tol
+	return lo.x < hi.x and lo.y < hi.y and lo.z < hi.z
+
 func _aabb(m: MeshInstance3D) -> AABB:
 	return m.global_transform * (m.mesh as BoxMesh).get_aabb()
 
@@ -82,7 +90,7 @@ func _process(_d: float) -> bool:
 	var wandtreffer := 0
 	for m in teile:
 		for w in waende:
-			if _aabb(m).grow(-0.02).intersects(_aabb(w).grow(-0.02)):
+			if _ueberlappt(_aabb(m), _aabb(w)):
 				wandtreffer += 1
 				if wandtreffer <= 5:
 					print("  Wand-Durchdringung %s: %s %s in Wand %s" % [_ziele[_index], str(m.global_position), str((m.mesh as BoxMesh).size), str(w.global_position)])
@@ -90,11 +98,7 @@ func _process(_d: float) -> bool:
 	var treffer := 0
 	for i in range(teile.size()):
 		for j in range(i + 1, teile.size()):
-			var a := _aabb(teile[i])
-			var b := _aabb(teile[j])
-			# Ein kleiner Toleranzwert, damit Berührungen an der Kante nicht als Durchdringung zählen
-			var grow := 0.02
-			if a.grow(-grow).intersects(b.grow(-grow)):
+			if _ueberlappt(_aabb(teile[i]), _aabb(teile[j])):
 				treffer += 1
 				if treffer <= 5:
 					print("  Überschneidung %s: %s %s %s und %s %s %s" % [_ziele[_index], str(teile[i].global_position), str((teile[i].mesh as BoxMesh).size), str(teile[i].material_override.albedo_color if teile[i].material_override is StandardMaterial3D else "-"), str(teile[j].global_position), str((teile[j].mesh as BoxMesh).size), str(teile[j].material_override.albedo_color if teile[j].material_override is StandardMaterial3D else "-")])

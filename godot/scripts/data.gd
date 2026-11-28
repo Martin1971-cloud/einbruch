@@ -455,38 +455,38 @@ const ZIELE_ROH := {
 		# Grundriss aus den Originaldaten (tools/make_kiosk_grundriss.py, TOBAETA0.DAT / TCBUILD.DAT).
 		# Pixel des Originals = Unterfelder (SUB 16). Ein Feld = 16 Pixel.
 		"map": [
-			"oooooooooooooooooooo",
-			"ooooooWWSSWooooooooo",
-			"ooooooW.SSCooooooooo",
-			"ooooooW...Kooooooooo",
-			"ooooooW...Cooooooooo",
-			"ooooooW...Cooooooooo",
-			"ooooooW...Cooooooooo",
-			"ooooooWWDWCooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-		],
+				"oooooooooooooooooooo",
+				"ooooooWWSSWWWWoooooo",
+				"ooooooW.SS...Woooooo",
+				"ooooooW.....KWoooooo",
+				"ooooooW.....CWoooooo",
+				"ooooooW.....CWoooooo",
+				"ooooooW......Woooooo",
+				"ooooooWWDWWWWWoooooo",
+				"oooooooooooooooooooo",
+				"oooooooooooooooooooo",
+				"oooooooooooooooooooo",
+				"oooooooooooooooooooo",
+			],
 		"fine": {
 			"sub": 16, "w": 320, "h": 192, "bg": "o",
 			"paint": [
-				# Neu entworfen: klare Außenwand (8 Unterfelder = 0,5 m), eine Tür (1 m) in der Südwand, Wertschrank an der Nordwand,
-				# Tresen mit Kasse an der Ostwand. Raster: 1 Feld = 16 Unterfelder.
-				[96, 16, 176, 128, "."],
-				[96, 16, 176, 24, "W"],
-				[96, 24, 104, 120, "W"],
-				[96, 64, 104, 80, "F"],  # Schaufenster (Glas): mit dem Glasschneider öffnen
-				[168, 24, 176, 120, "W"],
-				[96, 120, 128, 128, "W"],
-				[144, 120, 176, 128, "W"],
-				[128, 120, 144, 128, "D"],
-				[128, 24, 152, 41, "S"],
-				[160, 40, 168, 120, "H"],  # Tresen (Holz, blockiert und verdeckt die Sicht wie eine Vitrine)
-				[160, 48, 168, 64, "K"],
-				[144, 80, 160, 96, "Z"],  # Zeitungsständer (Dekoration, Kollision wie Vitrine)
-				[112, 48, 128, 64, "R"],  # Regal (Dekoration, Kollision wie Vitrine)
-			],
+					# Neu entworfen: klare Außenwand (8 Unterfelder = 0,5 m), eine Tür (1 m) in der Südwand, Wertschrank an der Nordwand,
+					# Tresen mit Kasse an der Ostwand. Raster: 1 Feld = 16 Unterfelder. Raum 7 m x 6 m innen.
+					[96, 16, 224, 128, "."],
+					[96, 16, 224, 24, "W"],
+					[96, 24, 104, 120, "W"],
+					[96, 64, 104, 80, "F"],  # Schaufenster (Glas): mit dem Glasschneider öffnen
+					[216, 24, 224, 120, "W"],
+					[96, 120, 128, 128, "W"],
+					[144, 120, 224, 128, "W"],
+					[128, 120, 144, 128, "D"],
+					[128, 24, 152, 41, "S"],
+					[192, 48, 200, 96, "H"],  # Tresen: 3 m lang, 0,5 m tief, 1 m Gang zur Ostwand (Holz, blockiert wie eine Vitrine)
+					[192, 48, 200, 64, "K"],  # Kasse auf dem Tresen, Mitte des Tresens
+					[128, 80, 144, 96, "Z"],  # Zeitungsständer neben dem Tresen, frei von der Sitzgruppe (Dekoration, Kollision wie Vitrine)
+					[112, 48, 128, 64, "R"],  # Regal (Dekoration, Kollision wie Vitrine)
+				],
 		},
 		"doors": [
 			{"pos": [8, 7], "id": "eingangstuer", "res": 20, "cplx": 20, "locked": true},
@@ -496,20 +496,20 @@ const ZIELE_ROH := {
 			"aussen_eingang": [8, 8],
 			"eingangstuer": [8, 7],
 			"verkaufsraum": [7, 4],
-			"kasse": [10, 3],
+			"kasse": [12, 3],
 			"safe": [8, 2],
 			"fluchtwagen": [5, 7],
 		},
 		"rooms": [
-			{"name": "ziel.kiosk.raum.1.name", "pos": [7, 5]},
+			{"name": "ziel.kiosk.raum.1.name", "pos": [8, 4]},
 		],
 		"sensors": [],
 		"loot": [
-			{"id": "kasse", "pos": [10, 3], "kat": "bargeld", "value": 6000},
+			{"id": "kasse", "pos": [12, 3], "kat": "bargeld", "value": 6000},
 			# Wertschrank (Original: Geld 500 g und eine Zigarrenkiste 2 kg, im selben Behälter)
 			# Aufteilung: Geld 16.000 € (500 g), Zigarrenkiste 6.000 € (2 kg). Im Spiel ein Beutestück.
 			{"id": "deko_regal", "pos": [7, 3], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_zeitung", "pos": [9, 5], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_zeitung", "pos": [8, 5], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "safe", "pos": [8, 2], "kat": "bargeld", "value": 22000, "parts": [["ziel.kiosk.teil.safe.0", 16000], ["ziel.kiosk.teil.safe.1", 6000]]},
 		],
 		"guards": [],
