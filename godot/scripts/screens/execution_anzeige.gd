@@ -353,8 +353,8 @@ func _update_sight_and_rings() -> void:
 			line.position = (a + b) * 0.5
 			line.look_at(b, Vector3.UP)
 
-## Höhe des Sichtkegels über dem Boden: deutlich über der Bodenplatte (0,1 m), sonst wirkt er im Schrägblick versunken.
-const KEGEL_HOEHE := 0.3
+## Höhe des Sichtkegels über dem Boden: Augenhöhe einer Wache (ca. 1,5 m), nicht auf dem Boden.
+const KEGEL_HOEHE := 1.5
 
 func _update_cones() -> void:
 	# Einfache Darstellung: keine Sichtkegel, Sichtlinien und Ringe (weniger Rechenzeit, übersichtlicher)
