@@ -57,7 +57,7 @@ func _process(_d: float) -> bool:
 		G.tools_owned["schneidbrenner"] = true
 		var team := [_crew("teo"), _crew("otto")]
 		var plans := {"teo": _plan(_ziel), "otto": [{"t": "MOVE", "to": "fluchtwagen"}]}
-		var cfg := {"target": GameData.TARGETS[_ziel], "team": team, "plans": plans, "car": GameData.car_now("limo", 85.0)}
+		var cfg := {"target": GameData.TARGETS[_ziel], "team": team, "plans": plans, "car": GameData.car_now("limo", 85.0), "karte": false, "hehler": "allround"}
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)
 		_main.go("execution", {"config": cfg})
