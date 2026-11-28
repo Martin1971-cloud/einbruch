@@ -202,6 +202,8 @@ func _zelle_pos(zelle: Vector2i) -> Vector2:
 	if not _in_planung():
 		return Vector2.ZERO
 	var g = _main.current._grid
+	# Das Raster berechnet seine Lage erst beim Layout; ohne diesen Aufruf landet der Klick auf dem falschen Feld
+	g._layout()
 	return g.get_global_transform() * g._c(zelle)
 
 
