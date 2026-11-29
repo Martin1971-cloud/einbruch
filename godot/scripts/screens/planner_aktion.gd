@@ -287,6 +287,41 @@ func _on_changed() -> void:
 	_refresh_grid()
 	_refresh_checklist()
 	_on_preview()
+	_zeige_etage_der_planung()
+
+## Planung: Die Ansicht geht mit der gewählten Person in deren Etage, nachdem sie die Treppe genommen hat.
+## Die Etage ergibt sich aus Startfeld und den Treppenschritten des Plans (nicht aus dem Endstand am Wagen).
+func _zeige_etage_der_planung() -> void:
+	if _floor_list().is_empty() or _active == "":
+		return
+	var i := _etage_nach_plan(_active)
+	if i >= 0 and i != _grid.view_floor:
+		var rows: Array = _floor_list()[i].rows
+		_grid.view_floor = i
+		_grid.queue_redraw()
+		_grid.focus_on(Vector2(10, (float(rows[0]) + float(rows[1])) * 0.5), 1.0, true)
+
+## Etage einer Person nach ihrem Plan: Start auf der Etage ihres Startfeldes, jeder Treppenschritt wechselt sie.
+func _etage_nach_plan(id: String) -> int:
+	var start := -1
+	for c in Game.team:
+		if c.id == id and c.has("start"):
+			start = _etage_von_zeile(int(Sim._v2i(c.start).y))
+	if start < 0:
+		return -1
+	var etage := start
+	for a in plans.get(id, []):
+		if a.t == "TREPPE":
+			etage = 1 - etage if _floor_list().size() == 2 else etage
+	return etage
+
+## Index der Etage zu einer Kartenzeile (-1 ohne Etagen).
+func _etage_von_zeile(y: int) -> int:
+	for i in range(_floor_list().size()):
+		var rows: Array = _floor_list()[i].rows
+		if y >= int(rows[0]) and y < int(rows[1]):
+			return i
+	return -1
 
 ## Knopf Texte.t("plan.vorschau"): berechnet den Plan und spielt den ganzen Einbruch von vorn ab (alle Personen, Aktionen).
 func _on_vorschau() -> void:
