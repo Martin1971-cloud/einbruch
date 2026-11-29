@@ -548,7 +548,10 @@ func _am_wagen(cell: Vector2i) -> bool:
 
 ## Letzte Aktion ist ein Gehen zum Wagen: über den Namen (Einsteigen) oder über ein Feld am Wagen.
 func _endet_am_wagen(pl: Array) -> bool:
-	if pl.is_empty() or pl[-1].t != "MOVE":
+	# Ohne Aktion steht die Person am Wagen, wo sie startet
+	if pl.is_empty():
+		return true
+	if pl[-1].t != "MOVE":
 		return false
 	if pl[-1].get("to", "") == "fluchtwagen":
 		return true
@@ -713,15 +716,20 @@ func _on_map_click(cell: Vector2i) -> void:
 	_menu.popup()
 
 ## Nach einem neuen Schritt: die Zeitleiste spielt genau diesen Schritt ab (die Person läuft dorthin).
-func _watch_last(crew_id: String) -> void:
+## Spielt die Vorschau ab der ersten neuen Aktion (von) bis zum Ende der letzten, damit auch der Weg davor zu sehen ist.
+func _watch_last(crew_id: String, von: int) -> void:
 	var segs: Array = _res.get("segments", {}).get(crew_id, [])
 	if segs.is_empty():
 		return
 	var seg: Dictionary = segs[-1]
 	if int(seg.get("i", -1)) != plans[crew_id].size() - 1:
 		return
+	for s in segs:
+		if int(s.get("i", -1)) == von:
+			seg = s
+			break
 	_playhead = float(seg.start)
-	_play_until = float(seg.end)
+	_play_until = float(segs[-1].end)
 	_playing = true
 	_play_btn.text = Texte.t("plan.pause")
 
@@ -764,14 +772,15 @@ func _on_menu_pick(i: int) -> void:
 			_add(_active, {"t": "CALL_CAR"})
 		_add(_active, {"t": "MOVE", "to": "fluchtwagen"})
 		_on_changed()
-		_watch_last(_active)
+		_watch_last(_active, plans[_active].size() - 1)
 		_preview.text = Texte.t("plan.steigt_ein") % _crew_name(_active)
 		return
+	var erste_neue: int = plans[_active].size()
 	if act.has("approach"):
 		# Erst von der gegenüberliegenden Seite kommen, dann auf das Ziel zugehen (Blickrichtung)
 		_add(_active, {"t": "MOVE", "cell": act.approach})
 		act.erase("approach")
 	_add(_active, act)
 	_on_changed()
-	_watch_last(_active)
+	_watch_last(_active, erste_neue)
 	_preview.text = "[color=lightgreen]%s: %s[/color]" % [_crew_name(_active), e[0]]
