@@ -269,6 +269,8 @@ const TRESOR_AUSSCHNITT := [0.11, 0.0, 0.89, 1.0]
 const REGAL_BILD := "res://assets/objekte/einrichtung/regal.png"
 const REGAL_SEITENVERHAELTNIS := 0.479
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
+## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
+const GEMAELDE_BILD := "res://assets/objekte/einrichtung/bild.png"
 const TUER_ZUSTAND_2D := {
 	"eingangstuer": "tuer",
 	"stahltuer": "stahltuer",
@@ -482,31 +484,31 @@ const ZIELE_ROH := {
 		# Pixel des Originals = Unterfelder (SUB 16). Ein Feld = 16 Pixel.
 		"map": [
 				"oooooooooooooooooooo",
-				"ooooooWWSSWWWWoooooo",
-				"ooooooW.SS...Woooooo",
-				"ooooooW.....KWoooooo",
-				"ooooooW.....CWoooooo",
-				"ooooooW.....CWoooooo",
-				"ooooooW......Woooooo",
-				"ooooooWWDWWWWWoooooo",
-				"oooooooooooooooooooo",
-				"oooooooooooooooooooo",
+				"oooooWWWWWWWWWWooooo",
+				"oooooW..SS....Wooooo",
+				"oooooW..SS....Wooooo",
+				"oooooW......K.Wooooo",
+				"oooooW......C.Wooooo",
+				"oooooW......C.Wooooo",
+				"oooooW........Wooooo",
+				"oooooW........Wooooo",
+				"oooooWWWDWWWWWWooooo",
 				"oooooooooooooooooooo",
 				"oooooooooooooooooooo",
 			],
 		"fine": {
 			"sub": 16, "w": 320, "h": 192, "bg": "o",
 			"paint": [
+					[88, 8, 232, 136, "."],
+					[88, 8, 232, 16, "W"],
+					[88, 8, 96, 136, "W"],
+					[224, 8, 232, 136, "W"],
+					[88, 128, 128, 136, "W"],
+					[144, 128, 232, 136, "W"],
+					[128, 128, 144, 136, "D"],
+					[88, 64, 96, 80, "F"],  # Schaufenster (Glas): mit dem Glasschneider öffnen
 					# Neu entworfen: klare Außenwand (8 Unterfelder = 0,5 m), eine Tür (1 m) in der Südwand, Wertschrank an der Nordwand,
 					# Tresen mit Kasse an der Ostwand. Raster: 1 Feld = 16 Unterfelder. Raum 7 m x 6 m innen.
-					[96, 8, 224, 128, "."],
-					[96, 8, 224, 16, "W"],
-					[96, 8, 104, 128, "W"],
-					[96, 64, 104, 80, "F"],  # Schaufenster (Glas): mit dem Glasschneider öffnen
-					[216, 8, 224, 128, "W"],
-					[96, 120, 128, 128, "W"],
-					[144, 120, 224, 128, "W"],
-					[128, 120, 144, 128, "D"],
 					[128, 24, 152, 41, "S"],
 					[192, 48, 200, 96, "H"],  # Tresen: 3 m lang, 0,5 m tief, 1 m Gang zur Ostwand (Holz, blockiert wie eine Vitrine)
 					[192, 48, 200, 64, "K"],  # Kasse auf dem Tresen, Mitte des Tresens
@@ -515,16 +517,16 @@ const ZIELE_ROH := {
 				],
 		},
 		"doors": [
-			{"pos": [8, 7], "id": "eingangstuer", "res": 20, "cplx": 20, "locked": true},
-			{"pos": [6, 4], "id": "schaufenster", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
+			{"pos": [8, 8], "id": "eingangstuer", "res": 20, "cplx": 20, "locked": true},
+			{"pos": [5, 4], "id": "schaufenster", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
 		],
 		"points": {
-			"aussen_eingang": [8, 8],
-			"eingangstuer": [8, 7],
+			"aussen_eingang": [8, 9],
+			"eingangstuer": [8, 8],
 			"verkaufsraum": [7, 4],
 			"kasse": [12, 3],
 			"safe": [8, 2],
-			"fluchtwagen": [5, 7],
+			"fluchtwagen": [4, 7],
 		},
 		"rooms": [
 			{"name": "ziel.kiosk.raum.1.name", "pos": [8, 4]},
@@ -1061,7 +1063,7 @@ static func target_now(stufe: int, id := "museum") -> Dictionary:
 const DEKO := {
 	"kiosk": [
 		{"kind": "pflanze", "rect": [106, 106, 118, 118]},
-		{"kind": "bild", "rect": [104, 96, 107, 112]},
+		{"kind": "bild", "rect": [96, 96, 99, 112]},
 	],
 	"curiosity": [
 		{"kind": "regal", "rect": [48, 40, 72, 52]},

@@ -34,8 +34,23 @@ func _build_deko(liste: Array) -> void:
 			"bild":
 				var bw := maxf(w, 0.04)
 				var bd := maxf(dp, 0.04)
-				_box(Vector3(bw, 0.9, bd), Vector3(cx, 1.5, cz), Color(0.3, 0.22, 0.12), 0.6)
-				_box(Vector3(bw * 0.8 + 0.02, 0.7, bd * 0.3 + 0.02), Vector3(cx, 1.5, cz), Color(0.78, 0.7, 0.5), 0.8)
+				# Wandbild: flache Bildfläche auf der Wand, zeigt in den Raum
+				var raum := _building_box(cfg.target).get_center()
+				var bild := MeshInstance3D.new()
+				var bild_quad := QuadMesh.new()
+				if bw < bd:
+					var zum_raum := 1.0 if cx < raum.x else -1.0
+					bild_quad.size = Vector2(bd, 0.9)
+					bild.rotation.y = zum_raum * PI * 0.5
+					bild.position = Vector3(cx + zum_raum * (bw * 0.5 + 0.004), 1.5, cz)
+				else:
+					var zum_raum_z := 1.0 if cz < raum.y else -1.0
+					bild_quad.size = Vector2(bw, 0.9)
+					bild.rotation.y = 0.0 if zum_raum_z > 0.0 else PI
+					bild.position = Vector3(cx, 1.5, cz + zum_raum_z * (bd * 0.5 + 0.004))
+				bild.mesh = bild_quad
+				bild.material_override = _bild_mat(GameData.GEMAELDE_BILD)
+				add_child(bild)
 			"pflanze":
 				_cyl(0.2, 0.4, Vector3(cx, 0.2, cz), Color(0.5, 0.3, 0.2), 0.8)
 				_cyl(0.32, 0.9, Vector3(cx, 0.85, cz), Color(0.2, 0.42, 0.22), 0.9)
@@ -398,14 +413,16 @@ func _build_world() -> void:
 	_car_node.visible = false
 
 ## Eine Tür liegt an der Außenkante, wenn ein Nachbarfeld außen ist (Zeichen "o" in der Karte).
-func _grenzt_an_aussen(c: Vector2i) -> bool:
+## Außenseite einer Wand an dieser Zelle: Vorzeichen entlang der Wandnormale (+1 oder -1), 0 wenn innen.
+func _aussen_seite(c: Vector2i, achse: int) -> int:
 	var rows: Array = cfg.target.map
-	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		var n: Vector2i = c + d
+	var richtung := Vector2i(0, 1) if achse == 2 else Vector2i(1, 0)
+	for sgn in [1, -1]:
+		var n: Vector2i = c + richtung * sgn
 		if n.y >= 0 and n.y < rows.size() and n.x >= 0 and n.x < String(rows[n.y]).length():
 			if String(rows[n.y]).substr(n.x, 1) == "o":
-				return true
-	return false
+				return sgn
+	return 0
 
 ## Gebäude aus dem feinen Grundriss: jedes Rechteck wird ein Körper (Maße in Feldern).
 ## Umriss des Gebäudes in Feldkoordinaten: aus dem feinen Grundriss, sonst aus der Karte.
@@ -542,8 +559,9 @@ func _build_fine(spec: Dictionary) -> void:
 				# Wand über der Tür bis zur Decke: ohne sie sähe man in den Hohlraum über dem Blatt
 				var sturz_h := WALL_H - (0.1 + DOOR_H + 0.09)
 				var sturz_size := Vector3(dsz.x, sturz_h, leaf_t + 0.04) if along_x else Vector3(leaf_t + 0.04, sturz_h, dsz.z)
-				var sturz_art := "aussen" if _grenzt_an_aussen(anc) else "wand"
-				_box_m(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), _wand_mat(GameData.oberflaeche(cfg.target, sturz_art, "mauer")), false)
+				# Sturz wie ein Wandstück: außen Backstein, innen Putz; die Außenseite kommt aus der Karte
+				var sturz_achse := 2 if along_x else 0
+				_wand_stueck(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), sturz_achse, _aussen_seite(anc, sturz_achse))
 				# Zarge: zwei Seitenteile und ein Sturz um die Öffnung (6 cm dick)
 				for sgn in [-1.0, 1.0]:
 					if along_x:
