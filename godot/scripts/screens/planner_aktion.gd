@@ -548,6 +548,16 @@ func _am_wagen(cell: Vector2i) -> bool:
 	var wagen: Vector2i = Sim._v2i(target.points.fluchtwagen)
 	return maxi(absi(cell.x - wagen.x), absi(cell.y - wagen.y)) <= 1
 
+## Ein Weg, der am Wagen endet (Feld oder Name), ohne Einsteigen.
+func _ist_wagenweg(a: Dictionary) -> bool:
+	if a.get("to", "") == "fluchtwagen":
+		return true
+	if a.has("cell"):
+		return _am_wagen(Vector2i(int(a.cell[0]), int(a.cell[1])))
+	if a.has("fine"):
+		return _am_wagen(Vector2i(floori(a.fine[0] / float(Sim.SUB)), floori(a.fine[1] / float(Sim.SUB))))
+	return false
+
 ## Der Plan endet mit „Einsteigen“: nur dann sitzt die Person im Auto und gilt als entkommen.
 func _endet_am_wagen(pl: Array) -> bool:
 	return not pl.is_empty() and bool(pl[-1].get("board", false))
@@ -775,10 +785,16 @@ func _on_menu_pick(i: int) -> void:
 	var e: Array = _menu_entries[i]
 	var act: Dictionary = e[1].duplicate(true)
 	if act.t == "BOARD":
-		# Einsteigen: den Wagen rufen (falls noch nicht geschehen) und zum Wagen gehen
-		if not _has_call_car(_active):
-			_add(_active, {"t": "CALL_CAR"})
-		_add(_active, {"t": "MOVE", "to": "fluchtwagen", "board": true})
+		# Einsteigen: den Wagen rufen (falls noch nicht geschehen) und zum Wagen gehen.
+		# Steht die Person schon am Wagen (letzter Weg dorthin), wird dieser Weg zum Einsteigen, sonst entsteht ein zweiter Weg.
+		var pl: Array = plans[_active]
+		var letzter_weg: bool = not pl.is_empty() and pl[-1].t == "MOVE" and _ist_wagenweg(pl[-1])
+		if letzter_weg:
+			pl[-1] = {"t": "MOVE", "to": "fluchtwagen", "board": true}
+		else:
+			if not _has_call_car(_active):
+				_add(_active, {"t": "CALL_CAR"})
+			_add(_active, {"t": "MOVE", "to": "fluchtwagen", "board": true})
 		_on_changed()
 		_watch_last(_active, plans[_active].size() - 1)
 		_preview.text = Texte.t("plan.steigt_ein") % _crew_name(_active)

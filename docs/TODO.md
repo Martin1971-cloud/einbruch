@@ -1,4 +1,3 @@
 # Offene Punkte
 
-- 3D-Ansicht, Kiosk: Ein runder Gegenstand mit grüner Mitte sitzt an der Oberkante der Vorderwand, links vom Eingang, und ist nur knapp zu sehen. Die Quelle ist noch nicht identifiziert. Der Zeitungsständer (Feld 9,6) passt nicht, die Straßenlaternen auch nicht. Vorgehen: Objekte einzeln ausblenden und prüfen, wann er verschwindet.
-- Zeitleiste: Nach dem Einsteigen erscheinen doppelte Einträge „Gehen nach Fluchtwagen“. Ursache noch nicht untersucht.
+- 3D-Ansicht, Kiosk: Der runde Gegenstand mit grünem Laub ist die Pflanze auf den Feldern 6–7, 6–7 (Kiosk-Daten, DEKO). Sie steht direkt hinter der Vorderwand, deshalb sieht man nur ihre Oberkante. Lösung offen: Pflanze um ein Feld nach innen setzen (Regeln aus CLAUDE.md zu Dekoabständen prüfen) oder die Vorderwand-Verdeckung hinnehmen.
