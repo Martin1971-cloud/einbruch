@@ -541,17 +541,21 @@ func ausfuehren() -> void:
 		return
 	_run_execution()
 
-## Letzte Aktion ist ein Gehen zum Fluchtwagen: über den Namen (Einsteigen) oder über das Feld (Klick aufs Wagenfeld).
+## Am Wagen heißt: auf dem Wagenfeld oder daneben. Die Simulation zählt das ebenso als Flucht (Nachbarfeld).
+func _am_wagen(cell: Vector2i) -> bool:
+	var wagen: Vector2i = Sim._v2i(target.points.fluchtwagen)
+	return maxi(absi(cell.x - wagen.x), absi(cell.y - wagen.y)) <= 1
+
+## Letzte Aktion ist ein Gehen zum Wagen: über den Namen (Einsteigen) oder über ein Feld am Wagen.
 func _endet_am_wagen(pl: Array) -> bool:
 	if pl.is_empty() or pl[-1].t != "MOVE":
 		return false
 	if pl[-1].get("to", "") == "fluchtwagen":
 		return true
-	var wagen: Vector2i = Sim._v2i(target.points.fluchtwagen)
 	if pl[-1].has("cell"):
-		return Vector2i(int(pl[-1].cell[0]), int(pl[-1].cell[1])) == wagen
+		return _am_wagen(Vector2i(int(pl[-1].cell[0]), int(pl[-1].cell[1])))
 	if pl[-1].has("fine"):
-		return Vector2i(floori(pl[-1].fine[0] / float(Sim.SUB)), floori(pl[-1].fine[1] / float(Sim.SUB))) == wagen
+		return _am_wagen(Vector2i(floori(pl[-1].fine[0] / float(Sim.SUB)), floori(pl[-1].fine[1] / float(Sim.SUB))))
 	return false
 
 ## Jede Person muss am Ende am Fluchtwagen stehen, sonst kommt das Team nicht vom Gelände.
@@ -674,7 +678,7 @@ func _on_map_click(cell: Vector2i) -> void:
 		var tuer := _tuer_im_weg(cell)
 		_menu_entries.append(_weg_eintrag(tuer, {"t": "MOVE", "cell": [cell.x, cell.y]}))
 	# Am Fluchtwagen: einsteigen = Plan beenden (Original: Rückkehr zum Wagen, plLivingsPosAtCar)
-	if cell == Sim._v2i(target.points.fluchtwagen):
+	if _am_wagen(cell):
 		_menu_entries.append([Texte.t("plan.einsteigen"), {"t": "BOARD"}, true])
 	# Treppenfeld: die Person steigt auf die andere Etage (8 s)
 	for pr in target.get("treppen", []):

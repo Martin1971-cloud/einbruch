@@ -60,6 +60,9 @@ func _process(_d: float) -> bool:
 		var wagen = p.target.points.fluchtwagen
 		p._add("teo", {"t": "MOVE", "cell": [int(wagen[0]), int(wagen[1])]})
 		_check(p._nicht_am_wagen().is_empty(), "Gehen aufs Wagenfeld zählt als Plan-Ende am Wagen")
+		# Ein Feld neben dem Wagen zählt ebenso: die Simulation gilt dort als geflohen
+		p._add("teo", {"t": "MOVE", "cell": [int(wagen[0]), int(wagen[1]) - 1]})
+		_check(p._nicht_am_wagen().is_empty(), "Plan-Ende neben dem Wagen zählt als am Wagen")
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false
