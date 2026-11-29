@@ -55,21 +55,6 @@ func _mesh_in(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rough := 
 	mi.position = pos
 	parent.add_child(mi)
 
-func _kontakt(center: Vector3, achse: int, laenge: float, aussen: int) -> void:
-	var basis_farbe := Color(0.7, 0.74, 0.82)
-	var stufen := [0.4, 0.6, 0.82]
-	var breite := 0.25
-	for side in [-1, 1]:
-		if aussen != 0 and side == aussen:
-			continue
-		var into := Vector3(0, 0, float(side)) if achse == 2 else Vector3(float(side), 0, 0)
-		var size := Vector3(laenge, 0.004, breite) if achse == 2 else Vector3(breite, 0.004, laenge)
-		for k in range(stufen.size()):
-			var off := WALL_T * 0.5 + breite * (float(k) + 0.5)
-			var pos := center + into * off
-			pos.y = 0.102
-			_box(size, pos, basis_farbe * stufen[k], 0.9)
-
 ## Außenerkennung über den Grundriss: von außen (Rand) durch alle freien Felder füllen.
 ## Wände, Türen und Fenster blockieren. Erreichbare Felder gelten als außen.
 func _aussen_gitter(spec: Dictionary) -> PackedByteArray:
@@ -164,8 +149,25 @@ func _wand_stueck(size: Vector3, pos: Vector3, achse: int, aussen: int) -> void:
 	if aussen == 0:
 		_box_m(size, pos, _wand_mat(innen), false)
 		return
-	# Außenwand als ein Stück: die Außenfläche ist durchgehend, keine Naht zwischen Außen und Innen
+	# Außenwand: ein Körper mit Außenmaterial. Die Raumseite bekommt eine dünne Fläche mit Innenmaterial,
+	# damit man von innen die Innenwand sieht und keine Naht entsteht.
 	_box_m(size, pos, _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
+	var t: float = size[achse]
+	var raum := -aussen   # Richtung zum Raum
+	var flaeche := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	var breite_flaeche: float = size.x if achse == 2 else size.z
+	quad.size = Vector2(breite_flaeche, size.y)
+	flaeche.mesh = quad
+	flaeche.material_override = _wand_mat(innen)
+	var off := Vector3.ZERO
+	off[achse] = float(raum) * (t * 0.5 + 0.003)
+	flaeche.position = pos + off
+	if achse == 2:
+		flaeche.rotation.y = 0.0 if raum > 0 else PI
+	else:
+		flaeche.rotation.y = PI * 0.5 if raum > 0 else -PI * 0.5
+	add_child(flaeche)
 
 func _build_world() -> void:
 	# Nachtstimmung mit warmem Museumslicht, Bloom und Schatten
@@ -684,10 +686,10 @@ func _build_walls(spec: Dictionary) -> void:
 				_add_run(hz, roundi((y0 + y1) * 50.0), x0, x1)
 			else:
 				_add_run(vt, roundi((x0 + x1) * 50.0), y0, y1)
-		elif code == "D":
+		elif code == "D" or code == "F":
+			# Türen und Fenster brechen die Wand auf; das Fenster-Bild füllt die Öffnung
 			openings.append([x0, y0, x1, y1])
 	var col := Color(0.2, 0.24, 0.34)
-	var cap := Color(0.42, 0.47, 0.6)
 	var aussen_g := _aussen_gitter(spec)
 	for key in hz:
 		var cy: float = key / 100.0
@@ -708,8 +710,6 @@ func _build_walls(spec: Dictionary) -> void:
 			var cx: float = (a0 + a1) * 0.5
 			var aus_h := _aussen_h(aussen_g, spec, iv, cy)
 			_wand_stueck(Vector3(ln, WALL_H, WALL_T), Vector3(cx, WALL_H * 0.5, cy), 2, aus_h)
-			_kontakt(Vector3(cx, 0.0, cy), 2, ln, aus_h)
-			_box(Vector3(ln + 0.02, 0.1, WALL_T + 0.02), Vector3(cx, WALL_H + 0.05, cy), cap, 0.5)
 	for key in vt:
 		var cx2: float = key / 100.0
 		var runs2 := _merge_runs(vt[key])
@@ -728,8 +728,6 @@ func _build_walls(spec: Dictionary) -> void:
 			var cy2: float = (b0 + b1) * 0.5
 			var aus_v := _aussen_v(aussen_g, spec, iv, cx2)
 			_wand_stueck(Vector3(WALL_T, WALL_H, ln2), Vector3(cx2, WALL_H * 0.5, cy2), 0, aus_v)
-			_kontakt(Vector3(cx2, 0.0, cy2), 0, ln2, aus_v)
-			_box(Vector3(WALL_T + 0.02, 0.1, ln2 + 0.02), Vector3(cx2, WALL_H + 0.05, cy2), cap, 0.5)
 
 ## True, wenn das Wandende nicht an einer Türöffnung liegt (dann darf die Ecke verlängert werden).
 func _kein_rand(v: float, kanten: Array) -> bool:
