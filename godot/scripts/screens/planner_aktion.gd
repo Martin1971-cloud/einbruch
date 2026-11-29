@@ -623,9 +623,11 @@ func _on_map_click(cell: Vector2i) -> void:
 	# Freier Punkt: genau dorthin gehen, wenn er begehbar ist (Wände, Fenster, Vitrinen und Türen sind nicht erlaubt)
 	var f := _click_fine
 	if f.x >= 0 and Sim.plan_tile(target, f) in ["o", "."]:
-		_menu_entries.append([Texte.t("plan.hierher_gehen"), {"t": "MOVE", "fine": [f.x, f.y]}, true])
+		var tuer_f := _tuer_im_weg(Vector2i(floori(f.x / float(Sim.SUB)), floori(f.y / float(Sim.SUB))))
+		_menu_entries.append(_weg_eintrag(tuer_f, {"t": "MOVE", "fine": [f.x, f.y]}))
 	elif _walkable(cell):
-		_menu_entries.append([Texte.t("plan.hierher_gehen"), {"t": "MOVE", "cell": [cell.x, cell.y]}, true])
+		var tuer := _tuer_im_weg(cell)
+		_menu_entries.append(_weg_eintrag(tuer, {"t": "MOVE", "cell": [cell.x, cell.y]}))
 	# Am Fluchtwagen: einsteigen = Plan beenden (Original: Rückkehr zum Wagen, plLivingsPosAtCar)
 	if cell == Sim._v2i(target.points.fluchtwagen):
 		_menu_entries.append([Texte.t("plan.einsteigen"), {"t": "BOARD"}, true])
@@ -697,6 +699,29 @@ func _wache_eintrag(g: Dictionary, methode: String, name: String, werkzeug_da: b
 		label += Texte.t("plan.wache_riskant")
 	return [label, {"t": "NEUTRALIZE", "guard": g.id, "method": methode}, true]
 
+
+## Walk-Eintrag: ist ein Weg durch eine Tür blockiert, die noch zu ist, bleibt der Eintrag gesperrt und nennt die Tür.
+func _weg_eintrag(tuer: String, act: Dictionary) -> Array:
+	if tuer == "":
+		return [Texte.t("plan.hierher_gehen"), act, true]
+	return [Texte.t("plan.tuer_zuerst") % Texte.t(GameData.name_von(tuer)), act, false]
+
+## Die erste verschlossene oder geschlossene Tür auf dem Weg von der Person zum Feld (leer, wenn keine). Der Weg
+## darf durch Türen laufen, die der Plan erst öffnet; deshalb zählt der Stand am Ende des bisherigen Plans.
+func _tuer_im_weg(ziel: Vector2i) -> String:
+	var start: Vector2i = _stand_after(_active).cell
+	if start == ziel:
+		return ""
+	# plan_route arbeitet in Unterfeldern: die Mitten der beiden Felder. Nur ein Unterfeld mit Tür zählt,
+	# denn die Wand reicht oft nur über die halbe Feldtiefe (der Weg draußen läuft am Rest vorbei).
+	for f in Sim.plan_route(target, Sim.center_i(start), Sim.center_i(ziel)):
+		if Sim.plan_tile(target, f) != "D":
+			continue
+		var c := Vector2i(floori(f.x / float(Sim.SUB)), floori(f.y / float(Sim.SUB)))
+		var st: Dictionary = _res.get("states", {}).get("%d,%d" % [c.x, c.y], {}) if _res != null else {}
+		if str(st.get("kind", "")) == "door" and (st.get("locked", false) or not st.get("open", false)):
+			return str(st.get("id", ""))
+	return ""
 
 func _on_menu_pick(i: int) -> void:
 	var e: Array = _menu_entries[i]
