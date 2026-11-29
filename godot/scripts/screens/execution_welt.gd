@@ -266,13 +266,13 @@ func _build_world() -> void:
 				_:
 					_box_m(Vector3(1, 0.1, 1), p + Vector3(0, 0.05, 0), _boden_mat(tone), false)
 
-	# Straßenlaternen an den Ecken des Gebäudekomplexes
+	# Straßenlaternen an den äußeren Ecken des Gebäudekomplexes, auf dem Gehweg davor: innen stünde die Vorderwand vor dem Mast
 	var lamp_box := _building_box(cfg.target)
 	var lamp_corners := [
-		Vector3(lamp_box.position.x + 0.5, 0, lamp_box.position.y + 0.5),
-		Vector3(lamp_box.end.x - 0.5, 0, lamp_box.position.y + 0.5),
-		Vector3(lamp_box.end.x - 0.5, 0, lamp_box.end.y - 0.5),
-		Vector3(lamp_box.position.x + 0.5, 0, lamp_box.end.y - 0.5),
+		Vector3(lamp_box.position.x - 0.5, 0, lamp_box.position.y - 0.5),
+		Vector3(lamp_box.end.x + 0.5, 0, lamp_box.position.y - 0.5),
+		Vector3(lamp_box.end.x + 0.5, 0, lamp_box.end.y + 0.5),
+		Vector3(lamp_box.position.x - 0.5, 0, lamp_box.end.y + 0.5),
 	]
 	for lp in lamp_corners:
 		_cyl(0.07, 3.0, lp + Vector3(0, 1.5, 0), Color(0.1, 0.1, 0.12), 0.5, 0.6)
@@ -460,7 +460,11 @@ func _build_extras() -> void:
 	for cell in sim.doors:
 		if str(sim.doors[cell].get("kind", "")) == "stahl" and _door_nodes.has(cell):
 			var leaf := (_door_nodes[cell] as Node3D).get_child(0) as MeshInstance3D
-			leaf.material_override = _mat(Color(0.5, 0.52, 0.56), 0.35, 0.8)
+			var stahl := _mat(Color(0.5, 0.52, 0.56), 0.35, 0.8)
+			leaf.material_override = stahl
+			# Bildplatten auf dem Blatt: sonst zeigt eine Stahltür dort noch ihr Bild
+			for platte in leaf.get_children():
+				(platte as MeshInstance3D).material_override = stahl
 	if sim.panel.has("pos"):
 		var pc: Vector2i = sim.panel.pos
 		var pp := Vector3(pc.x + 0.5, 0, pc.y + 0.5)
@@ -549,8 +553,22 @@ func _build_fine(spec: Dictionary) -> void:
 				var lbm := BoxMesh.new()
 				lbm.size = leaf_size
 				leaf.mesh = lbm
+				# Holzkörper; das Bild liegt als dünne Platte auf den beiden großen Seiten. Sonst zeigen die schmalen Kanten
+				# einen Ausschnitt des Bildes (blaue Streifen), weil eine Box nur eine Fläche hat.
 				var tuer_id := str(sim.doors.get(anc, {}).get("id", ""))
-				leaf.material_override = _bild_mat(GameData.TUER_BILD.get(tuer_id, GameData.TUER_BILD["eingangstuer"]), GameData.TUER_AUSSCHNITT.get(tuer_id, [0.0, 0.0, 1.0, 1.0]))
+				leaf.material_override = _mat(Color(0.42, 0.28, 0.16), 0.6)
+				var bild := _bild_mat(GameData.TUER_BILD.get(tuer_id, GameData.TUER_BILD["eingangstuer"]), GameData.TUER_AUSSCHNITT.get(tuer_id, [0.0, 0.0, 1.0, 1.0]))
+				var dicke := leaf_size.z if along_x else leaf_size.x
+				for sgn in [1.0, -1.0]:
+					var platte: MeshInstance3D = MeshInstance3D.new()
+					var qm: QuadMesh = QuadMesh.new()
+					qm.size = Vector2(leaf_size.x, leaf_size.y) if along_x else Vector2(leaf_size.z, leaf_size.y)
+					platte.mesh = qm
+					platte.material_override = bild
+					var nach: float = sgn * (dicke * 0.5 + 0.003)
+					platte.position = Vector3(0.0, 0.0, nach) if along_x else Vector3(nach, 0.0, 0.0)
+					platte.rotation.y = (0.0 if along_x else PI * 0.5) + (PI if sgn < 0.0 else 0.0)
+					leaf.add_child(platte)
 				leaf.position = Vector3((0.5 if along_x else 0.0), 1.05, (0.0 if along_x else 0.5))
 				hinge.add_child(leaf)
 				_door_nodes[anc] = hinge
