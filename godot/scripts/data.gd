@@ -483,7 +483,6 @@ const ZIELE_ROH := {
 		# Grundriss aus den Originaldaten (tools/make_kiosk_grundriss.py, TOBAETA0.DAT / TCBUILD.DAT).
 		# Pixel des Originals = Unterfelder (SUB 16). Ein Feld = 16 Pixel.
 		"map": [
-				"oooooooooooooooooooo",
 				"oooooWWWWWWWWWWooooo",
 				"oooooW..SS....Wooooo",
 				"oooooW..SS....Wooooo",
@@ -493,6 +492,7 @@ const ZIELE_ROH := {
 				"oooooW........Wooooo",
 				"oooooW........Wooooo",
 				"oooooWWWDWWWWWWooooo",
+				"oooooooooooooooooooo",
 				"oooooooooooooooooooo",
 				"oooooooooooooooooooo",
 			],
