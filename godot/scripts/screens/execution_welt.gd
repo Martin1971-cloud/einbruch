@@ -52,8 +52,8 @@ func _build_deko(liste: Array) -> void:
 				bild.material_override = _bild_mat(GameData.GEMAELDE_BILD)
 				add_child(bild)
 			"pflanze":
-				_cyl(0.2, 0.4, Vector3(cx, 0.2, cz), Color(0.5, 0.3, 0.2), 0.8)
-				_cyl(0.32, 0.9, Vector3(cx, 0.85, cz), Color(0.2, 0.42, 0.22), 0.9)
+				# Palme im Topf als Bild, wie die übrigen Einrichtungsstücke
+				_objekt_bild(GameData.PFLANZE_BILD, Vector3(cx, 0.0, cz), 0.9)
 			"kiste":
 				_box(Vector3(w, 0.6, dp), Vector3(cx, 0.3, cz), holz, 0.8)
 	return
