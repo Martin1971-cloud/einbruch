@@ -497,9 +497,9 @@ const ZIELE_ROH := {
 					# Tresen mit Kasse an der Ostwand. Raster: 1 Feld = 16 Unterfelder. Raum 7 m x 6 m innen.
 					[96, 16, 224, 128, "."],
 					[96, 16, 224, 24, "W"],
-					[96, 24, 104, 120, "W"],
+					[96, 16, 104, 120, "W"],
 					[96, 64, 104, 80, "F"],  # Schaufenster (Glas): mit dem Glasschneider öffnen
-					[216, 24, 224, 120, "W"],
+					[216, 16, 224, 120, "W"],
 					[96, 120, 128, 128, "W"],
 					[144, 120, 224, 128, "W"],
 					[128, 120, 144, 128, "D"],

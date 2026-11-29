@@ -270,17 +270,6 @@ func _sync_body() -> void:
 		var target_s := -PI * 0.62 if bool(sl.get("opened", false)) else 0.0
 		hs.rotation.y = move_toward(hs.rotation.y, target_s, 0.03)
 		_safe_innen[scell].visible = bool(sl.get("opened", false))
-	# Kasse geöffnet: die Schublade gleitet heraus (weich, bis zur Endposition)
-	for lid in sim.loot:
-		var kl: Dictionary = sim.loot[lid]
-		var cell := Sim._v2i(kl.pos)
-		if not _drawer_nodes.has(cell):
-			continue
-		var node_d: MeshInstance3D = _drawer_nodes[cell]
-		var base: Vector3 = _drawer_pos.get(cell, node_d.position)
-		_drawer_pos[cell] = base
-		var goal := base + Vector3(0, 0, 0.35) if bool(kl.get("opened", false)) else base
-		node_d.position = node_d.position.move_toward(goal, 0.02)
 	# Objekt wird bearbeitet (Dietrich, Brecheisen, Öffnen): das Beutestück am Objekt pulsiert
 	var t_now := Time.get_ticks_msec() / 1000.0
 	for c in sim.crew:

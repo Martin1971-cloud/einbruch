@@ -658,9 +658,6 @@ func _build_fine(spec: Dictionary) -> void:
 				add_child(innen)
 				_safe_innen[anc_s] = innen
 			"K":
-				# Kassenschublade: fährt beim Öffnen heraus (siehe _sync)
-				var anc_k := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
-				_drawer_nodes[anc_k] = _kollisionskasten(Vector3(0.45, 0.9, 0.45), p + Vector3(0, 1.0 + 0.45, 0), Color(0.85, 0.2, 0.2))
 				_objekt_bild(GameData.KASSE_BILD, p, sz.x, 1.0)
 
 ## Unsichtbarer Kollisionskörper der Vitrine: ohne Umriss und ohne Zeichnung (layers 0). Die Sichtbarkeit
