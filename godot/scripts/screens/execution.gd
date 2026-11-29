@@ -97,7 +97,11 @@ func _finish() -> void:
 
 # ---------------------------------------------------------------- Schleife
 func _process(delta: float) -> void:
-	if finished or paused:
+	# Nach dem Ende läuft nichts mehr in der Simulation, die Bewegungen (Tür, Deckel, Schublade) sollen aber fertig werden
+	if finished:
+		_sync()
+		return
+	if paused:
 		return
 	_acc += delta * speed
 	_cone_t += delta
