@@ -611,7 +611,8 @@ func _build_fine(spec: Dictionary) -> void:
 				_deko_anim[Vector2i(floori(float(r[0] + r[2]) * 0.5 / Sim.SUB), floori(float(r[1] + r[3]) * 0.5 / Sim.SUB))] = {"node": pschub, "kind": "P", "rest": pschub.position}
 			"H":
 				# Tresen: dunkles Holz, kein Glasdeckel
-				_box(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0), Color(0.36, 0.22, 0.13), 0.7)
+				# ohne Umrisshülle: die dunkle Hülle stünde als schwarzer Rahmen über der Theke
+				_box_m(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0), _mat(Color(0.36, 0.22, 0.13), 0.7), false)
 			"C":
 				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0))
 				_objekt_bild(GameData.VITRINE_KORPUS_BILD, p, sz.x)
@@ -684,7 +685,8 @@ func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -
 	sp.pixel_size = breite / float(bild.get_width())
 	sp.position = Vector3(p.x, fuss + float(bild.get_height()) * sp.pixel_size * 0.5, p.z)
 	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD   # transparente Bildteile werden verworfen, nicht schwarz gezeichnet
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sp)
 	return sp
 
@@ -723,9 +725,9 @@ func _build_walls(spec: Dictionary) -> void:
 				edges_h.append(o[0])
 				edges_h.append(o[2])
 		for iv in runs:
-			# Wandende an einer Türöffnung nicht verlängern: sonst ragt die Wand ins Türblatt (Z-Fighting)
-			var a0: float = iv[0] - (WALL_T * 0.5 if _kein_rand(iv[0], edges_h) else 0.0)
-			var a1: float = iv[1] + (WALL_T * 0.5 if _kein_rand(iv[1], edges_h) else 0.0)
+			# Ecken: Das Wandende liegt an der äußeren Fläche der kreuzenden Wand (halbe Wandstärke nach innen). An einer Türöffnung bleibt das Ende bündig mit der Öffnung.
+			var a0: float = iv[0] + (WALL_T * 0.5 if _kein_rand(iv[0], edges_h) else 0.0)
+			var a1: float = iv[1] - (WALL_T * 0.5 if _kein_rand(iv[1], edges_h) else 0.0)
 			var ln: float = a1 - a0
 			var cx: float = (a0 + a1) * 0.5
 			var aus_h := _aussen_h(aussen_g, spec, iv, cy)
@@ -744,8 +746,8 @@ func _build_walls(spec: Dictionary) -> void:
 				edges_v.append(o[1])
 				edges_v.append(o[3])
 		for iv in runs2:
-			var b0: float = iv[0] - (WALL_T * 0.5 if _kein_rand(iv[0], edges_v) else 0.0)
-			var b1: float = iv[1] + (WALL_T * 0.5 if _kein_rand(iv[1], edges_v) else 0.0)
+			var b0: float = iv[0] + (WALL_T * 0.5 if _kein_rand(iv[0], edges_v) else 0.0)
+			var b1: float = iv[1] - (WALL_T * 0.5 if _kein_rand(iv[1], edges_v) else 0.0)
 			var ln2: float = b1 - b0
 			var cy2: float = (b0 + b1) * 0.5
 			var aus_v := _aussen_v(aussen_g, spec, iv, cx2)
