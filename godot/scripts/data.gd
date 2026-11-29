@@ -1065,7 +1065,7 @@ static func target_now(stufe: int, id := "museum") -> Dictionary:
 ## rect in Unterfeldern (1 Feld = 16), kind: tisch, stuhl, regal, bild, pflanze, kiste.
 const DEKO := {
 	"kiosk": [
-		{"kind": "pflanze", "rect": [106, 106, 118, 118]},
+		{"kind": "pflanze", "rect": [106, 90, 118, 102]},
 		{"kind": "bild", "rect": [96, 96, 99, 112]},
 	],
 	"curiosity": [
