@@ -107,6 +107,8 @@ func _do_move(c: Dictionary, a: Dictionary, dt: float) -> void:
 	if not c.started:
 		c.started = true
 		var here := Vector2i(floori(c.pos.x), floori(c.pos.y))
+		if not a.has("fine") and cell_of(Vector2(goal)) == escape_cell:
+			goal = _stand_am_wagen(here, goal)
 		if not body_clear(Vector2(goal)):
 			goal = _stand_near(goal)
 		if not body_clear(Vector2(goal)):
@@ -122,7 +124,30 @@ func _do_move(c: Dictionary, a: Dictionary, dt: float) -> void:
 			c["stuck"] = false
 			_fail(c, Texte.t("fail.anstoss") % c.name)
 			return
+		_blick_zum_wagen(c)
 		_next(c)
+
+## Zum Wagen geht man bis an sein Feld heran: das freie Nachbarfeld, das dem Weg am nächsten liegt.
+func _stand_am_wagen(von: Vector2i, wagen: Vector2i) -> Vector2i:
+	var best := wagen
+	var best_d := INF
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var q := center_i(escape_cell + d)
+		if not body_clear(Vector2(q)):
+			continue
+		var dd := Vector2(q - von).length()
+		if dd < best_d:
+			best_d = dd
+			best = q
+	return best
+
+## Am Wagen (oder daneben) schaut die Person zum Wagen, damit man beim Einsteigen sieht, wohin sie geht.
+func _blick_zum_wagen(c: Dictionary) -> void:
+	if cheb(cell_of(c.pos), escape_cell) > 1:
+		return
+	var zum_wagen: Vector2 = center(escape_cell) - c.pos
+	if zum_wagen.length() > 0.01:
+		c["facing"] = zum_wagen.normalized()
 
 func _goal_name(a: Dictionary) -> String:
 	return _ziel_name(a)
