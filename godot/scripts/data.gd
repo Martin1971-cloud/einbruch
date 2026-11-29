@@ -253,10 +253,8 @@ const VITRINE_KORPUS_BILD := "res://assets/objekte/einrichtung/vitrine_korpus.pn
 const VITRINE_DECKEL_BILD := "res://assets/objekte/einrichtung/vitrine_deckel.png"
 ## Höhe zu Breite des Körperbildes (1102 zu 1114 Pixel): die Oberkante liegt bei dieser Höhe in Metern je Meter Breite.
 const VITRINE_KORPUS_SEITENVERHAELTNIS := 1.011
-## 3D-Bild der Kasse auf dem Tresen (freigestellt, aufrecht stehend).
-const KASSE_BILD := "res://assets/objekte/einrichtung/kasse.png"
 ## 3D-Bilder von Theke und Zeitungsständer (freigestellt, aufrecht stehend) mit Höhe zu Breite.
-const THEKE_BILD := "res://assets/objekte/einrichtung/theke_profil.png"
+const THEKE_BILD := "res://assets/objekte/einrichtung/theke_mit_kasse.png"
 const THEKE_SEITENVERHAELTNIS := 0.313
 const ZEITUNG_BILD := "res://assets/objekte/einrichtung/zeitungsstaender.png"
 const ZEITUNG_SEITENVERHAELTNIS := 0.959

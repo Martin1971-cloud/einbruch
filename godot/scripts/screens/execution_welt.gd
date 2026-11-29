@@ -631,8 +631,6 @@ func _build_fine(spec: Dictionary) -> void:
 				innen.visible = false
 				add_child(innen)
 				_safe_innen[anc_s] = innen
-			"K":
-				_objekt_bild(GameData.KASSE_BILD, p, sz.x, 1.0)
 
 ## Unsichtbarer Kollisionskörper der Vitrine: ohne Umriss und ohne Zeichnung (layers 0). Die Sichtbarkeit
 ## wird jeden Frame gesetzt, deshalb steuert hier die Ebene und nicht das Flag "visible".
