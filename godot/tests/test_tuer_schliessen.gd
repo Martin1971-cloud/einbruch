@@ -62,7 +62,7 @@ func _process(_d: float) -> bool:
 		pl._active = "teo"
 		pl._on_changed()
 		pl._on_preview()
-		var e: Array = pl._object_entries(Vector2i(8, 7))
+		var e: Array = pl._object_entries(Vector2i(8, 8))
 		var gefunden := false
 		for x in e:
 			var akt: Dictionary = x[1]

@@ -37,7 +37,7 @@ func _process(_d: float) -> bool:
 	elif _frames == 8:
 		var G = root.get_node("/root/Game")
 		# Klick aufs Schaufenster (Tür kind glas) im Kiosk
-		_main.current._on_map_click(Vector2i(6, 4))
+		_main.current._on_map_click(Vector2i(5, 4))
 		_main.current._show_hint.call_deferred("treppe")
 	elif _frames == 12:
 		var G = root.get_node("/root/Game")
