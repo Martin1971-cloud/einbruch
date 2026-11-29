@@ -72,6 +72,7 @@ func _process(_d: float) -> bool:
 			pl._on_changed()
 			_step = 3
 		3:
+			_main.current._save_plan()
 			_main.current._run_execution()
 			_step = 4
 		4:

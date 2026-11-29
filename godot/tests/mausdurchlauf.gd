@@ -83,6 +83,22 @@ func _klick_text(text: String, exakt := true, nr := 0) -> bool:
 	return true
 
 
+## Auswahl in einem offenen Auswahlfenster. Der Knopf wird direkt ausgelöst: Klicks auf Fenster ohne eigenes Fenster
+## treffen in dieser Testumgebung nicht zuverlässig (das Fenster schließt sich beim ersten Klick daneben).
+func _klick_im_dialog(text: String) -> bool:
+	var pops: Array = []
+	_finde(root, "PopupPanel", pops)
+	for pop in pops:
+		var alle: Array = []
+		_knoepfe(pop, text, true, alle)
+		if not alle.is_empty():
+			(alle[0] as Button).pressed.emit()
+			print("  Auswahl im Dialog: %s" % text)
+			return true
+	print("  NICHT GEFUNDEN im Dialog: „%s“" % text)
+	return false
+
+
 func _start() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0 and args[0] == "en":
@@ -116,7 +132,9 @@ func _start() -> void:
 		["Grundriss: Alles", func(): _klick_key("grid.alles")],
 		["Plan bauen", func(): _plan_einrichten()],
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
+		["Planung speichern", func(): _klick_key("plan.speichern")],
 		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("nav.ausfuehrung")],
+		["Gespeicherte Planung wählen", func(): _klick_im_dialog(Texte.t("plan.planung_nr") % 1)],
 		["Ausführung läuft", func(): _snap("15_ausfuehrung_start")],
 		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
 		["Ausführung abwarten", func(): _warten_ende()],

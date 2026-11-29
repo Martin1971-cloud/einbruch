@@ -183,6 +183,7 @@ func _save_plan() -> void:
 	Game.saved_plans[target.id] = list
 	Game.save_game()
 	_refresh_saved_list()
+	_on_preview()
 	_preview.text = Texte.t("plan.gespeichert") % nm
 
 ## Gespeicherte Planung laden. Nur Personen, die im Team sind, bekommen ihren Plan.
@@ -349,7 +350,8 @@ func _on_preview() -> void:
 	var zu_gross := _zu_grosse_beute()
 	var koennte := _koennte_zu_gross()
 	# Ausführung ist nur bereit, wenn die Planung ohne Fehler ist und Team und Fahrzeug stimmen
-	Game.ausfuehrung_cfg = cfg if _problems.is_empty() and not _offen_einsteigen() and not Game.team.is_empty() and Game.car_id != "" else {}
+	# Die Kopfzeile wird bereit, sobald eine gespeicherte Planung alle im Auto zeigt (die Auswahl fragt dann nach)
+	Game.ausfuehrung_cfg = cfg if _gespeichert_bereit() and not Game.team.is_empty() and Game.car_id != "" else {}
 	_aktualisiere_nav()
 	if koennte and zu_gross.is_empty():
 		msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.fahrzeug_vielleicht") % Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))))
@@ -560,10 +562,10 @@ func _nicht_am_wagen() -> Array:
 			out.append(Texte.t("plan.endet_nicht_letzte") % c.name.split(" ")[0])
 	return out
 
-## Noch nicht bereit für die Ausführung: wer keinen Plan hat oder nicht einsteigt.
-func _offen_einsteigen() -> bool:
-	for c in Game.team:
-		if not _endet_am_wagen(plans[c.id]):
+## Ausführbar ist eine gespeicherte Planung, in der alle Einbrecher im Auto sitzen.
+func _gespeichert_bereit() -> bool:
+	for e in _saved_for_target():
+		if _alle_im_auto(e.plans):
 			return true
 	return false
 

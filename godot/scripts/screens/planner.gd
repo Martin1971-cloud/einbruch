@@ -319,6 +319,9 @@ func _timeline_card() -> Control:
 	var load_btn := UI.button(Texte.t("plan.laden"), _load_plan, 80)
 	load_btn.tooltip_text = Texte.t("plan.load_tip")
 	bar.add_child(load_btn)
+	var run_btn := UI.primary(Texte.t("plan.ausfuehren"), ausfuehren, 150)
+	run_btn.tooltip_text = Texte.t("plan.ausfuehren_tip")
+	bar.add_child(run_btn)
 	_refresh_saved_list()
 	_gantt = Gantt.new()
 	_gantt.size_flags_horizontal = Control.SIZE_EXPAND_FILL

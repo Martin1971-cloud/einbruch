@@ -64,7 +64,9 @@ func _process(_d: float) -> bool:
 			for d in _main.current.get_children():
 				if d is AcceptDialog:
 					d.queue_free()   # offene Hinweise blockieren den Wechsel in die Ausführung
-			_main.current._run_execution()   # direkt starten: ausfuehren() würde bei mehreren gespeicherten Plänen einen Auswahldialog öffnen
+			# Ausführung läuft nur mit einer gespeicherten Planung, in der alle im Auto sitzen
+			_main.current._save_plan()
+			_main.current._run_execution()
 			_step = 4
 		4:
 			print("Ausführung:")
