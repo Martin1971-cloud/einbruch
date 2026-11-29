@@ -54,5 +54,31 @@ func _init() -> void:
 				if objekt_felder.has(n):
 					nah += " %s" % str(n)
 			_check(nah == "", "%s %s: kein anderes Objekt direkt daneben%s" % [tid, l.id, nah])
+		# Dekoration aus der DEKO-Liste (Pflanzen, Stühle, Regale) steht nicht in der Beute-Liste: gleiche Regeln.
+		# Wandbilder hängen an der Wand und werden hier nicht geprüft.
+		# Die Regel nennt Beute, Türen und Alarmpanel. Andere Dekoration direkt daneben ist erlaubt (Stuhl am Schreibtisch).
+		var echte_felder := {}
+		for l in t.loot:
+			if not l.get("leer", false):
+				echte_felder[Sim._v2i(l.pos)] = true
+		for k in sim.doors.keys():
+			echte_felder[k] = true
+		if sim.panel.has("pos"):
+			echte_felder[sim.panel.pos] = true
+		for e in GameData.DEKO.get(tid, []):
+			if e.kind == "bild":
+				continue
+			var r: Array = e.rect
+			var cell := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
+			var frei := 0
+			var nah := ""
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = cell + d
+				if echte_felder.has(n):
+					nah += " %s" % str(n)
+				if sim.body_clear(Sim.center(n)):
+					frei += 1
+			_check(nah == "", "%s deko %s %s: kein Objekt direkt daneben%s" % [tid, e.kind, str(cell), nah])
+			_check(frei >= 2, "%s deko %s %s: nicht eingeschlossen (hat %d)" % [tid, e.kind, str(cell), frei])
 	print("Fehler: %d" % _fails)
 	quit(1 if _fails > 0 else 0)

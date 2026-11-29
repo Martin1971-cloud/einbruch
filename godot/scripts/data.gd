@@ -261,6 +261,7 @@ const SCHREIBTISCH_BILD := "res://assets/objekte/einrichtung/schreibtisch.png"
 const SCHREIBTISCH_SEITENVERHAELTNIS := 1.367
 ## 3D-Bild des Zeitungsständers (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 const ZEITUNG_BILD := "res://assets/objekte/einrichtung/zeitungsstaender.png"
+const PFLANZE_BILD := "res://assets/objekte/einrichtung/pflanze.png"
 const ZEITUNG_SEITENVERHAELTNIS := 0.959
 ## 3D-Bild des Tresorkörpers ohne Tür (freigestellt, aufrecht stehend). Die Tür ist ein eigenes, bewegliches Teil.
 const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
@@ -1065,7 +1066,7 @@ static func target_now(stufe: int, id := "museum") -> Dictionary:
 ## rect in Unterfeldern (1 Feld = 16), kind: tisch, stuhl, regal, bild, pflanze, kiste.
 const DEKO := {
 	"kiosk": [
-		{"kind": "pflanze", "rect": [106, 90, 118, 102]},
+		{"kind": "pflanze", "rect": [106, 42, 118, 54]},
 		{"kind": "bild", "rect": [96, 96, 99, 112]},
 	],
 	"curiosity": [
