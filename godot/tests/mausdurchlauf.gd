@@ -177,13 +177,16 @@ func _plan_einrichten() -> void:
 	_plan_laeuft = true
 	# Feldkoordinaten aus den Gebäudedaten des Kiosks
 	_plan = [
-		[Vector2i(8, 8), func(a): return a.t == "MOVE", false],
+		# Erst außen neben die Tür gehen, dann entriegeln und öffnen, danach hinein (wie der Spieler es plant)
+		[Vector2i(8, 9), func(a): return a.t == "MOVE", false],
 		[Vector2i(8, 8), func(a): return a.t == "TOOL" and a.get("on", "") == "eingangstuer", true],
 		[Vector2i(8, 8), func(a): return a.t == "OPEN", true],
+		[Vector2i(8, 7), func(a): return a.t == "MOVE", false],
 		[Vector2i(9, 3), func(a): return a.t == "MOVE", false],
-		[Vector2i(10, 3), func(a): return a.t == "TOOL" and a.get("on", "") == "kasse", true],
-		[Vector2i(10, 3), func(a): return a.t == "OPEN", true],
-		[Vector2i(10, 3), func(a): return a.t == "TAKE", true],
+		# Die Kasse liegt auf (12, 3); das Menü zeigt nur Objekte auf dem angeklickten Feld
+		[Vector2i(12, 3), func(a): return a.t == "TOOL" and a.get("on", "") == "kasse", true],
+		[Vector2i(12, 3), func(a): return a.t == "OPEN", true],
+		[Vector2i(12, 3), func(a): return a.t == "TAKE", true],
 		[_wagen_feld(), func(a): return a.t == "BOARD", false],
 	]
 
