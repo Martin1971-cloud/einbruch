@@ -15,7 +15,9 @@ var _plan: Array = []       # Planungsschritte: [Zelle, Auswahlbedingung, Nachge
 var _warte := 0
 var _plan_laeuft := false
 var _plan_n := 0
+var _klick_offen := false
 var _etage := ""
+var _klick_zelle := Vector2i.ZERO
 var _versuche := 0
 var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
 var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
@@ -189,7 +191,6 @@ func _plan_einrichten() -> void:
 		[Vector2i(3, 6), func(a): return a.t == "TAKE", true],
 		[Vector2i(8, 6), func(a): return a.t == "MOVE", false],
 		[Vector2i(9, 6), func(a): return a.t == "TOOL" and a.get("on", "") == "stahltuer", true],
-		[Vector2i(9, 6), func(a): return a.t == "OPEN", true],
 		[Vector2i(11, 5), func(a): return a.t == "MOVE", false],
 		[Vector2i(12, 5), func(a): return a.t == "TOOL" and a.get("on", "") == "goldbarren", true],
 		[Vector2i(12, 5), func(a): return a.t == "OPEN", true],
@@ -305,6 +306,14 @@ func _kurz(a: Dictionary) -> String:
 	return "%s %s" % [a.t, str(ziel)]
 
 
+## Nur die Maus bewegen (ohne Klick), damit der Grundriss die Position kennt.
+func _mausbewegung(p: Vector2) -> void:
+	var bewegung := InputEventMouseMotion.new()
+	bewegung.position = p
+	bewegung.global_position = p
+	Input.parse_input_event(bewegung)
+
+
 ## Ein Planungsschritt: Feld anklicken, Menü abwarten, Eintrag wählen. Die Planung ist fertig, wenn keine Schritte übrig sind.
 ## Sichtbare Warn-Dialoge (Planer) schließen, so wie der Spieler auf OK klickt.
 func _schliesse_dialoge(n: Node) -> void:
@@ -315,6 +324,15 @@ func _schliesse_dialoge(n: Node) -> void:
 
 
 func _plan_schritt() -> void:
+	if _klick_offen:
+		_klick_offen = false
+		# Position erst jetzt bestimmen: die Ansicht hat sich nach der letzten Aktion verschoben
+		if _in_planung():
+			_main.current._grid.follow = false
+		_maus(_zelle_pos(_klick_zelle))
+		_warte = 1
+		_next = _f + 6
+		return
 	if not _in_planung():
 		var sk = _main.current.get_script() if _main.current != null else null
 		print("  Planung nicht offen (offen: %s), Planungsschritte werden übersprungen" % (str(sk.resource_path) if sk != null else str(_main.current)))
@@ -334,15 +352,18 @@ func _plan_schritt() -> void:
 		# Ein noch offenes Menü würde den Klick auf das Feld nur schließen
 		if _in_planung() and _main.current._menu != null and _main.current._menu.visible:
 			_main.current._menu.hide()
-		# Die richtige Etage zentrieren, wie der Spieler mit dem Etagen-Reiter
+		# Erst die Maus auf das Feld bewegen, einige Bilder später klicken (der Grundriss nimmt nach dem Menü sonst keinen Klick an)
+		_klick_zelle = schritt[0]
+		# Etage wechseln, wie der Spieler mit dem Etagen-Reiter, dann die Ansicht ruhen lassen
 		var etage := "OG" if schritt[0].y >= 13 else "EG"
 		if etage != _etage:
 			_klick_text(etage)
 			_etage = etage
-		_maus(_zelle_pos(schritt[0]))
+			_next = _f + 30
+			return
 		print("Plan: Feld %s" % str(schritt[0]))
-		_warte = 1
-		_next = _f + 6
+		_klick_offen = true
+		_next = _f + 12
 		return
 	var s: Array = _plan[0]
 	var ergebnis := _menue_waehlen(s[1])
