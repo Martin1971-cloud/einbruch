@@ -248,13 +248,19 @@ const TUER_BILD := {
 	"tresortuer": "res://assets/objekte/tueren/tresortuer.png",
 }
 ## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
-const VITRINE_BILD := "res://assets/objekte/einrichtung/vitrine.png"
+## 3D-Bilder der Vitrine: Körper ohne Deckel (aufrecht) und Deckel (flach, schwenkt an der Rückkante).
+const VITRINE_KORPUS_BILD := "res://assets/objekte/einrichtung/vitrine_korpus.png"
+const VITRINE_DECKEL_BILD := "res://assets/objekte/einrichtung/vitrine_deckel.png"
+## Höhe zu Breite des Körperbildes (1102 zu 1114 Pixel): die Oberkante liegt bei dieser Höhe in Metern je Meter Breite.
+const VITRINE_KORPUS_SEITENVERHAELTNIS := 1.011
 ## 3D-Bild der Kasse auf dem Tresen (freigestellt, aufrecht stehend).
 const KASSE_BILD := "res://assets/objekte/einrichtung/kasse.png"
-## 3D-Bild des geschlossenen Wertschranks (freigestellt, aufrecht stehend).
-const SAFE_BILD := "res://assets/objekte/einrichtung/safe.png"
-## Breite zu Höhe des Wertschrankbildes (863 zu 1110 Pixel), damit das Bild die Höhe von 1,6 m bekommt.
-const SAFE_SEITENVERHAELTNIS := 0.777
+## 3D-Bild des Tresorkörpers ohne Tür (freigestellt, aufrecht stehend). Die Tür ist ein eigenes, bewegliches Teil.
+const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
+## Breite zu Höhe des Korpusbildes (943 zu 1269 Pixel), damit das Bild die Höhe von 1,6 m bekommt.
+const SAFE_KORPUS_SEITENVERHAELTNIS := 0.743
+## Ausschnitt der Tresortür: schneidet die Seiten ab, damit das Bild in die Öffnung passt (Verhältnis 0,70).
+const TRESOR_AUSSCHNITT := [0.11, 0.0, 0.89, 1.0]
 ## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
 const REGAL_BILD := "res://assets/objekte/einrichtung/regal.png"
 const REGAL_SEITENVERHAELTNIS := 0.479

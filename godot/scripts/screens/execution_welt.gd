@@ -614,43 +614,44 @@ func _build_fine(spec: Dictionary) -> void:
 				_box(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0), Color(0.36, 0.22, 0.13), 0.7)
 			"C":
 				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0))
-				_objekt_bild(GameData.VITRINE_BILD, p, sz.x)
+				_objekt_bild(GameData.VITRINE_KORPUS_BILD, p, sz.x)
 				# Glasdeckel: an der Rückkante gelenkt, hebt sich beim Öffnen der Vitrine (siehe _sync)
 				var anc_c := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var hinge_c := Node3D.new()
-				hinge_c.position = Vector3(p.x, 1.0, p.z - sz.z * 0.5)
+				hinge_c.position = Vector3(p.x, sz.x * GameData.VITRINE_KORPUS_SEITENVERHAELTNIS, p.z - sz.z * 0.5)   # Scharnier an der Rückkante der Oberkante
 				add_child(hinge_c)
+				# Deckel als flache Bildfläche, liegt auf der Vitrine und schwenkt an der Rückkante auf
 				var lid := MeshInstance3D.new()
-				var lbm := BoxMesh.new()
-				lbm.size = Vector3(sz.x, 0.05, sz.z)
-				lid.mesh = lbm
-				lid.material_override = _mat(Color(0.72, 0.86, 0.95), 0.05, 0.0, 0.15)
-				lid.position = Vector3(0, 0.025, sz.z * 0.5)
-				lid.layers = 0   # Deckel nicht zeichnen: das Vitrinenbild zeigt die Vitrine
+				var quad := QuadMesh.new()
+				quad.size = Vector2(sz.x, sz.z)
+				lid.mesh = quad
+				lid.rotation_degrees.x = -90.0
+				lid.material_override = _bild_mat(GameData.VITRINE_DECKEL_BILD)
+				lid.position = Vector3(0, 0, sz.z * 0.5)
 				hinge_c.add_child(lid)
 				_case_lids[anc_c] = hinge_c
 			"S":
 				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56))
-				_objekt_bild(GameData.SAFE_BILD, p, 1.6 * GameData.SAFE_SEITENVERHAELTNIS)
+				var breite_korpus := 1.6 * GameData.SAFE_KORPUS_SEITENVERHAELTNIS
+				_objekt_bild(GameData.SAFE_KORPUS_BILD, p, breite_korpus)
 				# Tresortür auf der Vorderseite: Drehpunkt am linken Rand, schwingt beim Öffnen auf
 				var anc_s := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var hinge_s := Node3D.new()
-				hinge_s.position = Vector3(p.x - sz.x * 0.5 + 0.02, 0.0, p.z + sz.z * 0.5)
+				hinge_s.position = Vector3(p.x - breite_korpus * 0.4, 0.0, p.z + 0.01)   # Drehpunkt am linken Rand der Öffnung, auf der Ebene des Bildes
 				add_child(hinge_s)
 				var door_s := MeshInstance3D.new()
 				var dbm := BoxMesh.new()
-				dbm.size = Vector3(sz.x * 0.96, 1.5, 0.06)
+				dbm.size = Vector3(breite_korpus * 0.67, 1.14, 0.06)
 				door_s.mesh = dbm
-				door_s.material_override = _bild_mat(GameData.TUER_BILD["tresortuer"])
-				door_s.position = Vector3(sz.x * 0.48, 0.8, 0.03)
+				door_s.material_override = _bild_mat(GameData.TUER_BILD["tresortuer"], GameData.TRESOR_AUSSCHNITT)
+				door_s.position = Vector3(breite_korpus * 0.335, 0.89, 0.0)
 				hinge_s.add_child(door_s)
-				door_s.layers = 0   # die Tür steckt im Bild, ihre Öffnung läuft unsichtbar mit
 				_safe_nodes[anc_s] = hinge_s
 				# Innenansicht des Safes: erscheint, sobald die Tresortür offen ist
 				var innen := Sprite3D.new()
 				innen.texture = load(GameData.SAFE_OFFEN_BILD)
 				innen.pixel_size = minf(sz.x / float(innen.texture.get_width()), 1.6 / float(innen.texture.get_height()))
-				innen.position = Vector3(p.x, 0.8, p.z + sz.z * 0.5 + 0.03)
+				innen.position = Vector3(p.x, 0.8, p.z + 0.02)
 				innen.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 				innen.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
 				innen.visible = false

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dr6ksc1xg1g28"
-path="res://.godot/imported/safe.png-530633ac4431a727bcbbeda056f36382.ctex"
+uid="uid://bvxb26rqn38w0"
+path="res://.godot/imported/vitrine_deckel.png-cce44ac57e2b9cc143969bdb3d61ce0b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/einrichtung/safe.png"
-dest_files=["res://.godot/imported/safe.png-530633ac4431a727bcbbeda056f36382.ctex"]
+source_file="res://assets/objekte/einrichtung/vitrine_deckel.png"
+dest_files=["res://.godot/imported/vitrine_deckel.png-cce44ac57e2b9cc143969bdb3d61ce0b.ctex"]
 
 [params]
 
