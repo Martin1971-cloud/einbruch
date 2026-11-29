@@ -446,6 +446,9 @@ func apply_result(res: Dictionary) -> void:
 func play_music(track: String) -> void:
 	if track == _music_name:
 		return
+	# Ohne Audiogerät (Testlauf mit dem Dummy-Treiber) keine Wiedergabe: der Motor hielte den Stream beim Beenden fest
+	if AudioServer.get_driver_name() == "Dummy":
+		return
 	_music_name = track
 	var path := "res://audio/%s.ogg" % track
 	if not ResourceLoader.exists(path):

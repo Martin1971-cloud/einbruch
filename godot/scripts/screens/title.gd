@@ -14,9 +14,6 @@ func _ready() -> void:
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(pic)
-	var shade := ColorRect.new()
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var grad := Gradient.new()
 	grad.set_color(0, Color(0.02, 0.03, 0.06, 0.25))
 	grad.set_color(1, Color(0.02, 0.03, 0.06, 0.85))
@@ -24,7 +21,6 @@ func _ready() -> void:
 	gt.gradient = grad
 	gt.fill_from = Vector2(0, 0.35)
 	gt.fill_to = Vector2(0, 1)
-	shade.material = null
 	var tr := TextureRect.new()
 	tr.texture = gt
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
