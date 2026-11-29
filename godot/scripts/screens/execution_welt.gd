@@ -583,9 +583,10 @@ func _build_fine(spec: Dictionary) -> void:
 				_mesh_in(pschub, Vector3(sz.x * 0.6, 0.16, 0.36), Vector3(0, 0, 0.2), Color(0.45, 0.3, 0.18), 0.6)
 				_deko_anim[Vector2i(floori(float(r[0] + r[2]) * 0.5 / Sim.SUB), floori(float(r[1] + r[3]) * 0.5 / Sim.SUB))] = {"node": pschub, "kind": "P", "rest": pschub.position}
 			"H":
-				# Tresen: unsichtbarer Körper für Kollision, sichtbar ist das Bild der Theke (1 m hoch)
-				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0), Color(0.36, 0.22, 0.13))
-				_objekt_bild(GameData.THEKE_BILD, p, 1.0 * GameData.THEKE_SEITENVERHAELTNIS)
+				# Theke: unsichtbarer Körper für die Kollision, sichtbar ist das Bild der Theke mit Kasse
+				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.6, 0), Color(0.36, 0.22, 0.13))
+				# Bildhöhe = Länge der Theke (3 m), damit die Platte im Bild als Länge erkennbar ist
+				_objekt_bild(GameData.THEKE_BILD, p, sz.z * GameData.THEKE_SEITENVERHAELTNIS)
 			"C":
 				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0))
 				_objekt_bild(GameData.VITRINE_KORPUS_BILD, p, sz.x)

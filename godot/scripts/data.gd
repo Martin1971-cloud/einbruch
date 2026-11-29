@@ -253,9 +253,10 @@ const VITRINE_KORPUS_BILD := "res://assets/objekte/einrichtung/vitrine_korpus.pn
 const VITRINE_DECKEL_BILD := "res://assets/objekte/einrichtung/vitrine_deckel.png"
 ## Höhe zu Breite des Körperbildes (1102 zu 1114 Pixel): die Oberkante liegt bei dieser Höhe in Metern je Meter Breite.
 const VITRINE_KORPUS_SEITENVERHAELTNIS := 1.011
-## 3D-Bilder von Theke und Zeitungsständer (freigestellt, aufrecht stehend) mit Höhe zu Breite.
-const THEKE_BILD := "res://assets/objekte/einrichtung/theke_mit_kasse.png"
-const THEKE_SEITENVERHAELTNIS := 0.313
+## 3D-Bild der Theke mit Kasse und Beute auf der Platte (freigestellt, aufrecht stehend) mit Breite zu Höhe.
+const THEKE_BILD := "res://assets/objekte/einrichtung/theke_profil_kasse.png"
+const THEKE_SEITENVERHAELTNIS := 0.3133
+## 3D-Bild des Zeitungsständers (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 const ZEITUNG_BILD := "res://assets/objekte/einrichtung/zeitungsstaender.png"
 const ZEITUNG_SEITENVERHAELTNIS := 0.959
 ## 3D-Bild des Tresorkörpers ohne Tür (freigestellt, aufrecht stehend). Die Tür ist ein eigenes, bewegliches Teil.
@@ -498,11 +499,11 @@ const ZIELE_ROH := {
 			"paint": [
 					# Neu entworfen: klare Außenwand (8 Unterfelder = 0,5 m), eine Tür (1 m) in der Südwand, Wertschrank an der Nordwand,
 					# Tresen mit Kasse an der Ostwand. Raster: 1 Feld = 16 Unterfelder. Raum 7 m x 6 m innen.
-					[96, 16, 224, 128, "."],
-					[96, 16, 224, 24, "W"],
-					[96, 16, 104, 128, "W"],
+					[96, 8, 224, 128, "."],
+					[96, 8, 224, 16, "W"],
+					[96, 8, 104, 128, "W"],
 					[96, 64, 104, 80, "F"],  # Schaufenster (Glas): mit dem Glasschneider öffnen
-					[216, 16, 224, 128, "W"],
+					[216, 8, 224, 128, "W"],
 					[96, 120, 128, 128, "W"],
 					[144, 120, 224, 128, "W"],
 					[128, 120, 144, 128, "D"],
@@ -510,7 +511,7 @@ const ZIELE_ROH := {
 					[192, 48, 200, 96, "H"],  # Tresen: 3 m lang, 0,5 m tief, 1 m Gang zur Ostwand (Holz, blockiert wie eine Vitrine)
 					[192, 48, 200, 64, "K"],  # Kasse auf dem Tresen, Mitte des Tresens
 					[144, 96, 160, 112, "Z"],  # Zeitungsständer neben dem Eingang, rechts von der Tür: der Kunde sieht ihn zuerst (Dekoration, Kollision wie Vitrine)
-					[160, 32, 176, 48, "R"],  # Regal an der Nordwand, östlich des Wertschranks (Dekoration, Kollision wie Vitrine)
+					[160, 16, 176, 32, "R"],  # Regal an der Nordwand, östlich des Wertschranks (Dekoration, Kollision wie Vitrine)
 				],
 		},
 		"doors": [
@@ -533,7 +534,7 @@ const ZIELE_ROH := {
 			{"id": "kasse", "pos": [12, 3], "kat": "bargeld", "value": 6000},
 			# Wertschrank (Original: Geld 500 g und eine Zigarrenkiste 2 kg, im selben Behälter)
 			# Aufteilung: Geld 16.000 € (500 g), Zigarrenkiste 6.000 € (2 kg). Im Spiel ein Beutestück.
-			{"id": "deko_regal", "pos": [10, 2], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_regal", "pos": [10, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_zeitung", "pos": [9, 6], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "safe", "pos": [8, 2], "kat": "bargeld", "value": 22000, "parts": [["ziel.kiosk.teil.safe.0", 16000], ["ziel.kiosk.teil.safe.1", 6000]]},
 		],

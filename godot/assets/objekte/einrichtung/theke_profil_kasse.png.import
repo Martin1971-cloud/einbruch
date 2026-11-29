@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpdj7avfikxmy"
-path="res://.godot/imported/theke_mit_kasse.png-525ea07d69c4e9b0f999bc0d92ef83ec.ctex"
+uid="uid://dt6efw5ka4v4x"
+path="res://.godot/imported/theke_profil_kasse.png-47766638e3e528c2764876f1dab20016.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/einrichtung/theke_mit_kasse.png"
-dest_files=["res://.godot/imported/theke_mit_kasse.png-525ea07d69c4e9b0f999bc0d92ef83ec.ctex"]
+source_file="res://assets/objekte/einrichtung/theke_profil_kasse.png"
+dest_files=["res://.godot/imported/theke_profil_kasse.png-47766638e3e528c2764876f1dab20016.ctex"]
 
 [params]
 
