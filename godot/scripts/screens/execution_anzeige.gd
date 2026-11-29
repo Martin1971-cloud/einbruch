@@ -131,6 +131,8 @@ func _sync_body() -> void:
 	for c in sim.crew:
 		var node: Node3D = _crew_nodes[c.id]
 		node.position = _L(Vector3(Sim.cu(c.pos).x + 0.5, 0, Sim.cu(c.pos).y + 0.5))
+		# Eingestiegen: die Person ist im Auto und verschwindet aus dem Bild
+		node.visible = not c.get("im_auto", false)
 		var moved := _figure_moved(node)
 		# Steht die Person still und arbeitet an einem Objekt, schaut sie zu diesem Objekt (Sim setzt facing bei Reichweite)
 		var fac: Vector2 = c.get("facing", Vector2.ZERO)

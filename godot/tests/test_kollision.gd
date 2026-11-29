@@ -28,7 +28,7 @@ func _init() -> void:
 		{"t": "OPEN", "on": "kasse"},
 		{"t": "TAKE", "loot": "kasse"},
 		{"t": "MOVE", "cell": [8, 4]},
-		{"t": "MOVE", "to": "fluchtwagen"},
+		{"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]
 	var s := Sim.create(k, team, {"teo": seq.duplicate(true), "ilja": seq.duplicate(true)}, GameData.car_now("limo", 85.0))
 	var bad := 0

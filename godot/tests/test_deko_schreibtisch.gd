@@ -29,7 +29,7 @@ func _init() -> void:
 		{"t": "TOOL", "tool": "lockpick", "on": "deko_schreibtisch"},
 		{"t": "OPEN", "on": "deko_schreibtisch"},
 		{"t": "TAKE", "loot": "deko_schreibtisch"},
-		{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"},
+		{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]
 	var s := Sim.create(t, team, {"teo": plan}, GameData.car_now("limo", 85.0))
 	var n := 0

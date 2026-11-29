@@ -24,7 +24,7 @@ func _run() -> void:
 	var plans := {"teo": [
 		{"t": "MOVE", "to": "aussen_eingang"},
 		{"t": "CALL_CAR"},
-		{"t": "MOVE", "to": "fluchtwagen"},
+		{"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]}
 	var res := Sim.preview(k, [teo], plans, GameData.car_now("limo", 85.0))
 	var end: Dictionary = res.crew_end.teo

@@ -45,7 +45,7 @@ func _run() -> void:
 		{"t": "OPEN", "on": "kasse"},
 		{"t": "TAKE", "loot": "kasse"},
 		{"t": "CALL_CAR"},
-		{"t": "MOVE", "to": "fluchtwagen"},
+		{"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]}
 	var res := Sim.preview(k, team_of("teo"), plans, GameData.car_now("limo", 85.0))
 	_check(str(res.status).begins_with("ENTKOMMEN"), "Kiosk gelingt mit Dietrich (%s)" % res.status)

@@ -65,7 +65,7 @@ func _planung() -> void:
 		["TOOL", {"tool": "lockpick", "on": "kasse"}],
 		["OPEN", {"on": "kasse"}],
 		["TAKE", {"loot": "kasse"}],
-		["MOVE", {"to": "fluchtwagen"}],
+		["MOVE", {"to": "fluchtwagen", "board": true}],
 	]
 	for st in schritte:
 		pl._on_dropped("otto", st[0])

@@ -488,7 +488,7 @@ func _snapshot() -> void:
 		var act := ""
 		if c.get("started", false) and c.idx < c.plan.size():
 			act = str(c.plan[c.idx].t)
-		f.crew[c.id] = [cp.x, cp.y, c.seen_now, c.carried.size(), mv, dir.x, dir.y, act]
+		f.crew[c.id] = [cp.x, cp.y, c.seen_now, c.carried.size(), mv, dir.x, dir.y, act, c.im_auto]
 	for g in guards:
 		var gc: Vector2 = cu(g.pos)
 		f.guards[g.id] = [gc.x, gc.y, g.state, g.suspicion, g.seen, g.facing.x, g.facing.y]
@@ -720,7 +720,7 @@ func _gefangene_ids() -> Array:
 	if status != "GEFASST":
 		return out
 	for c in crew:
-		if chase == "GEFASST" or cheb(cell_of(c.pos), escape_cell) > 1:
+		if chase == "GEFASST" or not c.im_auto:
 			out.append(c.id)
 	return out
 

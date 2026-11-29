@@ -287,7 +287,7 @@ const FENSTER_BILD := {
 }
 ## Türblatt-Ausschnitt im Bild (Bruchteile [x0, y0, x1, y1]): Haus- und Mitteltür haben einen Rahmen im Bild, der nicht in die 1-Meter-Öffnung gehört.
 const TUER_AUSSCHNITT := {
-	"eingangstuer": [0.2, 0.14, 0.85, 0.93],
+	"eingangstuer": [0.15, 0.09, 0.855, 0.985],
 	"mitteltuer": [0.2, 0.1, 0.85, 0.92],
 }
 ## Innenansicht des offenen Safes (3D), erscheint bei geöffneter Tresortür.

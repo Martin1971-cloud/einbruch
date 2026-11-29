@@ -78,7 +78,7 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 			"pos": center(st2), "facing": Vector2(0, 1), "plan": plans.get(c.id, []), "idx": 0,
 			"path": [], "timer": 0.0, "started": false, "done": false,
 			"carried": [], "ev": 0.0, "noise": 0.0, "seen_sec": 0.0, "tool_ok": true,
-			"act_start": 0.0, "segments": [], "seen_now": false, "used": {},
+			"act_start": 0.0, "segments": [], "seen_now": false, "used": {}, "im_auto": false,
 		})
 	car.eta = float(car_cfg.eta)
 	car_v = float(car_cfg.get("v", 100.0))
@@ -133,7 +133,7 @@ func step(dt: float) -> void:
 	for c in crew:
 		if not c.done:
 			all_done = false
-		if cheb(cell_of(c.pos), escape_cell) > 1:
+		if not c.im_auto:
 			at_exit = false
 	# Alle Aktionen fertig: Wenn das Team am Ausgang steht und ein Wagen gerufen ist, wird gewartet.
 	if all_done and not (at_exit and car.called):

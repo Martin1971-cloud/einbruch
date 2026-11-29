@@ -37,10 +37,10 @@ func _process(_delta: float) -> bool:
 				{"t": "MOVE", "to": "gemaelde"},
 				{"t": "TAKE", "loot": "gemaelde"},
 				{"t": "CALL_CAR"},
-				{"t": "MOVE", "to": "fluchtwagen"},
+				{"t": "MOVE", "to": "fluchtwagen", "board": true},
 			],
-			"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen"}],
-			"rosa": [{"t": "MOVE", "to": "fluchtwagen"}],
+			"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+			"rosa": [{"t": "MOVE", "to": "fluchtwagen", "board": true}],
 		}
 		var cfg := {"target": GameData.TARGETS.museum, "team": G.team, "plans": plans, "car": GameData.car_now("limo", 85.0), "karte": false, "hehler": "allround"}
 		_main = load("res://scenes/main.tscn").instantiate()

@@ -119,7 +119,7 @@ func test_escape_plan_terminates() -> void:
 	print("Flucht")
 	var plan := {"teo": [
 		{"t": "CALL_CAR"},
-		{"t": "MOVE", "to": "fluchtwagen"},
+		{"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]}
 	var s := make(plan, team_of("teo", "darksuit"))
 	run_until_done(s)

@@ -125,6 +125,8 @@ func _do_move(c: Dictionary, a: Dictionary, dt: float) -> void:
 			_fail(c, Texte.t("fail.anstoss") % c.name)
 			return
 		_blick_zum_wagen(c)
+		if a.get("board", false):
+			_einsteigen(c)
 		_next(c)
 
 ## Zum Wagen geht man bis an sein Feld heran: das freie Nachbarfeld, das dem Weg am nächsten liegt.
@@ -140,6 +142,12 @@ func _stand_am_wagen(von: Vector2i, wagen: Vector2i) -> Vector2i:
 			best_d = dd
 			best = q
 	return best
+
+## Nur wer einsteigt, sitzt im Auto und gilt als entkommen. Am Wagen stehen zählt nicht.
+func _einsteigen(c: Dictionary) -> void:
+	c["im_auto"] = true
+	c["msg"] = Texte.t("sim.im_auto")
+	_log(Texte.t("sim.eingestiegen") % c.name)
 
 ## Am Wagen (oder daneben) schaut die Person zum Wagen, damit man beim Einsteigen sieht, wohin sie geht.
 func _blick_zum_wagen(c: Dictionary) -> void:
@@ -474,7 +482,7 @@ func _check_escape() -> void:
 		return
 	for c in crew:
 		# Erst wenn jede Person ihren Plan abgeschlossen hat und am Wagen steht
-		if not c.done or cheb(cell_of(c.pos), escape_cell) > 1:
+		if not c.im_auto:
 			return
 	departed = true
 	_log(Texte.t("sim.wagen_faehrt") % car.eta)
@@ -515,7 +523,7 @@ func abort() -> void:
 	_log(Texte.t("sim.funk_abbruch"))
 	for c in crew:
 		_unlock_all(c)
-		c.plan = [{"t": "MOVE", "to": "fluchtwagen"}]
+		c.plan = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 		c.idx = 0
 		c.started = false
 		c.path = []

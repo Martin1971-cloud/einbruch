@@ -66,9 +66,9 @@ func _process(_d: float) -> bool:
 				{"t": "TOOL", "tool": "lockpick", "on": "deko_schreibtisch"},
 				{"t": "OPEN", "on": "deko_schreibtisch"},
 				{"t": "TAKE", "loot": "deko_schreibtisch"},
-				{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"},
+				{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true},
 			]
-			pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen"}]
+			pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 			pl._on_changed()
 			_step = 3
 		3:

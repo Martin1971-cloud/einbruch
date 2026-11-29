@@ -45,7 +45,7 @@ func _init() -> void:
 		{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 		{"t": "OPEN", "on": "eingangstuer"},
 	]
-	var ende := [{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"}]
+	var ende := [{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}]
 	var plan_kurio: Array = einstieg + [
 		{"t": "MOVE", "cell": [4, 5]}, {"t": "TOOL", "tool": "lockpick", "on": "uhren"}, {"t": "OPEN", "on": "uhren"}, {"t": "TAKE", "loot": "uhren"},
 		{"t": "MOVE", "cell": [6, 5]}, {"t": "TOOL", "tool": "lockpick", "on": "besteck"}, {"t": "OPEN", "on": "besteck"}, {"t": "TAKE", "loot": "besteck"},
@@ -102,7 +102,7 @@ func _init() -> void:
 	var plan_bruch: Array = [
 		{"t": "MOVE", "to": "aussen_schaufenster"}, {"t": "TOOL", "tool": "glasschneider", "on": "schaufenster"}, {"t": "OPEN", "on": "schaufenster"},
 		{"t": "MOVE", "cell": [8, 6]}, {"t": "TOOL", "tool": "schneidbrenner", "on": "stahltuer"},
-		{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"}]
+		{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}]
 	var bruch := _lauf("juwelier", plan_bruch, _team(["teo"]), {"teo": plan_bruch.duplicate(true)})
 	_check(bruch.sim.alarm_active or bruch.sim.log_lines.any(func(l): return "ALARM" in str(l)), "juwelier: Stahltür aufbrechen ohne Überbrückung löst Alarm aus")
 

@@ -546,20 +546,9 @@ func _am_wagen(cell: Vector2i) -> bool:
 	var wagen: Vector2i = Sim._v2i(target.points.fluchtwagen)
 	return maxi(absi(cell.x - wagen.x), absi(cell.y - wagen.y)) <= 1
 
-## Letzte Aktion ist ein Gehen zum Wagen: über den Namen (Einsteigen) oder über ein Feld am Wagen.
+## Der Plan endet mit „Einsteigen“: nur dann sitzt die Person im Auto und gilt als entkommen.
 func _endet_am_wagen(pl: Array) -> bool:
-	# Ohne Aktion steht die Person am Wagen, wo sie startet
-	if pl.is_empty():
-		return true
-	if pl[-1].t != "MOVE":
-		return false
-	if pl[-1].get("to", "") == "fluchtwagen":
-		return true
-	if pl[-1].has("cell"):
-		return _am_wagen(Vector2i(int(pl[-1].cell[0]), int(pl[-1].cell[1])))
-	if pl[-1].has("fine"):
-		return _am_wagen(Vector2i(floori(pl[-1].fine[0] / float(Sim.SUB)), floori(pl[-1].fine[1] / float(Sim.SUB))))
-	return false
+	return not pl.is_empty() and bool(pl[-1].get("board", false))
 
 ## Jede Person muss am Ende am Fluchtwagen stehen, sonst kommt das Team nicht vom Gelände.
 func _nicht_am_wagen() -> Array:
@@ -614,10 +603,10 @@ func _on_example() -> void:
 				{"t": "OPEN", "on": "kasse"},
 				{"t": "TAKE", "loot": "kasse"},
 				{"t": "CALL_CAR"},
-				{"t": "MOVE", "to": "fluchtwagen"},
+				{"t": "MOVE", "to": "fluchtwagen", "board": true},
 			],
-			"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen"}],
-			"rosa": [{"t": "MOVE", "to": "fluchtwagen"}],
+			"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+			"rosa": [{"t": "MOVE", "to": "fluchtwagen", "board": true}],
 		}
 		for id in plans:
 			plans[id] = kex[id].duplicate(true) if kex.has(id) else []
@@ -633,10 +622,10 @@ func _on_example() -> void:
 			{"t": "OPEN", "on": "gemaelde"},
 			{"t": "TAKE", "loot": "gemaelde"},
 			{"t": "CALL_CAR"},
-			{"t": "MOVE", "to": "fluchtwagen"},
+			{"t": "MOVE", "to": "fluchtwagen", "board": true},
 		],
-		"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen"}],
-		"rosa": [{"t": "MOVE", "to": "fluchtwagen"}],
+		"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+		"rosa": [{"t": "MOVE", "to": "fluchtwagen", "board": true}],
 	}
 	for id in plans:
 		plans[id] = ex[id].duplicate(true) if ex.has(id) else []
@@ -770,7 +759,7 @@ func _on_menu_pick(i: int) -> void:
 		# Einsteigen: den Wagen rufen (falls noch nicht geschehen) und zum Wagen gehen
 		if not _has_call_car(_active):
 			_add(_active, {"t": "CALL_CAR"})
-		_add(_active, {"t": "MOVE", "to": "fluchtwagen"})
+		_add(_active, {"t": "MOVE", "to": "fluchtwagen", "board": true})
 		_on_changed()
 		_watch_last(_active, plans[_active].size() - 1)
 		_preview.text = Texte.t("plan.steigt_ein") % _crew_name(_active)

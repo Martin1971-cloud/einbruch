@@ -13,7 +13,7 @@ func _team() -> Array:
 			team.append(d)
 	return team
 func _run(plan: Array) -> Dictionary:
-	var s := Sim.create(GameData.TARGETS.kiosk, _team(), {"teo": plan.duplicate(true), "otto": [{"t": "MOVE", "to": "fluchtwagen"}]}, GameData.car_now("limo", 85.0))
+	var s := Sim.create(GameData.TARGETS.kiosk, _team(), {"teo": plan.duplicate(true), "otto": [{"t": "MOVE", "to": "fluchtwagen", "board": true}]}, GameData.car_now("limo", 85.0))
 	var n := 0
 	while s.status == "RUNNING" and n < 6000:
 		s.step(Sim.DT); n += 1

@@ -28,7 +28,7 @@ func _init() -> void:
 		{"t": "TOOL", "tool": "lockpick", "on": "gemaelde"},
 		{"t": "OPEN", "on": "gemaelde"},
 		{"t": "TAKE", "loot": "gemaelde"},
-		{"t": "MOVE", "to": "fluchtwagen"},
+		{"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]}
 	var s := Sim.create(GameData.TARGETS.museum, team_of("teo"), plans, GameData.car_now("limo", 85.0))
 	print("Start:")

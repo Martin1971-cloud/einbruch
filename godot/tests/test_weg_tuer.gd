@@ -41,7 +41,7 @@ func _process(_d: float) -> bool:
 		var p = _main.current
 		p._active = "teo"
 		# Ohne Aktion steht die Person am Wagen, wo sie startet: keine Warnung beim Öffnen
-		_check(p._nicht_am_wagen().is_empty(), "ohne Plan keine Warnung „endet nicht am Wagen“")
+		_check(not p._nicht_am_wagen().is_empty(), "ohne Einsteigen: Warnung „steigt nicht ins Fluchtwagen ein“")
 		# Ohne Plan steht die Person am Fluchtwagen: innen liegt die verschlossene Eingangstür dazwischen
 		var innen := _walk_eintrag(p, Vector2i(8, 7))
 		_check(not innen.is_empty() and not bool(innen[2]), "innen hinter der verschlossenen Tür ist gesperrt")
@@ -61,10 +61,12 @@ func _process(_d: float) -> bool:
 		# Ein Klick aufs Wagenfeld (Gehen per Zelle, nicht per Einsteigen) beendet den Plan am Wagen
 		var wagen = p.target.points.fluchtwagen
 		p._add("teo", {"t": "MOVE", "cell": [int(wagen[0]), int(wagen[1])]})
-		_check(p._nicht_am_wagen().is_empty(), "Gehen aufs Wagenfeld zählt als Plan-Ende am Wagen")
+		_check(not p._nicht_am_wagen().is_empty(), "Gehen aufs Wagenfeld ist noch kein Einsteigen")
+		p._add("teo", {"t": "MOVE", "to": "fluchtwagen", "board": true})
+		_check(p._nicht_am_wagen().is_empty(), "Einsteigen beendet den Plan am Wagen")
 		# Ein Feld neben dem Wagen zählt ebenso: die Simulation gilt dort als geflohen
 		p._add("teo", {"t": "MOVE", "cell": [int(wagen[0]), int(wagen[1]) - 1]})
-		_check(p._nicht_am_wagen().is_empty(), "Plan-Ende neben dem Wagen zählt als am Wagen")
+		_check(not p._nicht_am_wagen().is_empty(), "Gehen neben den Wagen ist kein Einsteigen")
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false

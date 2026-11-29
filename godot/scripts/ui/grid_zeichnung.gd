@@ -626,7 +626,8 @@ func _draw_dynamic() -> void:
 	for i in range(team.size()):
 		var c: Dictionary = team[i]
 		var cdata: Array = _frame.crew.get(c.id, [])
-		if cdata.is_empty():
+		# Wer eingestiegen ist, sitzt im Auto und ist im Grundriss nicht mehr zu sehen
+		if cdata.is_empty() or (cdata.size() > 8 and bool(cdata[8])):
 			continue
 		var cp := _pos_of(cdata[0], cdata[1])
 		var seen: bool = cdata[2]
