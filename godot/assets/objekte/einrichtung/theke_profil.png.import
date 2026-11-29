@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bq1ith3wjsdaq"
-path="res://.godot/imported/tresen.png-1c7958fb7f357e3d3b790964b69b3440.ctex"
+uid="uid://pyk6u648jhyj"
+path="res://.godot/imported/theke_profil.png-8a5bb1dc0481fc93dedb6a48eaef4806.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/einrichtung/tresen.png"
-dest_files=["res://.godot/imported/tresen.png-1c7958fb7f357e3d3b790964b69b3440.ctex"]
+source_file="res://assets/objekte/einrichtung/theke_profil.png"
+dest_files=["res://.godot/imported/theke_profil.png-8a5bb1dc0481fc93dedb6a48eaef4806.ctex"]
 
 [params]
 
