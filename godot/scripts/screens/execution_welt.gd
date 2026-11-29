@@ -164,28 +164,8 @@ func _wand_stueck(size: Vector3, pos: Vector3, achse: int, aussen: int) -> void:
 	if aussen == 0:
 		_box_m(size, pos, _wand_mat(innen))
 		return
-	var t: float = size[achse]
-	var halb := size
-	halb[achse] = t * 0.5
-	var off := Vector3.ZERO
-	off[achse] = float(aussen) * t * 0.25
-	_box_m(halb, pos + off, _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")))
-	_box_m(halb, pos - off, _wand_mat(innen))
-
-## Liegt die Zelle höchstens eine Zelle neben einem Gebäudeteil?
-func _near_building(rows: Array, x: int, y: int) -> bool:
-	for dy in range(-1, 2):
-		for dx in range(-1, 2):
-			var nx := x + dx
-			var ny := y + dy
-			if ny < 0 or ny >= rows.size():
-				continue
-			var r: String = rows[ny]
-			if nx < 0 or nx >= r.length():
-				continue
-			if r.substr(nx, 1) != "o":
-				return true
-	return false
+	# Außenwand als ein Stück: die Außenfläche ist durchgehend, keine Naht zwischen Außen und Innen
+	_box_m(size, pos, _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")))
 
 func _build_world() -> void:
 	# Nachtstimmung mit warmem Museumslicht, Bloom und Schatten
@@ -265,11 +245,7 @@ func _build_world() -> void:
 					_door_nodes[Vector2i(x, y)] = _box(Vector3(0.22, 2.1, 1.0), p + Vector3(0, 1.05, 0), Color(0.42, 0.26, 0.14), 0.5)
 					_cyl(0.05, 0.05, p + Vector3(0.14, 1.05, 0.3), Color(0.9, 0.75, 0.35), 0.2, 1.0).rotation_degrees.z = 90
 				"o":
-					# Außenbereich: nur ein schmaler Streifen direkt am Gebäude, der Rest ist der Hintergrund
-					if _near_building(rows, x, y):
-						var on_street := x <= 1 or x >= wdt - 2 or y <= 1 or y >= h - 2
-						var gcol := Color(0.16, 0.2, 0.27) if on_street else Color(0.13, 0.19, 0.25)
-						_box(Vector3(1, 0.1, 1), p + Vector3(0, 0.05, 0), gcol * tone, 0.95)
+					pass   # Außenbereich: kein eigener Sockel, die Straße des Hintergrunds bleibt sichtbar
 				_:
 					_box_m(Vector3(1, 0.1, 1), p + Vector3(0, 0.05, 0), _boden_mat(tone))
 
