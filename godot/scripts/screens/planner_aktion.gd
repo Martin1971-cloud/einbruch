@@ -375,8 +375,7 @@ func _on_preview() -> void:
 		msgs.append("[color=gray]%s[/color]" % Texte.t("plan.gesperrt_hinweis"))
 	for c in Game.team:
 		var pl: Array = plans[c.id]
-		var ends_at_car: bool = not pl.is_empty() and pl[-1].t == "MOVE" and pl[-1].get("to", "") == "fluchtwagen"
-		if not ends_at_car:
+		if not _endet_am_wagen(pl):
 			msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.endet_nicht") % c.name.split(" ")[0]))
 	# Warnung: zwei Personen wollen gleichzeitig an einem Objekt arbeiten. Die Simulation lässt eine warten.
 	# Alarm durch Sensor oder Lärm: der auslösende Melder wird genannt
@@ -542,13 +541,24 @@ func ausfuehren() -> void:
 		return
 	_run_execution()
 
+## Letzte Aktion ist ein Gehen zum Fluchtwagen: über den Namen (Einsteigen) oder über das Feld (Klick aufs Wagenfeld).
+func _endet_am_wagen(pl: Array) -> bool:
+	if pl.is_empty() or pl[-1].t != "MOVE":
+		return false
+	if pl[-1].get("to", "") == "fluchtwagen":
+		return true
+	var wagen: Vector2i = Sim._v2i(target.points.fluchtwagen)
+	if pl[-1].has("cell"):
+		return Vector2i(int(pl[-1].cell[0]), int(pl[-1].cell[1])) == wagen
+	if pl[-1].has("fine"):
+		return Vector2i(floori(pl[-1].fine[0] / float(Sim.SUB)), floori(pl[-1].fine[1] / float(Sim.SUB))) == wagen
+	return false
+
 ## Jede Person muss am Ende am Fluchtwagen stehen, sonst kommt das Team nicht vom Gelände.
 func _nicht_am_wagen() -> Array:
 	var out: Array = []
 	for c in Game.team:
-		var pl: Array = plans[c.id]
-		var ends_at_car: bool = not pl.is_empty() and pl[-1].t == "MOVE" and pl[-1].get("to", "") == "fluchtwagen"
-		if not ends_at_car:
+		if not _endet_am_wagen(plans[c.id]):
 			out.append(Texte.t("plan.endet_nicht_letzte") % c.name.split(" ")[0])
 	return out
 
@@ -740,23 +750,6 @@ func _weg_eintrag(tuer: String, act: Dictionary) -> Array:
 	if tuer == "":
 		return [Texte.t("plan.hierher_gehen"), act, true]
 	return [Texte.t("plan.tuer_zuerst") % Texte.t(GameData.name_von(tuer)), act, false]
-
-## Die erste verschlossene oder geschlossene Tür auf dem Weg von der Person zum Feld (leer, wenn keine). Der Weg
-## darf durch Türen laufen, die der Plan erst öffnet; deshalb zählt der Stand am Ende des bisherigen Plans.
-func _tuer_im_weg(ziel: Vector2i) -> String:
-	var start: Vector2i = _stand_after(_active).cell
-	if start == ziel:
-		return ""
-	# plan_route arbeitet in Unterfeldern: die Mitten der beiden Felder. Nur ein Unterfeld mit Tür zählt,
-	# denn die Wand reicht oft nur über die halbe Feldtiefe (der Weg draußen läuft am Rest vorbei).
-	for f in Sim.plan_route(target, Sim.center_i(start), Sim.center_i(ziel)):
-		if Sim.plan_tile(target, f) != "D":
-			continue
-		var c := Vector2i(floori(f.x / float(Sim.SUB)), floori(f.y / float(Sim.SUB)))
-		var st: Dictionary = _res.get("states", {}).get("%d,%d" % [c.x, c.y], {}) if _res != null else {}
-		if str(st.get("kind", "")) == "door" and (st.get("locked", false) or not st.get("open", false)):
-			return str(st.get("id", ""))
-	return ""
 
 func _on_menu_pick(i: int) -> void:
 	var e: Array = _menu_entries[i]

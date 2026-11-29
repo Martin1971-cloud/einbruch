@@ -44,6 +44,8 @@ func _process(_d: float) -> bool:
 		var innen := _walk_eintrag(p, Vector2i(8, 7))
 		_check(not innen.is_empty() and not bool(innen[2]), "innen hinter der verschlossenen Tür ist gesperrt")
 		_check(str(innen[0]).contains("Eingangstür") or str(innen[0]).contains("erst die Tür"), "der Eintrag nennt die Tür")
+		# Die Annäherung an die Tür geht von außen, nicht durch die verschlossene Tür nach innen
+		_check(p._neighbor_of(Vector2i(8, 8), Vector2i(4, 7)) == Vector2i(8, 9), "Annäherung an die Tür ist außen (8, 9)")
 		# Außen neben der Tür ist frei
 		var aussen := _walk_eintrag(p, Vector2i(8, 9))
 		_check(not aussen.is_empty() and bool(aussen[2]), "außen neben der Tür bleibt frei")
@@ -54,6 +56,10 @@ func _process(_d: float) -> bool:
 		p._on_changed()
 		var nach := _walk_eintrag(p, Vector2i(8, 7))
 		_check(not nach.is_empty() and bool(nach[2]), "nach dem Öffnen ist der Weg innen frei")
+		# Ein Klick aufs Wagenfeld (Gehen per Zelle, nicht per Einsteigen) beendet den Plan am Wagen
+		var wagen = p.target.points.fluchtwagen
+		p._add("teo", {"t": "MOVE", "cell": [int(wagen[0]), int(wagen[1])]})
+		_check(p._nicht_am_wagen().is_empty(), "Gehen aufs Wagenfeld zählt als Plan-Ende am Wagen")
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false

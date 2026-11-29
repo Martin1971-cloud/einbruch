@@ -489,12 +489,36 @@ func _walkable(c: Vector2i) -> bool:
 
 ## Ein begehbares Feld orthogonal neben dem Objekt, möglichst nahe an der Person.
 func _neighbor_of(cell: Vector2i, from: Vector2i) -> Vector2i:
+	# Erst Nachbarn ohne geschlossene Tür auf dem Weg, sonst (wenn keiner frei ist) der nächste
 	var best := Vector2i(-1, -1)
+	var best_frei := Vector2i(-1, -1)
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var c: Vector2i = cell + d
-		if _walkable(c) and (best == Vector2i(-1, -1) or absi(c.x - from.x) + absi(c.y - from.y) < absi(best.x - from.x) + absi(best.y - from.y)):
+		if not _walkable(c):
+			continue
+		var naeher := best == Vector2i(-1, -1) or absi(c.x - from.x) + absi(c.y - from.y) < absi(best.x - from.x) + absi(best.y - from.y)
+		if naeher:
 			best = c
-	return best
+		if _tuer_im_weg(c) == "" and (best_frei == Vector2i(-1, -1) or absi(c.x - from.x) + absi(c.y - from.y) < absi(best_frei.x - from.x) + absi(best_frei.y - from.y)):
+			best_frei = c
+	return best_frei if best_frei != Vector2i(-1, -1) else best
+
+## Die erste verschlossene oder geschlossene Tür auf dem Weg von der Person zum Feld (leer, wenn keine). Der Weg
+## darf durch Türen laufen, die der Plan erst öffnet; deshalb zählt der Stand am Ende des bisherigen Plans.
+func _tuer_im_weg(ziel: Vector2i) -> String:
+	var start: Vector2i = _stand_after(_active).cell
+	if start == ziel:
+		return ""
+	# plan_route arbeitet in Unterfeldern: die Mitten der beiden Felder. Nur ein Unterfeld mit Tür zählt,
+	# denn die Wand reicht oft nur über die halbe Feldtiefe (der Weg draußen läuft am Rest vorbei).
+	for f in Sim.plan_route(target, Sim.center_i(start), Sim.center_i(ziel)):
+		if Sim.plan_tile(target, f) != "D":
+			continue
+		var c := Vector2i(floori(f.x / float(Sim.SUB)), floori(f.y / float(Sim.SUB)))
+		var st: Dictionary = _res.get("states", {}).get("%d,%d" % [c.x, c.y], {}) if _res != null else {}
+		if str(st.get("kind", "")) == "door" and (st.get("locked", false) or not st.get("open", false)):
+			return str(st.get("id", ""))
+	return ""
 
 ## Name eines benannten Ortes an einer Zelle, sonst die Koordinaten.
 func _name_at(cell) -> String:
@@ -533,11 +557,13 @@ func _interp_frame(frames: Array, t: float) -> Dictionary:
 	var fidx := t / Sim.SNAP
 	var idx := clampi(int(floor(fidx)), 0, frames.size() - 1)
 	var nxt := mini(idx + 1, frames.size() - 1)
-	# Keine Zwischenpositionen: gezeichnet wird die gespeicherte Position (liegt immer auf begehbarem Boden)
-	var frac := 0.0
+	# Zwischen zwei Momentaufnahmen (0,1 s) gleitet die Position: bei 1,5 m/s sind das 15 cm, also kein Sprung und kein Sprung durch Wände
+	var frac := fidx - float(idx)
 	var a: Dictionary = frames[idx]
 	var b: Dictionary = frames[nxt]
 	var out := a.duplicate(false)
+	# Die Laufanimation folgt der Abspielzeit, nicht der 0,1-s-Momentaufnahme: sonst ruckelt die Beinbewegung
+	out.t = t
 	out.crew = {}
 	for id in a.crew:
 		var ca: Array = a.crew[id]
