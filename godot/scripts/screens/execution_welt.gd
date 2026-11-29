@@ -162,10 +162,10 @@ func _aussen_v(g: PackedByteArray, spec: Dictionary, iv: Array, cx: float) -> in
 func _wand_stueck(size: Vector3, pos: Vector3, achse: int, aussen: int) -> void:
 	var innen := GameData.oberflaeche(cfg.target, "wand", "stein")
 	if aussen == 0:
-		_box_m(size, pos, _wand_mat(innen))
+		_box_m(size, pos, _wand_mat(innen), false)
 		return
 	# Außenwand als ein Stück: die Außenfläche ist durchgehend, keine Naht zwischen Außen und Innen
-	_box_m(size, pos, _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")))
+	_box_m(size, pos, _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
 
 func _build_world() -> void:
 	# Nachtstimmung mit warmem Museumslicht, Bloom und Schatten
@@ -247,7 +247,7 @@ func _build_world() -> void:
 				"o":
 					pass   # Außenbereich: kein eigener Sockel, die Straße des Hintergrunds bleibt sichtbar
 				_:
-					_box_m(Vector3(1, 0.1, 1), p + Vector3(0, 0.05, 0), _boden_mat(tone))
+					_box_m(Vector3(1, 0.1, 1), p + Vector3(0, 0.05, 0), _boden_mat(tone), false)
 
 	# Straßenlaternen an den Ecken des Gebäudekomplexes
 	var lamp_box := _building_box(cfg.target)
@@ -487,7 +487,7 @@ func _build_fine(spec: Dictionary) -> void:
 		var sz := Vector3(x1 - x0, 0.1, y1 - y0)
 		match String(r[4]):
 			".":
-				_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97))
+				_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97), false)
 			"W":
 				pass  # Wände werden unten als durchgehende Stücke gebaut (_build_walls)
 			"T":
@@ -495,7 +495,7 @@ func _build_fine(spec: Dictionary) -> void:
 				if _floor_idx_z(p.z) == 0:
 					_treppe(p, sz)
 				else:
-					_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97))
+					_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97), false)
 			"F":
 				var fsz := _wall_size(sz)
 				var anc_w := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
@@ -541,7 +541,7 @@ func _build_fine(spec: Dictionary) -> void:
 				var sturz_h := WALL_H - (0.1 + DOOR_H + 0.09)
 				var sturz_size := Vector3(dsz.x, sturz_h, leaf_t + 0.04) if along_x else Vector3(leaf_t + 0.04, sturz_h, dsz.z)
 				var sturz_art := "aussen" if _grenzt_an_aussen(anc) else "wand"
-				_box_m(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), _wand_mat(GameData.oberflaeche(cfg.target, sturz_art, "mauer")))
+				_box_m(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), _wand_mat(GameData.oberflaeche(cfg.target, sturz_art, "mauer")), false)
 				# Zarge: zwei Seitenteile und ein Sturz um die Öffnung (6 cm dick)
 				for sgn in [-1.0, 1.0]:
 					if along_x:
