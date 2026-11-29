@@ -41,7 +41,7 @@ func _process(_d: float) -> bool:
 		var p = _main.current
 		p._active = "teo"
 		# Ohne Aktion steht die Person am Wagen, wo sie startet: keine Warnung beim Öffnen
-		_check(not p._nicht_am_wagen().is_empty(), "ohne Einsteigen: Warnung „steigt nicht ins Fluchtwagen ein“")
+		_check(p._nicht_am_wagen().is_empty(), "ohne Plan keine Fehlermeldung beim Start")
 		# Ohne Plan steht die Person am Fluchtwagen: innen liegt die verschlossene Eingangstür dazwischen
 		var innen := _walk_eintrag(p, Vector2i(8, 7))
 		_check(not innen.is_empty() and not bool(innen[2]), "innen hinter der verschlossenen Tür ist gesperrt")

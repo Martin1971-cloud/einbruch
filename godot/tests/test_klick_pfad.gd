@@ -43,7 +43,12 @@ func _process(_delta: float) -> bool:
 		print("5 Beispielplan geladen")
 		var p = _main.current
 		print("   Vorschau: %s" % p._preview.text.split("\n")[0])
-		p.ausfuehren()
+		# Ausführung läuft nur mit einer gespeicherten Planung: erst speichern, dann wählen
+		p._save_plan()
+		p._ask_plan_for_execution()
+		var auswahl: Array = p.get_children().filter(func(n): return n is PopupPanel)
+		var knopf: Button = auswahl[-1].get_child(0).get_child(1)
+		knopf.pressed.emit()
 		_stage = 4
 		_frames = 0
 	elif _stage == 4 and _frames == 3:

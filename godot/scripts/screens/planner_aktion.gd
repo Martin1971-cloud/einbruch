@@ -349,7 +349,7 @@ func _on_preview() -> void:
 	var zu_gross := _zu_grosse_beute()
 	var koennte := _koennte_zu_gross()
 	# Ausführung ist nur bereit, wenn die Planung ohne Fehler ist und Team und Fahrzeug stimmen
-	Game.ausfuehrung_cfg = cfg if _problems.is_empty() and not Game.team.is_empty() and Game.car_id != "" else {}
+	Game.ausfuehrung_cfg = cfg if _problems.is_empty() and not _offen_einsteigen() and not Game.team.is_empty() and Game.car_id != "" else {}
 	_aktualisiere_nav()
 	if koennte and zu_gross.is_empty():
 		msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.fahrzeug_vielleicht") % Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))))
@@ -375,7 +375,7 @@ func _on_preview() -> void:
 		msgs.append("[color=gray]%s[/color]" % Texte.t("plan.gesperrt_hinweis"))
 	for c in Game.team:
 		var pl: Array = plans[c.id]
-		if not _endet_am_wagen(pl):
+		if not pl.is_empty() and not _endet_am_wagen(pl):
 			msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.endet_nicht") % c.name.split(" ")[0]))
 	# Warnung: zwei Personen wollen gleichzeitig an einem Objekt arbeiten. Die Simulation lässt eine warten.
 	# Alarm durch Sensor oder Lärm: der auslösende Melder wird genannt
@@ -536,10 +536,10 @@ func _folge_etage(fr: Dictionary) -> void:
 
 ## Ausführung (Leiste): bei mehreren gespeicherten Plänen zuerst fragen, mit welchem Plan der Einbruch laufen soll.
 func ausfuehren() -> void:
-	if _saved_for_target().size() > 1:
-		_ask_plan_for_execution()
+	if _saved_for_target().is_empty():
+		UI.hinweis(self, Texte.t("hint.achtung"), Texte.t("plan.erst_speichern"))
 		return
-	_run_execution()
+	_ask_plan_for_execution()
 
 ## Am Wagen heißt: auf dem Wagenfeld oder daneben. Die Simulation zählt das ebenso als Flucht (Nachbarfeld).
 func _am_wagen(cell: Vector2i) -> bool:
@@ -551,12 +551,21 @@ func _endet_am_wagen(pl: Array) -> bool:
 	return not pl.is_empty() and bool(pl[-1].get("board", false))
 
 ## Jede Person muss am Ende am Fluchtwagen stehen, sonst kommt das Team nicht vom Gelände.
+## Fehler: wer eine Planung begonnen hat, aber nicht einsteigen lässt. Ohne Plan gibt es noch keine Meldung.
 func _nicht_am_wagen() -> Array:
 	var out: Array = []
 	for c in Game.team:
-		if not _endet_am_wagen(plans[c.id]):
+		var pl: Array = plans[c.id]
+		if not pl.is_empty() and not _endet_am_wagen(pl):
 			out.append(Texte.t("plan.endet_nicht_letzte") % c.name.split(" ")[0])
 	return out
+
+## Noch nicht bereit für die Ausführung: wer keinen Plan hat oder nicht einsteigt.
+func _offen_einsteigen() -> bool:
+	for c in Game.team:
+		if not _endet_am_wagen(plans[c.id]):
+			return true
+	return false
 
 func _ask_plan_for_execution() -> void:
 	var pop := PopupPanel.new()
@@ -564,18 +573,26 @@ func _ask_plan_for_execution() -> void:
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(340, 0)
 	box.add_child(_l(Texte.t("plan.welcher_plan"), 15, Color(0.97, 0.85, 0.55)))
-	box.add_child(UI.button(Texte.t("plan.aktuell"), func() -> void:
-		pop.hide()
-		_run_execution(), 0))
+	# Nur gespeicherte Planungen. Eine Planung läuft nur, wenn alle Einbrecher im Auto sitzen.
 	for e in _saved_for_target():
-		box.add_child(UI.button(str(e.name), func() -> void:
+		var fertig := _alle_im_auto(e.plans)
+		var knopf := UI.button(str(e.name) if fertig else "%s  (%s)" % [e.name, Texte.t("plan.nicht_alle_im_auto")], func() -> void:
 			pop.hide()
 			_apply_saved(e)
-			_run_execution(), 0))
+			_run_execution(), 0)
+		knopf.disabled = not fertig
+		box.add_child(knopf)
 	box.add_child(UI.button(Texte.t("ui.abbrechen"), func() -> void: pop.hide(), 0))
 	pop.add_child(box)
 	add_child(pop)
 	pop.popup_centered()
+
+## Alle Einbrecher sitzen nach dieser Planung im Auto.
+func _alle_im_auto(gespeichert: Dictionary) -> bool:
+	for c in Game.team:
+		if not _endet_am_wagen(gespeichert.get(c.id, [])):
+			return false
+	return not Game.team.is_empty()
 
 ## Gespeicherte Planung in die aktuelle Planung übernehmen (ohne Vorschau-Text).
 func _apply_saved(entry: Dictionary) -> void:
