@@ -255,6 +255,11 @@ const VITRINE_DECKEL_BILD := "res://assets/objekte/einrichtung/vitrine_deckel.pn
 const VITRINE_KORPUS_SEITENVERHAELTNIS := 1.011
 ## 3D-Bild der Kasse auf dem Tresen (freigestellt, aufrecht stehend).
 const KASSE_BILD := "res://assets/objekte/einrichtung/kasse.png"
+## 3D-Bilder von Theke und Zeitungsständer (freigestellt, aufrecht stehend) mit Höhe zu Breite.
+const THEKE_BILD := "res://assets/objekte/einrichtung/tresen.png"
+const THEKE_SEITENVERHAELTNIS := 1.716
+const ZEITUNG_BILD := "res://assets/objekte/einrichtung/zeitungsstaender.png"
+const ZEITUNG_SEITENVERHAELTNIS := 0.959
 ## 3D-Bild des Tresorkörpers ohne Tür (freigestellt, aufrecht stehend). Die Tür ist ein eigenes, bewegliches Teil.
 const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
 ## Breite zu Höhe des Korpusbildes (943 zu 1269 Pixel), damit das Bild die Höhe von 1,6 m bekommt.

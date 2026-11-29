@@ -566,14 +566,9 @@ func _build_fine(spec: Dictionary) -> void:
 				rklappe.get_child(0).layers = 0   # die Klappe steckt im Bild; ihre Bewegung läuft unsichtbar mit
 				_deko_anim[Vector2i(floori(float(r[0] + r[2]) * 0.5 / Sim.SUB), floori(float(r[1] + r[3]) * 0.5 / Sim.SUB))] = {"node": rklappe, "kind": "R", "rest": rklappe.position}
 			"Z":
-				# Zeitungsständer: grauer Ständer, der Zeitungsstapel obenauf hebt sich beim Öffnen leicht und kippt (Kollision wie Vitrine)
-				_box(Vector3(sz.x, 0.9, sz.z), p + Vector3(0, 0.45, 0), Color(0.6, 0.14, 0.1), 0.5)
-				_box(Vector3(sz.x + 0.03, 0.05, sz.z + 0.03), p + Vector3(0, 0.9, 0), Color(0.85, 0.66, 0.3), 0.3, 0.6)
-				var zstapel := Node3D.new()
-				zstapel.position = Vector3(p.x, 0.92, p.z)
-				add_child(zstapel)
-				_mesh_in(zstapel, Vector3(sz.x * 0.76, 0.14, sz.z * 0.66), Vector3(0, 0.07, 0), Color(0.98, 0.97, 0.92), 0.9)
-				_deko_anim[Vector2i(floori(float(r[0] + r[2]) * 0.5 / Sim.SUB), floori(float(r[1] + r[3]) * 0.5 / Sim.SUB))] = {"node": zstapel, "kind": "Z", "rest": zstapel.position}
+				# Zeitungsständer: unsichtbarer Körper für Kollision, sichtbar ist das Bild (0,9 m hoch)
+				_kollisionskasten(Vector3(sz.x, 0.9, sz.z), p + Vector3(0, 0.45, 0), Color(0.6, 0.14, 0.1))
+				_objekt_bild(GameData.ZEITUNG_BILD, p, 0.9 * GameData.ZEITUNG_SEITENVERHAELTNIS)
 			"P":
 				# Schreibtisch ohne Beute: Platte auf vier Beinen, eine Schublade vorn gleitet beim Öffnen heraus (Kollision wie Vitrine)
 				var pholz := Color(0.42, 0.28, 0.17)
@@ -588,9 +583,9 @@ func _build_fine(spec: Dictionary) -> void:
 				_mesh_in(pschub, Vector3(sz.x * 0.6, 0.16, 0.36), Vector3(0, 0, 0.2), Color(0.45, 0.3, 0.18), 0.6)
 				_deko_anim[Vector2i(floori(float(r[0] + r[2]) * 0.5 / Sim.SUB), floori(float(r[1] + r[3]) * 0.5 / Sim.SUB))] = {"node": pschub, "kind": "P", "rest": pschub.position}
 			"H":
-				# Tresen: dunkles Holz, kein Glasdeckel
-				# ohne Umrisshülle: die dunkle Hülle stünde als schwarzer Rahmen über der Theke
-				_box_m(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0), _mat(Color(0.36, 0.22, 0.13), 0.7), false)
+				# Tresen: unsichtbarer Körper für Kollision, sichtbar ist das Bild der Theke (1 m hoch)
+				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0), Color(0.36, 0.22, 0.13))
+				_objekt_bild(GameData.THEKE_BILD, p, 1.0 * GameData.THEKE_SEITENVERHAELTNIS)
 			"C":
 				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0))
 				_objekt_bild(GameData.VITRINE_KORPUS_BILD, p, sz.x)
