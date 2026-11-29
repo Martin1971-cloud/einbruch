@@ -588,18 +588,9 @@ func _build_fine(spec: Dictionary) -> void:
 				_kollisionskasten(Vector3(sz.x, 0.9, sz.z), p + Vector3(0, 0.45, 0), Color(0.6, 0.14, 0.1))
 				_objekt_bild(GameData.ZEITUNG_BILD, p, 0.9 * GameData.ZEITUNG_SEITENVERHAELTNIS)
 			"P":
-				# Schreibtisch ohne Beute: Platte auf vier Beinen, eine Schublade vorn gleitet beim Öffnen heraus (Kollision wie Vitrine)
-				var pholz := Color(0.42, 0.28, 0.17)
-				_box(Vector3(sz.x, 0.08, sz.z), p + Vector3(0, 0.76, 0), Color(0.55, 0.4, 0.26), 0.6)
-				for ex in [-1.0, 1.0]:
-					for ez in [-1.0, 1.0]:
-						_box(Vector3(0.07, 0.74, 0.07), p + Vector3(ex * (sz.x * 0.5 - 0.1), 0.37, ez * (sz.z * 0.5 - 0.1)), pholz, 0.7)
-				var pschub := Node3D.new()
-				pschub.position = Vector3(p.x, 0.62, p.z + sz.z * 0.5 - 0.1)
-				add_child(pschub)
-				_mesh_in(pschub, Vector3(sz.x * 0.6, 0.16, 0.04), Vector3(0, 0, 0.02), Color(0.5, 0.34, 0.2), 0.6)
-				_mesh_in(pschub, Vector3(sz.x * 0.6, 0.16, 0.36), Vector3(0, 0, 0.2), Color(0.45, 0.3, 0.18), 0.6)
-				_deko_anim[Vector2i(floori(float(r[0] + r[2]) * 0.5 / Sim.SUB), floori(float(r[1] + r[3]) * 0.5 / Sim.SUB))] = {"node": pschub, "kind": "P", "rest": pschub.position}
+				# Schreibtisch: unsichtbarer Körper für die Kollision, sichtbar ist das Bild (0,8 m hoch)
+				_kollisionskasten(Vector3(sz.x, 0.8, sz.z), p + Vector3(0, 0.5, 0), Color(0.42, 0.28, 0.17))
+				_objekt_bild(GameData.SCHREIBTISCH_BILD, p, 0.8 * GameData.SCHREIBTISCH_SEITENVERHAELTNIS)
 			"H":
 				# Theke: unsichtbarer Körper für die Kollision, sichtbar ist das Bild der Theke mit Kasse
 				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.6, 0), Color(0.36, 0.22, 0.13))

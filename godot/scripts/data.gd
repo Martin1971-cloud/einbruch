@@ -256,6 +256,9 @@ const VITRINE_KORPUS_SEITENVERHAELTNIS := 1.011
 ## 3D-Bild der Theke mit Kasse und Beute auf der Platte (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 const THEKE_BILD := "res://assets/objekte/einrichtung/theke_profil_kasse.png"
 const THEKE_SEITENVERHAELTNIS := 0.3133
+## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
+const SCHREIBTISCH_BILD := "res://assets/objekte/einrichtung/schreibtisch.png"
+const SCHREIBTISCH_SEITENVERHAELTNIS := 1.367
 ## 3D-Bild des Zeitungsständers (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 const ZEITUNG_BILD := "res://assets/objekte/einrichtung/zeitungsstaender.png"
 const ZEITUNG_SEITENVERHAELTNIS := 0.959

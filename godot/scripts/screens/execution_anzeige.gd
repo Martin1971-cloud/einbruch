@@ -201,8 +201,6 @@ func _sync_body() -> void:
 		match str(da.kind):
 			"R":
 				dn.rotation.y = move_toward(dn.rotation.y, -PI * 0.45 if d_open else 0.0, 0.03)
-			"P":
-				dn.position.z = move_toward(dn.position.z, rest.z + 0.3 if d_open else rest.z, 0.01)
 	for lid in sim.loot:
 		var l: Dictionary = sim.loot[lid]
 		if l.get("leer", false):
