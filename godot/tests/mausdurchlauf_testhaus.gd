@@ -331,6 +331,9 @@ func _plan_schritt() -> void:
 		_plan_n += 1
 		# Nach jeder Aktion spielt der Planer den neuen Abschnitt ab und folgt der Person: anhalten, bevor der Grundriss angeklickt wird
 		_klick_text(Texte.t("plan.pause"))
+		# Ein noch offenes Menü würde den Klick auf das Feld nur schließen
+		if _in_planung() and _main.current._menu != null and _main.current._menu.visible:
+			_main.current._menu.hide()
 		# Die richtige Etage zentrieren, wie der Spieler mit dem Etagen-Reiter
 		var etage := "OG" if schritt[0].y >= 13 else "EG"
 		if etage != _etage:
