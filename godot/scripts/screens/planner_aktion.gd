@@ -438,32 +438,19 @@ func _refresh_timeline(res: Dictionary) -> void:
 		_playhead = mx  # nach jeder Änderung den Stand am Planende zeigen (Position der Personen)
 	_slider.set_value_no_signal(clampf(_playhead, 0.0, mx))
 	_show_at(_playhead)
-	var entries: Array = []
+	var lines: Array = []
 	_problems = []
 	_grid.set_planned_obj(res.get("states", {}))
-	for c in Game.team:
-		var segs: Array = res.segments.get(c.id, [])
-		var plan: Array = plans[c.id]
-		for seg in segs:
-			var idx := int(seg.i)
-			var act: Dictionary = plan[idx] if idx < plan.size() else {"t": seg.t}
-			var span := "[color=#f0c060]%s–%s[/color]" % [Sim.clock(float(seg.start)), Sim.clock(float(seg.end))]
-			var who: String = c.name.split(" ")[0]
-			if str(seg.get("fail", "")) != "":
-				# Volumen-Fehler entfallen, wenn alles bekannt ist: dann warnt der Hinweis zum Fluchtwagen vorab
-				# Passt die Beute nicht in den Fluchtwagen, steht das oben als Hinweis: der Schritt braucht keine eigene Zeile
-				if not (not _zu_grosse_beute().is_empty() and "Fluchtwagen" in str(seg.fail)):
-					_problems.append("%s %s: %s" % [Sim.clock(float(seg.start)), who, seg.fail])
-				entries.append({"start": float(seg.start), "text": "[font_size=%d]%s  [color=salmon]✗ %s: %s[/color][/font_size]" % [FEHLER_GROESSE, span, who, _describe(act)]})
-				continue
-			var res_txt := ""
-			if str(seg.get("msg", "")) != "":
-				res_txt = "  [color=lightgreen]→ %s[/color]" % seg.msg
-			entries.append({"start": float(seg.start), "text": "%s  %s: %s%s" % [span, who, _describe(act), res_txt]})
-	entries.sort_custom(func(a, b): return a.start < b.start)
-	var lines: Array = []
-	for e in entries:
-		lines.append(e.text)
+	for s in _schritte(res):
+		var span := "[color=#f0c060]%s–%s[/color]" % [Sim.clock(s.start), Sim.clock(s.end)]
+		if s.fehler != "":
+			# Volumen-Fehler entfallen, wenn alles bekannt ist: dann warnt der Hinweis zum Fluchtwagen vorab
+			if not (not _zu_grosse_beute().is_empty() and "Fluchtwagen" in s.fehler):
+				_problems.append("%s %s: %s" % [Sim.clock(s.start), s.who, s.fehler])
+			lines.append("[font_size=%d]%s  [color=salmon]✗ %s: %s[/color][/font_size]" % [FEHLER_GROESSE, span, s.who, s.text])
+			continue
+		var res_txt := "  [color=lightgreen]→ %s[/color]" % s.ergebnis if s.ergebnis != "" else ""
+		lines.append("%s  %s: %s%s" % [span, s.who, s.text, res_txt])
 	if lines.is_empty():
 		lines.append("[color=gray]%s[/color]" % Texte.t("plan.keine_aktionen"))
 	_steps_rt.text = "\n".join(lines)

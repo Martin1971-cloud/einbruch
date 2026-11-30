@@ -220,6 +220,19 @@ func _crew_name(id: String) -> String:
 
 var _problems: Array = []  # Aktionen, die in der Vorschau nicht ausgeführt werden können
 
+## Alle Schritte der Simulation als eine zeitlich sortierte Liste. Grundlage für Ablaufplan und Zeitleiste:
+## jede Ansicht liest nur diese Liste, die Texte entstehen an einer Stelle.
+func _schritte(res: Dictionary) -> Array:
+	var out: Array = []
+	for c in Game.team:
+		var plan: Array = plans[c.id]
+		for seg in res.get("segments", {}).get(c.id, []):
+			var idx := int(seg.i)
+			var act: Dictionary = plan[idx] if idx < plan.size() else {"t": seg.t}
+			out.append({"id": c.id, "who": c.name.split(" ")[0], "start": float(seg.start), "end": float(seg.end), "text": _describe(act), "ergebnis": str(seg.get("msg", "")), "fehler": str(seg.get("fail", ""))})
+	out.sort_custom(func(a, b): return a.start < b.start)
+	return out
+
 func _describe(a: Dictionary) -> String:
 	match a.t:
 		"MOVE":
