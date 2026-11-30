@@ -30,6 +30,62 @@ func _set_text_size(v: int) -> void:
 		_refresh_team()
 
 ## Pulldown zum Bearbeiten einer Aktion (öffnet sich beim Klick auf den Balken).
+## Eine Zeile im Ablaufplan: Zeitraum, Person (nur in der zeitlichen Ansicht), Aktion und Ergebnis.
+func _schritt_zeile(s: Dictionary, mit_name: bool) -> String:
+	var span := "[color=#f0c060]%s–%s[/color]" % [Sim.clock(s.start), Sim.clock(s.end)]
+	var wer := "  %s:" % s.who if mit_name else ""
+	if s.fehler != "":
+		return "[font_size=%d]%s%s [color=salmon]✗ %s[/color][/font_size]" % [FEHLER_GROESSE, span, wer, s.text]
+	var res_txt := "  [color=lightgreen]→ %s[/color]" % s.ergebnis if s.ergebnis != "" else ""
+	return "%s%s %s%s" % [span, wer, s.text, res_txt]
+
+## Kopf eines Personenblocks: Name und Ergebnis (im Auto ab wann, oder steigt nicht ein).
+func _person_kopf(c: Dictionary, schritte: Array) -> String:
+	if not _endet_am_wagen(plans[c.id]):
+		return "[b]%s[/b]  [color=orange]%s[/color]" % [c.name, Texte.t("plan.person_offen")]
+	var ende := 0.0
+	for s in schritte:
+		if s.id == c.id:
+			ende = maxf(ende, float(s.end))
+	return "[b]%s[/b]  [color=lightgreen]%s[/color]" % [c.name, Texte.t("plan.person_im_auto") % Sim.clock(ende)]
+
+## Umschalter der Liste: nach Person oder zeitlich.
+func _toggle_liste() -> void:
+	_liste_nach_person = not _liste_nach_person
+	_liste_btn.text = Texte.t("plan.ansicht_zeit" if _liste_nach_person else "plan.ansicht_person")
+	if _res != null:
+		_refresh_timeline(_res)
+
+## Klick auf einen Balken: den Schritt auswählen und seine Details zeigen (Bearbeiten über die Detailzeile).
+func _select_step(crew_id: String, idx: int) -> void:
+	_sel = {"id": crew_id, "i": idx}
+	_refresh_detail()
+
+## Details des ausgewählten Schritts aus der Simulation: Zeitraum, Ergebnis, Dauer, Lärm und Fehler.
+func _refresh_detail() -> void:
+	if _detail == null:
+		return
+	var seg := {}
+	if _res != null and _sel.has("id"):
+		for s in _res.get("segments", {}).get(_sel.id, []):
+			if int(s.i) == int(_sel.i):
+				seg = s
+	if seg.is_empty():
+		_detail.text = "[color=gray]%s[/color]" % Texte.t("plan.detail_leer")
+		_detail_btn.visible = false
+		return
+	var zeilen: Array = ["[b]%s[/b]  %s–%s  %s" % [_crew_name(_sel.id), Sim.clock(float(seg.start)), Sim.clock(float(seg.end)), _describe(plans[_sel.id][int(_sel.i)])]]
+	if str(seg.get("msg", "")) != "":
+		zeilen.append("[color=lightgreen]→ %s[/color]" % seg.msg)
+	if float(seg.get("dur", 0.0)) > 0.0:
+		zeilen.append(Texte.t("plan.detail_dauer") % int(seg.dur))
+	if float(seg.get("loud", 0.0)) > Sim.LOUD_STD + 0.5:
+		zeilen.append("[color=orange]%s[/color]" % (Texte.t("gantt.laerm") % int(seg.loud)))
+	if str(seg.get("fail", "")) != "":
+		zeilen.append("[color=salmon]✗ %s[/color]" % seg.fail)
+	_detail.text = "\n".join(zeilen)
+	_detail_btn.visible = true
+
 func _open_editor(crew_id: String, idx: int) -> void:
 	var plan: Array = plans.get(crew_id, [])
 	if idx < 0 or idx >= plan.size():
@@ -441,16 +497,20 @@ func _refresh_timeline(res: Dictionary) -> void:
 	var lines: Array = []
 	_problems = []
 	_grid.set_planned_obj(res.get("states", {}))
-	for s in _schritte(res):
-		var span := "[color=#f0c060]%s–%s[/color]" % [Sim.clock(s.start), Sim.clock(s.end)]
-		if s.fehler != "":
-			# Volumen-Fehler entfallen, wenn alles bekannt ist: dann warnt der Hinweis zum Fluchtwagen vorab
-			if not (not _zu_grosse_beute().is_empty() and "Fluchtwagen" in s.fehler):
-				_problems.append("%s %s: %s" % [Sim.clock(s.start), s.who, s.fehler])
-			lines.append("[font_size=%d]%s  [color=salmon]✗ %s: %s[/color][/font_size]" % [FEHLER_GROESSE, span, s.who, s.text])
-			continue
-		var res_txt := "  [color=lightgreen]→ %s[/color]" % s.ergebnis if s.ergebnis != "" else ""
-		lines.append("%s  %s: %s%s" % [span, s.who, s.text, res_txt])
+	var schritte: Array = _schritte(res)
+	for s in schritte:
+		# Volumen-Fehler entfallen, wenn alles bekannt ist: dann warnt der Hinweis zum Fluchtwagen vorab
+		if s.fehler != "" and not (not _zu_grosse_beute().is_empty() and "Fluchtwagen" in s.fehler):
+			_problems.append("%s %s: %s" % [Sim.clock(s.start), s.who, s.fehler])
+	if _liste_nach_person:
+		for c in Game.team:
+			lines.append(_person_kopf(c, schritte))
+			for s in schritte:
+				if s.id == c.id:
+					lines.append("   " + _schritt_zeile(s, false))
+	else:
+		for s in schritte:
+			lines.append(_schritt_zeile(s, true))
 	if lines.is_empty():
 		lines.append("[color=gray]%s[/color]" % Texte.t("plan.keine_aktionen"))
 	_steps_rt.text = "\n".join(lines)

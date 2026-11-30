@@ -259,7 +259,12 @@ func _side_column() -> Control:
 	steps_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	steps_scroll.add_child(_steps_rt)
 	_steps_rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var steps_fold := UI.fold(Texte.t("plan.ablauf"), steps_scroll, true)
+	# Umschalter: die Liste nach Person gegliedert oder zeitlich
+	_liste_btn = UI.button(Texte.t("plan.ansicht_person"), _toggle_liste, 180)
+	var liste_box := VBoxContainer.new()
+	liste_box.add_child(_liste_btn)
+	liste_box.add_child(steps_scroll)
+	var steps_fold := UI.fold(Texte.t("plan.ablauf"), liste_box, true)
 	steps_fold.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(steps_fold)
 	_preview = RichTextLabel.new()
@@ -328,9 +333,22 @@ func _timeline_card() -> Control:
 	_gantt.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_gantt.seek.connect(_seek)
 	_gantt.dropped.connect(_on_dropped)
-	_gantt.bar_clicked.connect(_open_editor)
+	_gantt.bar_clicked.connect(_select_step)
 	col.add_child(_gantt)
 	_gantt.tooltip_text = Texte.t("plan.gantt_tip")
+	# Detailzeile: Ergebnis, Dauer, Lärm und Fehler des angeklickten Schritts; "Bearbeiten" öffnet den Dialog
+	var detail_zeile := HBoxContainer.new()
+	detail_zeile.add_theme_constant_override("separation", 10)
+	_detail = RichTextLabel.new()
+	_detail.bbcode_enabled = true
+	_detail.fit_content = true
+	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_zeile.add_child(_detail)
+	_detail_btn = UI.button(Texte.t("plan.bearbeiten"), func() -> void: _open_editor(str(_sel.get("id", "")), int(_sel.get("i", -1))), 110)
+	_detail_btn.visible = false
+	detail_zeile.add_child(_detail_btn)
+	col.add_child(detail_zeile)
+	_refresh_detail()
 	# Schriftzüge der Leiste etwas kleiner, damit mehr Platz für die Personen bleibt
 	_timeline_col = col
 	_shrink_text(col, _text_size)

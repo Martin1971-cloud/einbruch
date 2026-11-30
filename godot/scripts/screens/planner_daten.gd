@@ -69,6 +69,11 @@ var _text_size := 13
 var _text_lbl: Label
 
 var _timeline_col: Control
+var _detail: RichTextLabel       # Details zum ausgewählten Schritt unter der Zeitleiste
+var _detail_btn: Button          # öffnet den Bearbeitungsdialog des ausgewählten Schritts
+var _liste_nach_person := true  # Umschalter der Liste: nach Person (Standard) oder zeitlich
+var _liste_btn: Button
+var _sel := {}                   # ausgewählter Schritt: {"id": Person, "i": Index im Plan}
 
 ## Etagen des Ziels (leer = eine Etage).
 func _floor_list() -> Array:
