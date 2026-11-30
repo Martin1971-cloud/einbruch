@@ -73,6 +73,7 @@ var _detail: RichTextLabel       # Details zum ausgewählten Schritt unter der Z
 var _detail_btn: Button          # öffnet den Bearbeitungsdialog des ausgewählten Schritts
 var _liste_nach_person := true  # Umschalter der Liste: nach Person (Standard) oder zeitlich
 var _liste_btn: Button
+var _steps_fold: Control         # Klappe mit dem Ablaufplan (liegt unter der Zeitleiste)
 var _sel := {}                   # ausgewählter Schritt: {"id": Person, "i": Index im Plan}
 
 ## Etagen des Ziels (leer = eine Etage).

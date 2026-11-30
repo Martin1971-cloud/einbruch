@@ -255,8 +255,7 @@ func _side_column() -> Control:
 	_steps_rt.add_theme_font_size_override("normal_font_size", _text_size)
 	# Ablaufplan und Vorschau scrollen im eigenen Bereich, damit der Text die Höhe der Seite nicht vergrößert
 	var steps_scroll := ScrollContainer.new()
-	steps_scroll.custom_minimum_size = Vector2(0, 30)
-	steps_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	steps_scroll.custom_minimum_size = Vector2(0, 90)
 	steps_scroll.add_child(_steps_rt)
 	_steps_rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Umschalter: die Liste nach Person gegliedert oder zeitlich
@@ -264,9 +263,7 @@ func _side_column() -> Control:
 	var liste_box := VBoxContainer.new()
 	liste_box.add_child(_liste_btn)
 	liste_box.add_child(steps_scroll)
-	var steps_fold := UI.fold(Texte.t("plan.ablauf"), liste_box, true)
-	steps_fold.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(steps_fold)
+	_steps_fold = UI.fold(Texte.t("plan.ablauf"), liste_box, false)
 	_preview = RichTextLabel.new()
 	_preview.bbcode_enabled = true
 	_preview.custom_minimum_size = Vector2(0, 40)
@@ -348,6 +345,8 @@ func _timeline_card() -> Control:
 	_detail_btn.visible = false
 	detail_zeile.add_child(_detail_btn)
 	col.add_child(detail_zeile)
+	# Ablaufplan unter der Zeitleiste, über die volle Breite: Namen und Zeiten passen hier in eine Zeile
+	col.add_child(_steps_fold)
 	_refresh_detail()
 	# Schriftzüge der Leiste etwas kleiner, damit mehr Platz für die Personen bleibt
 	_timeline_col = col

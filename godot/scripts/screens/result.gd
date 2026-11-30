@@ -81,6 +81,9 @@ var _ablauf: VBoxContainer
 
 func _ablauf_box(res: Dictionary) -> Control:
 	_res = res
+	# Eigene Karte mit festem Hintergrund: der Text liegt sonst direkt auf dem Foto und ist schwer lesbar
+	var karte := PanelContainer.new()
+	karte.add_theme_stylebox_override("panel", UI.card_style())
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	box.add_child(UI.label(Texte.t("res.ablauf"), 18, Color(0.97, 0.82, 0.42)))
@@ -112,7 +115,8 @@ func _ablauf_box(res: Dictionary) -> Control:
 	_ablauf.add_theme_constant_override("separation", 3)
 	scroll.add_child(_ablauf)
 	_fill()
-	return box
+	karte.add_child(box)
+	return karte
 
 
 func _set_filter(id: String) -> void:
