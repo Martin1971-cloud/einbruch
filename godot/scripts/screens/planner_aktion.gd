@@ -345,7 +345,6 @@ func _on_preview() -> void:
 	var cfg := _config()
 	var res := Sim.preview(cfg.target, cfg.team, cfg.plans, cfg.car, cfg.karte, cfg.hehler)
 	_refresh_timeline(res)
-	_problems.append_array(_nicht_am_wagen())
 	var msgs: Array = []
 	var zu_gross := _zu_grosse_beute()
 	var koennte := _koennte_zu_gross()
@@ -375,10 +374,9 @@ func _on_preview() -> void:
 			# Jede Meldung in einer Zeile: kleinere Schrift, damit sie vollständig passt
 			msgs.append("[font_size=%d][color=salmon]✗ %s[/color][/font_size]" % [FEHLER_GROESSE, p])
 		msgs.append("[color=gray]%s[/color]" % Texte.t("plan.gesperrt_hinweis"))
-	for c in Game.team:
-		var pl: Array = plans[c.id]
-		if not pl.is_empty() and not _endet_am_wagen(pl):
-			msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.endet_nicht") % c.name.split(" ")[0]))
+	# Unfertige Planung: nur ein Hinweis in der Vorschau, kein Popup (der Plan ist ja noch nicht fertig)
+	for hinweis in _nicht_am_wagen():
+		msgs.append("[color=orange]%s[/color]" % hinweis)
 	# Warnung: zwei Personen wollen gleichzeitig an einem Objekt arbeiten. Die Simulation lässt eine warten.
 	# Alarm durch Sensor oder Lärm: der auslösende Melder wird genannt
 	if str(res.get("alarm_source", "")) != "":
