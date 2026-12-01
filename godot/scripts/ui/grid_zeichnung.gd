@@ -642,6 +642,8 @@ func _draw_dynamic() -> void:
 		if seen:
 			draw_arc(cp, _cell * 0.66, 0, TAU, 24, Color(1.0, 0.3, 0.3), 2.5)
 		_draw_walker(cp, col2, String(c.name).substr(0, 1), cdata, "crew2d_%s" % c.id)
+		if cdata.size() > 9 and str(cdata[9]) != "":
+			_text_center(cp + Vector2(0, -_cell * 1.3), Texte.t("sim.wartet_schild") % Texte.t("ms." + str(cdata[9])), Color(0.98, 0.85, 0.4), _cell * 0.3)
 		_number_badge(cp, i + 1, col2)
 		var carried: int = cdata[3]
 		if carried > 0:

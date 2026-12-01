@@ -78,7 +78,7 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 			"pos": center(st2), "facing": Vector2(0, 1), "plan": plans.get(c.id, []), "idx": 0,
 			"path": [], "timer": 0.0, "started": false, "done": false,
 			"carried": [], "ev": 0.0, "noise": 0.0, "seen_sec": 0.0, "tool_ok": true,
-			"act_start": 0.0, "segments": [], "seen_now": false, "used": {}, "im_auto": false,
+			"act_start": 0.0, "segments": [], "seen_now": false, "used": {}, "im_auto": false, "warte_ms": "",
 		})
 	car.eta = float(car_cfg.eta)
 	car_v = float(car_cfg.get("v", 100.0))
