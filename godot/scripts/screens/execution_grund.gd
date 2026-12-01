@@ -53,7 +53,8 @@ var _siren: MeshInstance3D = null  # Sirene: dreht sich und blinkt bei Alarm
 var _safe_nodes := {}     # Tresortüren (Zelle -> Drehpunkt)
 var _safe_innen := {}     # Offene Ansicht des Safes (Zelle -> Sprite), ersetzt Korpus und Tür, sobald die Tür ganz offen ist
 var _safe_korpus := {}    # Geschlossener Korpus des Safes (Zelle -> Sprite)
-var _vordere_mats := []   # Materialien der Vorderwand (zur Straße): verwerfen Pixel, die eine Figur verdecken
+var _vordere_mats := []   # Materialien der Vorderwand (zur Straße): werden im Gebäude gerastert durchlässig
+var _rand_cache := {}     # Randumriss je Figurenbild (Schlüssel: Bild-ID)
 var _innenraeume := []    # Bodenflächen des Gebäudes in Feldern [x0, y0, x1, y1]
 var _ausblend := 0.0      # wie stark die Vorderwand gerade durchlässig ist (gleitet zum Ziel)
 var _vorn_y := 0.0        # Südkante des Gebäudes (Vorderseite zur Straße), in Feldern
@@ -363,6 +364,15 @@ func _figure(key: String) -> Node3D:
 	umriss.position = spr.position
 	umriss.visible = false
 	root.add_child(umriss)
+	# Dünner Randumriss in Gold: ein Ring um die Figur, damit sie auf dem Ziegel klar bleibt
+	var rand := Sprite3D.new()
+	rand.name = "Rand"
+	rand.pixel_size = FIG_H / 96.0
+	rand.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	rand.no_depth_test = true
+	rand.position = spr.position
+	rand.visible = false
+	root.add_child(rand)
 	root.set_meta("key", key)
 	root.set_meta("last", Vector3.ZERO)
 	root.set_meta("dir", Vector2(0, 1))
@@ -392,3 +402,31 @@ func _cone_mat(col: Color) -> StandardMaterial3D:
 var _flash_t := 0.0
 
 var _cone_key := {}  # Wache -> letzter Zustand des Kegels (nur neu bauen, wenn er sich ändert)
+
+## Dünner Randumriss: Ring aus Pixeln außerhalb der Figur, in Gold. Pro Bild einmal berechnet.
+func _rand_tex(tex: Texture2D) -> Texture2D:
+	var schluessel := tex.get_instance_id()
+	if _rand_cache.has(schluessel):
+		return _rand_cache[schluessel]
+	var quelle := tex.get_image()
+	quelle.convert(Image.FORMAT_RGBA8)
+	var b := quelle.get_width()
+	var h := quelle.get_height()
+	var rand := Image.create(b, h, false, Image.FORMAT_RGBA8)
+	rand.fill(Color(0, 0, 0, 0))
+	for y in range(h):
+		for x in range(b):
+			if quelle.get_pixel(x, y).a > 0.5:
+				continue
+			var nah := false
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					var nx := x + dx
+					var ny := y + dy
+					if nx >= 0 and ny >= 0 and nx < b and ny < h and quelle.get_pixel(nx, ny).a > 0.5:
+						nah = true
+			if nah:
+				rand.set_pixel(x, y, Color(0.95, 0.8, 0.4, 1.0))
+	var t := ImageTexture.create_from_image(rand)
+	_rand_cache[schluessel] = t
+	return t

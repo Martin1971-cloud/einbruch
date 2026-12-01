@@ -412,9 +412,12 @@ func _sync_vordere_wand() -> void:
 		# Hinter der geschlossenen Vorderwand: die Figur bekommt den Umriss, damit sie lesbar bleibt
 		var node: Node3D = _crew_nodes[c.id]
 		var umriss: Sprite3D = node.get_node("Umriss")
+		var rand: Sprite3D = node.get_node("Rand")
 		var spr: Sprite3D = node.get_node("Sprite")
 		umriss.texture = spr.texture
+		rand.texture = _rand_tex(spr.texture)
 		umriss.visible = im_raum and not offen
+		rand.visible = im_raum and not offen
 	# Nur wenn ein Zugang offen ist, kann man hineingehen: bei geschlossener Tür bleibt die Wand fest
 	var ziel := GameData.VORDERWAND_DRINNEN if (drinnen and offen) else 0.0
 	_ausblend = move_toward(_ausblend, ziel, 0.04)
