@@ -659,9 +659,10 @@ func _draw_dynamic() -> void:
 			# Beutesack als Symbol links neben der Nummer (nicht am Körper), daneben die Anzahl
 			var sack := _rucksack_tex(carried)
 			var groesse := _cell * 0.45
+			var breite := groesse * float(sack.get_width()) / float(sack.get_height())
 			var ort := cp + Vector2(-_cell * 0.9, -_cell * 1.05)
-			draw_texture_rect(sack, Rect2(ort, Vector2(groesse * float(sack.get_width()) / float(sack.get_height()), groesse)), false)
-			_text_center(ort + Vector2(groesse * 0.8 + _cell * 0.12, groesse * 0.5), str(carried), GOLD, _cell * 0.3)
+			draw_texture_rect(sack, Rect2(ort, Vector2(breite, groesse)), false)
+			_text_center(ort + Vector2(breite + _cell * 0.2, groesse * 0.5), str(carried), GOLD, _cell * 0.3)
 	_draw_floors()
 	_draw_dim_floors()
 	# Alarmzustand: roter Rahmen und Countdown

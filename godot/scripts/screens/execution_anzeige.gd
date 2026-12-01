@@ -397,7 +397,7 @@ func _sync_sack(node: Node3D, anzahl: int) -> void:
 	var zahl: Label3D = node.get_node("Beutezahl")
 	sack.visible = anzahl > 0
 	zahl.visible = anzahl > 0
-	sack.position.y = node.get_node("Name").position.y + 0.32
+	sack.position.y = node.get_node("Name").position.y + 0.42
 	zahl.position.y = sack.position.y
 	if anzahl > 0 and int(node.get_meta("sack", 0)) != anzahl:
 		node.set_meta("sack", anzahl)
