@@ -353,6 +353,16 @@ func _figure(key: String) -> Node3D:
 	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
 	spr.position = Vector3(0, FIG_H * 0.5, 0)
 	root.add_child(spr)
+	# Umriss: dunkle Kopie des Sprites, etwas größer und ohne Tiefentest, zeigt die Figur hinter einer Wand
+	var umriss := Sprite3D.new()
+	umriss.name = "Umriss"
+	umriss.pixel_size = FIG_H / 96.0 * 1.1
+	umriss.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	umriss.no_depth_test = true
+	umriss.modulate = Color(0.05, 0.05, 0.08, 0.9)
+	umriss.position = spr.position
+	umriss.visible = false
+	root.add_child(umriss)
 	root.set_meta("key", key)
 	root.set_meta("last", Vector3.ZERO)
 	root.set_meta("dir", Vector2(0, 1))

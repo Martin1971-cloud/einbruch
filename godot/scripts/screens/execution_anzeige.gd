@@ -401,13 +401,22 @@ func _refresh_ui() -> void:
 ## Bei geschlossener Tür bleibt sie fest. Die hintere Wand bleibt immer voll.
 func _sync_vordere_wand() -> void:
 	var drinnen := false
+	var offen := not sim.open_cells.is_empty()
 	for c in sim.crew:
 		var cp := Sim.cu(c.pos)
+		var im_raum := false
 		for rect in _innenraeume:
 			if cp.x > float(rect[0]) and cp.x < float(rect[2]) and cp.y > float(rect[1]) and cp.y < float(rect[3]):
-				drinnen = true
+				im_raum = true
+		drinnen = drinnen or im_raum
+		# Hinter der geschlossenen Vorderwand: die Figur bekommt den Umriss, damit sie lesbar bleibt
+		var node: Node3D = _crew_nodes[c.id]
+		var umriss: Sprite3D = node.get_node("Umriss")
+		var spr: Sprite3D = node.get_node("Sprite")
+		umriss.texture = spr.texture
+		umriss.visible = im_raum and not offen
 	# Nur wenn ein Zugang offen ist, kann man hineingehen: bei geschlossener Tür bleibt die Wand fest
-	var ziel := GameData.VORDERWAND_DRINNEN if (drinnen and not sim.open_cells.is_empty()) else 0.0
+	var ziel := GameData.VORDERWAND_DRINNEN if (drinnen and offen) else 0.0
 	_ausblend = move_toward(_ausblend, ziel, 0.04)
 	for m in _vordere_mats:
 		m.set_shader_parameter("ausblend", _ausblend)

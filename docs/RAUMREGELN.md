@@ -45,7 +45,7 @@ Wenn eine Regel und ein bestehender Grundriss sich widersprechen, gewinnt die Re
 - **Bei geschlossener Tür bleibt die Vorderwand fest.** Die Durchlässigkeit gilt nur, wenn man hineingehen kann.
 - **Hintere Wand:** bleibt immer voll.
 - **Nur Figuren und Gegenstände:** Gegenstände, Beute, Türen und Fenster lösen keine eigene Durchlässigkeit aus.
-- **Verdeckte Figuren:** Umriss, damit sie lesbar bleiben (noch nicht umgesetzt).
+- **Verdeckte Figuren:** Liegt eine Figur im Gebäude hinter der geschlossenen Vorderwand, erscheint sie als dunkle Silhouette über der Wand (Kopie des Sprites, ohne Tiefentest). Ein dünner Randumriss ist noch offen.
 - **Beute und Bedienstellen** dürfen nie hinter einer Wand unsichtbar sein. Liegt ein Gegenstand in der Reihe vor der Vorderwand, muss er dafür eine Reihe weiter nach innen.
 
 ## 5a. Gebäude
