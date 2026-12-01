@@ -32,7 +32,8 @@ const COL := {
 const ALARM := Color(1.0, 0.35, 0.3)
 
 var segments: Dictionary = {}   # crew id -> Array of {i, t, start, end}
-var labels: Dictionary = {}     # crew id -> Array of Strings (Beschriftung je Aktion)
+var labels: Dictionary
+var labels_voll: Dictionary = {}     # crew id -> Array of Strings (Beschriftung je Aktion)
 var crew: Array = []            # [{id, name, color}]
 var max_time := 900.0
 var alarm_time := -1.0
@@ -44,9 +45,10 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-func set_data(p_segments: Dictionary, p_labels: Dictionary, p_crew: Array, p_max: float, p_alarm: float) -> void:
+func set_data(p_segments: Dictionary, p_labels: Dictionary, p_crew: Array, p_max: float, p_alarm: float, p_voll: Dictionary = {}) -> void:
 	segments = p_segments
 	labels = p_labels
+	labels_voll = p_voll
 	crew = p_crew
 	max_time = maxf(p_max, 60.0)
 	alarm_time = p_alarm
@@ -240,11 +242,13 @@ func _get_tooltip(at_position: Vector2) -> String:
 		return ""
 	var c: Dictionary = crew[i]
 	var t := (at_position.x - _label_w()) / _track_w() * max_time
-	var labs: Array = labels.get(c.id, [])
+	var labs: Array = labels_voll.get(c.id, labels.get(c.id, []))
 	for s in segments.get(c.id, []):
 		if t >= float(s.start) and t <= float(s.end):
 			var lab: String = labs[int(s.i)] if int(s.i) < labs.size() else String(s.t)
 			var db := float(s.get("loud", 0.0))
 			var extra := "\n" + Texte.t("gantt.laerm") % int(db) if db > LOUD_STD + 0.5 else ""
-			return "%s: %s\n%s – %s%s" % [c.name, lab, Sim.clock(float(s.start)), Sim.clock(float(s.end)), extra]
+			var ergebnis := "\n→ %s" % s.msg if str(s.get("msg", "")) != "" else ""
+			var fehler := "\n✗ %s" % s.fail if str(s.get("fail", "")) != "" else ""
+			return "%s: %s\n%s – %s%s%s%s" % [c.name, lab, Sim.clock(float(s.start)), Sim.clock(float(s.end)), extra, ergebnis, fehler]
 	return ""

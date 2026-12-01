@@ -72,6 +72,14 @@ func _ready() -> void:
 		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(sp)
 		bottom.add_child(UI.button(Texte.t("res.weiter"), func(): main.go("gameover"), 240))
+	else:
+		# Der nächste Schritt ist sichtbar: zurück in die Vorbereitung
+		var zurueck := HBoxContainer.new()
+		root.add_child(zurueck)
+		var sp2 := Control.new()
+		sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		zurueck.add_child(sp2)
+		zurueck.add_child(UI.primary(Texte.t("res.zur_stadt"), func(): main.go("town"), 240))
 
 
 ## Ablauf: je Person eine Spalte, Zeit links. Alarm über die ganze Breite. Filter nach Person.

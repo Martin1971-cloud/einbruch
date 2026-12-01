@@ -76,6 +76,7 @@ var _detail_btn: Button          # öffnet den Bearbeitungsdialog des ausgewähl
 var _liste_nach_person := true  # Umschalter der Liste: nach Person (Standard) oder zeitlich
 var _liste_btn: Button
 var _steps_fold: Control         # Klappe mit dem Ablaufplan (liegt unter der Zeitleiste)
+var _labels_voll := {}           # volle Texte der Schritte, für den Tooltip der Zeitleiste
 var _sel := {}                   # ausgewählter Schritt: {"id": Person, "i": Index im Plan}
 
 ## Etagen des Ziels (leer = eine Etage).
@@ -594,12 +595,37 @@ func _tuer_im_weg(ziel: Vector2i) -> String:
 	return ""
 
 ## Name eines benannten Ortes an einer Zelle, sonst die Koordinaten.
+## Kurzer Text für den Balken in der Zeitleiste. Der volle Text steht im Tooltip.
+func _kurz(a: Dictionary) -> String:
+	match str(a.get("t", "")):
+		"MOVE":
+			if a.get("board", false) or a.get("to", "") == "fluchtwagen":
+				return "→ " + Texte.t("kurz.wagen")
+			if a.has("cell"):
+				return "→ " + Texte.t(_name_at(a.cell))
+			return "→ " + Texte.t(GameData.name_von(str(a.get("to", "?"))))
+		"TOOL":
+			return Texte.t("kurz.schloss")
+		"OPEN":
+			return Texte.t("kurz.oeffnen")
+		"CLOSE":
+			return Texte.t("kurz.schliessen")
+		"TAKE":
+			return Texte.t("kurz.beute")
+		"CALL_CAR":
+			return Texte.t("kurz.wagen")
+		"WAIT":
+			return Texte.t("kurz.warten")
+		"WARTE_AUF":
+			return Texte.t("kurz.warten")
+	return _describe(a)
+
 func _name_at(cell) -> String:
 	var v := Sim._v2i(cell)
 	for k in target.points:
 		if Sim._v2i(target.points[k]) == v:
 			return GameData.name_von(k)
-	return Texte.t("plan.feld_pos") % [v.x, v.y]
+	return Texte.t("plan.feld")
 
 func _fmt(n: int) -> String:
 	return GameData.geld(n)

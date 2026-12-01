@@ -561,15 +561,19 @@ func _refresh_timeline(res: Dictionary) -> void:
 		crew_info.append({"id": c.id, "name": "%d  %s" % [i + 1, c.name], "color": CREW_COL.get(c.id, Color.WHITE)})
 	_res = res
 	_labels = {}
+	_labels_voll = {}
 	for c in Game.team:
 		var labs: Array = []
+		var voll: Array = []
 		for a in plans[c.id]:
 			# Abhängigkeit kurz am Balken: wer ins Gebäude geht, braucht die Tür
-			var kurz := " " + Texte.t("plan.braucht_kurz") if _vorbedingung(a) != "" else ""
-			labs.append(_describe(a) + kurz)
+			var marke := " " + Texte.t("plan.braucht_kurz") if _vorbedingung(a) != "" else ""
+			labs.append(_kurz(a) + marke)
+			voll.append(_describe(a) + marke)
 		_labels[c.id] = labs
-	var mx := maxf(float(res.time), 10.0)   # Zeitleiste endet beim Plan, nicht bei einer festen Mindestlänge
-	_gantt.set_data(res.get("segments", {}), _labels, crew_info, mx, float(res.get("alarm_time", -1.0)))
+		_labels_voll[c.id] = voll
+	var mx := float(res.time)   # Zeitleiste endet beim Plan; ohne Schritte steht sie auf 00:00
+	_gantt.set_data(res.get("segments", {}), _labels, crew_info, mx, float(res.get("alarm_time", -1.0)), _labels_voll)
 	_gantt.set_milestones(_meilensteine(res))
 	_slider.max_value = mx
 	if not _playing:
