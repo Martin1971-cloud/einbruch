@@ -141,9 +141,11 @@ func _sync_body() -> void:
 		_animate_figure(node, moved)
 		_animate_action(node, _current_act(c))
 		node.get_node("Name").text = String(c.name).split(" ")[0]
-		# Warten: das Schild nennt den Meilenstein, auf den die Person wartet
+		# Die Schrift hat die Farbe der Person, damit die Hinweise zu ihr gehören
+		node.get_node("Name").modulate = GridView.COLORS.get(c.id, Color.WHITE)
+		# Warten: das Schild steht unter dem Namen
 		if str(c.get("warte_ms", "")) != "":
-			node.get_node("Name").text += "\n" + Texte.t("sim.wartet_schild") % Texte.t("ms." + str(c.warte_ms))
+			node.get_node("Name").text += "\n" + Texte.t("sim.wartet_schild")
 		# Namensschild: liegen zwei Personen auf demselben Feld, steht das eine höher
 		var rank := 0
 		for other in sim.crew:
