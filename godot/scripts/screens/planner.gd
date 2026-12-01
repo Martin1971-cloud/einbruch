@@ -334,6 +334,8 @@ func _timeline_card() -> Control:
 	_gantt.seek.connect(_seek)
 	_gantt.dropped.connect(_on_dropped)
 	_gantt.bar_clicked.connect(_select_step)
+	_beute_lbl = _l("", 13, Color(0.97, 0.85, 0.55))
+	col.add_child(_beute_lbl)
 	col.add_child(_gantt)
 	# Kanban: dieselben Schritte als Spalten nach Phase. Umschalter in der Leiste, die Zeitleiste bleibt die Hauptansicht.
 	_kanban = HBoxContainer.new()

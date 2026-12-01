@@ -342,6 +342,24 @@ func _figure(key: String) -> Node3D:
 	lbl.position = Vector3(0, FIG_H + 0.35, 0)
 	lbl.text = ""
 	root.add_child(lbl)
+	# Beutesack am Namensschild: Symbol in der Füllstufe, daneben die Anzahl (nur wenn die Person Beute trägt)
+	var sack := Sprite3D.new()
+	sack.name = "Beutesack"
+	sack.pixel_size = 0.3 / 160.0
+	sack.position = Vector3(-0.16, FIG_H + 0.6, 0)
+	sack.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sack.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sack.visible = false
+	root.add_child(sack)
+	var zahl := Label3D.new()
+	zahl.name = "Beutezahl"
+	zahl.pixel_size = 0.01
+	zahl.font_size = 34
+	zahl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	zahl.modulate = Color(0.95, 0.8, 0.4)
+	zahl.position = Vector3(0.14, FIG_H + 0.6, 0)
+	zahl.visible = false
+	root.add_child(zahl)
 	return root
 
 func _cone_mat(col: Color) -> StandardMaterial3D:

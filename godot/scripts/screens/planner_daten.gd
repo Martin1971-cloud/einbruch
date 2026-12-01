@@ -13,6 +13,7 @@ var plans := {}
 var _grid: GridView
 
 var _gantt: Gantt
+var _beute_lbl: Label             # Beutestand zum Abspielzeitpunkt (Stückzahl, Wert, wer trägt was)
 var _kanban: HBoxContainer       # Kanban-Ansicht der Schritte (Umschalter zur Zeitleiste)
 var _kanban_btn: Button
 

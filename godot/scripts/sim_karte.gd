@@ -494,10 +494,11 @@ func _snapshot() -> void:
 		f.guards[g.id] = [gc.x, gc.y, g.state, g.suspicion, g.seen, g.facing.x, g.facing.y]
 	for oc in open_cells:
 		f.open.append([oc.x, oc.y])
-	# Zustand jeder Beute (für die Anzeige: noch im Objekt oder schon genommen)
+	# Zustand jeder Beute (für die Anzeige: noch im Objekt oder schon genommen) und wer sie trägt
 	f["loot"] = {}
 	for lid in loot_order:
 		f.loot[lid] = loot[lid].state
+	f["traeger"] = traeger_map()
 	frames.append(f)
 
 ## Zielzelle einer Aktion: direkt (cell), über Ortsnamen oder über den Namen einer Vitrine.
@@ -514,6 +515,14 @@ func _cell_of(a: Dictionary, key: String) -> Vector2i:
 		if str(doors[k].id) == nm:
 			return k
 	return Vector2i(-1, -1)
+
+## Wer welche Beute genommen hat oder schon abgegeben hat: Beute-Id -> Personen-Id.
+func traeger_map() -> Dictionary:
+	var out := {}
+	for lid in loot_order:
+		if loot[lid].state == "CARRIED" or loot[lid].state == "DELIVERED":
+			out[lid] = loot[lid].carrier
+	return out
 
 ## Vitrine (Beute) an dieser Zelle, oder "".
 func _case_at(cell: Vector2i) -> String:

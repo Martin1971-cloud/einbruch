@@ -644,10 +644,11 @@ func _process(delta: float) -> void:
 
 func _show_at(t: float) -> void:
 	var frames: Array = _res.get("frames", [])
+	var fr := {} if frames.is_empty() else _interp_frame(frames, t)
+	_beute_lbl.text = GameData.beute_text(target, fr.get("traeger", {}), int(Game.intel.get(target.id, 0)), GameData.vornamen(Game.team))
 	if frames.is_empty():
 		return
 	_grid.show_end = not _playing
-	var fr := _interp_frame(frames, t)
 	_grid.set_frame(fr, _res.get("noise", []))
 	_folge_etage(fr)
 	_gantt.set_playhead(t)

@@ -917,12 +917,70 @@ static func loot_text(target: Dictionary, lvl: int) -> String:
 	var total := 0
 	for l in target.loot:
 		total += int(l.value)
+	return wert_text(total, lvl)
+
+
+## Ein Geldbetrag als Spanne je Ermittlungsstufe (Stufe 2 genau, ohne Spanne).
+static func wert_text(betrag: int, lvl: int) -> String:
 	var spread: float = float(STAGE_LOOT_SPREAD.get(lvl, 0.4))
 	if spread <= 0.0:
-		return "%s €" % _grp(total)
-	var lo := int(round(total * (1.0 - spread) / 1000.0)) * 1000
-	var hi := int(round(total * (1.0 + spread) / 1000.0)) * 1000
+		return "%s €" % _grp(betrag)
+	var lo := int(round(betrag * (1.0 - spread) / 1000.0)) * 1000
+	var hi := int(round(betrag * (1.0 + spread) / 1000.0)) * 1000
 	return "%s – %s €" % [_grp(lo), _grp(hi)]
+
+
+## Beutestand für Planung und Ausführung: was ist schon genommen, wer trägt was, und was fehlt noch.
+## Die Stückzahl steht immer da, der Wert ist eine Spanne bis die Ermittlung genau ist. "Noch übrig"
+## nur bei genauer Kenntnis (Stufe 2), sonst ist unbekannt, wie viel überhaupt da ist.
+## traeger: Beute-Id -> Personen-Id für alles, was genommen oder schon abgegeben ist. namen: Personen-Id -> Vorname.
+static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen: Dictionary) -> String:
+	var wert := {}
+	var anzahl := 0
+	var gesamt := 0
+	for l in target.loot:
+		if bool(l.get("leer", false)):
+			continue  # Dekoobjekt: keine Beute
+		wert[l.id] = int(l.value)
+		anzahl += 1
+		gesamt += int(l.value)
+	var genommen := 0
+	var summe := 0
+	var je := {}  # Personen-Id -> [Anzahl, Wert]
+	for lid in traeger:
+		if not wert.has(lid):
+			continue
+		var eintrag: Array = je.get(traeger[lid], [0, 0])
+		eintrag[0] += 1
+		eintrag[1] += int(wert[lid])
+		je[traeger[lid]] = eintrag
+		genommen += 1
+		summe += int(wert[lid])
+	var kopf := [Texte.t("beute.stand") % [genommen, anzahl, wert_text(summe, lvl), wert_text(gesamt, lvl)]]
+	if lvl >= 2:
+		var rest := anzahl - genommen
+		kopf.append(Texte.t("beute.komplett") if rest == 0 else Texte.t("beute.rest") % rest)
+	var personen: Array = []
+	for pid in namen:
+		if je.has(pid):
+			personen.append(Texte.t("beute.person") % [namen[pid], je[pid][0], wert_text(je[pid][1], lvl)])
+	var text := " · ".join(kopf)
+	if not personen.is_empty():
+		text += "  |  " + ", ".join(personen)
+	return text
+
+
+## Vornamen je Personen-Id, für die Beutezeile.
+static func vornamen(team: Array) -> Dictionary:
+	var out := {}
+	for c in team:
+		out[c.id] = String(c.name).split(" ")[0]
+	return out
+
+
+## Bilddatei des Beutesacks nach Füllstufe: 1, 2 oder 3 (und mehr).
+static func beutesack_pfad(anzahl: int) -> String:
+	return "res://assets/sprites/loot_rucksack_%d.png" % clampi(anzahl, 1, 3)
 
 
 ## Polizeizeit nach Alarm = Reaktionszeit + Fahrzeit vom Revier.

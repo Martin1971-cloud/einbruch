@@ -140,11 +140,11 @@ func _sync_body() -> void:
 			node.set_meta("dir", fac.normalized())
 		_animate_figure(node, moved)
 		_animate_action(node, _current_act(c))
-		var vorname := String(c.name).split(" ")[0]
-		node.get_node("Name").text = vorname
+		var kopf := String(c.name).split(" ")[0]
+		node.get_node("Name").text = kopf
 		# Warten: Name und Hinweis in einer Zeile ("Ilja: ⏳ wartet"), damit sich Schilder nebeneinander nicht überlagern
 		if str(c.get("warte_ms", "")) != "":
-			node.get_node("Name").text = Texte.t("sim.wartet_schild") % vorname
+			node.get_node("Name").text = Texte.t("sim.wartet_schild") % kopf
 		# Die Schrift hat die Farbe der Person, damit die Hinweise zu ihr gehören
 		node.get_node("Name").modulate = GridView.COLORS.get(c.id, Color.WHITE)
 		# Namensschild: liegen zwei Personen auf demselben Feld, steht das eine höher
@@ -155,6 +155,7 @@ func _sync_body() -> void:
 			if Sim.cu(other.pos).distance_to(Sim.cu(c.pos)) < 1.2:
 				rank += 1
 		node.get_node("Name").position.y = FIG_H + 0.35 + 0.62 * rank
+		_sync_sack(node, c.carried.size())
 	for g in sim.guards:
 		var node2: Node3D = _guard_nodes[g.id]
 		node2.position = _L(Vector3(Sim.cu(g.pos).x + 0.5, 0, Sim.cu(g.pos).y + 0.5))
@@ -218,21 +219,8 @@ func _sync_body() -> void:
 			# Wie im Original: Beute steckt im Objekt (Kasse, Wertschrank), es schwebt nichts im Raum
 			n.visible = false
 		elif l.state == "CARRIED":
-			# Wie im Original: ein Beutesack auf dem Rücken des Trägers (Original: lsAddLootBag)
-			var carrier: Dictionary = {}
-			for c in sim.crew:
-				if c.id == l.carrier:
-					carrier = c
-			var cp := Sim.cu(carrier.pos)
-			# Sack auf dem Rücken: hinter der Figur (entgegen der Blickrichtung), auf Schulterhöhe
-			var face: Vector2 = carrier.get("facing", Vector2(0, 1))
-			if face.length() < 0.001:
-				face = Vector2(0, 1)
-			face = face.normalized()
-			var back := -face * 0.28
-			n.position = _L(Vector3(cp.x + 0.5 + back.x, 1.1, cp.y + 0.5 + back.y))
-			n.scale = Vector3(0.7, 0.8, 0.5)
-			n.visible = true
+			# Die getragene Beute steckt in der Tasche der Person; die Füllstufe steht im Namensschild
+			n.visible = false
 		else:
 			n.visible = false
 	# Schaufenster geöffnet: die Scheibe zerbricht, Splitter fallen herab
@@ -396,10 +384,25 @@ func _refresh_ui() -> void:
 		parts.append(Texte.t("ausf.polizei_in") % sim.countdown)
 	if sim.car.called and not sim.car.present:
 		parts.append(Texte.t("ausf.wagen_unterwegs"))
+	# Beute in der Statuszeile: wer trägt wie viel (zuverlässig, auch wenn das Namensschild nicht mitzieht)
+	parts.append(GameData.beute_text(cfg.target, sim.traeger_map(), int(Game.intel.get(cfg.target.id, 0)), GameData.vornamen(sim.crew)))
 	var naechster := _naechster_meilenstein()
 	if naechster != "":
 		parts.append(naechster)
 	_status.text = " · ".join(parts)
+
+## Beutesack am Namensschild: Füllstufe als Symbol, daneben die Anzahl. Ohne Beute ausgeblendet.
+func _sync_sack(node: Node3D, anzahl: int) -> void:
+	var sack: Sprite3D = node.get_node("Beutesack")
+	var zahl: Label3D = node.get_node("Beutezahl")
+	sack.visible = anzahl > 0
+	zahl.visible = anzahl > 0
+	sack.position.y = node.get_node("Name").position.y + 0.32
+	zahl.position.y = sack.position.y
+	if anzahl > 0 and int(node.get_meta("sack", 0)) != anzahl:
+		node.set_meta("sack", anzahl)
+		sack.texture = load(GameData.beutesack_pfad(anzahl))
+		zahl.text = str(anzahl)
 
 ## Der nächste Meilenstein des Plans, der noch aussteht: Haupttür, Alarm, dann alle im Auto.
 ## Nur was der Plan überhaupt vorsieht. Leer, wenn alles erreicht ist.
