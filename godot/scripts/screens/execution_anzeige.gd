@@ -396,6 +396,36 @@ func _refresh_ui() -> void:
 		parts.append(Texte.t("ausf.polizei_in") % sim.countdown)
 	if sim.car.called and not sim.car.present:
 		parts.append(Texte.t("ausf.wagen_unterwegs"))
+	var naechster := _naechster_meilenstein()
+	if naechster != "":
+		parts.append(naechster)
 	_status.text = " · ".join(parts)
+
+## Der nächste Meilenstein des Plans, der noch aussteht: Haupttür, Alarm, dann alle im Auto.
+## Nur was der Plan überhaupt vorsieht. Leer, wenn alles erreicht ist.
+func _naechster_meilenstein() -> String:
+	var tuer_geplant := false
+	var alarm_geplant := false
+	for c in sim.crew:
+		for a in c.plan:
+			if str(a.get("t", "")) == "OPEN" and str(a.get("on", "")) == "eingangstuer":
+				tuer_geplant = true
+			if str(a.get("t", "")) == "TOOL" and sim.panel.has("id") and str(a.get("on", "")) == str(sim.panel.id):
+				alarm_geplant = true
+	var tuer_offen := false
+	for k in sim.open_cells.keys():
+		if sim.doors.has(k) and str(sim.doors[k].get("id", "")) == "eingangstuer":
+			tuer_offen = true
+	if tuer_geplant and not tuer_offen:
+		return Texte.t("ausf.naechster") % Texte.t("ms.tuer_offen")
+	if alarm_geplant and sim.alarm_active:
+		return Texte.t("ausf.naechster") % Texte.t("ms.alarm_aus")
+	var im := 0
+	for c in sim.crew:
+		if c.im_auto:
+			im += 1
+	if im < sim.crew.size():
+		return Texte.t("ausf.naechster") % ("%s (%d/%d)" % [Texte.t("ms.alle_im_auto"), im, sim.crew.size()])
+	return ""
 	var lines: Array = sim.log_lines.slice(max(0, sim.log_lines.size() - 40))
 	_log.text = "\n".join(lines)
