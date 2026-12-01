@@ -95,9 +95,9 @@ func _review_box(res: Dictionary) -> Control:
 			alarm = float(ev.t)
 	box.add_child(UI.label(Texte.t("review.tuer") % (Sim.clock(tuer) if tuer >= 0.0 else Texte.t("review.nicht")), 15))
 	box.add_child(UI.label(Texte.t("review.alarm") % (Sim.clock(alarm) if alarm >= 0.0 else Texte.t("review.kein_alarm")), 15))
-	# Je Person: Wartezeit und Zeitpunkt, ab dem sie im Auto sitzt
-	var engpass := ""
-	var engpass_s := 0.0
+	# Je Person: Wartezeit am Ziel, und Zeit im Auto bis zur Abfahrt (wer früh einsteigt, wartet auf die anderen)
+	var einsteigen := {}
+	var warten_ziel := {}
 	var letzter := 0.0
 	for c in res.get("crew", []):
 		var warten := 0.0
@@ -106,11 +106,18 @@ func _review_box(res: Dictionary) -> Control:
 			ende = maxf(ende, float(seg.end))
 			if str(seg.t) == "WARTE_AUF":
 				warten += float(seg.end) - float(seg.start)
+		einsteigen[c.id] = ende
+		warten_ziel[c.id] = warten
 		letzter = maxf(letzter, ende)
-		box.add_child(UI.label(Texte.t("review.person") % [str(c.name).split(" ")[0], int(warten), Sim.clock(ende)], 15))
-		if warten > engpass_s:
-			engpass_s = warten
-			engpass = str(c.name).split(" ")[0]
+	var engpass := ""
+	var engpass_s := 0.0
+	for c in res.get("crew", []):
+		var name := str(c.name).split(" ")[0]
+		var im_auto := letzter - float(einsteigen[c.id])
+		box.add_child(UI.label(Texte.t("review.person") % [name, int(warten_ziel[c.id]), int(im_auto), Sim.clock(float(einsteigen[c.id]))], 15))
+		if warten_ziel[c.id] > engpass_s:
+			engpass_s = warten_ziel[c.id]
+			engpass = name
 	box.add_child(UI.label(Texte.t("review.alle") % Sim.clock(letzter), 15))
 	if engpass_s > 0.0:
 		box.add_child(UI.label(Texte.t("review.engpass") % [engpass, int(engpass_s)], 15, Color(1.0, 0.7, 0.4)))
