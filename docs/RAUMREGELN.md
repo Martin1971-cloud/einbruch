@@ -38,6 +38,8 @@ Wenn eine Regel und ein bestehender Grundriss sich widersprechen, gewinnt die Re
 
 ## 5. Sicht und Transparenz
 
+- **Keine Schatten:** Im Spiel gibt es keine Schattenwürfe. Die Lichtquellen (Mond, Lampen, Scheinwerfer) werfen keine Schatten. Damit entfällt die Frage, ob Ausschnitte im Schatten sichtbar sind.
+
 - **Kamera:** fest, orthografisch, Neigung wie im Spiel (etwa 44 Grad von oben). Der Grundriss ist die Draufsicht derselben Ebene, deshalb passen Feld und Bild zusammen.
 - **Wände:** volle Blöcke über die Feldbreite (1 m). Ecken und Wandenden stoßen von selbst zusammen. Tür und Fenster sind Aussparungen in der Wand und liegen in ihrer Zelle.
 - Keine Figur steht dauerhaft hinter einer Wand, die sie von der Kamera aus verdeckt.
