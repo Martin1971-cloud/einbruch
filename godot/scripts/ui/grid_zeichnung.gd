@@ -483,21 +483,12 @@ func _draw_lock_marker(cell: Vector2i) -> void:
 		draw_circle(p, s * 0.8, Color(1.0, 0.85, 0.3))
 
 ## Person im Grundriss. Läuft sie, wechseln die Beine und der Körper hebt sich leicht (Original: livDoAnims).
-## Beutesack-Bild für die Anzahl getragener Beute (1, 2, 3 und mehr).
-var _rucksack_cache := {}
-
-func _rucksack_tex(anzahl: int) -> Texture2D:
-	var pfad := GameData.beutesack_pfad(anzahl)
-	if not _rucksack_cache.has(pfad):
-		_rucksack_cache[pfad] = load(pfad)
-	return _rucksack_cache[pfad]
-
 func _draw_walker(cp: Vector2, col: Color, initial: String, cdata: Array, key := "") -> void:
-	var moving: bool = bool(cdata[4]) if cdata.size() > 4 else false
+	var moving: bool = bool(cdata[3]) if cdata.size() > 3 else false
 	if key != "":
 		# Figur als Sprite wie in 3D, aber nur ein Feld hoch: bleibt im Grundriss und ragt nicht über die Wände
-		var dir := Vector2(cdata[5], cdata[6]) if cdata.size() > 6 else Vector2(0, 1)
-		var act := str(cdata[7]) if cdata.size() > 7 else ""
+		var dir := Vector2(cdata[4], cdata[5]) if cdata.size() > 5 else Vector2(0, 1)
+		var act := str(cdata[6]) if cdata.size() > 6 else ""
 		var t := Time.get_ticks_msec() / 1000.0
 		var n := dir.normalized() if dir.length() > 0.001 else Vector2(0, 1)
 		var lift := 0.0
@@ -636,7 +627,7 @@ func _draw_dynamic() -> void:
 		var c: Dictionary = team[i]
 		var cdata: Array = _frame.crew.get(c.id, [])
 		# Wer eingestiegen ist, sitzt im Auto und ist im Grundriss nicht mehr zu sehen
-		if cdata.is_empty() or (cdata.size() > 8 and bool(cdata[8])):
+		if cdata.is_empty() or (cdata.size() > 7 and bool(cdata[7])):
 			continue
 		var cp := _pos_of(cdata[0], cdata[1])
 		var seen: bool = cdata[2]
@@ -651,18 +642,9 @@ func _draw_dynamic() -> void:
 		if seen:
 			draw_arc(cp, _cell * 0.66, 0, TAU, 24, Color(1.0, 0.3, 0.3), 2.5)
 		_draw_walker(cp, col2, String(c.name).substr(0, 1), cdata, "crew2d_%s" % c.id)
-		if cdata.size() > 9 and str(cdata[9]) != "":
+		if cdata.size() > 8 and str(cdata[8]) != "":
 			_text_center(cp + Vector2(0, -_cell * 1.3), Texte.t("sim.wartet_schild") % String(c.name).split(" ")[0], col2, _cell * 0.3)
 		_number_badge(cp, i + 1, col2)
-		var carried: int = cdata[3]
-		if carried > 0:
-			# Beutesack als Symbol links neben der Nummer (nicht am Körper), daneben die Anzahl
-			var sack := _rucksack_tex(carried)
-			var groesse := _cell * 0.45
-			var breite := groesse * float(sack.get_width()) / float(sack.get_height())
-			var ort := cp + Vector2(-_cell * 0.9, -_cell * 1.05)
-			draw_texture_rect(sack, Rect2(ort, Vector2(breite, groesse)), false)
-			_text_center(ort + Vector2(breite + _cell * 0.2, groesse * 0.5), str(carried), GOLD, _cell * 0.3)
 	_draw_floors()
 	_draw_dim_floors()
 	# Alarmzustand: roter Rahmen und Countdown

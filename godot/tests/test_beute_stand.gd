@@ -38,8 +38,5 @@ func _init() -> void:
 	# Stufe 1 ohne Rest-Zeile
 	var t1 := GameData.beute_text(ziel, {"c": "ilja"}, 1, namen)
 	_check(not t1.contains("übrig") and t1.contains("Ilja 1"), "Stufe 1 ohne Rest: %s" % t1)
-	# Beutesack nach Füllstufe, mindestens 1 und höchstens 3
-	_check(GameData.beutesack_pfad(0).ends_with("loot_rucksack_1.png"), "Sack bei 0 auf Stufe 1")
-	_check(GameData.beutesack_pfad(5).ends_with("loot_rucksack_3.png"), "Sack ab 3 auf Stufe 3")
 	print("Fehler: %d" % _fails)
 	quit(1 if _fails > 0 else 0)

@@ -155,7 +155,6 @@ func _sync_body() -> void:
 			if Sim.cu(other.pos).distance_to(Sim.cu(c.pos)) < 1.2:
 				rank += 1
 		node.get_node("Name").position.y = FIG_H + 0.35 + 0.62 * rank
-		_sync_sack(node, c.carried.size())
 	for g in sim.guards:
 		var node2: Node3D = _guard_nodes[g.id]
 		node2.position = _L(Vector3(Sim.cu(g.pos).x + 0.5, 0, Sim.cu(g.pos).y + 0.5))
@@ -390,19 +389,6 @@ func _refresh_ui() -> void:
 	if naechster != "":
 		parts.append(naechster)
 	_status.text = " · ".join(parts)
-
-## Beutesack am Namensschild: Füllstufe als Symbol, daneben die Anzahl. Ohne Beute ausgeblendet.
-func _sync_sack(node: Node3D, anzahl: int) -> void:
-	var sack: Sprite3D = node.get_node("Beutesack")
-	var zahl: Label3D = node.get_node("Beutezahl")
-	sack.visible = anzahl > 0
-	zahl.visible = anzahl > 0
-	sack.position.y = node.get_node("Name").position.y + 0.42
-	zahl.position.y = sack.position.y
-	if anzahl > 0 and int(node.get_meta("sack", 0)) != anzahl:
-		node.set_meta("sack", anzahl)
-		sack.texture = load(GameData.beutesack_pfad(anzahl))
-		zahl.text = str(anzahl)
 
 ## Der nächste Meilenstein des Plans, der noch aussteht: Haupttür, Alarm, dann alle im Auto.
 ## Nur was der Plan überhaupt vorsieht. Leer, wenn alles erreicht ist.

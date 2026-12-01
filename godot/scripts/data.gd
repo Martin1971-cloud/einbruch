@@ -978,10 +978,6 @@ static func vornamen(team: Array) -> Dictionary:
 	return out
 
 
-## Bilddatei des Beutesacks nach Füllstufe: 1, 2 oder 3 (und mehr).
-static func beutesack_pfad(anzahl: int) -> String:
-	return "res://assets/sprites/loot_rucksack_%d.png" % clampi(anzahl, 1, 3)
-
 
 ## Polizeizeit nach Alarm = Reaktionszeit + Fahrzeit vom Revier.
 ## Fahrzeit (Minuten) = Luftlinie (km) x 2,4 + 3 (Umweg durch das Straßennetz, Verkehr, Ausrücken).
