@@ -956,7 +956,8 @@ static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen:
 		je[traeger[lid]] = eintrag
 		genommen += 1
 		summe += int(wert[lid])
-	var kopf := [Texte.t("beute.stand") % [genommen, anzahl, wert_text(summe, lvl), wert_text(gesamt, lvl)]]
+	# Die Gesamtzahl kennt man erst ab Stufe 1 (Umsehen), vorher nur, was schon genommen ist
+	var kopf := [Texte.t("beute.stand") % [genommen, anzahl, wert_text(summe, lvl), wert_text(gesamt, lvl)] if lvl >= 1 else Texte.t("beute.stand_ohne_zahl") % [genommen, wert_text(summe, lvl), wert_text(gesamt, lvl)]]
 	if lvl >= 2:
 		var rest := anzahl - genommen
 		kopf.append(Texte.t("beute.komplett") if rest == 0 else Texte.t("beute.rest") % rest)
@@ -968,6 +969,11 @@ static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen:
 	if not personen.is_empty():
 		text += "  |  " + ", ".join(personen)
 	return text
+
+
+## Sichtbarkeit des Tresors: die offene Ansicht ersetzt Korpus und Tür erst, wenn die Tür ihren Zielwinkel erreicht hat.
+static func tresor_fertig_offen(offen: bool, winkel: float, ziel: float) -> bool:
+	return offen and is_equal_approx(winkel, ziel)
 
 
 ## Vornamen je Personen-Id, für die Beutezeile.

@@ -262,7 +262,7 @@ func _sync_body() -> void:
 		hs.rotation.y = move_toward(hs.rotation.y, target_s, 0.03)
 		# Während die Tür schwingt, bleibt der geschlossene Korpus stehen. Erst wenn sie ganz offen ist,
 		# ersetzt die offene Ansicht Korpus und Tür, sonst wäre der Tresor doppelt zu sehen.
-		var fertig_offen := offen and is_equal_approx(hs.rotation.y, target_s)
+		var fertig_offen := GameData.tresor_fertig_offen(offen, hs.rotation.y, target_s)
 		_safe_korpus[scell].visible = not fertig_offen
 		hs.visible = not fertig_offen
 		_safe_innen[scell].visible = fertig_offen

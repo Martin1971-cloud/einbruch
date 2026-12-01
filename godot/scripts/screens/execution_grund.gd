@@ -340,6 +340,9 @@ func _figure(key: String) -> Node3D:
 	lbl.pixel_size = 0.01
 	lbl.font_size = 34
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	# Dunkler Umriss: der Name bleibt lesbar, wenn er über Möbeln oder dem Tresor steht
+	lbl.outline_size = 10
+	lbl.outline_modulate = Color(0, 0, 0, 0.9)
 	lbl.position = Vector3(0, FIG_H + 0.35, 0)
 	lbl.text = ""
 	root.add_child(lbl)

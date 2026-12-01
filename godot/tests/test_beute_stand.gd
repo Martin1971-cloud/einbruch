@@ -31,7 +31,9 @@ func _init() -> void:
 	_check(alle == "Beute 3 von 3 · 6.000 € von 6.000 € · alles eingesammelt  |  Teodor 2 (4.000 €), Ilja 1 (2.000 €)", "Stufe 2 komplett: %s" % alle)
 	# Stufe 0: Wert als Spanne, kein "noch übrig"
 	var t0 := GameData.beute_text(ziel, {"a": "teo", "b": "ilja"}, 0, namen)
-	_check(t0 == "Beute 2 von 3 · 2.000 – 4.000 € von 4.000 – 8.000 €  |  Teodor 1 (1.000 – 1.000 €), Ilja 1 (1.000 – 3.000 €)", "Stufe 0 Spanne: %s" % t0)
+	_check(t0 == "Beute 2 · 2.000 – 4.000 € von 4.000 – 8.000 €  |  Teodor 1 (1.000 – 1.000 €), Ilja 1 (1.000 – 3.000 €)", "Stufe 0 ohne Gesamtzahl: %s" % t0)
+	# Stufe 0 verrät die Gesamtzahl nicht
+	_check(not t0.contains("von 3"), "Stufe 0 ohne Gesamtzahl")
 	# Nichts genommen: keine Personenzeile
 	var leer := GameData.beute_text(ziel, {}, 2, namen)
 	_check(leer == "Beute 0 von 3 · 0 € von 6.000 € · noch 3 übrig", "nichts genommen: %s" % leer)
