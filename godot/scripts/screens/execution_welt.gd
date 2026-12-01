@@ -635,7 +635,7 @@ func _build_fine(spec: Dictionary) -> void:
 			"S":
 				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56))
 				var breite_korpus := 1.6 * GameData.SAFE_KORPUS_SEITENVERHAELTNIS
-				_objekt_bild(GameData.SAFE_KORPUS_BILD, p, breite_korpus)
+				var korpus_s := _objekt_bild(GameData.SAFE_KORPUS_BILD, p, breite_korpus)
 				# Tresortür auf der Vorderseite: Drehpunkt am linken Rand, schwingt beim Öffnen auf
 				var anc_s := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var hinge_s := Node3D.new()
@@ -649,6 +649,7 @@ func _build_fine(spec: Dictionary) -> void:
 				door_s.position = Vector3(breite_korpus * 0.335, 0.89, 0.0)
 				hinge_s.add_child(door_s)
 				_safe_nodes[anc_s] = hinge_s
+				_safe_korpus[anc_s] = korpus_s
 				# Innenansicht des Safes: erscheint, sobald die Tresortür offen ist
 				var innen := Sprite3D.new()
 				innen.texture = load(GameData.SAFE_OFFEN_BILD)

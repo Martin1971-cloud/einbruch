@@ -51,7 +51,8 @@ var _spots: Array = []        # Scheinwerfer: leuchten bei Alarm
 var _siren: MeshInstance3D = null  # Sirene: dreht sich und blinkt bei Alarm
 
 var _safe_nodes := {}     # Tresortüren (Zelle -> Drehpunkt)
-var _safe_innen := {}     # Innenansicht des Safes (Zelle -> Sprite), sichtbar wenn offen
+var _safe_innen := {}     # Offene Ansicht des Safes (Zelle -> Sprite), ersetzt Korpus und Tür, sobald die Tür ganz offen ist
+var _safe_korpus := {}    # Geschlossener Korpus des Safes (Zelle -> Sprite)
 var _deko_anim := {}      # Dekoobjekte ohne Beute: Zelle -> {node, kind, rest} (Klappe, Zeitungsstapel, Schublade)
 
 var _window_nodes := {}   # Glasscheiben der Schaufenster (Zelle -> Knoten)

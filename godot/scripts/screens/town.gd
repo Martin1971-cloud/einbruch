@@ -18,6 +18,7 @@ var _event_log: Array = []
 
 
 func _ready() -> void:
+	_selected = Game.target_id
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(UI.backdrop())
 	var root := VBoxContainer.new()

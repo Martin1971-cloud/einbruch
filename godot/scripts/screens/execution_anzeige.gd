@@ -257,9 +257,15 @@ func _sync_body() -> void:
 		if not _safe_nodes.has(scell):
 			continue
 		var hs: Node3D = _safe_nodes[scell]
-		var target_s := -PI * 0.62 if bool(sl.get("opened", false)) else 0.0
+		var offen := bool(sl.get("opened", false))
+		var target_s := -PI * 0.62 if offen else 0.0
 		hs.rotation.y = move_toward(hs.rotation.y, target_s, 0.03)
-		_safe_innen[scell].visible = bool(sl.get("opened", false))
+		# Während die Tür schwingt, bleibt der geschlossene Korpus stehen. Erst wenn sie ganz offen ist,
+		# ersetzt die offene Ansicht Korpus und Tür, sonst wäre der Tresor doppelt zu sehen.
+		var fertig_offen := offen and is_equal_approx(hs.rotation.y, target_s)
+		_safe_korpus[scell].visible = not fertig_offen
+		hs.visible = not fertig_offen
+		_safe_innen[scell].visible = fertig_offen
 	# Objekt wird bearbeitet (Dietrich, Brecheisen, Öffnen): das Beutestück am Objekt pulsiert
 	var t_now := Time.get_ticks_msec() / 1000.0
 	for c in sim.crew:

@@ -79,7 +79,7 @@ func _ready() -> void:
 		var sp2 := Control.new()
 		sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		zurueck.add_child(sp2)
-		zurueck.add_child(UI.primary(Texte.t("res.zur_stadt"), func(): main.go("town"), 240))
+		zurueck.add_child(UI.primary(Texte.t("res.zur_stadt"), func(): _zur_stadt(res), 240))
 
 
 ## Ablauf: je Person eine Spalte, Zeit links. Alarm über die ganze Breite. Filter nach Person.
@@ -89,6 +89,12 @@ var _ablauf: VBoxContainer
 
 
 ## Projekt-Review: die Meilensteine, wer wie lange wartete, und der Engpass. Zeigt, wo der Plan Zeit verloren hat.
+## Zurück in die Stadt. Nach einem gelungenen Einbruch steht dort das nächste freie Gebäude.
+func _zur_stadt(res: Dictionary) -> void:
+	if str(res.get("status", "")).begins_with("ENTKOMMEN"):
+		Game.target_id = Game.naechstes_gebaeude()
+	main.go("town")
+
 func _review_box(res: Dictionary) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)

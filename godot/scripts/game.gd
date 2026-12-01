@@ -308,6 +308,15 @@ func stufe_of(target_id: String) -> int:
 	return int(stufe.get(target_id, 0))
 
 
+## Das nächste Gebäude nach einem Erfolg: das erste freigeschaltete, das noch nicht gelungen ist.
+## Gibt es keines mehr, bleibt das zuletzt gewählte Ziel.
+func naechstes_gebaeude() -> String:
+	for id in GameData.ORDER:
+		if unlocked.get(id, false) and stufe_of(id) == 0:
+			return id
+	return target_id
+
+
 ## Quelle der Ermittlung eines Gebäudes (fehlt sie, etwa in alten Ständen: nichts ermittelt).
 func quelle_of(target_id: String) -> Dictionary:
 	if ermittlung_quelle.has(target_id):
