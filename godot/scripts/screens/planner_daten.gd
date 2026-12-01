@@ -237,9 +237,37 @@ func _schritte(res: Dictionary) -> Array:
 		for seg in res.get("segments", {}).get(c.id, []):
 			var idx := int(seg.i)
 			var act: Dictionary = plan[idx] if idx < plan.size() else {"t": seg.t}
-			out.append({"id": c.id, "i": idx, "who": c.name.split(" ")[0], "start": float(seg.start), "end": float(seg.end), "text": _describe(act), "ergebnis": str(seg.get("msg", "")), "fehler": str(seg.get("fail", "")), "phase": _phase(act)})
+			var text := _describe(act)
+			var braucht := _vorbedingung(act)
+			if braucht != "":
+				text += "  ·  " + Texte.t("plan.braucht") % Texte.t("ms." + braucht)
+			out.append({"id": c.id, "i": idx, "who": c.name.split(" ")[0], "start": float(seg.start), "end": float(seg.end), "text": text, "ergebnis": str(seg.get("msg", "")), "fehler": str(seg.get("fail", "")), "phase": _phase(act)})
 	out.sort_custom(func(a, b): return a.start < b.start)
 	return out
+
+## Vorbedingung, die das Spiel vorgibt: wer ins Gebäude geht, braucht die offene Haupttür.
+## Wird nur angezeigt, wenn der Plan die Tür überhaupt öffnet.
+func _vorbedingung(a: Dictionary) -> String:
+	if str(a.get("t", "")) != "MOVE" or a.has("fine"):
+		return ""
+	var zelle := Vector2i(-1, -1)
+	if a.has("cell"):
+		zelle = Vector2i(int(a.cell[0]), int(a.cell[1]))
+	elif target.points.has(str(a.get("to", ""))):
+		zelle = Sim._v2i(target.points[a.to])
+	if zelle.x < 0 or zelle.y < 0 or zelle.y >= target.map.size():
+		return ""
+	# "." ist das Innere des Gebäudes, "o" das Gelände davor
+	if String(target.map[zelle.y]).substr(zelle.x, 1) != ".":
+		return ""
+	return "tuer_offen" if _tuer_wird_geoeffnet() else ""
+
+func _tuer_wird_geoeffnet() -> bool:
+	for id in plans:
+		for a in plans[id]:
+			if str(a.get("t", "")) == "OPEN" and str(a.get("on", "")) == "eingangstuer":
+				return true
+	return false
 
 ## Phase eines Schritts für das Kanban: Eingang, Innen, Beute oder Flucht.
 ## Eingang = Weg nach außen, Tür und Schloss; Beute = Mitnehmen; Flucht = Wagen rufen und einsteigen.

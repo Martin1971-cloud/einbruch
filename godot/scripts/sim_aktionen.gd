@@ -64,6 +64,9 @@ func _step_crew(c: Dictionary, dt: float) -> void:
 			# Die Person bleibt stehen, bis der Meilenstein erreicht ist (Koordination im Team)
 			if _meilenstein_erreicht(str(a.ms)):
 				_next(c)
+			elif not c.get("wartet", false):
+				c["wartet"] = true
+				_log(Texte.t("sim.wartet_auf") % [c.name, Texte.t("ms." + str(a.ms))])
 		"WAIT", "POSTEN":
 			if not c.started:
 				c.timer = float(a.sec)

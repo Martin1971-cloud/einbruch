@@ -81,6 +81,17 @@ func _process(_d: float) -> bool:
 		for sch in schritte:
 			phasen[sch.phase] = true
 		_check(phasen.has("eingang") and phasen.has("beute") and phasen.has("flucht"), "Schritte verteilen sich auf Eingang, Beute und Flucht")
+		print("Vorbedingungen")
+		var mit_vorbedingung := 0
+		for sch in schritte:
+			if str(sch.text).contains("braucht:"):
+				mit_vorbedingung += 1
+		_check(mit_vorbedingung > 0, "Schritte ins Gebäude zeigen die Vorbedingung Haupttür offen (%d)" % mit_vorbedingung)
+		var draussen_ohne := true
+		for sch in schritte:
+			if str(sch.text).begins_with("Gehen nach Außen") and str(sch.text).contains("braucht:"):
+				draussen_ohne = false
+		_check(draussen_ohne, "Schritte draußen brauchen keine Tür")
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false
