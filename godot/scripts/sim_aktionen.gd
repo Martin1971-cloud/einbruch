@@ -60,6 +60,10 @@ func _step_crew(c: Dictionary, dt: float) -> void:
 	match a.t:
 		"MOVE":
 			_do_move(c, a, dt)
+		"WARTE_AUF":
+			# Die Person bleibt stehen, bis der Meilenstein erreicht ist (Koordination im Team)
+			if _meilenstein_erreicht(str(a.ms)):
+				_next(c)
 		"WAIT", "POSTEN":
 			if not c.started:
 				c.timer = float(a.sec)
@@ -156,6 +160,16 @@ func _blick_zum_wagen(c: Dictionary) -> void:
 	var zum_wagen: Vector2 = center(escape_cell) - c.pos
 	if zum_wagen.length() > 0.01:
 		c["facing"] = zum_wagen.normalized()
+
+## Meilensteine, auf die eine Person warten kann: Haupttür offen, Alarm aus.
+## Die Tür wird über dieselbe Zelle geprüft wie beim Öffnen, damit beides übereinstimmt.
+func _meilenstein_erreicht(ms: String) -> bool:
+	match ms:
+		"tuer_offen":
+			return open_cells.has(_cell_of({"on": "eingangstuer"}, "on"))
+		"alarm_aus":
+			return not alarm_active
+	return false
 
 func _goal_name(a: Dictionary) -> String:
 	return _ziel_name(a)

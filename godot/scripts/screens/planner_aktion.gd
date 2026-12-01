@@ -797,6 +797,10 @@ func _on_map_click(cell: Vector2i) -> void:
 			_menu_entries.append([Texte.t("plan.treppe_steigen"), {"t": "TREPPE", "approach": [nahe.x, nahe.y]}, true])
 	_menu_entries.append_array(_object_entries(cell))
 	_menu_entries.append([Texte.t("plan.posten"), {"t": "POSTEN", "sec": GameData.POSTEN_DAUER_S}, true])
+	if target.points.has("eingangstuer") and Sim._v2i(target.points.eingangstuer) == cell:
+		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.tuer_offen"), {"t": "WARTE_AUF", "ms": "tuer_offen"}, true])
+	if target.has("panel") and Sim._v2i(target.panel.pos) == cell:
+		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.alarm_aus"), {"t": "WARTE_AUF", "ms": "alarm_aus"}, true])
 	if target.has("panel") and Sim._v2i(target.panel.pos) == cell:
 		_menu_entries.append([Texte.t("plan.bypass"), {"t": "TOOL", "tool": "bypass", "on": target.panel.id}, Game.tools_owned.has("bypass")])
 	for g in target.guards:

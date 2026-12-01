@@ -249,6 +249,8 @@ func _phase(a: Dictionary) -> String:
 	match str(a.get("t", "")):
 		"TAKE":
 			return "beute"
+		"WARTE_AUF":
+			return "eingang" if a.get("ms", "") == "tuer_offen" else "innen"
 		"CALL_CAR":
 			return "flucht"
 		"MOVE":
@@ -279,6 +281,8 @@ func _describe(a: Dictionary) -> String:
 			return Texte.t("plan.beute_nehmen")
 		"WAIT":
 			return Texte.t("plan.warten_s") % int(a.sec)
+		"WARTE_AUF":
+			return Texte.t("plan.warte_auf") % Texte.t("ms." + str(a.ms))
 		"POSTEN":
 			return Texte.t("plan.posten_s") % int(a.sec)
 		"TREPPE":
@@ -470,7 +474,7 @@ func _menu_icon(a: Dictionary) -> Texture2D:
 					name = "unlock"
 		"CALL_CAR":
 			name = "car"
-		"WAIT":
+		"WAIT", "WARTE_AUF":
 			name = "wait"
 	return UI.icon(name) if name != "" else null
 
