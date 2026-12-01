@@ -1,13 +1,10 @@
 shader_type spatial;
-// Vordere Wand (zur Straße): pro Pixel wird verworfen, was zwischen Kamera und einer Figur liegt.
-// Gerasterte (Bayer-) Transparenz: der Rest bleibt undurchsichtig und im Tiefenpuffer. Gleiche Regel wie GameData.ausschnitt_grad.
+render_mode diffuse_toon, specular_disabled, cull_disabled;   // wie die übrigen Wände (Toon-Licht, keine Spiegelung), beide Seiten zeichnen
+// Vordere Wand (zur Straße): gerasterte Durchlässigkeit, sobald eine Figur im Gebäude ist.
+// Pixel werden per Bayer-Matrix verworfen, der Rest bleibt undurchsichtig und im Tiefenpuffer.
 
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform vec3 figuren[8];
-uniform vec3 kamera;
-uniform float ausblend = 0.0;   // 0 = normal, 1 = Vorderwand ganz durchlässig (Figur ist im Gebäude)
-uniform int anzahl = 0;
-uniform float radius = 0.8;
+uniform float ausblend = 0.0;   // Anteil der verworfenen Pixel (0 = normal, 1 = ganz durchlässig)
 uniform float skala = 0.6;
 
 varying vec3 welt;
@@ -25,32 +22,12 @@ float bayer(vec2 p) {
 	return (m[y * 4 + x] + 0.5) / 16.0;
 }
 
-float verdeckung() {
-	float v = 0.0;
-	vec3 kam = kamera;
-	for (int i = 0; i < 8; i++) {
-		if (i >= anzahl) {
-			break;
-		}
-		vec3 zu_f = figuren[i] - kam;
-		float lf = length(zu_f);
-		vec3 zu_w = welt - kam;
-		if (length(zu_w) >= lf) {
-			continue;
-		}
-		float t = clamp(dot(zu_w, zu_f) / (lf * lf), 0.0, 1.0);
-		float d = length(welt - (kam + zu_f * t));
-		v = max(v, clamp(1.0 - d / radius, 0.0, 1.0));
-	}
-	return v;
-}
-
 void fragment() {
-	if (max(verdeckung(), ausblend) > bayer(FRAGCOORD.xy)) {
+	if (ausblend > bayer(FRAGCOORD.xy)) {
 		discard;
 	}
 	vec3 w = abs(normale_welt);
 	vec3 c = texture(tex, welt.zy * skala).rgb * w.x + texture(tex, welt.xz * skala).rgb * w.y + texture(tex, welt.xy * skala).rgb * w.z;
 	ALBEDO = c;
-	ROUGHNESS = 0.85;
+	ROUGHNESS = 0.92;
 }

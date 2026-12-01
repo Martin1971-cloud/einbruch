@@ -1021,21 +1021,8 @@ static func _ohne(a: Array, b: Array) -> Array:
 	return out
 
 
-## Vordere Wand, wenn eine Figur im Gebäude ist: Anteil der gerasterten Durchlässigkeit (0.6 = 60 % durchlässig).
-const VORDERWAND_DRINNEN := 0.6
-
-## Wie stark ein Wandpunkt die Sicht auf eine Figur verdeckt (0 = gar nicht, 1 = voll).
-## Verdeckt ist er nur, wenn er zwischen Kamera und Figur liegt und nahe an der Sichtlinie ist.
-## Der Shader in assets/shaders/vordere_wand.gdshader rechnet dieselbe Regel pro Pixel.
-static func ausschnitt_grad(punkt: Vector3, kamera: Vector3, figur: Vector3, radius: float) -> float:
-	var zu_figur := figur - kamera
-	var laenge := zu_figur.length()
-	if (punkt - kamera).length() >= laenge:
-		return 0.0  # hinter der Figur oder auf gleicher Höhe: verdeckt nichts
-	var t := clampf((punkt - kamera).dot(zu_figur) / (laenge * laenge), 0.0, 1.0)
-	var abstand := (punkt - (kamera + zu_figur * t)).length()
-	return clampf(1.0 - abstand / radius, 0.0, 1.0)
-
+## Vordere Wand, wenn eine Figur im Gebäude ist: Anteil der gerasterten Durchlässigkeit (0.5 = 50 % durchlässig).
+const VORDERWAND_DRINNEN := 0.5
 
 ## Vornamen je Personen-Id, für die Beutezeile.
 static func vornamen(team: Array) -> Dictionary:

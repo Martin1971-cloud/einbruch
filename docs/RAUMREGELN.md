@@ -38,18 +38,15 @@ Wenn eine Regel und ein bestehender Grundriss sich widersprechen, gewinnt die Re
 
 ## 5. Sicht und Transparenz
 
-- **Keine Schatten:** Im Spiel gibt es keine Schattenwürfe. Die Lichtquellen (Mond, Lampen, Scheinwerfer) werfen keine Schatten. Damit entfällt die Frage, ob Ausschnitte im Schatten sichtbar sind.
-
+- **Keine Schatten:** Im Spiel gibt es keine Schattenwürfe. Die Lichtquellen (Mond, Lampen, Scheinwerfer) werfen keine Schatten.
 - **Kamera:** fest, orthografisch, Neigung wie im Spiel (etwa 44 Grad von oben). Der Grundriss ist die Draufsicht derselben Ebene, deshalb passen Feld und Bild zusammen.
 - **Wände:** volle Blöcke über die Feldbreite (1 m). Ecken und Wandenden stoßen von selbst zusammen. Tür und Fenster sind Aussparungen in der Wand und liegen in ihrer Zelle.
-- Keine Figur steht dauerhaft hinter einer Wand, die sie von der Kamera aus verdeckt.
-- **Ausschnitt statt Ausblenden:** Verdeckt die Vorderwand (zur Straße) eine Figur, entsteht um die Figur ein gerastertes Loch (Bayer-Muster, pixelweise verworfen). Die übrige Wand bleibt undurchsichtig.
-- **Drinnen:** Betritt eine Figur das Gebäude, wird die Vorderwand insgesamt gerastert durchlässig, auf 60 % (`GameData.VORDERWAND_DRINNEN`). Der Übergang gleitet über einige Bilder. Die hintere Wand bleibt voll.
-- **Nur Figuren lösen den Ausschnitt aus.** Gegenstände, Beute, Türen und Fenster sind keine Verdecker.
-- **Nur Wände zwischen Kamera und Figur** bekommen den Ausschnitt. Die hintere Wand bleibt immer voll.
-- Verdeckte Figuren bekommen einen Umriss, damit sie im Loch lesbar bleiben (noch nicht umgesetzt).
-- Beute und Bedienstellen dürfen nie hinter einer Wand unsichtbar sein. Liegt ein Gegenstand in der Reihe vor der Vorderwand, muss er dafür eine Reihe weiter nach innen.
-- Prüfung: `tests/test_vordere_wand.gd` prüft die Regel an der reinen Funktion, die der Shader spiegelt.
+- **Vorderwand (zur Straße):** Betritt eine Figur das Gebäude und ist ein Zugang offen, wird die Vorderwand gerastert durchlässig, auf 50 % (`GameData.VORDERWAND_DRINNEN`). Dazu gehören Wandkrone und Sturz über der Tür. Der Übergang gleitet über einige Bilder.
+- **Bei geschlossener Tür bleibt die Vorderwand fest.** Die Durchlässigkeit gilt nur, wenn man hineingehen kann.
+- **Hintere Wand:** bleibt immer voll.
+- **Nur Figuren und Gegenstände:** Gegenstände, Beute, Türen und Fenster lösen keine eigene Durchlässigkeit aus.
+- **Verdeckte Figuren:** Umriss, damit sie lesbar bleiben (noch nicht umgesetzt).
+- **Beute und Bedienstellen** dürfen nie hinter einer Wand unsichtbar sein. Liegt ein Gegenstand in der Reihe vor der Vorderwand, muss er dafür eine Reihe weiter nach innen.
 
 ## 5a. Gebäude
 

@@ -397,29 +397,19 @@ func _refresh_ui() -> void:
 		parts.append(naechster)
 	_status.text = " · ".join(parts)
 
-## Vordere Wand (zur Straße): der Ausschnitt um jede Figur, die dahinter steht. Nur Figuren verdecken.
-## Die Türen, Fenster und Gegenstände sind keine Verdecker. Die hintere Wand bleibt undurchsichtig.
+## Vordere Wand (zur Straße): wird durchlässig, sobald eine Figur im Gebäude ist und ein Zugang offen ist.
+## Bei geschlossener Tür bleibt sie fest. Die hintere Wand bleibt immer voll.
 func _sync_vordere_wand() -> void:
-	var figuren := PackedVector3Array()
-	for c in sim.crew:
-		if not c.get("im_auto", false):
-			var cp := Sim.cu(c.pos)
-			figuren.append(_L(Vector3(cp.x + 0.5, 1.0, cp.y + 0.5)))
-	var anzahl := mini(figuren.size(), 8)
-	figuren.resize(8)
-	# Betritt eine Figur das Gebäude, wird die Vorderwand insgesamt durchlässig, sonst nur am Ausschnitt
 	var drinnen := false
 	for c in sim.crew:
 		var cp := Sim.cu(c.pos)
 		for rect in _innenraeume:
 			if cp.x > float(rect[0]) and cp.x < float(rect[2]) and cp.y > float(rect[1]) and cp.y < float(rect[3]):
 				drinnen = true
-	var ziel := GameData.VORDERWAND_DRINNEN if drinnen else 0.0
+	# Nur wenn ein Zugang offen ist, kann man hineingehen: bei geschlossener Tür bleibt die Wand fest
+	var ziel := GameData.VORDERWAND_DRINNEN if (drinnen and not sim.open_cells.is_empty()) else 0.0
 	_ausblend = move_toward(_ausblend, ziel, 0.04)
 	for m in _vordere_mats:
-		m.set_shader_parameter("figuren", figuren)
-		m.set_shader_parameter("anzahl", anzahl)
-		m.set_shader_parameter("kamera", _cam.global_position)
 		m.set_shader_parameter("ausblend", _ausblend)
 
 ## Der nächste Meilenstein des Plans, der noch aussteht: Haupttür, Alarm, dann alle im Auto.

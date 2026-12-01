@@ -56,6 +56,7 @@ var _safe_korpus := {}    # Geschlossener Korpus des Safes (Zelle -> Sprite)
 var _vordere_mats := []   # Materialien der Vorderwand (zur Straße): verwerfen Pixel, die eine Figur verdecken
 var _innenraeume := []    # Bodenflächen des Gebäudes in Feldern [x0, y0, x1, y1]
 var _ausblend := 0.0      # wie stark die Vorderwand gerade durchlässig ist (gleitet zum Ziel)
+var _vorn_y := 0.0        # Südkante des Gebäudes (Vorderseite zur Straße), in Feldern
 var _deko_anim := {}      # Dekoobjekte ohne Beute: Zelle -> {node, kind, rest} (Klappe, Zeitungsstapel, Schublade)
 
 var _window_nodes := {}   # Glasscheiben der Schaufenster (Zelle -> Knoten)

@@ -577,10 +577,17 @@ func _build_fine(spec: Dictionary) -> void:
 				var jamb_col := Color(0.12, 0.1, 0.09)
 				# Wand über der Tür bis zur Decke: ohne sie sähe man in den Hohlraum über dem Blatt
 				var sturz_h := WALL_H - (0.1 + DOOR_H + 0.09)
-				var sturz_size := Vector3(dsz.x, sturz_h, leaf_t + 0.04) if along_x else Vector3(leaf_t + 0.04, sturz_h, dsz.z)
+				# Der Sturz ist so tief wie die Wand (1 Feld), sonst bleibt die Oberkante über der Tür offen
+				var sturz_size := Vector3(dsz.x, sturz_h, 1.0) if along_x else Vector3(1.0, sturz_h, dsz.z)
 				# Sturz wie ein Wandstück: außen Backstein, innen Putz; die Außenseite kommt aus der Karte
 				var sturz_achse := 2 if along_x else 0
-				_wand_stueck(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), sturz_achse, _aussen_seite(anc, sturz_achse))
+				var sturz := _wand_stueck(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), sturz_achse, _aussen_seite(anc, sturz_achse))
+				# Der Sturz über einer Tür an der Vorderseite gehört zur Vorderwand und blendet mit aus
+				if absf(float(anc.y) + 1.0 - _vorn_y) < 0.01:
+					_zu_vorderwand(sturz)
+					# Krone über dem Sturz, damit die Oberkante auf gleicher Höhe wie die übrige Wand endet
+					var krone_sturz := _box_m(Vector3(sturz_size.x, 0.08, sturz_size.z), p + Vector3(0, WALL_H + 0.04, 0), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
+					_zu_vorderwand([krone_sturz])
 				# Zarge: zwei Seitenteile und ein Sturz um die Öffnung (6 cm dick)
 				for sgn in [-1.0, 1.0]:
 					if along_x:
@@ -691,6 +698,16 @@ func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -
 	add_child(sp)
 	return sp
 
+## Teile einer Vorderwand (zur Straße) bekommen das Ausschnitt-Material, das Figuren verdeckt und im Gebäude ausblendet.
+func _zu_vorderwand(teile: Array) -> void:
+	for mi in teile:
+		var alt: StandardMaterial3D = mi.material_override
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/vordere_wand.gdshader")
+		m.set_shader_parameter("tex", alt.albedo_texture)
+		mi.material_override = m
+		_vordere_mats.append(m)
+
 ## Wände als volle Blöcke: je Wandfeld ein Körper über die ganze Feldbreite. Ecken und Wandenden stoßen so
 ## von selbst zusammen, Tür und Fenster sind Aussparungen. Die Aufteilung kommt aus GameData.wand_bloecke.
 func _build_walls(spec: Dictionary) -> void:
@@ -700,6 +717,7 @@ func _build_walls(spec: Dictionary) -> void:
 	var vorn := 0.0
 	for b in blocke:
 		vorn = maxf(vorn, b[3])
+	_vorn_y = vorn
 	for b in blocke:
 		var w: float = b[2] - b[0]
 		var d: float = b[3] - b[1]
@@ -708,16 +726,11 @@ func _build_walls(spec: Dictionary) -> void:
 		var aus := _aussen_h(aussen_g, spec, [b[0], b[2]], c.y) if waagerecht else _aussen_v(aussen_g, spec, [b[1], b[3]], c.x)
 		var teile := _wand_stueck(Vector3(w, WALL_H, d), Vector3(c.x, WALL_H * 0.5, c.y), 2 if waagerecht else 0, aus)
 		# Wandkrone in Ziegel: von oben und aus dem Schrägwinkel ist die Wand als Wand erkennbar
-		_box_m(Vector3(w, 0.08, d), Vector3(c.x, WALL_H + 0.04, c.y), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
+		var krone := _box_m(Vector3(w, 0.08, d), Vector3(c.x, WALL_H + 0.04, c.y), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
 		if waagerecht and absf(b[3] - vorn) < 0.01:
-			# Vorderwand: Ausschnitt-Material mit derselben Ziegel- oder Putzfläche
-			for mi in teile:
-				var alt: StandardMaterial3D = mi.material_override
-				var m := ShaderMaterial.new()
-				m.shader = load("res://assets/shaders/vordere_wand.gdshader")
-				m.set_shader_parameter("tex", alt.albedo_texture)
-				mi.material_override = m
-				_vordere_mats.append(m)
+			# Vorderwand samt Krone: die obere Fläche ist von oben sichtbar und muss mit ausblenden
+			_zu_vorderwand(teile)
+			_zu_vorderwand([krone])
 
 ## Treppe im Feld: zwölf Stufen steigen von der unteren Etage bis zur Höhe der nächsten Etage.
 func _treppe(p: Vector3, sz: Vector3) -> void:
