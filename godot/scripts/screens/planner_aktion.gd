@@ -49,6 +49,37 @@ func _person_kopf(c: Dictionary, schritte: Array) -> String:
 			ende = maxf(ende, float(s.end))
 	return "[b]%s[/b]  [color=lightgreen]%s[/color]" % [c.name, Texte.t("plan.person_im_auto") % Sim.clock(ende)]
 
+## Meilensteine aus der Simulation: Haupttür offen, Alarm aus, alle im Auto. Nur erreichte Ereignisse, ohne Fehler.
+func _meilensteine(res: Dictionary) -> Array:
+	var out: Array = []
+	var tuer: float = -1.0
+	var alarm: float = -1.0
+	var im_auto: Dictionary = {}
+	for c in Game.team:
+		var plan: Array = plans[c.id]
+		for seg in res.get("segments", {}).get(c.id, []):
+			var idx := int(seg.i)
+			if idx >= plan.size() or str(seg.get("fail", "")) != "":
+				continue
+			var act: Dictionary = plan[idx]
+			var ende := float(seg.end)
+			if act.t == "OPEN" and act.get("on", "") == "eingangstuer" and (tuer < 0.0 or ende < tuer):
+				tuer = ende
+			if act.t == "TOOL" and target.has("panel") and act.get("on", "") == target.panel.id and (alarm < 0.0 or ende < alarm):
+				alarm = ende
+			if act.t == "MOVE" and act.get("board", false):
+				im_auto[c.id] = maxf(float(im_auto.get(c.id, 0.0)), ende)
+	if tuer >= 0.0:
+		out.append({"t": tuer, "text": Texte.t("ms.tuer_offen"), "color": Color(0.55, 0.8, 1.0)})
+	if alarm >= 0.0:
+		out.append({"t": alarm, "text": Texte.t("ms.alarm_aus"), "color": Color(1.0, 0.75, 0.4)})
+	if im_auto.size() == Game.team.size() and not Game.team.is_empty():
+		var letzter := 0.0
+		for t in im_auto.values():
+			letzter = maxf(letzter, float(t))
+		out.append({"t": letzter, "text": Texte.t("ms.alle_im_auto"), "color": Color(0.55, 0.9, 0.55)})
+	return out
+
 ## Umschalter Zeitleiste/Kanban: die Zeitleiste bleibt die Hauptansicht.
 func _toggle_kanban() -> void:
 	var zeige_kanban := not _kanban.visible
@@ -528,6 +559,7 @@ func _refresh_timeline(res: Dictionary) -> void:
 		_labels[c.id] = labs
 	var mx := maxf(float(res.time), 10.0)   # Zeitleiste endet beim Plan, nicht bei einer festen Mindestlänge
 	_gantt.set_data(res.get("segments", {}), _labels, crew_info, mx, float(res.get("alarm_time", -1.0)))
+	_gantt.set_milestones(_meilensteine(res))
 	_slider.max_value = mx
 	if not _playing:
 		_playhead = mx  # nach jeder Änderung den Stand am Planende zeigen (Position der Personen)

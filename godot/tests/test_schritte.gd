@@ -92,6 +92,18 @@ func _process(_d: float) -> bool:
 			if str(sch.text).begins_with("Gehen nach Außen") and str(sch.text).contains("braucht:"):
 				draussen_ohne = false
 		_check(draussen_ohne, "Schritte draußen brauchen keine Tür")
+		print("Meilensteine")
+		var ms: Array = p._meilensteine(res)
+		var namen: Array = []
+		for m in ms:
+			namen.append(str(m.text))
+		_check(namen.has(Texte.t("ms.tuer_offen")), "Meilenstein Haupttür offen ist gesetzt")
+		_check(namen.has(Texte.t("ms.alle_im_auto")), "Meilenstein alle im Auto ist gesetzt, wenn alle einsteigen")
+		var zeiten_ok := true
+		for m in ms:
+			if float(m.t) < 0.0:
+				zeiten_ok = false
+		_check(zeiten_ok, "Meilensteine haben gültige Zeiten")
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false

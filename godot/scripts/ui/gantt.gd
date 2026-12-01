@@ -17,6 +17,7 @@ const LABEL_W_BASE := 132.0  # Breite der Namensspalte bei Standardschrift
 func _label_w() -> float:
 	return LABEL_W_BASE * maxf(1.0, float(text_size) / 11.0)
 const RULER_H := 20.0
+const MS_H := 18.0  # Zeile der Meilensteine über den Personenzeilen
 const PAD := 8.0
 const COL := {
 	"MOVE": Color(0.96, 0.78, 0.38),
@@ -39,7 +40,7 @@ var playhead := 0.0
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(560, RULER_H + ROW_H * 3 + PAD)
+	custom_minimum_size = Vector2(560, _top() + ROW_H * 3 + PAD)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
@@ -49,14 +50,42 @@ func set_data(p_segments: Dictionary, p_labels: Dictionary, p_crew: Array, p_max
 	crew = p_crew
 	max_time = maxf(p_max, 60.0)
 	alarm_time = p_alarm
-	custom_minimum_size = Vector2(560, RULER_H + ROW_H * maxi(crew.size(), 4) + PAD)  # Platz für mindestens 4 Personen
+	custom_minimum_size = Vector2(560, _top() + ROW_H * maxi(crew.size(), 4) + PAD)  # Platz für mindestens 4 Personen
 	queue_redraw()
 
 
 
 ## Zeilenhöhe: füllt die verfügbare Höhe, mindestens ROW_H (Platz für 4 Personen ist immer da).
 func _rh() -> float:
-	return clampf((size.y - RULER_H - PAD) / float(maxi(crew.size(), 4)), ROW_H, 44.0)
+	return clampf((size.y - _top() - PAD) / float(maxi(crew.size(), 4)), ROW_H, 44.0)
+
+
+## Oberkante der Personenzeilen: unter Zeitskala und Meilenstein-Zeile.
+func _top() -> float:
+	return RULER_H + MS_H
+
+
+## Meilensteine: Liste aus {t, text, color}. Sie stehen in einer eigenen Zeile über den Personen.
+var milestones: Array = []
+
+func set_milestones(p_milestones: Array) -> void:
+	milestones = p_milestones
+	queue_redraw()
+
+
+func _draw_milestones() -> void:
+	var font := ThemeDB.fallback_font
+	var mitte := RULER_H + MS_H * 0.5
+	for m in milestones:
+		var x := _x(float(m.t))
+		var d := 5.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x, mitte - d), Vector2(x + d, mitte), Vector2(x, mitte + d), Vector2(x - d, mitte)]), m.color)
+		var txt := "%s %s" % [Sim.clock(float(m.t)), m.text]
+		var breite := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+		# Am rechten Rand schreibt die Beschriftung nach links, damit sie nicht aus dem Bild läuft
+		var links := x + 8 + breite > size.x
+		var px := x - 8 - breite if links else x + 8
+		draw_string(font, Vector2(px, mitte + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, m.color)
 
 
 func set_playhead(t: float) -> void:
@@ -73,7 +102,7 @@ func _x(t: float) -> float:
 
 
 func _row_at(p: Vector2) -> int:
-	var i := int((p.y - RULER_H) / _rh())
+	var i := int((p.y - _top()) / _rh())
 	if i < 0 or i >= crew.size():
 		return -1
 	return i
@@ -107,7 +136,7 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
-	var top := RULER_H
+	var top := _top()
 	var bottom := top + _rh() * maxi(crew.size(), 1)
 	# Hintergrund der Spur
 	draw_rect(Rect2(_label_w(), top, _track_w(), bottom - top), Color(0.05, 0.08, 0.14, 0.9))
@@ -134,6 +163,7 @@ func _draw() -> void:
 			draw_string(font, Vector2(x2 + 3, top - 9), Sim.clock(t), HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color(0.7, 0.75, 0.84))
 		t += 30.0
 
+	_draw_milestones()
 	# Zeilen
 	for i in range(crew.size()):
 		var c: Dictionary = crew[i]
@@ -202,7 +232,7 @@ func _bar(r: Rect2, col: Color) -> void:
 
 func _get_tooltip(at_position: Vector2) -> String:
 	## Beim Darüberfahren: Person, Aktion und Zeitraum.
-	var i := int((at_position.y - RULER_H) / _rh())
+	var i := int((at_position.y - _top()) / _rh())
 	if i < 0 or i >= crew.size() or at_position.x < _label_w():
 		return ""
 	var c: Dictionary = crew[i]
