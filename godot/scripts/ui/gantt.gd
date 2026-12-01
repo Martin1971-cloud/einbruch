@@ -192,6 +192,9 @@ func _draw() -> void:
 				draw_rect(Rect2(x1 + 3, y + 1, tw + 8, 12), Color(0.85, 0.2, 0.15, 0.95))
 				draw_string(font, Vector2(x1 + 7, y + 10), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1))
 			var label: String = labs[int(s.i)] if int(s.i) < labs.size() else ""
+			# Abhängigkeit: orange Kante links am Balken, auch wenn der Text abgeschnitten ist
+			if label.contains(Texte.t("plan.braucht_kurz")):
+				draw_rect(Rect2(x1, y + 3, 3.0, _rh() - 6), Color(1.0, 0.65, 0.2))
 			if w > 46.0 and label != "":
 				var txt := label
 				var maxw := w - 12.0

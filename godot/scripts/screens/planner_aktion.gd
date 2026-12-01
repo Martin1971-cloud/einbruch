@@ -555,7 +555,9 @@ func _refresh_timeline(res: Dictionary) -> void:
 	for c in Game.team:
 		var labs: Array = []
 		for a in plans[c.id]:
-			labs.append(_describe(a))
+			# Abhängigkeit kurz am Balken: wer ins Gebäude geht, braucht die Tür
+			var kurz := " " + Texte.t("plan.braucht_kurz") if _vorbedingung(a) != "" else ""
+			labs.append(_describe(a) + kurz)
 		_labels[c.id] = labs
 	var mx := maxf(float(res.time), 10.0)   # Zeitleiste endet beim Plan, nicht bei einer festen Mindestlänge
 	_gantt.set_data(res.get("segments", {}), _labels, crew_info, mx, float(res.get("alarm_time", -1.0)))
