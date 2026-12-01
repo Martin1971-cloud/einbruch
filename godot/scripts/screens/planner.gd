@@ -296,6 +296,9 @@ func _timeline_card() -> Control:
 	var undo_btn := UI.button(Texte.t("plan.letzte_zurueck"), _undo, 170)
 	undo_btn.tooltip_text = Texte.t("plan.undo_tip")
 	bar.add_child(undo_btn)
+	# Umschalter: Zeitleiste (Hauptansicht) oder Kanban (Schritte nach Phase)
+	_kanban_btn = UI.button(Texte.t("plan.ansicht_kanban"), _toggle_kanban, 170)
+	bar.add_child(_kanban_btn)
 	_slider = HSlider.new()
 	_slider.min_value = 0.0
 	_slider.max_value = 120.0
@@ -332,6 +335,12 @@ func _timeline_card() -> Control:
 	_gantt.dropped.connect(_on_dropped)
 	_gantt.bar_clicked.connect(_select_step)
 	col.add_child(_gantt)
+	# Kanban: dieselben Schritte als Spalten nach Phase. Umschalter in der Leiste, die Zeitleiste bleibt die Hauptansicht.
+	_kanban = HBoxContainer.new()
+	_kanban.add_theme_constant_override("separation", 8)
+	_kanban.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_kanban.visible = false
+	col.add_child(_kanban)
 	_gantt.tooltip_text = Texte.t("plan.gantt_tip")
 	# Detailzeile: Ergebnis, Dauer, Lärm und Fehler des angeklickten Schritts; "Bearbeiten" öffnet den Dialog
 	var detail_zeile := HBoxContainer.new()

@@ -13,6 +13,8 @@ var plans := {}
 var _grid: GridView
 
 var _gantt: Gantt
+var _kanban: HBoxContainer       # Kanban-Ansicht der Schritte (Umschalter zur Zeitleiste)
+var _kanban_btn: Button
 
 var _preview: RichTextLabel
 
@@ -235,9 +237,29 @@ func _schritte(res: Dictionary) -> Array:
 		for seg in res.get("segments", {}).get(c.id, []):
 			var idx := int(seg.i)
 			var act: Dictionary = plan[idx] if idx < plan.size() else {"t": seg.t}
-			out.append({"id": c.id, "who": c.name.split(" ")[0], "start": float(seg.start), "end": float(seg.end), "text": _describe(act), "ergebnis": str(seg.get("msg", "")), "fehler": str(seg.get("fail", ""))})
+			out.append({"id": c.id, "i": idx, "who": c.name.split(" ")[0], "start": float(seg.start), "end": float(seg.end), "text": _describe(act), "ergebnis": str(seg.get("msg", "")), "fehler": str(seg.get("fail", "")), "phase": _phase(act)})
 	out.sort_custom(func(a, b): return a.start < b.start)
 	return out
+
+## Phase eines Schritts für das Kanban: Eingang, Innen, Beute oder Flucht.
+## Eingang = Weg nach außen, Tür und Schloss; Beute = Mitnehmen; Flucht = Wagen rufen und einsteigen.
+const PHASEN := ["eingang", "innen", "beute", "flucht"]
+
+func _phase(a: Dictionary) -> String:
+	match str(a.get("t", "")):
+		"TAKE":
+			return "beute"
+		"CALL_CAR":
+			return "flucht"
+		"MOVE":
+			if a.get("board", false) or a.get("to", "") == "fluchtwagen":
+				return "flucht"
+			if a.get("to", "") == "aussen_eingang" or a.get("on", "") == "eingangstuer":
+				return "eingang"
+			return "innen"
+		"TOOL", "OPEN", "CLOSE":
+			return "eingang" if a.get("on", "") == "eingangstuer" else "innen"
+	return "innen"
 
 func _describe(a: Dictionary) -> String:
 	match a.t:

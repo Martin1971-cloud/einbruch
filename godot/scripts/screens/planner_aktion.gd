@@ -49,6 +49,45 @@ func _person_kopf(c: Dictionary, schritte: Array) -> String:
 			ende = maxf(ende, float(s.end))
 	return "[b]%s[/b]  [color=lightgreen]%s[/color]" % [c.name, Texte.t("plan.person_im_auto") % Sim.clock(ende)]
 
+## Umschalter Zeitleiste/Kanban: die Zeitleiste bleibt die Hauptansicht.
+func _toggle_kanban() -> void:
+	var zeige_kanban := not _kanban.visible
+	_gantt.visible = not zeige_kanban
+	_kanban.visible = zeige_kanban
+	_kanban_btn.text = Texte.t("plan.ansicht_zeitleiste" if zeige_kanban else "plan.ansicht_kanban")
+
+## Kanban: je Phase eine Spalte, je Schritt eine Karte in Personenfarbe. Klick wählt den Schritt aus.
+func _baue_kanban(schritte: Array) -> void:
+	for ch in _kanban.get_children():
+		_kanban.remove_child(ch)
+		ch.queue_free()
+	for phase in PHASEN:
+		var spalte := VBoxContainer.new()
+		spalte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spalte.add_theme_constant_override("separation", 4)
+		spalte.add_child(_l(Texte.t("kanban." + phase), 14, Color(0.97, 0.82, 0.42)))
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(0, 110)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		var karten := VBoxContainer.new()
+		karten.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		karten.add_theme_constant_override("separation", 4)
+		scroll.add_child(karten)
+		spalte.add_child(scroll)
+		for s in schritte:
+			if s.phase != phase:
+				continue
+			var karte := Button.new()
+			karte.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			karte.text = "%s  %s  %s" % [Sim.clock(s.start), s.who, s.text]
+			if s.fehler != "":
+				karte.text += "  ✗"
+			karte.add_theme_color_override("font_color", CREW_COL.get(s.id, Color.WHITE))
+			karte.pressed.connect(_select_step.bind(s.id, int(s.i)))
+			karten.add_child(karte)
+		_kanban.add_child(spalte)
+
 ## Umschalter der Liste: nach Person oder zeitlich.
 func _toggle_liste() -> void:
 	_liste_nach_person = not _liste_nach_person
@@ -498,6 +537,7 @@ func _refresh_timeline(res: Dictionary) -> void:
 	_problems = []
 	_grid.set_planned_obj(res.get("states", {}))
 	var schritte: Array = _schritte(res)
+	_baue_kanban(schritte)
 	for s in schritte:
 		# Volumen-Fehler entfallen, wenn alles bekannt ist: dann warnt der Hinweis zum Fluchtwagen vorab
 		if s.fehler != "" and not (not _zu_grosse_beute().is_empty() and "Fluchtwagen" in s.fehler):

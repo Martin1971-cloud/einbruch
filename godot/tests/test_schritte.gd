@@ -13,6 +13,15 @@ func _check(cond: bool, label: String) -> void:
 		_fails += 1
 
 
+func _finde(n: Node, klasse: String) -> Array:
+	var out: Array = []
+	if n.get_class() == klasse:
+		out.append(n)
+	for c in n.get_children():
+		out.append_array(_finde(c, klasse))
+	return out
+
+
 func _process(_d: float) -> bool:
 	_frames += 1
 	if _frames == 2:
@@ -62,6 +71,16 @@ func _process(_d: float) -> bool:
 		_check(not p._liste_nach_person, "Umschalter wechselt zur zeitlichen Ansicht")
 		_check(not str(p._steps_rt.text).contains("im Auto ab"), "zeitliche Ansicht zeigt keinen Personenkopf")
 		p._toggle_liste()
+		print("Kanban")
+		_check(p._kanban.get_child_count() == 4, "vier Phasen-Spalten")
+		var karten := 0
+		for spalte in p._kanban.get_children():
+			karten += _finde(spalte, "Button").size()
+		_check(karten == schritte.size(), "jeder Schritt ist genau eine Karte (%d von %d)" % [karten, schritte.size()])
+		var phasen := {}
+		for sch in schritte:
+			phasen[sch.phase] = true
+		_check(phasen.has("eingang") and phasen.has("beute") and phasen.has("flucht"), "Schritte verteilen sich auf Eingang, Beute und Flucht")
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false
