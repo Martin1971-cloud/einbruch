@@ -104,6 +104,9 @@ func _process(_d: float) -> bool:
 			if float(m.t) < 0.0:
 				zeiten_ok = false
 		_check(zeiten_ok, "Meilensteine haben gültige Zeiten")
+		print("Probelauf")
+		var probe: String = p._probelauf(p.plans)
+		_check(probe == p._status_text("ENTKOMMEN"), "Probelauf des Beispielplans meldet Entkommen (%s)" % probe)
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false

@@ -19,7 +19,7 @@ func _check(cond: bool, label: String) -> void:
 func _knopf_im_fenster(text: String) -> Button:
 	for pop in _finde(root, "PopupPanel"):
 		for b in _finde(pop, "Button"):
-			if (b as Button).text == text:
+			if (b as Button).text.begins_with(text):
 				return b
 	return null
 

@@ -71,6 +71,15 @@ func _meilensteine(res: Dictionary) -> Array:
 				im_auto[c.id] = maxf(float(im_auto.get(c.id, 0.0)), ende)
 	if tuer >= 0.0:
 		out.append({"t": tuer, "text": Texte.t("ms.tuer_offen"), "color": Color(0.55, 0.8, 1.0)})
+	# Probleme: Alarm und fehlgeschlagene Schritte, rot markiert
+	var ausgefallen := 0
+	for c in Game.team:
+		for seg in res.get("segments", {}).get(c.id, []):
+			if str(seg.get("fail", "")) != "" and ausgefallen < 3:
+				ausgefallen += 1
+				out.append({"t": float(seg.start), "text": Texte.t("ms.fehler"), "color": Color(1.0, 0.45, 0.45)})
+	if float(res.get("alarm_time", -1.0)) >= 0.0:
+		out.append({"t": float(res.alarm_time), "text": Texte.t("ms.alarm"), "color": Color(1.0, 0.35, 0.35)})
 	if alarm >= 0.0:
 		out.append({"t": alarm, "text": Texte.t("ms.alarm_aus"), "color": Color(1.0, 0.75, 0.4)})
 	if im_auto.size() == Game.team.size() and not Game.team.is_empty():
@@ -707,7 +716,9 @@ func _ask_plan_for_execution() -> void:
 	# Nur gespeicherte Planungen. Eine Planung läuft nur, wenn alle Einbrecher im Auto sitzen.
 	for e in _saved_for_target():
 		var fertig := _alle_im_auto(e.plans)
-		var knopf := UI.button(str(e.name) if fertig else "%s  (%s)" % [e.name, Texte.t("plan.nicht_alle_im_auto")], func() -> void:
+		# Probelauf: das Ergebnis dieser Planung steht schon im Auswahlfenster, bevor etwas startet
+		var beschriftung := "%s  —  %s" % [e.name, _probelauf(e.plans)] if fertig else "%s  (%s)" % [e.name, Texte.t("plan.nicht_alle_im_auto")]
+		var knopf := UI.button(beschriftung, func() -> void:
 			pop.hide()
 			_apply_saved(e)
 			_run_execution(), 0)
@@ -717,6 +728,12 @@ func _ask_plan_for_execution() -> void:
 	pop.add_child(box)
 	add_child(pop)
 	pop.popup_centered()
+
+## Probelauf einer gespeicherten Planung: die Simulation läuft, ohne dass etwas startet. Ergebnis als Text.
+func _probelauf(planung: Dictionary) -> String:
+	var cfg := _config()
+	var res := Sim.preview(cfg.target, cfg.team, planung, cfg.car, cfg.karte, cfg.hehler)
+	return _status_text(str(res.status))
 
 ## Alle Einbrecher sitzen nach dieser Planung im Auto.
 func _alle_im_auto(gespeichert: Dictionary) -> bool:

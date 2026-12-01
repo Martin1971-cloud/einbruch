@@ -62,7 +62,7 @@ func _process(_d: float) -> bool:
 	elif _frames == 8:
 		for pop in _finde(root, "PopupPanel"):
 			for b in _finde(pop, "Button"):
-				if (b as Button).text == "Warten":
+				if (b as Button).text.begins_with("Warten"):
 					(b as Button).pressed.emit()
 	elif _frames == 10:
 		_cur = _main.current
