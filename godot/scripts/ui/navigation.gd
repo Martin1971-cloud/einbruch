@@ -11,10 +11,45 @@ static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = []) -> 
 	st.bg_color = Color(0, 0, 0, 0)
 	st.border_width_bottom = 2
 	st.border_color = Color(0.97, 0.82, 0.42, 0.55)
-	st.content_margin_bottom = 8
+	st.content_margin_bottom = 2
 	panel.add_theme_stylebox_override("panel", st)
-	panel.add_child(_zeile(main, aktiv, ausfuehrung_extra))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	box.add_child(_zeile(main, aktiv, ausfuehrung_extra))
+	if Game.target_id != "":
+		box.add_child(_vorhaben_zeile())
+	panel.add_child(box)
 	return panel
+
+
+## Kopfzeile „Vorhaben“: Ziel, Team, Wagen und Status. Sie zeigt den Stand der Vorbereitung auf jedem Fenster.
+static func _vorhaben_zeile() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var ziel: String = Texte.t(GameData.TARGETS[Game.target_id].name)
+	var wagen := Texte.t(GameData.CARS[Game.car_id].name) if Game.car_id != "" else Texte.t("vorhaben.kein_wagen")
+	row.add_child(UI.label(Texte.t("vorhaben.zeile") % [ziel, Game.team.size(), wagen], 12, Color(0.8, 0.84, 0.9)))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sp)
+	var status := vorhaben_status()
+	row.add_child(UI.label(Texte.t(status.text), 12, status.farbe))
+	return row
+
+
+## Stand des Vorhabens: Vorbereitung offen (Team oder Wagen fehlt), planbar (Team und Wagen da), ausführbar (eine gespeicherte Planung bringt alle ins Auto).
+static func vorhaben_status() -> Dictionary:
+	if Game.team.is_empty() or Game.car_id == "":
+		return {"text": "vorhaben.offen", "farbe": Color(0.95, 0.6, 0.3)}
+	for e in Game.saved_plans.get(Game.target_id, []):
+		var alle := true
+		for c in Game.team:
+			var pl: Array = e.plans.get(c.id, [])
+			if pl.is_empty() or not bool(pl[-1].get("board", false)):
+				alle = false
+		if alle:
+			return {"text": "vorhaben.bereit", "farbe": Color(0.55, 0.9, 0.55)}
+	return {"text": "vorhaben.planbar", "farbe": Color(0.97, 0.82, 0.42)}
 
 
 static func _zeile(main: Node, aktiv: String, ausfuehrung_extra: Array) -> HBoxContainer:
