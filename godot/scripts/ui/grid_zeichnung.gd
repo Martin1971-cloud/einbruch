@@ -18,15 +18,16 @@ func _wall_line(r: Array, rect: Rect2) -> Rect2:
 	var y1 := int(r[3])
 	var mx := (x0 + x1) / 2
 	var my := (y0 + y1) / 2
-	var up := Sim.plan_tile(target, Vector2i(mx, y0 - 1)) == "W" or Sim.plan_tile(target, Vector2i(mx, y1)) == "W"
-	var side := Sim.plan_tile(target, Vector2i(x0 - 1, my)) == "W" or Sim.plan_tile(target, Vector2i(x1, my)) == "W"
+	# Die Form entscheidet: ein langes Wandstück liegt in seiner Längsrichtung. Nur bei einem
+	# quadratischen Feld helfen die Nachbarn. Außerhalb des Grundrisses zählt das als Wand, deshalb
+	# kein Nachbarschluss am Rand.
 	var vertical: bool
-	if up and not side:
-		vertical = true
-	elif side and not up:
-		vertical = false
-	else:
+	if rect.size.x != rect.size.y:
 		vertical = rect.size.y > rect.size.x
+	else:
+		var up := Sim.plan_tile(target, Vector2i(mx, y0 - 1)) == "W" or Sim.plan_tile(target, Vector2i(mx, y1)) == "W"
+		var side := Sim.plan_tile(target, Vector2i(x0 - 1, my)) == "W" or Sim.plan_tile(target, Vector2i(x1, my)) == "W"
+		vertical = side and not up
 	var c := rect.get_center()
 	if vertical:
 		return Rect2(c.x - t * 0.5, rect.position.y, t, rect.size.y)

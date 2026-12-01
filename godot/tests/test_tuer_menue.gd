@@ -33,7 +33,7 @@ func _process(_d: float) -> bool:
 		p._active = "teo"
 		p._add("teo", {"t": "MOVE", "to": "aussen_eingang"})
 		p._on_changed()
-		var door := Vector2i(8, 8)
+		var door := Vector2i(8, 6)
 		var e: Array = p._object_entries(door)
 		var usable := 0
 		for x in e:

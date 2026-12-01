@@ -58,11 +58,11 @@ func _process(_d: float) -> bool:
 		if _w < 10:
 			return false
 		var pl = _main.current
-		pl.plans["teo"] = [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"}, {"t": "OPEN", "on": "eingangstuer"}, {"t": "MOVE", "cell": [5, 4]}]
+		pl.plans["teo"] = [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"}, {"t": "OPEN", "on": "eingangstuer"}, {"t": "MOVE", "cell": [6, 1]}]
 		pl._active = "teo"
 		pl._on_changed()
 		pl._on_preview()
-		var e: Array = pl._object_entries(Vector2i(8, 8))
+		var e: Array = pl._object_entries(Vector2i(8, 6))
 		var gefunden := false
 		for x in e:
 			var akt: Dictionary = x[1]

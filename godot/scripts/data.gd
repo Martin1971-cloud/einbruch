@@ -487,15 +487,15 @@ const ZIELE_ROH := {
 		# Grundriss aus den Originaldaten (tools/make_kiosk_grundriss.py, TOBAETA0.DAT / TCBUILD.DAT).
 		# Pixel des Originals = Unterfelder (SUB 16). Ein Feld = 16 Pixel.
 		"map": [
-				"oooooWWWWWWWWWWooooo",
-				"oooooW..SS....Wooooo",
-				"oooooW..SS....Wooooo",
-				"oooooW......K.Wooooo",
-				"oooooW......C.Wooooo",
-				"oooooW......C.Wooooo",
-				"oooooW........Wooooo",
-				"oooooW........Wooooo",
-				"oooooWWWDWWWWWWooooo",
+				"oooooWWWWWWWWooooooo",
+				"oooooW......Wooooooo",
+				"oooooW..S..KWooooooo",
+				"oooooW.....CWooooooo",
+				"oooooW.....CWooooooo",
+				"oooooW......Wooooooo",
+				"oooooWWWDWWWWooooooo",
+				"oooooooooooooooooooo",
+				"oooooooooooooooooooo",
 				"oooooooooooooooooooo",
 				"oooooooooooooooooooo",
 				"oooooooooooooooooooo",
@@ -503,45 +503,44 @@ const ZIELE_ROH := {
 		"fine": {
 			"sub": 16, "w": 320, "h": 192, "bg": "o",
 			"paint": [
-					[88, 8, 232, 136, "."],
-					[88, 8, 232, 16, "W"],
-					[88, 8, 96, 136, "W"],
-					[224, 8, 232, 136, "W"],
-					[88, 128, 128, 136, "W"],
-					[144, 128, 232, 136, "W"],
-					[128, 128, 144, 136, "D"],
-					[88, 64, 96, 80, "F"],  # Schaufenster (Glas): mit dem Glasschneider öffnen
-					# Neu entworfen: klare Außenwand (8 Unterfelder = 0,5 m), eine Tür (1 m) in der Südwand, Wertschrank an der Nordwand,
-					# Tresen mit Kasse an der Ostwand. Raster: 1 Feld = 16 Unterfelder. Raum 7 m x 6 m innen.
-					[128, 24, 152, 41, "S"],
-					[192, 48, 200, 96, "H"],  # Tresen: 3 m lang, 0,5 m tief, 1 m Gang zur Ostwand (Holz, blockiert wie eine Vitrine)
-					[192, 48, 200, 64, "K"],  # Kasse auf dem Tresen, Mitte des Tresens
-					[144, 96, 160, 112, "Z"],  # Zeitungsständer neben dem Eingang, rechts von der Tür: der Kunde sieht ihn zuerst (Dekoration, Kollision wie Vitrine)
-					[160, 16, 176, 32, "R"],  # Regal an der Nordwand, östlich des Wertschranks (Dekoration, Kollision wie Vitrine)
+					# Raster: 1 Feld = 16 Unterfelder, Wand = 1 Feld, Innenraum 6 x 5 Felder (Feldkarte oben)
+					[96, 16, 192, 96, "."],     # Innenraum
+					[80, 0, 208, 16, "W"],      # Nordwand
+					[80, 0, 96, 112, "W"],      # Westwand (Schaufenster in Zeile 3)
+					[192, 0, 208, 112, "W"],    # Ostwand
+					[80, 96, 128, 112, "W"],    # Südwand links der Tür
+					[144, 96, 208, 112, "W"],   # Südwand rechts der Tür
+					[128, 96, 144, 112, "D"],   # Eingangstür: 1 Feld, Südwand, Mitte
+					[80, 48, 96, 64, "F"],      # Schaufenster (Glas): ein Feld in der Westwand, von außen mit dem Glasschneider öffnen
+					[128, 32, 144, 48, "S"],    # Wertschrank: 1 x 1 Feld, Vorderseite nach Süden
+					[176, 32, 192, 80, "H"],    # Theke: 1 x 3 Felder an der Ostwand
+					[176, 32, 192, 48, "K"],    # Kasse auf dem ersten Feld der Theke
+					[144, 80, 160, 96, "Z"],    # Zeitungsständer links der Tür (Dekoration, Kollision wie Vitrine)
+					[160, 16, 176, 32, "R"],    # Regal an der Nordwand (Dekoration, Kollision wie Vitrine)
 				],
 		},
 		"doors": [
-			{"pos": [8, 8], "id": "eingangstuer", "res": 20, "cplx": 20, "locked": true},
-			{"pos": [5, 4], "id": "schaufenster", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
+			{"pos": [8, 6], "id": "eingangstuer", "res": 20, "cplx": 20, "locked": true},
+			{"pos": [5, 3], "id": "schaufenster", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
 		],
 		"points": {
-			"aussen_eingang": [8, 9],
-			"eingangstuer": [8, 8],
-			"verkaufsraum": [7, 4],
-			"kasse": [12, 3],
+			"aussen_eingang": [8, 7],
+			"eingangstuer": [8, 6],
+			"verkaufsraum": [7, 3],
+			"kasse": [11, 2],
 			"safe": [8, 2],
 			"fluchtwagen": [4, 7],
 		},
 		"rooms": [
-			{"name": "ziel.kiosk.raum.1.name", "pos": [8, 4]},
+			{"name": "ziel.kiosk.raum.1.name", "pos": [8, 3]},
 		],
 		"sensors": [],
 		"loot": [
-			{"id": "kasse", "pos": [12, 3], "kat": "bargeld", "value": 6000},
+			{"id": "kasse", "pos": [11, 2], "kat": "bargeld", "value": 6000},
 			# Wertschrank (Original: Geld 500 g und eine Zigarrenkiste 2 kg, im selben Behälter)
 			# Aufteilung: Geld 16.000 € (500 g), Zigarrenkiste 6.000 € (2 kg). Im Spiel ein Beutestück.
 			{"id": "deko_regal", "pos": [10, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_zeitung", "pos": [9, 6], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_zeitung", "pos": [9, 5], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "safe", "pos": [8, 2], "kat": "bargeld", "value": 22000, "parts": [["ziel.kiosk.teil.safe.0", 16000], ["ziel.kiosk.teil.safe.1", 6000]]},
 		],
 		"guards": [],

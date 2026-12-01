@@ -19,9 +19,9 @@ func _run(plan: Array) -> Dictionary:
 		s.step(Sim.DT); n += 1
 	return {"log": s.log_lines, "sim": s}
 func _init() -> void:
-	var r1 := _run([{"t": "MOVE", "cell": [5, 4]}, {"t": "TOOL", "tool": "lockpick", "on": "schaufenster"}])
+	var r1 := _run([{"t": "MOVE", "cell": [4, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "schaufenster"}])
 	_check(_has(r1.log, "nicht geeignet"), "Dietrich passt nicht am Schaufenster")
-	var r2 := _run([{"t": "MOVE", "cell": [5, 4]}, {"t": "TOOL", "tool": "glasschneider", "on": "schaufenster"}, {"t": "OPEN", "on": "schaufenster"}, {"t": "MOVE", "cell": [7, 4]}])
+	var r2 := _run([{"t": "MOVE", "cell": [4, 3]}, {"t": "TOOL", "tool": "glasschneider", "on": "schaufenster"}, {"t": "OPEN", "on": "schaufenster"}, {"t": "MOVE", "cell": [7, 3]}])
 	_check(_has(r2.log, "öffnet Schaufenster") or _has(r2.log, "Schaufenster"), "Glasschneider öffnet das Schaufenster")
 	_check(not _has(r2.log, "kann dort nicht stehen"), "Weg durch das offene Fenster ist frei")
 	print("Ergebnis: %d Fehler" % _fails)

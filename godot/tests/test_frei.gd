@@ -57,7 +57,7 @@ func _init() -> void:
 	print("Planungsgrundriss:")
 	_check(Sim.plan_tile(k, Vector2i(58 * U, 36 * U)) == ".", "Innenraum ist begehbar")
 	_check(Sim.plan_tile(k, Vector2i(46 * U, 20 * U)) == "W", "Wand erkannt")
-	_check(Sim.plan_tile(k, Vector2i(46 * U, 35 * U)) == "F", "Schaufenster in der Wand ist Glas (F)")
+	_check(Sim.plan_tile(k, Vector2i(44 * U, 28 * U)) == "F", "Schaufenster in der Wand ist Glas (F)")
 	_check(Sim.plan_tile(k, Vector2i(-5, 0)) == "W", "außerhalb ist Wand")
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
