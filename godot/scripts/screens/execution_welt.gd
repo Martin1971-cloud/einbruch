@@ -159,14 +159,13 @@ func _aussen_v(g: PackedByteArray, spec: Dictionary, iv: Array, cx: float) -> in
 	return 0
 
 ## Wandstück: innen Stein, außen Ziegel. Außenwände werden in zwei Hälften geteilt (keine gemeinsamen Flächen = kein Flimmern).
-func _wand_stueck(size: Vector3, pos: Vector3, achse: int, aussen: int) -> void:
+func _wand_stueck(size: Vector3, pos: Vector3, achse: int, aussen: int) -> Array:
 	var innen := GameData.oberflaeche(cfg.target, "wand", "stein")
 	if aussen == 0:
-		_box_m(size, pos, _wand_mat(innen), false)
-		return
+		return [_box_m(size, pos, _wand_mat(innen), false)]
 	# Außenwand: ein Körper mit Außenmaterial. Die Raumseite bekommt eine dünne Fläche mit Innenmaterial,
 	# damit man von innen die Innenwand sieht und keine Naht entsteht.
-	_box_m(size, pos, _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
+	var kasten := _box_m(size, pos, _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
 	var t: float = size[achse]
 	var raum := -aussen   # Richtung zum Raum
 	var flaeche := MeshInstance3D.new()
@@ -183,6 +182,7 @@ func _wand_stueck(size: Vector3, pos: Vector3, achse: int, aussen: int) -> void:
 	else:
 		flaeche.rotation.y = PI * 0.5 if raum > 0 else -PI * 0.5
 	add_child(flaeche)
+	return [kasten, flaeche]
 
 func _build_world() -> void:
 	# Nachtstimmung mit warmem Museumslicht, Bloom und Schatten
@@ -510,6 +510,7 @@ func _build_fine(spec: Dictionary) -> void:
 		var sz := Vector3(x1 - x0, 0.1, y1 - y0)
 		match String(r[4]):
 			".":
+				_innenraeume.append([x0, y0, x1, y1])
 				_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97), false)
 			"W":
 				pass  # Wände werden unten als durchgehende Stücke gebaut (_build_walls)
@@ -520,15 +521,15 @@ func _build_fine(spec: Dictionary) -> void:
 				else:
 					_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97), false)
 			"F":
-				var fsz := _wall_size(sz)
 				var anc_w := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
+				var fsz := _wand_groesse(sz, anc_w)
 				_box(Vector3(fsz.x, WALL_H, fsz.z), p + Vector3(0, WALL_H * 0.5, 0), Color(0.2, 0.24, 0.34), 0.9)
 				# Glasscheibe: zerbricht beim Öffnen (siehe _sync)
 				_window_nodes[anc_w] = _box_m(Vector3(fsz.x * 0.6, WALL_H - 0.9, fsz.z * 0.6), p + Vector3(0, 0.45 + (WALL_H - 0.9) * 0.5, 0), _bild_mat(GameData.FENSTER_BILD[str(cfg.target.get("fenster", "schaufenster"))]))
 			"D":
 				# Schlüssel wie in der Simulation (door_key): die Mitte des Türrechtecks kann in der Nachbarzelle liegen
 				var anc := sim.door_key(Vector2i(floori((float(r[0]) + float(r[2])) * 0.5), floori((float(r[1]) + float(r[3])) * 0.5)))
-				var dsz := _wall_size(sz)
+				var dsz := _wand_groesse(sz, anc)
 				# Türblatt 1,0 m breit, in der Öffnung
 				if dsz.x > dsz.z:
 					dsz.x = 1.0
@@ -634,7 +635,7 @@ func _build_fine(spec: Dictionary) -> void:
 				_case_lids[anc_c] = hinge_c
 			"S":
 				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56))
-				var breite_korpus := 1.6 * GameData.SAFE_KORPUS_SEITENVERHAELTNIS
+				var breite_korpus := sz.x   # Tresor: so breit wie sein Feld
 				var korpus_s := _objekt_bild(GameData.SAFE_KORPUS_BILD, p, breite_korpus)
 				# Tresortür auf der Vorderseite: Drehpunkt am linken Rand, schwingt beim Öffnen auf
 				var anc_s := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
@@ -690,100 +691,33 @@ func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -
 	add_child(sp)
 	return sp
 
-## Wände als durchgehende Stücke entlang der Mittellinie. Gleich liegende Rechtecke werden zusammengefasst,
-## Türöffnungen bleiben frei. So entstehen keine Blöcke, Pfosten oder Lücken an den Übergängen.
+## Wände als volle Blöcke: je Wandfeld ein Körper über die ganze Feldbreite. Ecken und Wandenden stoßen so
+## von selbst zusammen, Tür und Fenster sind Aussparungen. Die Aufteilung kommt aus GameData.wand_bloecke.
 func _build_walls(spec: Dictionary) -> void:
-	var sb := float(Sim.SUB)
-	var hz := {}
-	var vt := {}
-	var openings := []
-	for r in spec.paint:
-		var x0 := float(r[0]) / sb
-		var y0 := float(r[1]) / sb
-		var x1 := float(r[2]) / sb
-		var y1 := float(r[3]) / sb
-		var code := String(r[4])
-		if code == "W":
-			if x1 - x0 >= y1 - y0:
-				_add_run(hz, roundi((y0 + y1) * 50.0), x0, x1)
-			else:
-				_add_run(vt, roundi((x0 + x1) * 50.0), y0, y1)
-		elif code == "D" or code == "F":
-			# Türen und Fenster brechen die Wand auf; das Fenster-Bild füllt die Öffnung
-			openings.append([x0, y0, x1, y1])
-	var col := Color(0.2, 0.24, 0.34)
 	var aussen_g := _aussen_gitter(spec)
-	for key in hz:
-		var cy: float = key / 100.0
-		var runs := _merge_runs(hz[key])
-		for o in openings:
-			if absf((o[1] + o[3]) * 0.5 - cy) < 0.01 and o[2] - o[0] >= o[3] - o[1]:
-				runs = _cut_runs(runs, o[0], o[2])
-		var edges_h := []
-		for o in openings:
-			if absf((o[1] + o[3]) * 0.5 - cy) < 0.01 and o[2] - o[0] >= o[3] - o[1]:
-				edges_h.append(o[0])
-				edges_h.append(o[2])
-		for iv in runs:
-			# Ecken: Das Wandende liegt an der äußeren Fläche der kreuzenden Wand (halbe Wandstärke nach innen). An einer Türöffnung bleibt das Ende bündig mit der Öffnung.
-			var a0: float = iv[0] + (WALL_T * 0.5 if _kein_rand(iv[0], edges_h) else 0.0)
-			var a1: float = iv[1] - (WALL_T * 0.5 if _kein_rand(iv[1], edges_h) else 0.0)
-			var ln: float = a1 - a0
-			var cx: float = (a0 + a1) * 0.5
-			var aus_h := _aussen_h(aussen_g, spec, iv, cy)
-			_wand_stueck(Vector3(ln, WALL_H, WALL_T), Vector3(cx, WALL_H * 0.5, cy), 2, aus_h)
-	for key in vt:
-		var cx2: float = key / 100.0
-		var runs2 := _merge_runs(vt[key])
-		for o in openings:
-			if absf((o[0] + o[2]) * 0.5 - cx2) < 0.01 and o[3] - o[1] > o[2] - o[0]:
-				runs2 = _cut_runs(runs2, o[1], o[3])
-		var edges_v := []
-		for o in openings:
-			if absf((o[0] + o[2]) * 0.5 - cx2) < 0.01 and o[3] - o[1] > o[2] - o[0]:
-				edges_v.append(o[1])
-				edges_v.append(o[3])
-		for iv in runs2:
-			var b0: float = iv[0] + (WALL_T * 0.5 if _kein_rand(iv[0], edges_v) else 0.0)
-			var b1: float = iv[1] - (WALL_T * 0.5 if _kein_rand(iv[1], edges_v) else 0.0)
-			var ln2: float = b1 - b0
-			var cy2: float = (b0 + b1) * 0.5
-			var aus_v := _aussen_v(aussen_g, spec, iv, cx2)
-			_wand_stueck(Vector3(WALL_T, WALL_H, ln2), Vector3(cx2, WALL_H * 0.5, cy2), 0, aus_v)
-
-## True, wenn das Wandende nicht an einer Türöffnung liegt (dann darf die Ecke verlängert werden).
-func _kein_rand(v: float, kanten: Array) -> bool:
-	for k in kanten:
-		if absf(float(k) - v) < 0.01:
-			return false
-	return true
-
-func _add_run(lines: Dictionary, key: int, a: float, b: float) -> void:
-	var arr: Array = lines.get(key, [])
-	arr.append([a, b])
-	lines[key] = arr
-
-func _merge_runs(arr: Array) -> Array:
-	arr.sort_custom(func(p, q): return p[0] < q[0])
-	var out: Array = []
-	for iv in arr:
-		if out.size() > 0 and iv[0] <= out[-1][1] + 0.01:
-			out[-1][1] = maxf(out[-1][1], iv[1])
-		else:
-			out.append([iv[0], iv[1]])
-	return out
-
-func _cut_runs(arr: Array, a: float, b: float) -> Array:
-	var out: Array = []
-	for iv in arr:
-		if iv[1] <= a or iv[0] >= b:
-			out.append(iv)
-			continue
-		if iv[0] < a:
-			out.append([iv[0], a])
-		if iv[1] > b:
-			out.append([b, iv[1]])
-	return out
+	var blocke: Array = GameData.wand_bloecke(spec.paint)
+	# Die Südkante ist die Vorderseite zur Straße: dort gilt die Transparenzregel
+	var vorn := 0.0
+	for b in blocke:
+		vorn = maxf(vorn, b[3])
+	for b in blocke:
+		var w: float = b[2] - b[0]
+		var d: float = b[3] - b[1]
+		var waagerecht := w >= d
+		var c := Vector2((b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5)
+		var aus := _aussen_h(aussen_g, spec, [b[0], b[2]], c.y) if waagerecht else _aussen_v(aussen_g, spec, [b[1], b[3]], c.x)
+		var teile := _wand_stueck(Vector3(w, WALL_H, d), Vector3(c.x, WALL_H * 0.5, c.y), 2 if waagerecht else 0, aus)
+		# Wandkrone in Ziegel: von oben und aus dem Schrägwinkel ist die Wand als Wand erkennbar
+		_box_m(Vector3(w, 0.08, d), Vector3(c.x, WALL_H + 0.04, c.y), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
+		if waagerecht and absf(b[3] - vorn) < 0.01:
+			# Vorderwand: Ausschnitt-Material mit derselben Ziegel- oder Putzfläche
+			for mi in teile:
+				var alt: StandardMaterial3D = mi.material_override
+				var m := ShaderMaterial.new()
+				m.shader = load("res://assets/shaders/vordere_wand.gdshader")
+				m.set_shader_parameter("tex", alt.albedo_texture)
+				mi.material_override = m
+				_vordere_mats.append(m)
 
 ## Treppe im Feld: zwölf Stufen steigen von der unteren Etage bis zur Höhe der nächsten Etage.
 func _treppe(p: Vector3, sz: Vector3) -> void:

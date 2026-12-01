@@ -36,12 +36,32 @@ Wenn eine Regel und ein bestehender Grundriss sich widersprechen, gewinnt die Re
 - Jedes Ziel hat mindestens zwei voneinander unabhängige Wege, damit ein Objekt nicht das Ziel abschneidet.
 - Ein Weg führt nie durch ein Objekt oder eine Wand.
 
-## 5. Sicht
+## 5. Sicht und Transparenz
 
+- **Kamera:** fest, orthografisch, Neigung wie im Spiel (etwa 44 Grad von oben). Der Grundriss ist die Draufsicht derselben Ebene, deshalb passen Feld und Bild zusammen.
+- **Wände:** volle Blöcke über die Feldbreite (1 m). Ecken und Wandenden stoßen von selbst zusammen. Tür und Fenster sind Aussparungen in der Wand und liegen in ihrer Zelle.
 - Keine Figur steht dauerhaft hinter einer Wand, die sie von der Kamera aus verdeckt.
-- Vordere Wände (zur Kamera) sind niedrig, hintere hoch.
-- Verdeckt eine Wand oder ein hohes Objekt eine Figur, bekommt die Figur eine Umrisslinie, damit sie lesbar bleibt.
-- Beute und Bedienstellen sind nie vollständig verdeckt.
+- **Ausschnitt statt Ausblenden:** Verdeckt die Vorderwand (zur Straße) eine Figur, entsteht um die Figur ein gerastertes Loch (Bayer-Muster, pixelweise verworfen). Die übrige Wand bleibt undurchsichtig.
+- **Drinnen:** Betritt eine Figur das Gebäude, wird die Vorderwand insgesamt gerastert durchlässig, auf 60 % (`GameData.VORDERWAND_DRINNEN`). Der Übergang gleitet über einige Bilder. Die hintere Wand bleibt voll.
+- **Nur Figuren lösen den Ausschnitt aus.** Gegenstände, Beute, Türen und Fenster sind keine Verdecker.
+- **Nur Wände zwischen Kamera und Figur** bekommen den Ausschnitt. Die hintere Wand bleibt immer voll.
+- Verdeckte Figuren bekommen einen Umriss, damit sie im Loch lesbar bleiben (noch nicht umgesetzt).
+- Beute und Bedienstellen dürfen nie hinter einer Wand unsichtbar sein. Liegt ein Gegenstand in der Reihe vor der Vorderwand, muss er dafür eine Reihe weiter nach innen.
+- Prüfung: `tests/test_vordere_wand.gd` prüft die Regel an der reinen Funktion, die der Shader spiegelt.
+
+## 5a. Gebäude
+
+- Ein Gebäude hat einen Eingang (Tür, 1 Feld) und mindestens einen weiteren Zugang (Fenster oder Tür), der eine Schwachstelle sein kann.
+- Ein Raum hat Zonen mit Funktion: Eingangsbereich, Verkauf, Sicherung (Tresor, Wertschrank), Fluchtweg.
+- Der Innenraum ist rechteckig oder L-förmig, Innenmaße in ganzen Feldern. Jede Außenwand liegt auf einer Feldgrenze.
+- Dekoration und Beute werden nach Zonen verteilt, nicht zufällig.
+
+## 5b. Objekte
+
+- Jedes Objekt hat Maße in Feldern, eine Höhenstufe (niedrig, mittel, hoch) und eine Bedienseite.
+- Die Grafik füllt die Stellfläche des Objekts: ein Feld breit heißt ein Feld breit. Bilder werden dafür auf die Feldbreite skaliert.
+- Ein Objekt, das nicht zur Wand gehört, steht mindestens auf einem Feld Abstand zur Südwand, wenn es niedrig ist (Sichtregel).
+- Gruppen: Theke mit Hocker, Tisch mit Stühlen, Regal mit Vitrine. Eine Gruppe belegt ganze Felder.
 
 ## 6. Organische Einrichtung
 

@@ -53,6 +53,9 @@ var _siren: MeshInstance3D = null  # Sirene: dreht sich und blinkt bei Alarm
 var _safe_nodes := {}     # Tresortüren (Zelle -> Drehpunkt)
 var _safe_innen := {}     # Offene Ansicht des Safes (Zelle -> Sprite), ersetzt Korpus und Tür, sobald die Tür ganz offen ist
 var _safe_korpus := {}    # Geschlossener Korpus des Safes (Zelle -> Sprite)
+var _vordere_mats := []   # Materialien der Vorderwand (zur Straße): verwerfen Pixel, die eine Figur verdecken
+var _innenraeume := []    # Bodenflächen des Gebäudes in Feldern [x0, y0, x1, y1]
+var _ausblend := 0.0      # wie stark die Vorderwand gerade durchlässig ist (gleitet zum Ziel)
 var _deko_anim := {}      # Dekoobjekte ohne Beute: Zelle -> {node, kind, rest} (Klappe, Zeitungsstapel, Schublade)
 
 var _window_nodes := {}   # Glasscheiben der Schaufenster (Zelle -> Knoten)
@@ -293,6 +296,23 @@ func _wall_size(sz: Vector3) -> Vector3:
 	if sz.x >= sz.z:
 		return Vector3(sz.x, 0.1, WALL_T)
 	return Vector3(WALL_T, 0.1, sz.z)
+
+## Ausrichtung eines Wandteils (Fenster, Tür) aus den Nachbarfeldern: liegt oben oder unten eine Wand,
+## verläuft die Wand senkrecht (Westwand), sonst waagerecht. Gilt nur für Felder, die quadratisch sind.
+func _wand_groesse(sz: Vector3, anc: Vector2i) -> Vector3:
+	if sz.x != sz.z:
+		return _wall_size(sz)
+	var senkrecht := _ist_wand(anc + Vector2i(0, -1)) or _ist_wand(anc + Vector2i(0, 1))
+	var waagerecht := _ist_wand(anc + Vector2i(-1, 0)) or _ist_wand(anc + Vector2i(1, 0))
+	if senkrecht and not waagerecht:
+		return Vector3(WALL_T, 0.1, sz.z)
+	return Vector3(sz.x, 0.1, WALL_T)
+
+func _ist_wand(c: Vector2i) -> bool:
+	var karte: Array = cfg.target.map
+	if c.y < 0 or c.y >= karte.size() or c.x < 0 or c.x >= String(karte[0]).length():
+		return true
+	return String(karte[c.y]).substr(c.x, 1) == "W"
 
 func _box_child(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rough := 0.85, metal := 0.0, emit := 0.0) -> void:
 	var mi := MeshInstance3D.new()

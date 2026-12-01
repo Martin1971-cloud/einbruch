@@ -515,7 +515,7 @@ const ZIELE_ROH := {
 					[128, 32, 144, 48, "S"],    # Wertschrank: 1 x 1 Feld, Vorderseite nach Süden
 					[176, 32, 192, 80, "H"],    # Theke: 1 x 3 Felder an der Ostwand
 					[176, 32, 192, 48, "K"],    # Kasse auf dem ersten Feld der Theke
-					[144, 80, 160, 96, "Z"],    # Zeitungsständer links der Tür (Dekoration, Kollision wie Vitrine)
+					[144, 80, 160, 96, "Z"],    # Zeitungsständer links der Tür, in der Reihe vor der Südwand (Transparenz der Wand, Dekoration)
 					[160, 16, 176, 32, "R"],    # Regal an der Nordwand (Dekoration, Kollision wie Vitrine)
 				],
 		},
@@ -975,6 +975,68 @@ static func tresor_fertig_offen(offen: bool, winkel: float, ziel: float) -> bool
 	return offen and is_equal_approx(winkel, ziel)
 
 
+## Wandblöcke aus den W-Feldern des Grundrisses, ohne die Öffnungen (D Tür, F Fenster) und ohne Überlappung.
+## So stoßen Ecken und Wandenden zusammen. Koordinaten in Feldern, Rechtecke als [x0, y0, x1, y1].
+static func wand_bloecke(paint: Array) -> Array:
+	var aussparungen := []
+	for r in paint:
+		if String(r[4]) == "D" or String(r[4]) == "F":
+			aussparungen.append(_feld_rechteck(r))
+	var out := []
+	for r in paint:
+		if String(r[4]) != "W":
+			continue
+		var stuecke := [_feld_rechteck(r)]
+		for ab in aussparungen + out:
+			var neu := []
+			for st in stuecke:
+				neu.append_array(_ohne(st, ab))
+			stuecke = neu
+		out.append_array(stuecke)
+	return out
+
+
+## Rechteck in Feldkoordinaten aus einer Zeile des Grundrisses (Unterfelder, 16 je Feld).
+static func _feld_rechteck(r: Array) -> Array:
+	return [float(r[0]) / 16.0, float(r[1]) / 16.0, float(r[2]) / 16.0, float(r[3]) / 16.0]
+
+
+## Das Rechteck a ohne den Teil, den b überdeckt. Liefert höchstens vier Rechtecke.
+static func _ohne(a: Array, b: Array) -> Array:
+	var x0: float = maxf(a[0], b[0])
+	var y0: float = maxf(a[1], b[1])
+	var x1: float = minf(a[2], b[2])
+	var y1: float = minf(a[3], b[3])
+	if x0 >= x1 or y0 >= y1:
+		return [a]
+	var out := []
+	if y0 > a[1]:
+		out.append([a[0], a[1], a[2], y0])
+	if y1 < a[3]:
+		out.append([a[0], y1, a[2], a[3]])
+	if x0 > a[0]:
+		out.append([a[0], y0, x0, y1])
+	if x1 < a[2]:
+		out.append([x1, y0, a[2], y1])
+	return out
+
+
+## Vordere Wand, wenn eine Figur im Gebäude ist: Anteil der gerasterten Durchlässigkeit (0.6 = 60 % durchlässig).
+const VORDERWAND_DRINNEN := 0.6
+
+## Wie stark ein Wandpunkt die Sicht auf eine Figur verdeckt (0 = gar nicht, 1 = voll).
+## Verdeckt ist er nur, wenn er zwischen Kamera und Figur liegt und nahe an der Sichtlinie ist.
+## Der Shader in assets/shaders/vordere_wand.gdshader rechnet dieselbe Regel pro Pixel.
+static func ausschnitt_grad(punkt: Vector3, kamera: Vector3, figur: Vector3, radius: float) -> float:
+	var zu_figur := figur - kamera
+	var laenge := zu_figur.length()
+	if (punkt - kamera).length() >= laenge:
+		return 0.0  # hinter der Figur oder auf gleicher Höhe: verdeckt nichts
+	var t := clampf((punkt - kamera).dot(zu_figur) / (laenge * laenge), 0.0, 1.0)
+	var abstand := (punkt - (kamera + zu_figur * t)).length()
+	return clampf(1.0 - abstand / radius, 0.0, 1.0)
+
+
 ## Vornamen je Personen-Id, für die Beutezeile.
 static func vornamen(team: Array) -> Dictionary:
 	var out := {}
@@ -1125,7 +1187,7 @@ static func target_now(stufe: int, id := "museum") -> Dictionary:
 ## rect in Unterfeldern (1 Feld = 16), kind: tisch, stuhl, regal, bild, pflanze, kiste.
 const DEKO := {
 	"kiosk": [
-		{"kind": "pflanze", "rect": [106, 42, 118, 54]},
+		{"kind": "pflanze", "rect": [96, 16, 112, 32]},   # Nordwestecke, 1 Feld
 		{"kind": "bild", "rect": [96, 96, 99, 112]},
 	],
 	"curiosity": [

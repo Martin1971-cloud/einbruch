@@ -62,6 +62,7 @@ func _animate_action(node: Node3D, act: String) -> void:
 
 func _sync() -> void:
 	_sync_body()
+	_sync_vordere_wand()
 	_apply_floor_view()
 
 func _floor_index_by_id(id: String) -> int:
@@ -395,6 +396,31 @@ func _refresh_ui() -> void:
 	if naechster != "":
 		parts.append(naechster)
 	_status.text = " · ".join(parts)
+
+## Vordere Wand (zur Straße): der Ausschnitt um jede Figur, die dahinter steht. Nur Figuren verdecken.
+## Die Türen, Fenster und Gegenstände sind keine Verdecker. Die hintere Wand bleibt undurchsichtig.
+func _sync_vordere_wand() -> void:
+	var figuren := PackedVector3Array()
+	for c in sim.crew:
+		if not c.get("im_auto", false):
+			var cp := Sim.cu(c.pos)
+			figuren.append(_L(Vector3(cp.x + 0.5, 1.0, cp.y + 0.5)))
+	var anzahl := mini(figuren.size(), 8)
+	figuren.resize(8)
+	# Betritt eine Figur das Gebäude, wird die Vorderwand insgesamt durchlässig, sonst nur am Ausschnitt
+	var drinnen := false
+	for c in sim.crew:
+		var cp := Sim.cu(c.pos)
+		for rect in _innenraeume:
+			if cp.x > float(rect[0]) and cp.x < float(rect[2]) and cp.y > float(rect[1]) and cp.y < float(rect[3]):
+				drinnen = true
+	var ziel := GameData.VORDERWAND_DRINNEN if drinnen else 0.0
+	_ausblend = move_toward(_ausblend, ziel, 0.04)
+	for m in _vordere_mats:
+		m.set_shader_parameter("figuren", figuren)
+		m.set_shader_parameter("anzahl", anzahl)
+		m.set_shader_parameter("kamera", _cam.global_position)
+		m.set_shader_parameter("ausblend", _ausblend)
 
 ## Der nächste Meilenstein des Plans, der noch aussteht: Haupttür, Alarm, dann alle im Auto.
 ## Nur was der Plan überhaupt vorsieht. Leer, wenn alles erreicht ist.
