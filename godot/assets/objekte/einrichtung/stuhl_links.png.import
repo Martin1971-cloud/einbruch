@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxwxmrqeto2fn"
-path="res://.godot/imported/stuhl.png-79ffabcc2d7260f9121bd8336eec32b9.ctex"
+uid="uid://c6xp4ung2hs2p"
+path="res://.godot/imported/stuhl_links.png-0b76377afdeca78ca0335ccc44572e06.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/einrichtung/stuhl.png"
-dest_files=["res://.godot/imported/stuhl.png-79ffabcc2d7260f9121bd8336eec32b9.ctex"]
+source_file="res://assets/objekte/einrichtung/stuhl_links.png"
+dest_files=["res://.godot/imported/stuhl_links.png-0b76377afdeca78ca0335ccc44572e06.ctex"]
 
 [params]
 

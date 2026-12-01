@@ -25,8 +25,8 @@ func _build_deko(liste: Array) -> void:
 					for ez in [-1.0, 1.0]:
 						_box(Vector3(0.07, 0.74, 0.07), Vector3(cx + ex * (w * 0.5 - 0.12), 0.37, cz + ez * (dp * 0.5 - 0.12)), holz, 0.7)
 			"stuhl":
-				_box(Vector3(w, 0.07, dp), Vector3(cx, 0.46, cz), holz, 0.7)
-				_box(Vector3(w, 0.5, 0.06), Vector3(cx, 0.72, cz - dp * 0.5 + 0.03), holz, 0.7)
+				# Stuhl als Bild (Sitz und Lehne): ohne Kollision, Dekoration blockiert keine Wege
+				_objekt_bild(GameData.STUHL_BILD, Vector3(cx, 0, cz), w * 0.9)
 			"regal":
 				_box(Vector3(w, 2.0, dp), Vector3(cx, 1.0, cz), holz, 0.8)
 				for hy in [0.6, 1.3]:

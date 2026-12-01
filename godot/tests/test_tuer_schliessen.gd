@@ -58,7 +58,7 @@ func _process(_d: float) -> bool:
 		if _w < 10:
 			return false
 		var pl = _main.current
-		pl.plans["teo"] = [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"}, {"t": "OPEN", "on": "eingangstuer"}, {"t": "MOVE", "cell": [6, 1]}]
+		pl.plans["teo"] = [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"}, {"t": "OPEN", "on": "eingangstuer"}, {"t": "MOVE", "cell": [6, 2]}]
 		pl._active = "teo"
 		pl._on_changed()
 		pl._on_preview()

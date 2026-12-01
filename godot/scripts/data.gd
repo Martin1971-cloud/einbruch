@@ -271,6 +271,7 @@ const SAFE_KORPUS_SEITENVERHAELTNIS := 0.743
 const TRESOR_AUSSCHNITT := [0.11, 0.0, 0.89, 1.0]
 ## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
 const REGAL_BILD := "res://assets/objekte/einrichtung/regal.png"
+const STUHL_BILD := "res://assets/objekte/einrichtung/stuhl_links.png"
 const REGAL_SEITENVERHAELTNIS := 0.479
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
@@ -488,8 +489,8 @@ const ZIELE_ROH := {
 		# Pixel des Originals = Unterfelder (SUB 16). Ein Feld = 16 Pixel.
 		"map": [
 				"oooooWWWWWWWWooooooo",
-				"oooooW......Wooooooo",
-				"oooooW..S..KWooooooo",
+				"oooooW..S...Wooooooo",
+				"oooooW.....KWooooooo",
 				"oooooW.....CWooooooo",
 				"oooooW.....CWooooooo",
 				"oooooW......Wooooooo",
@@ -512,11 +513,11 @@ const ZIELE_ROH := {
 					[144, 96, 208, 112, "W"],   # Südwand rechts der Tür
 					[128, 96, 144, 112, "D"],   # Eingangstür: 1 Feld, Südwand, Mitte
 					[80, 48, 96, 64, "F"],      # Schaufenster (Glas): ein Feld in der Westwand, von außen mit dem Glasschneider öffnen
-					[128, 32, 144, 48, "S"],    # Wertschrank: 1 x 1 Feld, Vorderseite nach Süden
-					[176, 32, 192, 80, "H"],    # Theke: 1 x 3 Felder an der Ostwand
-					[176, 32, 192, 48, "K"],    # Kasse auf dem ersten Feld der Theke
-					[144, 80, 160, 96, "Z"],    # Zeitungsständer links der Tür, in der Reihe vor der Südwand (Transparenz der Wand, Dekoration)
-					[160, 16, 176, 32, "R"],    # Regal an der Nordwand (Dekoration, Kollision wie Vitrine)
+					[128, 16, 144, 32, "S"],    # Wertschrank: 1 x 1 Feld an der Nordwand, Vorderseite nach Süden
+					[160, 32, 176, 80, "H"],    # Theke: 1 x 3 Felder, Mitte des Raums an der Ostseite (Kasse vorn, Verkäufer dahinter)
+					[160, 32, 176, 48, "K"],    # Kasse auf dem ersten Feld der Theke
+					[96, 80, 112, 96, "Z"],     # Zeitungsständer links der Tür, in der Reihe vor der Südwand (Transparenz der Wand, Dekoration)
+					[96, 16, 112, 32, "R"],     # Regal in der Nordwestecke (Dekoration, Kollision wie Vitrine)
 				],
 		},
 		"doors": [
@@ -527,8 +528,8 @@ const ZIELE_ROH := {
 			"aussen_eingang": [8, 7],
 			"eingangstuer": [8, 6],
 			"verkaufsraum": [7, 3],
-			"kasse": [11, 2],
-			"safe": [8, 2],
+			"kasse": [10, 2],
+			"safe": [8, 1],
 			"fluchtwagen": [4, 7],
 		},
 		"rooms": [
@@ -536,12 +537,12 @@ const ZIELE_ROH := {
 		],
 		"sensors": [],
 		"loot": [
-			{"id": "kasse", "pos": [11, 2], "kat": "bargeld", "value": 6000},
+			{"id": "kasse", "pos": [10, 2], "kat": "bargeld", "value": 6000},
 			# Wertschrank (Original: Geld 500 g und eine Zigarrenkiste 2 kg, im selben Behälter)
 			# Aufteilung: Geld 16.000 € (500 g), Zigarrenkiste 6.000 € (2 kg). Im Spiel ein Beutestück.
-			{"id": "deko_regal", "pos": [10, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_zeitung", "pos": [9, 5], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "safe", "pos": [8, 2], "kat": "bargeld", "value": 22000, "parts": [["ziel.kiosk.teil.safe.0", 16000], ["ziel.kiosk.teil.safe.1", 6000]]},
+			{"id": "deko_regal", "pos": [6, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_zeitung", "pos": [6, 5], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "safe", "pos": [8, 1], "kat": "bargeld", "value": 22000, "parts": [["ziel.kiosk.teil.safe.0", 16000], ["ziel.kiosk.teil.safe.1", 6000]]},
 		],
 		"guards": [],
 		"facts": [
@@ -1174,7 +1175,8 @@ static func target_now(stufe: int, id := "museum") -> Dictionary:
 ## rect in Unterfeldern (1 Feld = 16), kind: tisch, stuhl, regal, bild, pflanze, kiste.
 const DEKO := {
 	"kiosk": [
-		{"kind": "pflanze", "rect": [96, 16, 112, 32]},   # Nordwestecke, 1 Feld
+		{"kind": "pflanze", "rect": [160, 80, 176, 96]},  # Südwand, nahe am Eingang, 1 Feld
+		{"kind": "stuhl", "rect": [176, 48, 192, 64]},    # Hocker hinter der Theke (Verkäufersitz), 1 Feld
 		{"kind": "bild", "rect": [96, 96, 99, 112]},
 	],
 	"curiosity": [
