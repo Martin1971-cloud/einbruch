@@ -34,7 +34,7 @@ func _next(c: Dictionary) -> void:
 	if c.idx < c.plan.size():
 		# "fail": Grund, falls die Aktion nicht ausgeführt werden konnte
 		var ev_a: Dictionary = c.plan[c.idx]
-		events.append({"t": c.act_start, "end": time, "crew": c.id, "name": c.name, "kind": ev_a.t, "obj": _ev_obj(ev_a), "tool": GameData.TOOLS[ev_a.tool].name if ev_a.t == "TOOL" else "", "ok": str(c.get("fail", "")) == "", "fail": str(c.get("fail", "")), "msg": str(c.get("msg", "")), "alarm": false})
+		events.append({"t": c.act_start, "end": time, "crew": c.id, "name": c.name, "kind": ev_a.t, "obj": _ev_obj(ev_a), "on": str(ev_a.get("on", "")), "tool": GameData.TOOLS[ev_a.tool].name if ev_a.t == "TOOL" else "", "ok": str(c.get("fail", "")) == "", "fail": str(c.get("fail", "")), "msg": str(c.get("msg", "")), "alarm": false})
 		c.segments.append({"i": c.idx, "t": c.plan[c.idx].t, "start": c.act_start, "end": time, "fail": str(c.get("fail", "")), "msg": str(c.get("msg", "")), "loud": float(c.get("loud", LOUD_STD)), "dur": float(c.get("dur", 0.0)) if c.plan[c.idx].t == "TOOL" else 0.0, "skill": float(c.skills.get(GameData.TOOLS[c.plan[c.idx].tool].type, 0)) if c.plan[c.idx].t == "TOOL" else 0.0})
 		c["msg"] = ""
 	c["fail"] = ""

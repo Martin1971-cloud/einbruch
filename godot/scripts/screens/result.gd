@@ -60,6 +60,7 @@ func _ready() -> void:
 	card_box.add_child(UI.label(Texte.t("res.geld") % [_fmt(Game.money), Game.day, Game.clock_text()], 17))
 	root.add_child(UI.card(card_box))
 
+	root.add_child(_review_box(res))
 	root.add_child(_ablauf_box(res))
 
 	# Zurück in die Stadt läuft über die Leiste; hier bleibt nur der Weg zum Spielende
@@ -78,6 +79,44 @@ var _filter := ""
 var _res: Dictionary = {}
 var _ablauf: VBoxContainer
 
+
+## Projekt-Review: die Meilensteine, wer wie lange wartete, und der Engpass. Zeigt, wo der Plan Zeit verloren hat.
+func _review_box(res: Dictionary) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	box.add_child(UI.label(Texte.t("review.titel"), 18, Color(0.97, 0.82, 0.42)))
+	# Meilensteine aus den Ereignissen: erste Haupttür, Alarm, und wann alle im Auto sitzen
+	var tuer := -1.0
+	var alarm := -1.0
+	for ev in res.get("events", []):
+		if str(ev.kind) == "OPEN" and str(ev.get("on", "")) == "eingangstuer" and bool(ev.ok) and tuer < 0.0:
+			tuer = float(ev.end)
+		if bool(ev.get("alarm", false)) and alarm < 0.0:
+			alarm = float(ev.t)
+	box.add_child(UI.label(Texte.t("review.tuer") % (Sim.clock(tuer) if tuer >= 0.0 else Texte.t("review.nicht")), 15))
+	box.add_child(UI.label(Texte.t("review.alarm") % (Sim.clock(alarm) if alarm >= 0.0 else Texte.t("review.kein_alarm")), 15))
+	# Je Person: Wartezeit und Zeitpunkt, ab dem sie im Auto sitzt
+	var engpass := ""
+	var engpass_s := 0.0
+	var letzter := 0.0
+	for c in res.get("crew", []):
+		var warten := 0.0
+		var ende := 0.0
+		for seg in res.get("segments", {}).get(c.id, []):
+			ende = maxf(ende, float(seg.end))
+			if str(seg.t) == "WARTE_AUF":
+				warten += float(seg.end) - float(seg.start)
+		letzter = maxf(letzter, ende)
+		box.add_child(UI.label(Texte.t("review.person") % [str(c.name).split(" ")[0], int(warten), Sim.clock(ende)], 15))
+		if warten > engpass_s:
+			engpass_s = warten
+			engpass = str(c.name).split(" ")[0]
+	box.add_child(UI.label(Texte.t("review.alle") % Sim.clock(letzter), 15))
+	if engpass_s > 0.0:
+		box.add_child(UI.label(Texte.t("review.engpass") % [engpass, int(engpass_s)], 15, Color(1.0, 0.7, 0.4)))
+	else:
+		box.add_child(UI.label(Texte.t("review.keine_wartezeit"), 15, Color(0.6, 0.9, 0.6)))
+	return UI.card(box)
 
 func _ablauf_box(res: Dictionary) -> Control:
 	_res = res
