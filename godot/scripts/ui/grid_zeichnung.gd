@@ -216,6 +216,8 @@ func _tile(r: Rect2, name: String, x: int, y: int) -> void:
 		# Böden zeigen ihr Bild (von oben, also flach). Wände, Rasen und Fenster bleiben bei ihrer Farbe.
 		if GameData.OBERFLAECHEN.get(name, {}).get("art", "") == "boden" and _tile_tex(name) != null:
 			draw_texture_rect(_tile_tex(name), r, false)
+			# Feldgrenze dunkel nachziehen, sonst verschwimmen die Felder auf hellem Holz
+			draw_rect(r, Color(0.12, 0.08, 0.04, 0.7), false, 1.0)
 			return
 		draw_rect(r, FLAT_COL.get(name, Color(0.8, 0.84, 0.9)))
 		draw_rect(r, Color(0.45, 0.52, 0.64, 0.35), false, 1.0)
