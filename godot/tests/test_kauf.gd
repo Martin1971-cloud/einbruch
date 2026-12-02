@@ -20,14 +20,10 @@ func _process(_d: float) -> bool:
 		var shop = _main.current
 		var G = root.get_node("/root/Game")
 		var start: int = G.money
-		G.stufe["kiosk"] = 1
-		G.stufe["kiosk"] = 1  # Bohrmaschine ist ab Stufe 2 (zwei erfolgreiche Gebäude) zu haben
+		G.stufe["kiosk"] = 1  # nur ein Gebäude in der Reihenfolge: Stufe 2 (Bohrmaschine) ist noch nicht erreichbar
 		shop.buy_tool("bohrmaschine")
-		_check(G.tools_owned.has("bohrmaschine"), "Bohrmaschine ist gekauft")
-		_check(G.money == start - 700, "Preis abgezogen (%d)" % G.money)
-		shop.buy_tool("bohrmaschine")
-		_check(not G.tools_owned.has("bohrmaschine"), "zweiter Klick gibt sie zurück")
-		_check(G.money == start, "voller Preis zurück")
+		_check(not G.tools_owned.has("bohrmaschine"), "Bohrmaschine bleibt vor Stufe 2 gesperrt")
+		_check(G.money == start, "ohne Kauf kein Geld abgezogen")
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false

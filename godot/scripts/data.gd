@@ -831,7 +831,7 @@ const OTHER_PLACES := [
 
 
 ## Bedarf des Ziels nach Sicherungsstufe: je Stufe +5 auf jede Anforderung.
-static func bedarf_now(stufe: int, id := "kiosk") -> Dictionary:
+static func bedarf_now(stufe: int, id: String) -> Dictionary:
 	var out := {}
 	for k in TARGETS[id].bedarf:
 		var b: Dictionary = TARGETS[id].bedarf[k].duplicate(true)
@@ -841,7 +841,7 @@ static func bedarf_now(stufe: int, id := "kiosk") -> Dictionary:
 
 
 ## Ziel nach Sicherungsstufe: Schlösser und Alarmpanel schwerer, Mikrofone empfindlicher.
-static func target_now(stufe: int, id := "kiosk") -> Dictionary:
+static func target_now(stufe: int, id: String) -> Dictionary:
 	var t: Dictionary = TARGETS[id].duplicate(true)
 	for d in t.doors:
 		d.cplx = float(d.cplx) + 5.0 * stufe

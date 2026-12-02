@@ -27,7 +27,7 @@ func _init() -> void:
 		{"t": "MOVE", "to": "aussen_eingang"},
 		{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 		{"t": "OPEN", "on": "eingangstuer"},
-		{"t": "MOVE", "fine": [58 * U, 36 * U]},
+		{"t": "MOVE", "fine": [60 * U, 36 * U]},
 	]}
 	var s := Sim.create(k, team_of("teo"), plan, GameData.car_now("limo", 85.0))
 	var n := 0
@@ -40,7 +40,7 @@ func _init() -> void:
 			fails = seg.fail
 	_check(fails == "", "freier Punkt im Raum wird angefahren (%s)" % fails)
 	var p: Vector2 = s.crew[0].pos
-	_check(p.distance_to(Vector2(58 * U, 36 * U)) < 0.6, "Teodor steht am Punkt (%.1f, %.1f)" % [p.x, p.y])
+	_check(p.distance_to(Vector2(60 * U, 36 * U)) < 0.6, "Teodor steht am Punkt (%.1f, %.1f)" % [p.x, p.y])
 
 	print("Planung: Wand als Ziel:")
 	var s2 := Sim.create(k, team_of("teo"), {"teo": [{"t": "MOVE", "fine": [52 * U, 35 * U]}]}, GameData.car_now("limo", 85.0))
@@ -55,7 +55,7 @@ func _init() -> void:
 	_check(f2 != "", "Wand/Fenster als Ziel wird abgelehnt (%s)" % f2)
 
 	print("Planungsgrundriss:")
-	_check(Sim.plan_tile(k, Vector2i(58 * U, 36 * U)) == ".", "Innenraum ist begehbar")
+	_check(Sim.plan_tile(k, Vector2i(60 * U, 36 * U)) == ".", "Innenraum ist begehbar")
 	_check(Sim.plan_tile(k, Vector2i(46 * U, 20 * U)) == "W", "Wand erkannt")
 	_check(Sim.plan_tile(k, Vector2i(44 * U, 28 * U)) == "F", "Schaufenster in der Wand ist Glas (F)")
 	_check(Sim.plan_tile(k, Vector2i(-5, 0)) == "W", "außerhalb ist Wand")
