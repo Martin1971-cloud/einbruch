@@ -523,7 +523,10 @@ func _build_fine(spec: Dictionary) -> void:
 			"F":
 				var anc_w := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var fsz := _wand_groesse(sz, anc_w)
-				_box(Vector3(fsz.x, WALL_H, fsz.z), p + Vector3(0, WALL_H * 0.5, 0), Color(0.2, 0.24, 0.34), 0.9)
+				# Der Fensterrahmen hat die Dicke der Wand (0,5 m) und liegt in der Öffnung
+				var fenster_entlang_x: bool = (int(r[2]) - int(r[0])) > (int(r[3]) - int(r[1]))
+				var fenster_groesse := Vector3(fsz.x, WALL_H, WAND_DICKE_3D) if fenster_entlang_x else Vector3(WAND_DICKE_3D, WALL_H, fsz.z)
+				_box(fenster_groesse, p + Vector3(0, WALL_H * 0.5, 0), Color(0.2, 0.24, 0.34), 0.9)
 				# Glasscheibe: zerbricht beim Öffnen (siehe _sync)
 				_window_nodes[anc_w] = _box_m(Vector3(fsz.x * 0.6, WALL_H - 0.9, fsz.z * 0.6), p + Vector3(0, 0.45 + (WALL_H - 0.9) * 0.5, 0), _bild_mat(GameData.FENSTER_BILD[str(cfg.target.get("fenster", "schaufenster"))]))
 			"D":
@@ -577,8 +580,8 @@ func _build_fine(spec: Dictionary) -> void:
 				var jamb_col := Color(0.12, 0.1, 0.09)
 				# Wand über der Tür bis zur Decke: ohne sie sähe man in den Hohlraum über dem Blatt
 				var sturz_h := WALL_H - (0.1 + DOOR_H + 0.09)
-				# Der Sturz ist so tief wie die Wand (1 Feld), sonst bleibt die Oberkante über der Tür offen
-				var sturz_size := Vector3(dsz.x, sturz_h, 1.0) if along_x else Vector3(1.0, sturz_h, dsz.z)
+				# Der Sturz ist so tief wie die Wand, sonst bleibt die Oberkante über der Tür offen
+				var sturz_size := Vector3(dsz.x, sturz_h, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, sturz_h, dsz.z)
 				# Sturz wie ein Wandstück: außen Backstein, innen Putz; die Außenseite kommt aus der Karte
 				var sturz_achse := 2 if along_x else 0
 				var sturz := _wand_stueck(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), sturz_achse, _aussen_seite(anc, sturz_achse))
@@ -588,16 +591,21 @@ func _build_fine(spec: Dictionary) -> void:
 					# Krone über dem Sturz, damit die Oberkante auf gleicher Höhe wie die übrige Wand endet
 					var krone_sturz := _box_m(Vector3(sturz_size.x, 0.08, sturz_size.z), p + Vector3(0, WALL_H + 0.04, 0), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
 					_zu_vorderwand([krone_sturz])
-				# Zarge: zwei Seitenteile und ein Sturz um die Öffnung (6 cm dick)
+				# Zarge: zwei Seitenteile und ein Sturz um die Öffnung (6 cm dick). Sie reicht bis zum Boden und ist so tief
+				# wie die Wand, damit der Rahmen die Öffnung ganz füllt und nicht in der Luft hängt.
+				var zarge_h := 0.1 + DOOR_H + 0.03
 				for sgn in [-1.0, 1.0]:
 					if along_x:
-						_box(Vector3(0.06, DOOR_H + 0.03, leaf_t + 0.04), p + Vector3(sgn * 0.47, 0.1 + (DOOR_H + 0.03) * 0.5, 0), jamb_col, 0.8)
+						_box(Vector3(0.06, zarge_h, WAND_DICKE_3D), p + Vector3(sgn * 0.47, zarge_h * 0.5, 0), jamb_col, 0.8)
 					else:
-						_box(Vector3(leaf_t + 0.04, DOOR_H + 0.03, 0.06), p + Vector3(0, 0.1 + (DOOR_H + 0.03) * 0.5, sgn * 0.47), jamb_col, 0.8)
+						_box(Vector3(WAND_DICKE_3D, zarge_h, 0.06), p + Vector3(0, zarge_h * 0.5, sgn * 0.47), jamb_col, 0.8)
 				if along_x:
-					_box(Vector3(dsz.x, 0.06, leaf_t + 0.04), p + Vector3(0, 0.1 + DOOR_H + 0.03, 0), jamb_col, 0.8)
+					_box(Vector3(dsz.x, 0.06, WAND_DICKE_3D), p + Vector3(0, zarge_h, 0), jamb_col, 0.8)
 				else:
-					_box(Vector3(leaf_t + 0.04, 0.06, dsz.z), p + Vector3(0, 0.1 + DOOR_H + 0.03, 0), jamb_col, 0.8)
+					_box(Vector3(WAND_DICKE_3D, 0.06, dsz.z), p + Vector3(0, zarge_h, 0), jamb_col, 0.8)
+				# Schwelle auf Bodenhöhe: schließt die Öffnung unten, sonst sieht man durch den Spalt unter dem Blatt den Boden
+				var schwelle := Vector3(dsz.x, 0.01, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, 0.01, dsz.z)
+				_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
 			"R":
 				# Regal ohne Beute: hohes Holzregal mit zwei Böden; die Klappe vorn schwingt beim Öffnen auf (Kollision wie Vitrine)
 				var rholz := Color(0.42, 0.28, 0.17)
@@ -712,25 +720,78 @@ func _zu_vorderwand(teile: Array) -> void:
 ## von selbst zusammen, Tür und Fenster sind Aussparungen. Die Aufteilung kommt aus GameData.wand_bloecke.
 func _build_walls(spec: Dictionary) -> void:
 	var aussen_g := _aussen_gitter(spec)
-	var blocke: Array = GameData.wand_bloecke(spec.paint)
+	var zellen := _wand_zellen(GameData.wand_bloecke(spec.paint))
 	# Die Südkante ist die Vorderseite zur Straße: dort gilt die Transparenzregel
 	var vorn := 0.0
-	for b in blocke:
-		vorn = maxf(vorn, b[3])
+	for z in zellen:
+		vorn = maxf(vorn, float(z.y) + 1.0)
 	_vorn_y = vorn
-	for b in blocke:
-		var w: float = b[2] - b[0]
-		var d: float = b[3] - b[1]
-		var waagerecht := w >= d
-		var c := Vector2((b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5)
-		var aus := _aussen_h(aussen_g, spec, [b[0], b[2]], c.y) if waagerecht else _aussen_v(aussen_g, spec, [b[1], b[3]], c.x)
+	for arm in _wand_arme(zellen):
+		var r: Array = arm.r
+		var waagerecht: bool = arm.h
+		var w: float = r[2] - r[0]
+		var d: float = r[3] - r[1]
+		var c := Vector2((r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5)
+		var aus := _aussen_h(aussen_g, spec, [r[0], r[2]], c.y) if waagerecht else _aussen_v(aussen_g, spec, [r[1], r[3]], c.x)
 		var teile := _wand_stueck(Vector3(w, WALL_H, d), Vector3(c.x, WALL_H * 0.5, c.y), 2 if waagerecht else 0, aus)
 		# Wandkrone in Ziegel: von oben und aus dem Schrägwinkel ist die Wand als Wand erkennbar
 		var krone := _box_m(Vector3(w, 0.08, d), Vector3(c.x, WALL_H + 0.04, c.y), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
-		if waagerecht and absf(b[3] - vorn) < 0.01:
+		if waagerecht and c.y > vorn - 0.5 - 0.01:
 			# Vorderwand samt Krone: die obere Fläche ist von oben sichtbar und muss mit ausblenden
 			_zu_vorderwand(teile)
 			_zu_vorderwand([krone])
+
+## Wandzellen aus den Wandblöcken: je Feld ein Eintrag.
+func _wand_zellen(blocke: Array) -> Array:
+	var zellen := []
+	for b in blocke:
+		for x in range(int(b[0]), int(b[2])):
+			for y in range(int(b[1]), int(b[3])):
+				var z := Vector2i(x, y)
+				if not zellen.has(z):
+					zellen.append(z)
+	return zellen
+
+## Wand als dünne Arme (0,5 m, auf der Feldlinie zentriert). Jede Zelle zieht einen Arm zu jedem Nachbarn
+## bis zur Feldkante. Ein freies Ende bekommt einen Arm bis zur Kante, eine Einzelzelle einen kleinen Pfosten.
+## So schließen sich Ecken und Anschlüsse, und die Wand läuft ohne Lücke durch.
+func _wand_arme(zellen: Array) -> Array:
+	var h := WAND_DICKE_3D * 0.5
+	var arme := []
+	for z in zellen:
+		var cx := float(z.x) + 0.5
+		var cy := float(z.y) + 0.5
+		var nachbarn := {}
+		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			nachbarn[dir] = zellen.has(z + dir)
+		var anzahl := 0
+		for dir in nachbarn:
+			if nachbarn[dir]:
+				anzahl += 1
+		if anzahl == 0:
+			arme.append({"r": [cx - h, cy - h, cx + h, cy + h], "h": true})
+			continue
+		var richtungen := []
+		for dir in nachbarn:
+			if nachbarn[dir]:
+				richtungen.append(dir)
+		if anzahl == 1:
+			# Freies Ende: der Arm zur Gegenseite reicht bis zur Feldkante
+			richtungen.append(-richtungen[0])
+		# Ecke oder Anschluss: wo ein Arm quer dazu liegt, reicht er um die halbe Dicke über die Mitte,
+		# damit das Eckquadrat geschlossen ist
+		var quer_x: bool = nachbarn[Vector2i(1, 0)] or nachbarn[Vector2i(-1, 0)]
+		var quer_y: bool = nachbarn[Vector2i(0, 1)] or nachbarn[Vector2i(0, -1)]
+		for dir in richtungen:
+			if dir == Vector2i(1, 0):
+				arme.append({"r": [cx - (h if quer_y else 0.0), cy - h, cx + 0.5, cy + h], "h": true})
+			elif dir == Vector2i(-1, 0):
+				arme.append({"r": [cx - 0.5, cy - h, cx + (h if quer_y else 0.0), cy + h], "h": true})
+			elif dir == Vector2i(0, 1):
+				arme.append({"r": [cx - h, cy - (h if quer_x else 0.0), cx + h, cy + 0.5], "h": false})
+			else:
+				arme.append({"r": [cx - h, cy - 0.5, cx + h, cy + (h if quer_x else 0.0)], "h": false})
+	return arme
 
 ## Treppe im Feld: zwölf Stufen steigen von der unteren Etage bis zur Höhe der nächsten Etage.
 func _treppe(p: Vector3, sz: Vector3) -> void:

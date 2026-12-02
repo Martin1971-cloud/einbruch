@@ -8,7 +8,7 @@ Wenn eine Regel und ein bestehender Grundriss sich widersprechen, gewinnt die Re
 - **1 Feld = 1 m.** Alle Maße in Feldern oder ganzen Metern.
 - **Logik nur in ganzen Feldern.** Objekte, Wände, Türen, Wege und Abstände liegen auf dem Feldraster. Keine halben Felder, keine Abstände wie 0,5 oder 0,75.
 - **Bewegung und Sicht** arbeiten intern in Unterfeldern (16 je Feld). Das ist Technik, keine Gestaltungsvorgabe: Die Figuren gleiten, die Sichtlinien sind genau. Die Daten der Gebäude bleiben in ganzen Feldern.
-- **Wände** sind volle Felder, 1 m dick. Ein Raum hat ganzzahlige Innenmaße. Die Darstellung darf die Wand optisch dünner zeichnen, die Logik bleibt bei 1 Feld.
+- **Wände** sind volle Felder, 1 m dick. Ein Raum hat ganzzahlige Innenmaße. In der 3D-Ansicht werden Wände 0,5 m dick gezeichnet, auf der Feldlinie zentriert. Im Grundriss und in der Logik bleibt es bei 1 Feld.
 - **Türen** sind genau 1 Feld breit und sitzen auf einer Feldgrenze.
 
 ## 2. Objekte
@@ -40,7 +40,7 @@ Wenn eine Regel und ein bestehender Grundriss sich widersprechen, gewinnt die Re
 
 - **Keine Schatten:** Im Spiel gibt es keine Schattenwürfe. Die Lichtquellen (Mond, Lampen, Scheinwerfer) werfen keine Schatten.
 - **Kamera:** fest, orthografisch, Neigung wie im Spiel (etwa 44 Grad von oben). Der Grundriss ist die Draufsicht derselben Ebene, deshalb passen Feld und Bild zusammen.
-- **Wände:** volle Blöcke über die Feldbreite (1 m). Ecken und Wandenden stoßen von selbst zusammen. Tür und Fenster sind Aussparungen in der Wand und liegen in ihrer Zelle.
+- **Wände:** volle Blöcke über die Feldbreite (1 m). Ecken und Wandenden stoßen von selbst zusammen. Tür und Fenster sind Aussparungen in der Wand und liegen in ihrer Zelle. Die Türzarge reicht bis zum Boden und ist so tief wie die Wand.
 - **Vorderwand (zur Straße):** Betritt eine Figur das Gebäude und ist ein Zugang offen, wird die Vorderwand gerastert durchlässig, auf 50 % (`GameData.VORDERWAND_DRINNEN`). Dazu gehören Wandkrone und Sturz über der Tür. Der Übergang gleitet über einige Bilder.
 - **Bei geschlossener Tür bleibt die Vorderwand fest.** Die Durchlässigkeit gilt nur, wenn man hineingehen kann.
 - **Hintere Wand:** bleibt immer voll.

@@ -103,6 +103,7 @@ var _result_btn: Button
 var _pause_btn: Button
 
 const WALL_H := 2.6   # 1 Feld = 1 m: Wandhöhe ca. 2,6 m
+const WAND_DICKE_3D := 0.5   # Darstellung: eine Feldwand wird 0,5 m dick gezeichnet, auf der Feldlinie zentriert. Im Grundriss bleibt sie 1 Feld.
 const DOOR_H := 2.08  # Türhöhe: Standardmaß einer Innentür (2,08 m)
 
 const LEVEL_H := 3.2  # Höhe einer Etage (Wand plus Decke)

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Prüft den feinen Grundriss (2D): Einrichtung, Vitrinen, Türen, Fenster und Treppen überschneiden
 ## sich nicht untereinander und nicht mit Wänden. Böden ("." und "o") zählen nicht.
+## Raster: alle Flächen liegen auf Feldgrenzen. Türen und Fenster sind genau 1 Feld groß und sitzen in einer Wandlinie.
 ## Aufruf: godot --headless --path . --script res://tests/test_ueberlappung_2d.gd
 var _fails := 0
 
@@ -8,6 +9,9 @@ var _fails := 0
 const BELEGT := ["C", "S", "H", "R", "Z", "P", "K", "T", "D", "F"]
 ## Öffnungen liegen absichtlich in der Wandlinie (Tür, Fenster); die Kassenschublade steht absichtlich auf dem Tresen.
 const OEFFNUNGEN := ["D", "F"]
+## Gebäude, die noch nicht auf das Raster umgestellt sind (halbe Felder bei Wänden, Türen, Fenstern).
+## Ihre Rasterprüfung läuft, wenn der Umbau gemacht ist; dann aus dieser Liste nehmen.
+const NOCH_NICHT_UMGESTELLT := ["testhaus", "curiosity", "juwelier", "museum"]
 
 func _check(ok: bool, n: String) -> void:
 	print(("  ok   " if ok else "  FAIL ") + n)
@@ -22,6 +26,36 @@ func _ueberlappt(a: Array, b: Array) -> bool:
 func _auf_theke(a: Array, b: Array) -> bool:
 	var paar := [str(a[4]), str(b[4])]
 	return paar.has("K") and paar.has("H")
+
+## Anzahl der Flächen, die nicht auf Feldgrenzen liegen.
+func _nicht_auf_raster(paint: Array) -> int:
+	var n := 0
+	for r in paint:
+		for k in range(4):
+			if int(r[k]) % Sim.SUB != 0:
+				n += 1
+				break
+	return n
+
+## Türen und Fenster: genau 1 Feld groß, und links und rechts (oder oben und unten) liegt Wand.
+func _oeffnungs_fehler(sim: Sim, paint: Array) -> Array:
+	var fehler := []
+	for r in paint:
+		var code := str(r[4])
+		if code != "D" and code != "F":
+			continue
+		var breite := int(r[2]) - int(r[0])
+		var tiefe := int(r[3]) - int(r[1])
+		var lage := "%s bei %s" % [code, str(Vector2i(int(r[0]) / Sim.SUB, int(r[1]) / Sim.SUB))]
+		if breite != Sim.SUB or tiefe != Sim.SUB:
+			fehler.append("%s: %dx%d Unterfelder, erwartet ein Feld" % [lage, breite, tiefe])
+			continue
+		var mitte := Vector2i(int(r[0]) + Sim.SUB / 2, int(r[1]) + Sim.SUB / 2)
+		var quer := sim.ftile(mitte + Vector2i(-Sim.SUB, 0)) == "W" and sim.ftile(mitte + Vector2i(Sim.SUB, 0)) == "W"
+		var laengs := sim.ftile(mitte + Vector2i(0, -Sim.SUB)) == "W" and sim.ftile(mitte + Vector2i(0, Sim.SUB)) == "W"
+		if not (quer or laengs):
+			fehler.append("%s: keine Wand links und rechts oder oben und unten" % lage)
+	return fehler
 
 func _initialize() -> void:
 	for t in GameData.TARGETS.values():
@@ -51,5 +85,15 @@ func _initialize() -> void:
 						print("  %s: %s %s steckt in der Wand %s" % [tid, str(belegt[i][4]), str(belegt[i].slice(0, 4)), str(w.slice(0, 4))])
 		_check(paare == 0, "%s: keine zwei Objekte überschneiden sich (%d Paare)" % [tid, paare])
 		_check(wand == 0, "%s: kein Objekt steckt in einer Wand (%d Fälle)" % [tid, wand])
+		if NOCH_NICHT_UMGESTELLT.has(tid):
+			print("  %s: noch nicht auf das Raster umgestellt, Rasterprüfung ausgesetzt" % tid)
+			continue
+		var sim := Sim.create(t, [], {}, GameData.car_now("limo", 85.0))
+		var unrein := _nicht_auf_raster(paint)
+		_check(unrein == 0, "%s: alle Flächen liegen auf Feldgrenzen (%d nicht)" % [tid, unrein])
+		var oeff := _oeffnungs_fehler(sim, paint)
+		for f in oeff.slice(0, 3):
+			print("  " + str(f))
+		_check(oeff.is_empty(), "%s: Türen und Fenster sind 1 Feld groß und sitzen in einer Wand (%d Fehler)" % [tid, oeff.size()])
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(1 if _fails > 0 else 0)
