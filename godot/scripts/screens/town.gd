@@ -14,7 +14,6 @@ var _loc_box: VBoxContainer
 var _image_box: PanelContainer
 var _dialog: Label
 var _msg: Label
-var _event_log: Array = []
 
 
 func _ready() -> void:
@@ -208,11 +207,7 @@ func _action_bar() -> PanelContainer:
 	row.add_theme_constant_override("separation", 8)
 	row.add_child(_with_icon(UI.button(Texte.t("stadt.umsehen"), _on_look, 0), "look"))
 	row.add_child(_with_icon(UI.button(Texte.t("stadt.sprechen"), _on_informant, 0), "talk"))
-	row.add_child(_with_icon(UI.button(Texte.t("stadt.nachdenken"), _on_think, 0), "think"))
-	row.add_child(_with_icon(UI.button(Texte.t("stadt.gehen"), func(): main.go("organisation"), 0), "walk"))
-	row.add_child(UI.button(Texte.t("stadt.warten"), _on_sleep, 0))
-	row.add_child(UI.button(Texte.t("stadt.ereignisse"), _on_events, 0))
-	var hints := [Texte.t("stadt.hint_umsehen"), Texte.t("stadt.hint_informant"), Texte.t("stadt.hint_nachdenken"), Texte.t("stadt.hint_gehen"), Texte.t("stadt.hint_warten"), Texte.t("stadt.hint_ereignisse")]
+	var hints := [Texte.t("stadt.hint_umsehen"), Texte.t("stadt.hint_informant")]
 	var bi := 0
 	for b in row.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -360,23 +355,7 @@ func _on_informant() -> void:
 	_log(Texte.t("stadt.log_informant"))
 
 
-func _on_think() -> void:
-	var lvl: int = int(Game.intel[_selected])
-	_msg.text = Texte.t("stadt.denken") % [Texte.t("stadt.denken_0"), Texte.t("stadt.denken_1"), Texte.t("stadt.denken_2")][lvl]
-
-
-func _on_sleep() -> void:
-	Game.sleep_until_morning()
-	_log(Texte.t("stadt.log_tag"))
-
-
-func _on_events() -> void:
-	var text := "\n".join(_event_log) if not _event_log.is_empty() else Texte.t("stadt.ereignisse_leer")
-	_msg.text = Texte.t("stadt.ereignisse") + text.replace("\n", "  ·  ")
-
-
 func _log(text: String) -> void:
-	_event_log.append(text)
 	_msg.text = text
 	_refresh()
 

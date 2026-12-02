@@ -263,16 +263,6 @@ func advance_hours(h: float) -> void:
 		heat = maxf(0.0, heat - HEAT_ABBAU_PRO_TAG)  # Fahndungslevel klingt jeden Tag ab
 
 
-func sleep_until_morning() -> void:
-	# Bis 08:00 am nächsten Morgen
-	var target := 8.0
-	if hour < 8.0:
-		hour = target
-	else:
-		day += 1
-		hour = target
-
-
 func skills_of(id: String) -> Dictionary:
 	if roster.has(id):
 		return roster[id]
