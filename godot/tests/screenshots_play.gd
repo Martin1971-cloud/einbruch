@@ -23,7 +23,7 @@ func _process(_delta: float) -> bool:
 		G.reset()
 		G.tools_owned["lockpick"] = true
 		G.tools_owned["crowbar"] = true
-		G.intel["museum"] = 2
+		G.intel["testhaus"] = 2
 		G.team = []
 		for c in GameData.CREW:
 			if c.id in ["teo", "ilja", "rosa"]:

@@ -20,7 +20,7 @@ func team_of(id: String) -> Array:
 
 
 func run(tool: String) -> Sim:
-	var t: Dictionary = GameData.TARGETS.museum.duplicate(true)
+	var t: Dictionary = GameData.TARGETS.testhaus.duplicate(true)
 	t.sensors = []  # ohne Mikrofone und ohne Wachen: nur die Lärmgrenze wirkt
 	t.guards = []
 	var s := Sim.create(t, team_of("teo"), {"teo": [{"t": "WAIT", "sec": 2.5}, {"t": "TOOL", "tool": tool, "on": "eingangstuer"}]}, GameData.car_now("limo", 85.0))

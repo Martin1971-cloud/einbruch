@@ -192,25 +192,6 @@ func _plans() -> Dictionary:
 			{"t": "MOVE", "cell": [8, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "TAKE", "loot": "safe"},
 			{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true},
 		],
-		"curiosity": entry + [
-			{"t": "MOVE", "cell": [4, 5]}, {"t": "TOOL", "tool": "lockpick", "on": "uhren"}, {"t": "OPEN", "on": "uhren"}, {"t": "TAKE", "loot": "uhren"},
-			{"t": "MOVE", "cell": [6, 5]}, {"t": "TOOL", "tool": "lockpick", "on": "besteck"}, {"t": "OPEN", "on": "besteck"}, {"t": "TAKE", "loot": "besteck"},
-			{"t": "MOVE", "cell": [4, 6]}, {"t": "TAKE", "loot": "landschaft"},
-			{"t": "MOVE", "cell": [4, 8]}, {"t": "TREPPE"}, {"t": "MOVE", "cell": [4, 17]}, {"t": "TOOL", "tool": "lockpick", "on": "gemmen"}, {"t": "OPEN", "on": "gemmen"}, {"t": "TAKE", "loot": "gemmen"},
-			{"t": "MOVE", "cell": [4, 20]}, {"t": "TREPPE"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true},
-		],
-		"juwelier": [
-			{"t": "MOVE", "to": "aussen_schaufenster"}, {"t": "TOOL", "tool": "glasschneider", "on": "schaufenster"}, {"t": "OPEN", "on": "schaufenster"},
-			{"t": "MOVE", "cell": [4, 3]}, {"t": "TOOL", "tool": "bypass", "on": "alarmpanel"},
-			{"t": "MOVE", "cell": [8, 3]}, {"t": "CLOSE", "on": "schaufenster"},
-		] + [
-			{"t": "MOVE", "cell": [4, 5]}, {"t": "TOOL", "tool": "lockpick", "on": "diamantring"}, {"t": "OPEN", "on": "diamantring"}, {"t": "TAKE", "loot": "diamantring"},
-			{"t": "MOVE", "cell": [6, 5]}, {"t": "TOOL", "tool": "lockpick", "on": "perlen"}, {"t": "OPEN", "on": "perlen"}, {"t": "TAKE", "loot": "perlen"},
-			{"t": "MOVE", "cell": [8, 6]}, {"t": "TOOL", "tool": "schneidbrenner", "on": "stahltuer"},
-			{"t": "MOVE", "cell": [12, 7]}, {"t": "TOOL", "tool": "lockpick", "on": "tresor"}, {"t": "OPEN", "on": "tresor"}, {"t": "TAKE", "loot": "tresor"},
-			{"t": "MOVE", "cell": [8, 3]}, {"t": "OPEN", "on": "schaufenster"}, {"t": "MOVE", "to": "aussen_schaufenster"}, {"t": "CLOSE", "on": "schaufenster"},
-			{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true},
-		],
 	}
 
 
@@ -228,13 +209,13 @@ func _init() -> void:
 	var plans := _plans()
 	var teams := [["teo"], ["teo", "ilja"], ["teo", "ilja", "rosa"]]
 	print("Startgeld: %d €, Grundausrüstung je Person: %s" % [Game.START_MONEY, GEAR_BASIS])
-	for tid in ["kiosk", "curiosity", "juwelier"]:
+	for tid in ["kiosk"]:
 		print("== %s ==" % tid)
 		for car in AUTOS:
 			for t in teams:
 				print(_zeile(_run(tid, t, plans[tid], car)))
 	print("== mit verteilter Arbeit (Otto gehört jetzt zum Team der Aufgaben) ==")
-	for tid in ["kiosk", "curiosity", "juwelier"]:
+	for tid in ["kiosk"]:
 		print("== %s verteilt ==" % tid)
 		for t in [["teo", "otto"], ["teo", "ilja", "otto"], ["teo", "ilja", "rosa", "otto"]]:
 			var verteilt := _verteilt(plans[tid], t)

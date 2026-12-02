@@ -45,13 +45,13 @@ func _run() -> void:
 	var r2 := run(person(low), pre + [{"t": "TOOL", "tool": "crowbar", "on": "eingangstuer"}])
 	_check(fail_text(r2) == "", "Brecheisen ohne Vorkenntnisse möglich")
 	print("Elektroset (Bypass) braucht Elektronik:")
-	var r3 := run(person(low), [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "bypass", "on": "eingangstuer"}], GameData.TARGETS.museum)
+	var r3 := run(person(low), [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "bypass", "on": "eingangstuer"}], GameData.TARGETS.testhaus)
 	_check(fail_text(r3).contains("Vorkenntnisse") or fail_text(r3).contains("Alarmpanel") or fail_text(r3) != "", "Bypass ohne Elektronik: %s" % fail_text(r3))
 	print("Chloroform und starke Wache:")
 	var strong := {"TECH": 5, "FORCE": 30, "ELECTRONICS": 5, "FAHREN": 5}
-	var museum: Dictionary = GameData.TARGETS.museum
+	var testhaus: Dictionary = GameData.TARGETS.testhaus
 	var g_gal := {}
-	for g in museum.guards:
+	for g in testhaus.guards:
 		if g.id == "g_gal":
 			g_gal = g
 	_check(int(g_gal.kampf) == 60, "Galerie-Wache hat Kampf 60")

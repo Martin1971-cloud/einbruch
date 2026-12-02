@@ -119,9 +119,6 @@ func _map_card() -> PanelContainer:
 	col.add_child(_map)
 	var pins: Array = [
 		{"id": "kiosk", "name": Texte.t(GameData.TARGETS.kiosk.name), "pos": Vector2(0.3, 0.62), "active": true, "info": _info_text(GameData.TARGETS.kiosk)},
-		{"id": "museum", "name": Texte.t(GameData.TARGETS.museum.name), "pos": Vector2(0.153, 0.379), "active": Game.unlocked.museum, "info": _info_text(GameData.TARGETS.museum)},
-		{"id": "curiosity", "name": Texte.t(GameData.TARGETS.curiosity.name), "pos": Vector2(0.45, 0.66), "active": Game.unlocked.get("curiosity", false), "info": _info_text(GameData.TARGETS.curiosity)},
-		{"id": "juwelier", "name": Texte.t(GameData.TARGETS.juwelier.name), "pos": Vector2(0.58, 0.46), "active": Game.unlocked.get("juwelier", false), "info": _info_text(GameData.TARGETS.juwelier)},
 	]
 	# Einkaufsorte: anklickbar wie ein Ziel, öffnen den Laden oder das Autohaus
 	pins.append({"id": "laden", "name": Texte.t("ort.laden"), "pos": Vector2(0.27, 0.70), "active": true, "info": Texte.t("ort.laden_info")})

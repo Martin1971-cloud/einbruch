@@ -48,9 +48,9 @@ func _process(_delta: float) -> bool:
 		return false
 	if _frames == 9:
 		_check(_ist_stadt(), "nach dem Erfolg ist die Stadt geöffnet")
-		_check(G.target_id == "curiosity", "Stadt startet beim nächsten freien Gebäude (%s)" % G.target_id)
+		_check(G.target_id == "kiosk", "Stadt startet beim gewählten Gebäude (%s)" % G.target_id)
 	if _frames == 10:
-		G.target_id = "juwelier"
+		G.target_id = "kiosk"
 		var fehl_res := {"status": "GEFASST", "reason": "Test", "loot_taken": [], "loot_missed": [], "payout": 0, "heat": 0.0, "log": [], "crew": [], "events": []}
 		_main.go("result", {"result": fehl_res})
 		return false
@@ -60,7 +60,7 @@ func _process(_delta: float) -> bool:
 			fehl._zur_stadt({"status": "GEFASST"})
 		return false
 	if _frames == 17:
-		_check(G.target_id == "juwelier", "nach einem Fehlschlag bleibt das gewählte Ziel (%s)" % G.target_id)
+		_check(G.target_id == "kiosk", "nach einem Fehlschlag bleibt das gewählte Ziel (%s)" % G.target_id)
 		print("Fehler: %d" % _fails)
 		quit(1 if _fails > 0 else 0)
 		return true

@@ -20,7 +20,7 @@ func _process(_d: float) -> bool:
 	_frames += 1
 	if _frames < 2:
 		return false
-	var ohne := Sim.create(GameData.TARGETS.museum, [], {}, GameData.car_now("limo", 85.0))
+	var ohne := Sim.create(GameData.TARGETS.testhaus, [], {}, GameData.car_now("limo", 85.0))
 	ohne.guards.clear()
 	ohne.time = 100.0
 	_offene_tuer(ohne)
@@ -28,7 +28,7 @@ func _process(_d: float) -> bool:
 	ohne._check_patrols(0.0)
 	_check(ohne.alarm_active, "Ohne Schmiere: offene Tür löst die Streife sofort aus")
 
-	var mit := Sim.create(GameData.TARGETS.museum, [], {}, GameData.car_now("limo", 85.0))
+	var mit := Sim.create(GameData.TARGETS.testhaus, [], {}, GameData.car_now("limo", 85.0))
 	mit.guards.clear()
 	mit.time = 100.0
 	_offene_tuer(mit)
@@ -43,7 +43,7 @@ func _process(_d: float) -> bool:
 	mit._pruefe_vorwarnung()
 	_check(mit.alarm_active, "Nach der Vorwarnzeit bei offener Tür: Alarm")
 
-	var geschlossen := Sim.create(GameData.TARGETS.museum, [], {}, GameData.car_now("limo", 85.0))
+	var geschlossen := Sim.create(GameData.TARGETS.testhaus, [], {}, GameData.car_now("limo", 85.0))
 	geschlossen.guards.clear()
 	geschlossen.time = 100.0
 	_offene_tuer(geschlossen)
@@ -58,7 +58,7 @@ func _process(_d: float) -> bool:
 	var team := [GameData.CREW[0].duplicate(true)]
 	team[0]["gear"] = "none"
 	var plans := {team[0].id: [{"t": "POSTEN", "sec": 5.0}]}
-	var res := Sim.preview(GameData.TARGETS.museum, team, plans, GameData.car_now("limo", 85.0))
+	var res := Sim.preview(GameData.TARGETS.testhaus, team, plans, GameData.car_now("limo", 85.0))
 	_check(res.has("status"), "Aktion Posten läuft durch die Simulation")
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(1 if _fails > 0 else 0)

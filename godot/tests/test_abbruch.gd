@@ -30,7 +30,7 @@ func _init() -> void:
 		{"t": "TAKE", "loot": "gemaelde"},
 		{"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]}
-	var s := Sim.create(GameData.TARGETS.museum, team_of("teo"), plans, GameData.car_now("limo", 85.0))
+	var s := Sim.create(GameData.TARGETS.testhaus, team_of("teo"), plans, GameData.car_now("limo", 85.0))
 	print("Start:")
 	_check(Vector2(s.crew[0].pos) == Sim.center(s.escape_cell), "Teodor startet am Fluchtwagen")
 	for i in range(100):

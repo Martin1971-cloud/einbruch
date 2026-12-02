@@ -27,17 +27,17 @@ func _process(_delta: float) -> bool:
 		var teo_before := int(G.skills_of("teo").TECH)
 		G.team = [{"id": "teo", "name": "Teodor Vance"}]
 		G.driver = {"id": "greta", "name": "Greta Lind"}
-		G.target_id = "museum"
+		G.target_id = "testhaus"
 		G.apply_result({"status": "ENTKOMMEN", "payout": 0, "heat": 0, "time": 60, "used": {"teo": {"TECH": 6, "FORCE": 2}}})
 		var sk: Dictionary = G.skills_of("teo")
 		var gained := (int(sk.TECH) - teo_before) + (int(sk.FORCE) - 40)
 		_check(gained == 10, "Erfolg bringt 10 Punkte (gemessen %d)" % gained)
 		_check(int(sk.TECH) - teo_before > int(sk.FORCE) - 40, "Technik (meist genutzt) wächst am stärksten")
-		_check(G.stufe_of("museum") == 1, "Sicherungsstufe steigt auf 1")
+		_check(G.stufe_of("testhaus") == 1, "Sicherungsstufe steigt auf 1")
 		print("Sicherung:")
 		var t1: Dictionary = GameData.target_now(1)
 		_check(int(t1.bedarf.FORCE.wert) == 65, "Gewalt-Bedarf steigt auf 65")
-		_check(float(t1.doors[0].cplx) > float(GameData.TARGETS.museum.doors[0].cplx), "Schlösser schwerer")
+		_check(float(t1.doors[0].cplx) > float(GameData.TARGETS.testhaus.doors[0].cplx), "Schlösser schwerer")
 		print("Obergrenze:")
 		G.apply_result({"status": "ENTKOMMEN", "payout": 0, "heat": 0, "time": 60, "used": {"rosa": {"FORCE": 9}}})
 		G.team = [{"id": "rosa", "name": "Rosa Wendt"}]

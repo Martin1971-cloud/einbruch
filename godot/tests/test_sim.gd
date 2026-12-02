@@ -38,7 +38,7 @@ func team_of(id: String, gear: String) -> Array:
 
 
 func make(plans: Dictionary, team: Array) -> Sim:
-	return Sim.create(GameData.TARGETS.museum, team, plans, GameData.car_now("limo", 85.0))
+	return Sim.create(GameData.TARGETS.testhaus, team, plans, GameData.car_now("limo", 85.0))
 
 
 func run_until_done(s: Sim, max_steps := 30000) -> void:
@@ -50,7 +50,7 @@ func run_until_done(s: Sim, max_steps := 30000) -> void:
 
 func test_map_integrity() -> void:
 	print("Karte")
-	var rows: Array = GameData.TARGETS.museum.map
+	var rows: Array = GameData.TARGETS.testhaus.map
 	check(rows.size() == 12, "12 Zeilen")
 	var ok := true
 	for r in rows:

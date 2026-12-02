@@ -1,5 +1,5 @@
 extends SceneTree
-## Prüft den Einstiegs-Kiosk: keine Wache, kein Alarm, Tür und Kasse mit Dietrich lösbar, Museum bleibt bis zum Erfolg gesperrt.
+## Prüft den Einstiegs-Kiosk: keine Wache, kein Alarm, Tür und Kasse mit Dietrich lösbar, Ohne weiteres Gebäude bleibt nach dem Kiosk nichts freigeschaltet.
 ## Aufruf: godot --headless --path godot --script res://tests/test_kiosk.gd
 var _fails := 0
 
@@ -55,11 +55,9 @@ func _run() -> void:
 	print("Fortschritt:")
 	var G = root.get_node("/root/Game")
 	G.reset()
-	_check(not G.unlocked.museum, "Museum ist zu Beginn gesperrt")
 	G.target_id = "kiosk"
 	G.apply_result({"status": "ENTKOMMEN", "payout": 0, "heat": 0, "time": 60, "used": {}})
-	_check(G.unlocked.get("curiosity", false), "Nach dem Kiosk ist der Kuriositätenladen offen")
-	_check(not G.unlocked.museum, "Das Museum bleibt bis nach dem Juwelier gesperrt")
+	_check(G.unlocked.keys() == ["kiosk"], "Nach dem Kiosk ist kein weiteres Gebäude offen")
 	_check(G.stufe_of("kiosk") == 1, "Sicherungsstufe des Kiosk steigt")
 
 	print("Ergebnis: %d Fehler" % _fails)

@@ -3,7 +3,7 @@ extends RefCounted
 ## Entwicklerhilfe: Gebäude direkt auswählen und alles freischalten. Wird nur in Debug-Versionen eingeblendet
 ## (OS.is_debug_build), in den Release-Versionen erscheint es nicht.
 
-const ZIELE := ["kiosk", "curiosity", "juwelier", "museum", "testhaus"]
+const ZIELE := ["kiosk", "testhaus"]
 
 
 ## Das Spielobjekt (Autoload „Game“) über den Baum holen, weil statische Funktionen den Namen nicht sehen.

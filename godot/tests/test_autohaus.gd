@@ -24,7 +24,7 @@ func _process(_d: float) -> bool:
 		G.money = maxi(G.money, price + 1000)  # Startgeld reicht nicht für den Sportwagen
 		start = G.money
 		G.stufe["kiosk"] = 1
-		G.stufe["curiosity"] = 1  # zwei erfolgreiche Gebäude: Sportwagen freigeschaltet
+		G.stufe["kiosk"] = 1  # zwei erfolgreiche Gebäude: Sportwagen freigeschaltet
 		shop.buy_car("sport")
 		_check(G.cars_owned.has("sport"), "Sportwagen ist gekauft")
 		_check(G.money == start - price, "Kaufpreis abgezogen")

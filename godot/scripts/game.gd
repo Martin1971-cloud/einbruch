@@ -28,7 +28,7 @@ var driver: Dictionary = {}  # gewählter Fahrer (Pflicht)
 var roster := {}          # id -> aktuelle Fähigkeiten (wachsen mit Erfolgen)
 var stufe := {}           # Ziel -> Sicherungsstufe (steigt nach jedem Erfolg)
 var target_id := "kiosk"  # gewähltes Ziel
-var unlocked := {"kiosk": true, "museum": false, "curiosity": false, "juwelier": false}  # Ziele, die spielbar sind
+var unlocked := {"kiosk": true}  # Ziele, die spielbar sind
 var last_result: Dictionary = {}
 var game_over := false
 var game_over_reason := ""  # "fahndung" oder "pleite" (leer = läuft)
@@ -199,9 +199,9 @@ func _apply_save(parsed: Dictionary) -> void:
 	team = parsed.get("team", [])
 	driver = parsed.get("driver", {})
 	roster = parsed.get("roster", roster)
-	stufe = parsed.get("stufe", {"kiosk": 0, "museum": 0})
+	stufe = parsed.get("stufe", {"kiosk": 0})
 	target_id = str(parsed.get("target_id", "kiosk"))
-	unlocked = parsed.get("unlocked", {"kiosk": true, "museum": false})
+	unlocked = parsed.get("unlocked", {"kiosk": true})
 	game_over = bool(parsed.get("game_over", false))
 	saved_plans = parsed.get("saved_plans", {})
 	hints_seen = parsed.get("hints_seen", {})
@@ -240,9 +240,9 @@ func reset() -> void:
 	roster = {}
 	for c in GameData.CREW:
 		roster[c.id] = c.skills.duplicate(true)
-	stufe = {"kiosk": 0, "museum": 0}
+	stufe = {"kiosk": 0}
 	target_id = "kiosk"
-	unlocked = {"kiosk": true, "museum": false}
+	unlocked = {"kiosk": true}
 	hints_seen = {}
 	hints_enabled = true
 	journal = []
@@ -434,12 +434,6 @@ func apply_result(res: Dictionary) -> void:
 		driver = {}
 	if str(res.get("status", "")).begins_with("ENTKOMMEN"):
 		stufe[target_id] = stufe_of(target_id) + 1
-		if target_id == "kiosk":
-			unlocked["curiosity"] = true  # kleine Läden zuerst, danach Museen
-		if target_id == "curiosity":
-			unlocked["juwelier"] = true  # Gebäude 3: Alarm
-		if target_id == "juwelier":
-			unlocked["museum"] = true  # Gebäude 4
 		var used: Dictionary = res.get("used", {})
 		for c in team:
 			_grow(c.id, used.get(c.id, {}))

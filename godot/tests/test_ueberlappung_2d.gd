@@ -11,7 +11,7 @@ const BELEGT := ["C", "S", "H", "R", "Z", "P", "K", "T", "D", "F"]
 const OEFFNUNGEN := ["D", "F"]
 ## Gebäude, die noch nicht auf das Raster umgestellt sind (halbe Felder bei Wänden, Türen, Fenstern).
 ## Ihre Rasterprüfung läuft, wenn der Umbau gemacht ist; dann aus dieser Liste nehmen.
-const NOCH_NICHT_UMGESTELLT := ["testhaus", "curiosity", "juwelier", "museum"]
+const NOCH_NICHT_UMGESTELLT := ["testhaus"]
 
 func _check(ok: bool, n: String) -> void:
 	print(("  ok   " if ok else "  FAIL ") + n)

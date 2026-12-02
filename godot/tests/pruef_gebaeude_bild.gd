@@ -5,7 +5,7 @@ var _frames := 0
 var _step := 0
 var _main: Node
 var _wait := 0
-var _ziel := "curiosity"
+var _ziel := "kiosk"
 var _out := "/tmp"
 var _shots := [[3.0, "a_vor"], [12.0, "b_mitte"], [30.0, "c_spaet"]]
 var _next := 0

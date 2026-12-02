@@ -83,7 +83,7 @@ const HINTS := {
 ## Testhilfen (Beispielteam, Beispielplan) im Spiel anzeigen. Im Spiel ausgeblendet; zum Testen auf true setzen.
 const TESTHILFEN := false
 
-const ORDER := ["kiosk", "curiosity", "juwelier", "museum"]
+const ORDER := ["kiosk"]
 
 ## Fahrzeuge: gemietet (Limousine, Miete je Einbruch) oder gekauft. "stufe" = Anzahl erfolgreicher Gebäude, ab der es zu haben ist.
 const CARS := {
@@ -190,8 +190,7 @@ const ACTION_NAMES := {
 	"NEUTRALIZE": "aktion.NEUTRALIZE",
 }
 
-## Zielgebäude: "Museum Varenhafen". Karte 20 x 12 Zellen.
-## o = Außen, . = Boden, W = Wand, F = Fenster (blockiert Bewegung und Sicht wie eine Wand), D = verschlossene Tür.
+## Grundriss-Codes: o = Außen, . = Boden, W = Wand, F = Fenster (blockiert Bewegung und Sicht wie eine Wand), D = verschlossene Tür.
 ## Porträts (2D, Krimi-Stil) je Figur, nach Geschlecht und Rolle (weiblich: Mira, Ilja, Rosa, Greta). Dateien in assets/portraits/.
 ## Sprecherinnen und Sprecher der Stadtansicht: jede Anzeige wechselt zwischen weiblich und männlich.
 const SPRECHER := [
@@ -389,93 +388,6 @@ static var TARGETS := _mit_beute(ZIELE_ROH)
 
 
 const ZIELE_ROH := {
-	"museum": {
-		"id": "museum",
-		"oberflaeche": {"boden": "teppich", "wand": "wand_putz", "aussen": "aussen_naturstein"},
-		"sprecher": "lena_hartmann",
-		"hauptweg": ["eingangstuer"],  # Haupteingang und Schwachstelle: Schutz der Streife bis zum Schließen
-		"glasvitrinen": true,  # Ausstellungskästen aus Glas: Glasschneider nötig (auch wenn man aufbrechen könnte)
-		"name": "ziel.museum.name",
-		"guard_rate": 170.0,  # Wachrate (Richtwert nach Original, vergleichbares Museum)
-		"escape_km": 38.0,    # Fluchtweg in km (Richtwert nach Original)
-		"info": "ziel.museum.info",
-		"desc": "ziel.museum.desc",
-		"map": [
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWWWWWWWWWWWoo",
-			"ooF.....W...W....Woo",
-			"ooF.....D...D....Woo",
-			"ooD.....W...W....Woo",
-			"ooF.....W...WWWWWWoo",
-			"ooF..............Woo",
-			"ooW..............Woo",
-			"ooWWWWWWWWWWWWWWWWoo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-		],
-		"doors": [
-			{"pos": [8, 4], "id": "mitteltuer", "res": 35, "cplx": 45, "locked": true},
-			{"pos": [12, 4], "id": "tresortuer", "res": 70, "cplx": 55, "locked": true},
-			{"pos": [2, 5], "id": "eingangstuer", "res": 25, "cplx": 35, "locked": true},
-		],
-		"points": {
-			"aussen_eingang": [1, 5],
-			"eingangstuer": [2, 5],
-			"halle": [5, 5],
-			"mitteltuer": [8, 4],
-			"mittelraum": [10, 4],
-			"tresortuer": [12, 4],
-			"tresorraum": [14, 4],
-			"korridor": [10, 7],
-			"alarmpanel": [10, 7],
-			"gemaelde": [5, 3],
-			"skulptur": [4, 8],
-			"diamant": [15, 3],
-			"muenzen": [14, 5],
-			"fluchtwagen": [19, 6],
-		},
-		"rooms": [
-			{"name": "ziel.museum.raum.1.name", "pos": [5, 5]},
-			{"name": "ziel.museum.raum.2.name", "pos": [10, 4]},
-			{"name": "ziel.museum.raum.3.name", "pos": [14, 4]},
-			{"name": "ziel.museum.raum.4.name", "pos": [10, 8]},
-			{"name": "ziel.museum.raum.5.name", "pos": [1, 7]},
-		],
-		 "panel": {"id": "alarmpanel", "pos": [10, 7], "res": 50, "cplx": 45},
-		# Gesichert: Türen (Name) und Vitrinen (Objekt-ID). Öffnen bei eingeschalteter Anlage löst Alarm aus.
-		"gesichert": ["mitteltuer", "tresortuer", "eingangstuer"],  # Museum: die Eingangstür öffnet nur die Eintrittskarte des Informanten ohne Alarm
-		"karte_tuer": "eingangstuer",
-		"sensors": [
-			{"name": "ziel.museum.sensor.1.name", "pos": [13, 8], "verzoegerung": 0.0, "threshold": 20.0},
-		],
-		"loot": [
-			{"id": "gemaelde", "pos": [5, 3], "kat": "kunst", "value": 60000},
-			{"id": "skulptur", "pos": [4, 8], "kat": "kunst", "value": 90000},
-			{"id": "diamant", "pos": [15, 3], "kat": "schmuck", "value": 150000},
-			{"id": "muenzen", "pos": [14, 5], "kat": "metall", "value": 90000},
-		],
-		"guards": [
-			{"id": "g_ost", "name": "ziel.museum.wache.g_ost.name", "kampf": 45, "type": "INDOOR", "start": [9, 8], "route": [[9, 8], [15, 8], [15, 7], [9, 7]], "vision": 6.0, "hearing": 15.0, "reaction": 4.0, "effizienz": 1.0, "dwell": 2.0},
-			{"id": "g_gal", "name": "ziel.museum.wache.g_gal.name", "kampf": 60, "type": "INDOOR", "start": [4, 3], "route": [[4, 3], [7, 3], [7, 6], [4, 6]], "vision": 6.0, "hearing": 15.0, "reaction": 4.0, "effizienz": 1.0, "dwell": 2.0},
-			{"id": "streife", "name": "ziel.museum.wache.streife.name", "kampf": 0, "type": "STREET", "start": [19, 0], "route": [[19, 0], [19, 11], [11, 11], [11, 0]], "vision": 8.0, "hearing": 40.0, "reaction": 1.5, "effizienz": 1.0, "dwell": 1.0},
-		],
-		"facts": [
-			["oeffnung", "ziel.museum.fakt.oeffnung"],
-			["wache", "ziel.museum.fakt.wache"],
-			["ueberwachung", "ziel.museum.fakt.ueberwachung"],
-			["besonderheit", "ziel.museum.fakt.besonderheit"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 45, "grund": "ziel.museum.grund.TECH"},
-			"FORCE": {"wert": 60, "grund": "ziel.museum.grund.FORCE"},
-			"ELECTRONICS": {"wert": 60, "grund": "ziel.museum.grund.ELECTRONICS"},
-			"FAHREN": {"wert": 50, "grund": "ziel.museum.grund.FAHREN"},
-		},
-		"dialog": "ziel.museum.dialog",
-		"fence": 0.6,
-		"price_intel": 500,
-	},
 	"kiosk": {
 		"id": "kiosk",
 		"oberflaeche": {"boden": "schiffsboden", "wand": "kalkputz", "aussen": "aussen_backstein"},
@@ -685,231 +597,6 @@ const ZIELE_ROH := {
 		"fence": 0.6,
 		"price_intel": 0,
 	},
-	# Kuriositätenladen (Nr. 16 nach Original „Old Curiosity Shop“, eigene Ausgestaltung): zwei Etagen, Fenster,
-	# Holztüren, Vitrinen, Gemälde an der Wand. Keine Wache (Original: Wachstärke 0). Erster Schritt nach dem Kiosk.
-	"curiosity": {
-		"id": "curiosity",
-		"oberflaeche": {"boden": "boden_eiche", "wand": "vertaefelung", "aussen": "aussen_putz"},
-		"fenster": "fenster_sprossen",
-		"sprecher": "mira_calder",
-		"hauptweg": ["eingangstuer"],  # Haupteingang und Schwachstelle: Schutz der Streife bis zum Schließen
-		"guard_rate": 90.0,
-		"escape_km": 20.0,
-		"max_volume": 170.0,
-		"name": "ziel.curiosity.name",
-		"info": "ziel.curiosity.info",
-		"desc": "ziel.curiosity.desc",
-		"map": [
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWFWWWWWWWWooo",
-			"ooW......W......Wooo",
-			"ooW.C.C..W......Wooo",
-			"ooW......W......Wooo",
-			"ooW......D......Wooo",
-			"ooW......W......Wooo",
-			"ooW.T....W..S...Wooo",
-			"ooW......W......Wooo",
-			"ooWWWWDWWWWWWWWWWooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWWWWWWWWWWooo",
-			"ooW.............Wooo",
-			"ooW.C...........Wooo",
-			"ooW.............Wooo",
-			"ooW.........C...Wooo",
-			"ooW.............Wooo",
-			"ooW.T...........Wooo",
-			"ooW.............Wooo",
-			"ooWWWWWWWWWWWWWWWooo",
-			"oooooooooooooooooooo",
-		],
-		"fine": {
-			"sub": 16, "w": 320, "h": 384, "bg": "o",
-			"paint": [
-				[40, 40, 264, 168, "."],
-				[32, 168, 272, 176, "W"],
-				[32, 32, 272, 40, "W"],
-				[32, 40, 40, 168, "W"],
-				[264, 40, 272, 168, "W"],
-				[144, 40, 152, 96, "W"],
-				[144, 112, 152, 168, "W"],
-				[128, 32, 144, 40, "F"],   # Schaufenster zur Gasse (Glasschneider)
-				[64, 128, 80, 144, "T"],   # Treppe EG -> OG
-				[88, 168, 104, 176, "D"],  # Eingangstür (Schloss)
-				[144, 96, 152, 112, "D"],  # Hintertür (Holztür, Schloss)
-				[64, 64, 80, 80, "C"],     # Vitrine Uhrensammlung
-				[96, 64, 112, 80, "C"],    # Vitrine Silberbesteck
-				[192, 128, 208, 144, "S"], # Geldkassette im Hinterzimmer
-				[40, 232, 264, 360, "."],  # Obergeschoss
-				[32, 224, 272, 232, "W"],
-				[32, 360, 272, 368, "W"],
-				[32, 232, 40, 360, "W"],
-				[264, 232, 272, 360, "W"],
-				[64, 320, 80, 336, "T"],   # Treppe OG
-				[128, 64, 144, 80, "C"],    # Vitrine ohne Beute (Dekoration, Kollision wie Vitrine)
-				[208, 96, 224, 112, "P"],   # Schreibtisch ohne Beute (Dekoration, Kollision wie Vitrine)
-				[176, 64, 192, 80, "C"],   # Glasschrank ohne Beute (Dekoration, Kollision wie Vitrine)
-				[64, 256, 80, 272, "C"],   # Vitrine Gemmensammlung
-				[192, 288, 208, 304, "C"], # Vitrine Pergamente
-			],
-		},
-		"doors": [
-			{"pos": [6, 10], "id": "eingangstuer", "res": 30, "cplx": 35, "locked": true},
-			{"pos": [9, 6], "id": "hintertuer", "res": 25, "cplx": 25, "locked": true},
-			{"pos": [8, 2], "id": "schaufenster", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
-		],
-		"floors": [{"id": "eg", "name": "EG", "rows": [0, 13]}, {"id": "og", "name": "OG", "rows": [13, 24]}],
-		"treppen": [[4, 8, 4, 20]],
-		"points": {
-			"aussen_eingang": [6, 11],
-			"eingangstuer": [6, 10],
-			"aussen_schaufenster": [8, 1],
-			"schaufenster": [8, 2],
-			"laden": [5, 6],
-			"hintertuer": [9, 6],
-			"hinterzimmer": [12, 6],
-			"treppe_eg": [4, 8],
-			"treppe_og": [4, 20],
-			"obergeschoss": [6, 18],
-			"fluchtwagen": [3, 11],
-		},
-		"rooms": [
-			{"name": "ziel.curiosity.raum.1.name", "pos": [5, 6]},
-			{"name": "ziel.curiosity.raum.2.name", "pos": [12, 6]},
-			{"name": "ziel.curiosity.raum.3.name", "pos": [6, 18]},
-		],
-		"sensors": [],
-		"loot": [
-			{"id": "deko_vitrine", "pos": [8, 4], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_glasschrank", "pos": [11, 4], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_schreibtisch", "pos": [13, 6], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "uhren", "pos": [4, 4], "kat": "schmuck", "value": 15000},
-			{"id": "besteck", "pos": [6, 4], "kat": "metall", "value": 10000},
-			{"id": "landschaft", "pos": [3, 6], "kat": "kunst", "value": 12000, "open": true, "wall": true},
-			{"id": "kassette", "pos": [12, 8], "kat": "bargeld", "value": 20000},
-			{"id": "gemmen", "pos": [4, 16], "kat": "schmuck", "value": 25000},
-			{"id": "pergamente", "pos": [12, 18], "kat": "kunst", "value": 15000},
-			{"id": "portraet", "pos": [3, 18], "kat": "kunst", "value": 18000, "open": true, "wall": true},
-		],
-		"guards": [],
-		"facts": [
-			["Lage", "ziel.curiosity.fakt.Lage"],
-			["oeffnung", "ziel.curiosity.fakt.oeffnung"],
-			["wache", "ziel.curiosity.fakt.wache"],
-			["ueberwachung", "ziel.curiosity.fakt.ueberwachung"],
-			["besonderheit", "ziel.curiosity.fakt.besonderheit"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 40, "grund": "ziel.curiosity.grund.TECH"},
-			"FORCE": {"wert": 25, "grund": "ziel.curiosity.grund.FORCE"},
-			"FAHREN": {"wert": 30, "grund": "ziel.curiosity.grund.FAHREN"},
-		},
-		"dialog": "ziel.curiosity.dialog",
-		"fence": 0.6,
-		"price_intel": 300,
-	},
-	# Juwelier (Nr. 14 nach Original, eigene Ausgestaltung): ein Geschoss, Schaufenster, Alarmpanel, Mikrofon,
-	# Stahltür zum Tresorraum. Keine Wache (Original: Wachstärke 0), aber Alarm. Gebäude 3 nach dem Laden.
-	"juwelier": {
-		"id": "juwelier",
-		"oberflaeche": {"boden": "boden_schachbrett", "wand": "wand_putz", "aussen": "aussen_quader"},
-		"fenster": "schaufenster",
-		"sprecher": "jonas_berg",
-		"hauptweg": ["eingangstuer", "schaufenster"],  # Haupteingang und Schwachstelle: Schutz der Streife bis zum Schließen
-		"guard_rate": 100.0,
-		"escape_km": 13.0,
-		"max_volume": 150.0,
-		"name": "ziel.juwelier.name",
-		"info": "ziel.juwelier.info",
-		"desc": "ziel.juwelier.desc",
-		"map": [
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWFWWWWWWWWooo",
-			"ooW......W......Wooo",
-			"ooW.C.C..W......Wooo",
-			"ooW......W......Wooo",
-			"ooW......D......Wooo",
-			"ooW......W......Wooo",
-			"ooW......W..S...Wooo",
-			"ooW......W......Wooo",
-			"ooWWWWDWWWWWWWWWWooo",
-			"oooooooooooooooooooo",
-		],
-		"fine": {
-			"sub": 16, "w": 320, "h": 192, "bg": "o",
-			"paint": [
-				[40, 40, 264, 168, "."],
-				[32, 32, 272, 40, "W"],
-				[32, 168, 272, 176, "W"],
-				[32, 40, 40, 168, "W"],
-				[264, 40, 272, 168, "W"],
-				[144, 40, 152, 96, "W"],
-				[144, 112, 152, 168, "W"],
-				[128, 32, 144, 40, "F"],   # Schaufenster zum Markt (Glasschneider)
-				[88, 168, 104, 176, "D"],  # Eingangstür (Schloss)
-				[144, 96, 152, 112, "D"],  # Stahltür zum Tresorraum
-				[64, 64, 80, 80, "C"],     # Vitrine Diamantring
-				[96, 64, 112, 80, "C"],    # Vitrine Perlenkette
-				[192, 128, 208, 144, "S"], # Tresor im Tresorraum
-				[208, 80, 224, 96, "P"],   # Tisch ohne Beute (Dekoration, Kollision wie Schreibtisch)
-				[224, 112, 240, 128, "C"], # Glasschrank ohne Beute (Dekoration, Kollision wie Vitrine)
-			],
-		},
-		"doors": [
-			{"pos": [6, 10], "id": "eingangstuer", "res": 35, "cplx": 40, "locked": true},
-			{"pos": [9, 6], "id": "stahltuer", "res": 80, "cplx": 60, "locked": true, "kind": "stahl"},
-			{"pos": [8, 2], "id": "schaufenster", "res": 20, "cplx": 20, "locked": true, "kind": "glas"},
-		],
-		 "panel": {"id": "alarmpanel", "pos": [3, 3], "res": 50, "cplx": 45},
-		"gesichert": ["eingangstuer", "stahltuer", "diamantring", "perlen", "tresor"],  # Schaufenster bewusst ohne Kontakt: Schwachstelle
-		"sensors": [
-			{"name": "ziel.juwelier.sensor.1.name", "pos": [5, 8], "verzoegerung": 0.0, "threshold": 25.0},
-			# Glasbruchmelder: reagiert schon auf ein zerbrochenes Schaufenster (niedrige Schwelle)
-			{"name": "ziel.juwelier.sensor.2.name", "pos": [8, 3], "verzoegerung": 0.0, "threshold": 15.0},
-		],
-		"points": {
-			"aussen_eingang": [6, 11],
-			"eingangstuer": [6, 10],
-			"aussen_schaufenster": [8, 1],
-			"schaufenster": [8, 2],
-			"verkauf": [5, 6],
-			"alarmpanel": [3, 3],
-			"stahltuer": [9, 6],
-			"tresorraum": [12, 6],
-			"fluchtwagen": [3, 11],
-		},
-		"rooms": [
-			{"name": "ziel.juwelier.raum.1.name", "pos": [5, 6]},
-			{"name": "ziel.juwelier.raum.2.name", "pos": [12, 6]},
-		],
-		"loot": [
-			{"id": "diamantring", "pos": [4, 4], "kat": "schmuck", "value": 30000},
-			{"id": "perlen", "pos": [6, 4], "kat": "schmuck", "value": 20000},
-			{"id": "tresor", "pos": [12, 8], "kat": "bargeld", "value": 70000},
-			{"id": "deko_glasschrank", "pos": [14, 7], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_tisch", "pos": [13, 5], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-		],
-		"guards": [],
-		"facts": [
-			["Lage", "ziel.juwelier.fakt.Lage"],
-			["oeffnung", "ziel.juwelier.fakt.oeffnung"],
-			["wache", "ziel.juwelier.fakt.wache"],
-			["ueberwachung", "ziel.juwelier.fakt.ueberwachung"],
-			["besonderheit", "ziel.juwelier.fakt.besonderheit"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 45, "grund": "ziel.juwelier.grund.TECH"},
-			"ELECTRONICS": {"wert": 50, "grund": "ziel.juwelier.grund.ELECTRONICS"},
-			"FORCE": {"wert": 40, "grund": "ziel.juwelier.grund.FORCE"},
-			"FAHREN": {"wert": 35, "grund": "ziel.juwelier.grund.FAHREN"},
-		},
-		"dialog": "ziel.juwelier.dialog",
-		"fence": 0.6,
-		"price_intel": 400,
-	},
 }
 
 ## Beutewert-Spanne: Abweichung je Stufe (0 = genau)
@@ -1096,9 +783,6 @@ const LAUT_MAX_S := 240.0
 const POLIZEI := {
 	"kiosk": {"reaktion": 5.0, "km": 0.84},
 	"testhaus": {"reaktion": 5.0, "km": 0.8},  # Prüfgebäude, nicht auf der Karte
-	"curiosity": {"reaktion": 5.0, "km": 0.85},
-	"juwelier": {"reaktion": 2.0, "km": 0.86, "fahrt_min": 0.5},  # Fahrzeit nur hier verkürzt (Minuten)
-	"museum": {"reaktion": 5.0, "km": 0.6},
 }
 
 
@@ -1107,7 +791,7 @@ static func polizei(id: String) -> Dictionary:
 	if not POLIZEI.has(id):
 		return {"zeit": 60.0, "reaktion_s": 60.0, "fahrt_s": 0.0, "lo": 1.0, "hi": 1.0}  # ohne Eintrag: Standard von 60 s, wie bisher
 	var p: Dictionary = POLIZEI[id]
-	var fahrt: float = float(p.fahrt_min) if p.has("fahrt_min") else float(p.km) * FAHRT_FAKTOR + FAHRT_PUFFER
+	var fahrt: float = float(p.km) * FAHRT_FAKTOR + FAHRT_PUFFER
 	var min_: float = float(p.reaktion) + fahrt
 	return {"zeit": min_ * 60.0, "reaktion_s": float(p.reaktion) * 60.0, "fahrt_s": fahrt * 60.0, "lo": float(p.reaktion) + fahrt * (1.0 - FAHRT_SPANNE), "hi": float(p.reaktion) + fahrt * (1.0 + FAHRT_SPANNE)}
 
@@ -1147,7 +831,7 @@ const OTHER_PLACES := [
 
 
 ## Bedarf des Ziels nach Sicherungsstufe: je Stufe +5 auf jede Anforderung.
-static func bedarf_now(stufe: int, id := "museum") -> Dictionary:
+static func bedarf_now(stufe: int, id := "kiosk") -> Dictionary:
 	var out := {}
 	for k in TARGETS[id].bedarf:
 		var b: Dictionary = TARGETS[id].bedarf[k].duplicate(true)
@@ -1157,7 +841,7 @@ static func bedarf_now(stufe: int, id := "museum") -> Dictionary:
 
 
 ## Ziel nach Sicherungsstufe: Schlösser und Alarmpanel schwerer, Mikrofone empfindlicher.
-static func target_now(stufe: int, id := "museum") -> Dictionary:
+static func target_now(stufe: int, id := "kiosk") -> Dictionary:
 	var t: Dictionary = TARGETS[id].duplicate(true)
 	for d in t.doors:
 		d.cplx = float(d.cplx) + 5.0 * stufe
@@ -1180,24 +864,5 @@ const DEKO := {
 		{"kind": "stuhl", "rect": [96, 32, 112, 48], "blick": "ost"},   # Stuhl westlich des Tisches, Sitz nach Osten zum Tisch
 		{"kind": "stuhl", "rect": [112, 48, 128, 64], "blick": "nord"}, # Stuhl südlich des Tisches, Sitz nach Norden zum Tisch
 		{"kind": "pflanze", "rect": [112, 80, 128, 96]},  # Südwestecke, Feld (7,5): frei zu den Nachbarn (Zeitungsständer liegt diagonal auf (6,4))
-	],
-	"curiosity": [
-		{"kind": "regal", "rect": [48, 40, 72, 52]},
-		{"kind": "stuhl", "rect": [204, 122, 212, 130]},
-		{"kind": "stuhl", "rect": [220, 122, 228, 130]},
-		{"kind": "pflanze", "rect": [246, 140, 256, 150]},
-		{"kind": "pflanze", "rect": [224, 48, 232, 56]},
-		{"kind": "bild", "rect": [256, 72, 259, 96]},
-	],
-	"juwelier": [
-		{"kind": "regal", "rect": [200, 40, 240, 52]},
-		{"kind": "kiste", "rect": [44, 124, 68, 134]},
-		{"kind": "bild", "rect": [100, 40, 124, 43]},
-		{"kind": "pflanze", "rect": [246, 140, 256, 150]},
-		{"kind": "bild", "rect": [256, 60, 259, 90]},
-		# Sitzecke im Verkaufsraum: Tisch mit zwei Stühlen und Blumen (rein zur Ansicht, blockieren nichts)
-		{"kind": "stuhl", "rect": [196, 84, 204, 92]},
-		{"kind": "stuhl", "rect": [228, 84, 236, 92]},
-		{"kind": "pflanze", "rect": [226, 100, 236, 110]},
 	],
 }

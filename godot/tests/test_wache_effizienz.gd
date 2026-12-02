@@ -10,7 +10,7 @@ func _check(ok: bool, n: String) -> void:
 
 func _verdacht_nach_laerm(eff: float) -> float:
 	var car := GameData.car_now("limo", 85.0)
-	var s := Sim.create(GameData.TARGETS.museum, [], {}, car)
+	var s := Sim.create(GameData.TARGETS.testhaus, [], {}, car)
 	var g: Dictionary = s.guards[0]
 	g.effizienz = eff
 	s._noise(g.pos + Vector2(4, 0), 200.0)

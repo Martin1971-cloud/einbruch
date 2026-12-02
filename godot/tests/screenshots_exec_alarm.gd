@@ -23,7 +23,7 @@ func _process(_delta: float) -> bool:
 		G = root.get_node("/root/Game")
 		G.reset()
 		G.tools_owned["lockpick"] = true
-		G.intel["museum"] = 2
+		G.intel["testhaus"] = 2
 		G.team = []
 		for c in GameData.CREW:
 			if c.id in ["teo", "ilja", "rosa"]:
@@ -42,7 +42,7 @@ func _process(_delta: float) -> bool:
 			"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
 			"rosa": [{"t": "MOVE", "to": "fluchtwagen", "board": true}],
 		}
-		var cfg := {"target": GameData.TARGETS.museum, "team": G.team, "plans": plans, "car": GameData.car_now("limo", 85.0), "karte": false, "hehler": "allround"}
+		var cfg := {"target": GameData.TARGETS.testhaus, "team": G.team, "plans": plans, "car": GameData.car_now("limo", 85.0), "karte": false, "hehler": "allround"}
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)
 		_main.go("execution", {"config": cfg})

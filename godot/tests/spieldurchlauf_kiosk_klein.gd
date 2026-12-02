@@ -96,7 +96,6 @@ func _process(_d: float) -> bool:
 			print("Auswertung: %s, Auszahlung %d €, Fahndung +%d %%, Zeit %.0f s" % [res.get("status", "?"), int(res.get("payout", 0)), int(res.get("heat", 0)), float(res.get("time", 0))])
 			print("Geld vorher: %d €, nachher: %d €, Differenz: %d €" % [_money_before, G.money, G.money - _money_before])
 			print("Fahndung %d %%, Tag %d %s" % [int(G.heat), G.day, G.clock_text()])
-			print("Museum freigeschaltet: %s, Sicherungsstufe Kiosk: %d" % [str(G.unlocked.museum), G.stufe_of("kiosk")])
 			var img := root.get_texture().get_image()
 			img.save_png(_out.path_join("spiel_auswertung_klein.png"))
 			quit(0)

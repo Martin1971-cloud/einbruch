@@ -4,7 +4,7 @@ extends SceneTree
 ## Aufruf: godot --headless --path . --script res://tests/test_wand_bloecke.gd
 var _fails := 0
 ## Gebäude, die noch im alten Raster (halbe Wände) liegen: werden bei der Umstellung auf ganze Felder hier entfernt.
-const NOCH_NICHT_UMGESTELLT := ["testhaus", "curiosity", "juwelier"]
+const NOCH_NICHT_UMGESTELLT := ["testhaus"]
 
 
 func _check(cond: bool, label: String) -> void:

@@ -7,9 +7,7 @@ extends SceneTree
 var _main: Node
 var _frames := 0
 var _fails := 0
-var _ziele := ["kiosk", "curiosity", "juwelier"]
-## Gebäude, die noch nicht umgestellt sind: ihre Befunde zum Schweben stehen bekannt offen und zählen nicht.
-const NOCH_NICHT_UMGESTELLT := ["curiosity", "juwelier"]
+var _ziele := ["kiosk"]
 var _index := 0
 var _ex: Node = null
 
@@ -170,10 +168,7 @@ func _process(_d: float) -> bool:
 						break
 				if not gedeckt:
 					luecken += 1
-	if NOCH_NICHT_UMGESTELLT.has(_ziele[_index]):
-		print("  %s: noch nicht umgestellt, %d Lücken bei Wandzellen (bekannt offen)" % [_ziele[_index], luecken])
-	else:
-		_check(luecken == 0, "%s: Wände laufen ohne Lücke durch (%d Lücken an %d Wandzellen)" % [_ziele[_index], luecken, wandzellen])
+	_check(luecken == 0, "%s: Wände laufen ohne Lücke durch (%d Lücken an %d Wandzellen)" % [_ziele[_index], luecken, wandzellen])
 	var treffer := 0
 	for i in range(teile.size()):
 		for j in range(i + 1, teile.size()):
@@ -210,12 +205,9 @@ func _process(_d: float) -> bool:
 				ueber_oeffnung = true
 		if not ueber_oeffnung:
 			schwebend.append(m)
-	if NOCH_NICHT_UMGESTELLT.has(_ziele[_index]):
-		print("  %s: noch nicht umgestellt, %d schwebende Teile (bekannt offen)" % [_ziele[_index], schwebend.size()])
-	else:
-		for m in schwebend.slice(0, 3):
-			print("  schwebt %s: Unterkante %.2f, Größe %s, bei %s" % [_ziele[_index], _aabb(m).position.y, str((m.mesh as BoxMesh).size), str(m.global_position)])
-		_check(schwebend.is_empty(), "%s: keine Einrichtung schwebt (%d Teile)" % [_ziele[_index], schwebend.size()])
+	for m in schwebend.slice(0, 3):
+		print("  schwebt %s: Unterkante %.2f, Größe %s, bei %s" % [_ziele[_index], _aabb(m).position.y, str((m.mesh as BoxMesh).size), str(m.global_position)])
+	_check(schwebend.is_empty(), "%s: keine Einrichtung schwebt (%d Teile)" % [_ziele[_index], schwebend.size()])
 	# Türzargen: dunkle Rahmen um die Öffnung reichen bis zum Boden
 	var zargen := 0
 	var zargen_hoch := 0

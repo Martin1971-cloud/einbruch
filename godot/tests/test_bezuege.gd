@@ -8,9 +8,6 @@ const KACHELN := [".", "o", "W", "D", "F", "T", "C", "H", "S", "K", "R", "Z", "P
 const DEKO_KACHELN := ["C", "S", "R", "Z", "P"]
 ## Geplante Gebäude: noch nicht gebaut, der Grundriss ist ein Platzhalter. Kennungen und Verweise werden trotzdem geprüft.
 ## Wenn ein Gebäude fertig ist, aus dieser Liste nehmen; dann gelten alle Regeln voll.
-const PLANUNG := ["museum"]
-
-
 func _check(cond: bool, label: String) -> void:
 	if not cond:
 		print("  FAIL " + label)
@@ -29,8 +26,7 @@ func _init() -> void:
 		var t: Dictionary = GameData.TARGETS[tid]
 		_check(_id_ok(tid), "%s: Ziel-ID im Format snake_case" % tid)
 		_check(str(t.get("sprecher", "")) != "" and GameData.SPRECHER.any(func(e): return str(e.id) == str(t.sprecher)), "%s: Ansprechperson existiert" % tid)
-		if not PLANUNG.has(tid):
-			_check(t.get("fine", {}).has("paint"), "%s: Feingrundriss vorhanden" % tid)
+		_check(t.get("fine", {}).has("paint"), "%s: Feingrundriss vorhanden" % tid)
 		var sim := Sim.create(t, [], {}, GameData.car_now("limo", 85.0))
 		var w := sim.fine_w
 		var h := sim.fine_h

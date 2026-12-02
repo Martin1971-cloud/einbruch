@@ -9,7 +9,7 @@ func _check(ok: bool, n: String) -> void:
 		_fails += 1
 
 func _sim(verz: float) -> Sim:
-	var s := Sim.create(GameData.TARGETS.museum, [], {}, GameData.car_now("limo", 85.0))
+	var s := Sim.create(GameData.TARGETS.testhaus, [], {}, GameData.car_now("limo", 85.0))
 	s.sensors[0].verzoegerung = verz
 	s.guards.clear()  # nur der Melder soll reagieren, keine Wache
 	return s
