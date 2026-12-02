@@ -354,7 +354,7 @@ func intel_level(target_id: String) -> int:
 ## Anzahl erfolgreich abgeschlossener Gebäude (Stufe für Werkzeuge und Autos).
 func stage() -> int:
 	var n := 0
-	for t in GameData.ORDER:
+	for t in GameData.STUFEN_GEBAEUDE:
 		if stufe_of(t) > 0:
 			n += 1
 	return n

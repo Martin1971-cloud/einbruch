@@ -83,7 +83,9 @@ const HINTS := {
 ## Testhilfen (Beispielteam, Beispielplan) im Spiel anzeigen. Im Spiel ausgeblendet; zum Testen auf true setzen.
 const TESTHILFEN := false
 
-const ORDER := ["kiosk"]
+const ORDER := ["kiosk"]  # auswählbare Gebäude in Reihenfolge
+## Gebäude für die Sicherungsstufen: das Testgebäude zählt mit, ist aber nicht auf der Karte wählbar.
+const STUFEN_GEBAEUDE := ["kiosk", "testhaus"]
 
 ## Fahrzeuge: gemietet (Limousine, Miete je Einbruch) oder gekauft. "stufe" = Anzahl erfolgreicher Gebäude, ab der es zu haben ist.
 const CARS := {
@@ -106,8 +108,8 @@ const POLIZEI_SEITE := ["res://assets/art/seite_polizeiauto.webp", "res://assets
 static func stufe_hint(stufe: int) -> String:
 	if stufe <= 0:
 		return ""
-	var idx := clampi(stufe - 1, 0, ORDER.size() - 1)
-	return Texte.t("stufe.hint") % Texte.t(TARGETS[ORDER[idx]].name)
+	var idx := clampi(stufe - 1, 0, STUFEN_GEBAEUDE.size() - 1)
+	return Texte.t("stufe.hint") % Texte.t(TARGETS[STUFEN_GEBAEUDE[idx]].name)
 
 
 ## Geldbetrag mit Tausendertrennzeichen in der Sprache des Spiels (de: 1.500 €, en: 1,500 €).
