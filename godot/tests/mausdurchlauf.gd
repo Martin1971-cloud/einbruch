@@ -42,6 +42,25 @@ func _knopf(text: String, exakt := true, nr := 0) -> Button:
 	return alle[nr] if nr < alle.size() else null
 
 
+## Sichtbare Schaltfläche, deren Text mit dem Anfang beginnt (Auswahl im Fenster „Mit welchem Plan ausführen?“).
+func _klick_knopf_beginnt(anfang: String) -> bool:
+	var alle: Array = []
+	_knoepfe_beginnt(root, anfang, alle)
+	if alle.is_empty():
+		print("  NICHT GEFUNDEN: „%s…“" % anfang)
+		return false
+	(alle[0] as Button).pressed.emit()
+	print("  Auswahl: %s" % (alle[0] as Button).text)
+	return true
+
+
+func _knoepfe_beginnt(n: Node, anfang: String, out: Array) -> void:
+	if n is Button and (n as Button).is_visible_in_tree() and (n as Button).text.begins_with(anfang):
+		out.append(n)
+	for c in n.get_children():
+		_knoepfe_beginnt(c, anfang, out)
+
+
 func _knoepfe(n: Node, text: String, exakt: bool, out: Array) -> void:
 	if n is Button and (n as Button).is_visible_in_tree():
 		var t: String = (n as Button).text
@@ -134,6 +153,8 @@ func _start() -> void:
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
 		["Planung speichern", func(): _klick_key("plan.speichern")],
 		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("nav.ausfuehrung")],
+		["Auswahl abwarten", null],
+		["Gespeicherte Planung wählen", func(): _klick_knopf_beginnt(Texte.t("plan.planung_nr") % 1 + "  —")],
 		["Ausführung läuft", func(): _snap("15_ausfuehrung_start")],
 		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
 		["Ausführung abwarten", func(): _warten_ende()],
@@ -293,6 +314,15 @@ func _process(_d: float) -> bool:
 		quit(0)
 		return false
 	var name: String = _schritte[_s][0]
+	if name == "Auswahl abwarten":
+		# Warten, bis das Fenster „Mit welchem Plan ausführen?“ mit seinen Knöpfen da ist
+		var alle: Array = []
+		_knoepfe_beginnt(root, Texte.t("plan.planung_nr") % 1 + "  —", alle)
+		if alle.is_empty():
+			_next = _f + 30
+		else:
+			_s += 1
+		return false
 	if name == "Ausführung abwarten":
 		# Warten, bis der Knopf „Auswertung“ sichtbar ist (nach der Fluchtszene)
 		if _knopf(Texte.t("ausf.auswertung")) != null:
