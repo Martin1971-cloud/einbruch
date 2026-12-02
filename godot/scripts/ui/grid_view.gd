@@ -129,6 +129,9 @@ func focus_on(cell: Vector2, zoom := -1.0, animate := true) -> void:
 	var z0 := _zoom
 	var p0 := _pan
 	var p1: Vector2 = want - _base_origin(sc)
+	# Bei Zoom 1 passt das ganze Gebäude in die Fläche: dann keine Verschiebung, sonst rutscht der Wagen heraus
+	if z1 <= 1.0:
+		p1 = Vector2.ZERO
 	if _tween != null:
 		_tween.kill()
 		_tween = null
@@ -151,7 +154,11 @@ func _zoom_center(factor: float) -> void:
 		return
 	_zoom_at(size * 0.5, factor)
 
+## Alles: die Ansicht zurücksetzen. Eine noch laufende Fokus-Animation würde sie sonst wieder verschieben.
 func _reset_view() -> void:
+	if _tween != null:
+		_tween.kill()
+		_tween = null
 	_zoom = 1.0
 	_pan = Vector2.ZERO
 	_layout()
