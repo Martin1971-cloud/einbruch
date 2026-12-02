@@ -33,15 +33,24 @@ func _wall_line(r: Array, rect: Rect2) -> Rect2:
 		return Rect2(c.x - t * 0.5, rect.position.y, t, rect.size.y)
 	return Rect2(rect.position.x, c.y - t * 0.5, rect.size.x, t)
 
-## Fenster liegt in der Mauer: so breit wie die Mauerlinie, damit es nicht über die Außenwand ragt.
-## Die Richtung kommt von der Mauerlinie, in der das Fenster liegt.
-func _fenster_streifen(rect: Rect2, wandlinien: Array) -> Rect2:
+## Tür oder Fenster liegt in der Mauer: so breit wie die Mauerlinie, damit es nicht über die Außenwand ragt.
+## Die Richtung kommt von der Mauerlinie, in der die Öffnung liegt.
+func oeffnungs_streifen(rect: Rect2, wandlinien: Array) -> Rect2:
 	var t := 0.25 * sqrt(_cw * _ch)
 	var c := rect.get_center()
-	for wl in wandlinien:
-		var senkrecht: bool = wl.size.x < wl.size.y
-		if senkrecht and absf(wl.get_center().x - c.x) < 0.5 and c.y >= wl.position.y and c.y <= wl.end.y:
-			return Rect2(c.x - t * 0.5, rect.position.y, t, rect.size.y)
+	# Form entscheidet: hochkant ist senkrecht, quer ist waagerecht. Bei einem Quadrat zählt die Mauer
+	# an derselben Stelle. Die Öffnung kann zwischen zwei Mauerstücken liegen, deshalb hier nicht
+	# nach dem Mittelpunkt in einer Mauerlinie suchen.
+	var senkrecht: bool
+	if rect.size.x != rect.size.y:
+		senkrecht = rect.size.y > rect.size.x
+	else:
+		senkrecht = false
+		for wl in wandlinien:
+			if wl.size.y > wl.size.x and absf(wl.get_center().x - c.x) < 0.5:
+				senkrecht = true
+	if senkrecht:
+		return Rect2(c.x - t * 0.5, rect.position.y, t, rect.size.y)
 	return Rect2(rect.position.x, c.y - t * 0.5, rect.size.x, t)
 
 ## Rechteck der Limousine auf dem Bildschirm (für Zeichnung und Klick).
@@ -67,25 +76,30 @@ func _draw_car(ex: Vector2i) -> void:
 	draw_circle(front - Vector2(-out.y, out.x) * across * 0.3, _cell * 0.1, Color(1, 1, 0.8))
 	_text_center(center + Vector2(0, -across * 0.5 - _cell * 0.3), Texte.t(GameData.name_von("fluchtwagen")), Color(0.97, 0.85, 0.5), maxf(9.0, _cell * 0.36))
 
+## Mittellinien aller Mauerstücke (je W-Feld), in der Reihenfolge des Grundrisses.
+func _wand_linien(spec: Dictionary) -> Array:
+	var lines := []
+	for r in spec.paint:
+		if String(r[4]) == "W":
+			lines.append(_wall_line(r, _frect(float(r[0]), float(r[1]), float(r[2]), float(r[3]))))
+	return lines
+
 func _draw_fine(spec: Dictionary) -> void:
 	# Außenkanten: senkrechte Wände enden an der Außenkante der waagerechten und umgekehrt.
 	# So ragt an keiner Ecke ein Wandstück über das Gebäude hinaus (wie beim Original-Mauerwerk).
 	var t := 0.25 * sqrt(_cw * _ch)
-	var lines := []
+	var lines := _wand_linien(spec)
 	var vx0 := INF
 	var vx1 := -INF
 	var hy0 := INF
 	var hy1 := -INF
-	for r in spec.paint:
-		if String(r[4]) == "W":
-			var wl := _wall_line(r, _frect(float(r[0]), float(r[1]), float(r[2]), float(r[3])))
-			lines.append(wl)
-			if wl.size.x < wl.size.y:
-				vx0 = minf(vx0, wl.get_center().x)
-				vx1 = maxf(vx1, wl.get_center().x)
-			else:
-				hy0 = minf(hy0, wl.get_center().y)
-				hy1 = maxf(hy1, wl.get_center().y)
+	for wl in lines:
+		if wl.size.x < wl.size.y:
+			vx0 = minf(vx0, wl.get_center().x)
+			vx1 = maxf(vx1, wl.get_center().x)
+		else:
+			hy0 = minf(hy0, wl.get_center().y)
+			hy1 = maxf(hy1, wl.get_center().y)
 	var wi := 0
 	for r in spec.paint:
 		var rect := _frect(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
@@ -109,12 +123,12 @@ func _draw_fine(spec: Dictionary) -> void:
 			"F":
 				# Fenster: intakt, oder zerbrochen wenn die Scheibe offen ist
 				var anc_w := _anker(r)
-				_tex_in(_fenster_streifen(rect, lines), _zustand("fenster_zerbrochen" if _is_open(anc_w.x, anc_w.y) else "fenster_intakt"))
+				_tex_in(oeffnungs_streifen(rect, lines), _zustand("fenster_zerbrochen" if _is_open(anc_w.x, anc_w.y) else "fenster_intakt"))
 			"D":
 				# Tür: zu oder offen, je nach Zustand der Tür
 				var anc := _anker(r)
 				var stamm: String = GameData.TUER_ZUSTAND_2D.get(_tuer_id_at(anc), "tuer")
-				_tex_in(rect, _zustand(stamm + ("_offen" if _is_open(anc.x, anc.y) else "_zu")))
+				_tex_in(oeffnungs_streifen(rect, lines), _zustand(stamm + ("_offen" if _is_open(anc.x, anc.y) else "_zu")))
 			"T":
 				# Treppe: Stufen als Striche, deutlich vom Boden abgesetzt
 				draw_rect(rect, Color(0.42, 0.34, 0.24))
