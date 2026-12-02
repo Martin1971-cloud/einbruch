@@ -76,7 +76,7 @@ func _click(pos: Vector2) -> void:
 	# Klick auf die Limousine zählt wie ein Klick auf das Wagenfeld (Einsteigen)
 	if target.points.has("fluchtwagen"):
 		var car_ex := Sim._v2i(target.points["fluchtwagen"])
-		if _car_rect(car_ex).has_point(pos):
+		if _car_treffer(car_ex).has_point(pos):
 			cell_clicked.emit(car_ex)
 			return
 	var cx := int(floor((pos.x - _origin.x) / _cw))

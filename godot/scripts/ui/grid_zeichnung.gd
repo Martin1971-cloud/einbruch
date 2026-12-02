@@ -54,6 +54,12 @@ func oeffnungs_streifen(rect: Rect2, wandlinien: Array) -> Rect2:
 	return Rect2(rect.position.x, c.y - t * 0.5, rect.size.x, t)
 
 ## Rechteck der Limousine auf dem Bildschirm (für Zeichnung und Klick).
+## Trefferfläche des Wagens: die gezeichnete Limousine plus das Feld davor, auf dem die Person einsteigt.
+## Ohne das Feld träfe ein Klick auf die Mitte des Einstiegsfelds die Limousine nicht.
+func _car_treffer(ex: Vector2i) -> Rect2:
+	var feld := Rect2(_c(ex) - Vector2(_cw, _ch) * 0.5, Vector2(_cw, _ch))
+	return _car_rect(ex).merge(feld)
+
 func _car_rect(ex: Vector2i) -> Rect2:
 	var out := _car_out(ex)
 	var center := _c(ex) + Vector2(out.x * 2.5 * _cw, out.y * 2.5 * _ch)

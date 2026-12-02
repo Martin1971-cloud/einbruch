@@ -195,16 +195,22 @@ func _plan_einrichten() -> void:
 	_plan_laeuft = true
 	# Feldkoordinaten aus den Gebäudedaten des Kiosks
 	_plan = [
-		# Erst außen neben die Tür gehen, dann entriegeln und öffnen, danach hinein (wie der Spieler es plant)
-		[Vector2i(8, 9), func(a): return a.t == "MOVE", false],
-		[Vector2i(8, 8), func(a): return a.t == "TOOL" and a.get("on", "") == "eingangstuer", true],
-		[Vector2i(8, 8), func(a): return a.t == "OPEN", true],
+		# Erst außen vor die Tür, dann entriegeln und öffnen, danach hinein (wie der Spieler es plant).
+		# Felder aus den Gebäudedaten: Außen (8, 7), Tür (8, 6), Kasse (10, 2), Wertschrank (8, 1)
 		[Vector2i(8, 7), func(a): return a.t == "MOVE", false],
-		[Vector2i(9, 3), func(a): return a.t == "MOVE", false],
-		# Die Kasse liegt auf (12, 3); das Menü zeigt nur Objekte auf dem angeklickten Feld
-		[Vector2i(12, 3), func(a): return a.t == "TOOL" and a.get("on", "") == "kasse", true],
-		[Vector2i(12, 3), func(a): return a.t == "OPEN", true],
-		[Vector2i(12, 3), func(a): return a.t == "TAKE", true],
+		[Vector2i(8, 6), func(a): return a.t == "TOOL" and a.get("on", "") == "eingangstuer", true],
+		[Vector2i(8, 6), func(a): return a.t == "OPEN", true],
+		[Vector2i(8, 4), func(a): return a.t == "MOVE", false],
+		[Vector2i(9, 2), func(a): return a.t == "MOVE", false],
+		# Kasse: Dietrich, öffnen, nehmen. Das Menü zeigt nur Objekte auf dem angeklickten Feld
+		[Vector2i(10, 2), func(a): return a.t == "TOOL" and a.get("on", "") == "kasse", true],
+		[Vector2i(10, 2), func(a): return a.t == "OPEN", true],
+		[Vector2i(10, 2), func(a): return a.t == "TAKE" and a.get("loot", "") == "kasse", true],
+		[Vector2i(8, 2), func(a): return a.t == "MOVE", false],
+		# Wertschrank: Dietrich, öffnen, nehmen
+		[Vector2i(8, 1), func(a): return a.t == "TOOL" and a.get("on", "") == "safe", true],
+		[Vector2i(8, 1), func(a): return a.t == "OPEN", true],
+		[Vector2i(8, 1), func(a): return a.t == "TAKE" and a.get("loot", "") == "safe", true],
 		[_wagen_feld(), func(a): return a.t == "BOARD", false],
 	]
 
@@ -242,6 +248,7 @@ func _menue_waehlen(pred: Callable) -> String:
 		if str(eintraege[i][0]).contains("gehen (dann") or str(eintraege[i][0]).contains("neben") or str(eintraege[i][0]).contains("next to"):
 			_menue_klick(i, eintraege[i][0])
 			return "nachgehen"
+	_snap("plan_nicht_im_menue_%d" % _f)
 	print("  NICHT IM MENÜ: %s" % str(eintraege.map(func(e): return e[0])))
 	return "nichts"
 
@@ -330,6 +337,10 @@ func _plan_schritt() -> void:
 		var schritt: Array = _plan[0]
 		# Warnungen blockieren den Planer, wie beim Spieler: erst mit OK schließen
 		_schliesse_dialoge(root)
+		# Ein noch offenes Menü würde den Klick auf das nächste Feld verschlucken
+		var pl = _main.current
+		if pl._menu != null and pl._menu.visible:
+			pl._menu.hide()
 		_maus(_zelle_pos(schritt[0]))
 		print("Plan: Feld %s" % str(schritt[0]))
 		_warte = 1
