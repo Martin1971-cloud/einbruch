@@ -254,25 +254,29 @@ const VITRINE_DECKEL_BILD := "res://assets/objekte/einrichtung/vitrine_deckel.pn
 ## Höhe zu Breite des Körperbildes (1102 zu 1114 Pixel): die Oberkante liegt bei dieser Höhe in Metern je Meter Breite.
 const VITRINE_KORPUS_SEITENVERHAELTNIS := 1.011
 ## 3D-Bild der Theke mit Kasse und Beute auf der Platte (freigestellt, aufrecht stehend) mit Breite zu Höhe.
-const THEKE_BILD := "res://assets/objekte/einrichtung/theke_profil_kasse.png"
-const THEKE_SEITENVERHAELTNIS := 0.3133
 ## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 const SCHREIBTISCH_BILD := "res://assets/objekte/einrichtung/schreibtisch.png"
-const SCHREIBTISCH_SEITENVERHAELTNIS := 1.367
 ## 3D-Bild des Zeitungsständers (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 const ZEITUNG_BILD := "res://assets/objekte/einrichtung/zeitungsstaender.png"
 const PFLANZE_BILD := "res://assets/objekte/einrichtung/pflanze.png"
-const ZEITUNG_SEITENVERHAELTNIS := 0.959
-## 3D-Bild des Tresorkörpers ohne Tür (freigestellt, aufrecht stehend). Die Tür ist ein eigenes, bewegliches Teil.
+const KASSE_AUFSATZ_BILD := "res://assets/objekte/einrichtung/kasse_aufsatz.png"
+## Theke: Stück aus dem Objektbogen, auf den Körper der Theke gelegt (1 Feld, Längsseite zum Raum)
+const THEKE_BILD := "res://assets/objekte/einrichtung/theke.png"
+const RUNDTISCH_BILD := "res://assets/objekte/einrichtung/tisch_rund.png"
+## Echte Höhe der Einrichtung in Metern (Oberkante des Bildes). Die Breite folgt aus dem Bild,
+## damit kein Möbelstück gestreckt wird. Gleiche Größen wie in der Raumbeschreibung.
+const OBJEKT_HOEHE := {"H": 1.15, "Z": 1.2, "R": 1.9, "P": 0.8, "stuhl": 0.9, "pflanze": 1.2, "kasse": 0.5, "rundtisch": 0.75}
+## 3D-Bild des Tresors im geschlossenen Zustand (freigestellt, aufrecht stehend, Tür im Bild).
 const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
-## Breite zu Höhe des Korpusbildes (943 zu 1269 Pixel), damit das Bild die Höhe von 1,6 m bekommt.
-const SAFE_KORPUS_SEITENVERHAELTNIS := 0.743
-## Ausschnitt der Tresortür: schneidet die Seiten ab, damit das Bild in die Öffnung passt (Verhältnis 0,70).
-const TRESOR_AUSSCHNITT := [0.11, 0.0, 0.89, 1.0]
 ## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
 const REGAL_BILD := "res://assets/objekte/einrichtung/regal.png"
-const STUHL_BILD := "res://assets/objekte/einrichtung/stuhl_links.png"
-const REGAL_SEITENVERHAELTNIS := 0.479
+## Stuhl in vier Blickrichtungen. Der Name ist die Richtung, in die der Sitz zeigt.
+const STUHL_BILD := {
+	"west": "res://assets/objekte/einrichtung/stuhl_west.png",
+	"ost": "res://assets/objekte/einrichtung/stuhl_ost.png",
+	"nord": "res://assets/objekte/einrichtung/stuhl_nord.png",
+	"sued": "res://assets/objekte/einrichtung/stuhl_sued.png",
+}
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
 const GEMAELDE_BILD := "res://assets/objekte/einrichtung/bild.png"
@@ -516,7 +520,7 @@ const ZIELE_ROH := {
 					[128, 16, 144, 32, "S"],    # Wertschrank: 1 x 1 Feld an der Nordwand, Vorderseite nach Süden
 					[160, 32, 176, 80, "H"],    # Theke: 1 x 3 Felder, Mitte des Raums an der Ostseite (Kasse vorn, Verkäufer dahinter)
 					[160, 32, 176, 48, "K"],    # Kasse auf dem ersten Feld der Theke
-					[96, 80, 112, 96, "Z"],     # Zeitungsständer links der Tür, in der Reihe vor der Südwand (Transparenz der Wand, Dekoration)
+					[96, 64, 112, 80, "Z"],     # Zeitungsständer an der Westwand, Feld (6,4): in der Südreihe würde die Vorderwand die Figur und das Stück verdecken
 					[96, 16, 112, 32, "R"],     # Regal in der Nordwestecke (Dekoration, Kollision wie Vitrine)
 				],
 		},
@@ -541,7 +545,7 @@ const ZIELE_ROH := {
 			# Wertschrank (Original: Geld 500 g und eine Zigarrenkiste 2 kg, im selben Behälter)
 			# Aufteilung: Geld 16.000 € (500 g), Zigarrenkiste 6.000 € (2 kg). Im Spiel ein Beutestück.
 			{"id": "deko_regal", "pos": [6, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_zeitung", "pos": [6, 5], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_zeitung", "pos": [6, 4], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "safe", "pos": [8, 1], "kat": "bargeld", "value": 22000, "parts": [["ziel.kiosk.teil.safe.0", 16000], ["ziel.kiosk.teil.safe.1", 6000]]},
 		],
 		"guards": [],
@@ -971,11 +975,6 @@ static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen:
 	return text
 
 
-## Sichtbarkeit des Tresors: die offene Ansicht ersetzt Korpus und Tür erst, wenn die Tür ihren Zielwinkel erreicht hat.
-static func tresor_fertig_offen(offen: bool, winkel: float, ziel: float) -> bool:
-	return offen and is_equal_approx(winkel, ziel)
-
-
 ## Wandblöcke aus den W-Feldern des Grundrisses, ohne die Öffnungen (D Tür, F Fenster) und ohne Überlappung.
 ## So stoßen Ecken und Wandenden zusammen. Koordinaten in Feldern, Rechtecke als [x0, y0, x1, y1].
 static func wand_bloecke(paint: Array) -> Array:
@@ -1175,9 +1174,12 @@ static func target_now(stufe: int, id := "museum") -> Dictionary:
 ## rect in Unterfeldern (1 Feld = 16), kind: tisch, stuhl, regal, bild, pflanze, kiste.
 const DEKO := {
 	"kiosk": [
-		{"kind": "pflanze", "rect": [160, 80, 176, 96]},  # Südwand, nahe am Eingang, 1 Feld
-		{"kind": "stuhl", "rect": [176, 48, 192, 64]},    # Hocker hinter der Theke (Verkäufersitz), 1 Feld
-		{"kind": "bild", "rect": [96, 96, 99, 112]},
+		{"kind": "pflanze", "rect": [176, 16, 192, 32]},  # Nordostecke, 1 Feld (Vorderwand verdeckt die Südreihe)
+		{"kind": "stuhl", "rect": [176, 48, 192, 64], "blick": "west"},  # Stuhl hinter der Theke, Lehne zur Wand, Sitz zur Theke
+		{"kind": "rundtisch", "rect": [112, 32, 128, 48]},               # runder Tisch in der Raummitte (Plan)
+		{"kind": "stuhl", "rect": [96, 32, 112, 48], "blick": "ost"},   # Stuhl westlich des Tisches, Sitz nach Osten zum Tisch
+		{"kind": "stuhl", "rect": [112, 48, 128, 64], "blick": "nord"}, # Stuhl südlich des Tisches, Sitz nach Norden zum Tisch
+		{"kind": "pflanze", "rect": [112, 80, 128, 96]},  # Südwestecke, Feld (7,5): frei zu den Nachbarn (Zeitungsständer liegt diagonal auf (6,4))
 	],
 	"curiosity": [
 		{"kind": "regal", "rect": [48, 40, 72, 52]},

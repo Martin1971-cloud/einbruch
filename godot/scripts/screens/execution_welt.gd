@@ -25,8 +25,9 @@ func _build_deko(liste: Array) -> void:
 					for ez in [-1.0, 1.0]:
 						_box(Vector3(0.07, 0.74, 0.07), Vector3(cx + ex * (w * 0.5 - 0.12), 0.37, cz + ez * (dp * 0.5 - 0.12)), holz, 0.7)
 			"stuhl":
-				# Stuhl als Bild (Sitz und Lehne): ohne Kollision, Dekoration blockiert keine Wege
-				_objekt_bild(GameData.STUHL_BILD, Vector3(cx, 0, cz), w * 0.9)
+				# Stuhl als Bild (Sitz und Lehne): ohne Kollision, Dekoration blockiert keine Wege.
+				# Die Vorderseite zeigt zum Tresen oder Schreibtisch, an dem er steht.
+				_objekt_hoch(GameData.STUHL_BILD[str(d.get("blick", "west"))], Vector3(cx, 0, cz), GameData.OBJEKT_HOEHE.stuhl)
 			"regal":
 				_box(Vector3(w, 2.0, dp), Vector3(cx, 1.0, cz), holz, 0.8)
 				for hy in [0.6, 1.3]:
@@ -51,9 +52,14 @@ func _build_deko(liste: Array) -> void:
 				bild.mesh = bild_quad
 				bild.material_override = _bild_mat(GameData.GEMAELDE_BILD)
 				add_child(bild)
+			"rundtisch":
+				# Runder Tisch: Bild steht auf einem unsichtbaren Körper, der die Wege sperrt
+				var tischbreite := minf(w, dp)
+				_kollisionskasten(Vector3(tischbreite, GameData.OBJEKT_HOEHE.rundtisch, tischbreite), Vector3(cx, GameData.OBJEKT_HOEHE.rundtisch * 0.5, cz)).layers = 0
+				_objekt_hoch(GameData.RUNDTISCH_BILD, Vector3(cx, 0, cz), GameData.OBJEKT_HOEHE.rundtisch)
 			"pflanze":
 				# Palme im Topf als Bild, wie die übrigen Einrichtungsstücke
-				_objekt_bild(GameData.PFLANZE_BILD, Vector3(cx, 0.0, cz), 0.9)
+				_objekt_hoch(GameData.PFLANZE_BILD, Vector3(cx, 0.0, cz), GameData.OBJEKT_HOEHE.pflanze)
 			"kiste":
 				_box(Vector3(w, 0.6, dp), Vector3(cx, 0.3, cz), holz, 0.8)
 	return
@@ -220,7 +226,8 @@ func _build_world() -> void:
 	add_child(moon)
 
 	var cam := Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = CAM_FOV
 	add_child(cam)
 	_cam = cam
 	# Kamera auf das Gebäude ausrichten: Mitte und Größe aus dem Grundriss (in Feldern)
@@ -232,7 +239,10 @@ func _build_world() -> void:
 		dz_cam = float(cfg.target.floors[1].rows[0]) - float(cfg.target.floors[0].rows[0])
 	ext.y -= dz_cam
 	# Abstand um das Gebäude knapp: es füllt das Bild besser aus (vorher 1,6)
-	cam.size = clampf(maxf(ext.y * 1.15, ext.x * 1.15 / aspect), 8.0, 40.0)
+	# Mehrgeschossige Gebäude sind höher und brauchen mehr Abstand, damit die Etagen ganz ins Bild passen
+	var etagen := maxi(1, cfg.target.get("floors", []).size())
+	var sichtbar := clampf(maxf(ext.y * 1.15, ext.x * 1.15 / aspect), 8.0, 40.0) * (1.0 + 0.4 * (etagen - 1))
+	_cam_dist = _cam_abstand(sichtbar)
 	cam.make_current()
 
 	var rows: Array = cfg.target.map
@@ -254,8 +264,8 @@ func _build_world() -> void:
 					_box(Vector3(1.04, 0.12, 1.04), p + Vector3(0, WALL_H + 0.06, 0), Color(0.42, 0.47, 0.6), 0.5)
 				"F":
 					_box(Vector3(1, WALL_H, 1), p + Vector3(0, WALL_H * 0.5, 0), Color(0.2, 0.24, 0.34), 0.9)
-					_box(Vector3(0.82, WALL_H - 0.9, 0.5), p + Vector3(0, 0.45 + (WALL_H - 0.9) * 0.5, 0), Color(0.45, 0.8, 1.0), 0.05, 0.0, 0.5)
-					_box(Vector3(0.9, 0.08, 0.6), p + Vector3(0, 0.45, 0), Color(0.5, 0.45, 0.4), 0.6)
+					# Schaufenster bis zum Boden: die Glasfläche beginnt auf der Straßenebene und endet unter dem Sturz
+					_box(Vector3(0.82, WALL_H - 0.4, 0.5), p + Vector3(0, (WALL_H - 0.4) * 0.5, 0), Color(0.45, 0.8, 1.0), 0.05, 0.0, 0.5)
 					_box(Vector3(0.9, 0.08, 0.6), p + Vector3(0, WALL_H - 0.4, 0), Color(0.5, 0.45, 0.4), 0.6)
 				"D":
 					_box(Vector3(1, 0.1, 1), p + Vector3(0, 0.05, 0), Color(0.5, 0.42, 0.33) * tone, 0.6)
@@ -339,8 +349,7 @@ func _build_world() -> void:
 	if cfg.target.get("floors", []).size() > 1:
 		var dz := float(cfg.target.floors[1].rows[0]) - float(cfg.target.floors[0].rows[0])
 		_cam_mid = Vector2(bb.get_center().x, (bb.position.y + bb.end.y - dz) * 0.5)
-	_cam.position = Vector3(_cam_mid.x, 19, _cam_mid.y + 20.0)
-	_cam.look_at(Vector3(_cam_mid.x, 0, _cam_mid.y), Vector3.UP)
+	_cam.transform = _cam_pose(Vector3(_cam_mid.x, 0.0, _cam_mid.y), _cam_dist)
 	_cam_home = _cam.transform
 
 	# Team und Wachen als Pixelfiguren (Sprites), die zur Kamera ausgerichtet sind
@@ -381,7 +390,7 @@ func _build_world() -> void:
 	sp.texture = bild
 	sp.pixel_size = 4.2 / float(bild.get_width())
 	sp.position = Vector3(0, float(bild.get_height()) * sp.pixel_size * 0.5, 0)
-	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED   # volle Ausrichtung zur Kamera: die Kamera schaut von oben, senkrechte Bilder wären sonst gestaucht
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
 	car.add_child(sp)
 	# Der Wagen steht nach außen versetzt, damit die Figuren davor stehen und nicht im Blech verschwinden
@@ -610,7 +619,7 @@ func _build_fine(spec: Dictionary) -> void:
 				# Regal ohne Beute: hohes Holzregal mit zwei Böden; die Klappe vorn schwingt beim Öffnen auf (Kollision wie Vitrine)
 				var rholz := Color(0.42, 0.28, 0.17)
 				_kollisionskasten(Vector3(sz.x, 2.0, sz.z), p + Vector3(0, 1.0, 0), rholz)
-				_objekt_bild(GameData.REGAL_BILD, p, 2.0 * GameData.REGAL_SEITENVERHAELTNIS)
+				_objekt_hoch(GameData.REGAL_BILD, p, GameData.OBJEKT_HOEHE.R)
 				var rklappe := Node3D.new()
 				rklappe.position = Vector3(p.x - sz.x * 0.47, 0.0, p.z + sz.z * 0.5 + 0.02)
 				add_child(rklappe)
@@ -620,16 +629,20 @@ func _build_fine(spec: Dictionary) -> void:
 			"Z":
 				# Zeitungsständer: unsichtbarer Körper für Kollision, sichtbar ist das Bild (0,9 m hoch)
 				_kollisionskasten(Vector3(sz.x, 0.9, sz.z), p + Vector3(0, 0.45, 0), Color(0.6, 0.14, 0.1))
-				_objekt_bild(GameData.ZEITUNG_BILD, p, 0.9 * GameData.ZEITUNG_SEITENVERHAELTNIS)
+				_objekt_hoch(GameData.ZEITUNG_BILD, p, GameData.OBJEKT_HOEHE.Z)
 			"P":
 				# Schreibtisch: unsichtbarer Körper für die Kollision, sichtbar ist das Bild (0,8 m hoch)
 				_kollisionskasten(Vector3(sz.x, 0.8, sz.z), p + Vector3(0, 0.5, 0), Color(0.42, 0.28, 0.17))
-				_objekt_bild(GameData.SCHREIBTISCH_BILD, p, 0.8 * GameData.SCHREIBTISCH_SEITENVERHAELTNIS)
+				_objekt_hoch(GameData.SCHREIBTISCH_BILD, p, GameData.OBJEKT_HOEHE.P)
 			"H":
 				# Theke: unsichtbarer Körper für die Kollision, sichtbar ist das Bild der Theke mit Kasse
-				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.6, 0), Color(0.36, 0.22, 0.13))
-				# Bildhöhe = Länge der Theke (3 m), damit die Platte im Bild als Länge erkennbar ist
-				_objekt_bild(GameData.THEKE_BILD, p, sz.z * GameData.THEKE_SEITENVERHAELTNIS)
+				# Theke als Körper: 1,15 m hoch, so lang und tief wie ihre Felder. Dieser Körper ist zugleich sichtbar
+				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
+				theke.layers = 1
+				theke.material_override = _bild_mat(GameData.THEKE_BILD)
+			"K":
+				# Kasse als Aufsatz auf der Theke: steht auf der Oberkante der Theke
+				_objekt_hoch(GameData.KASSE_AUFSATZ_BILD, p, GameData.OBJEKT_HOEHE.kasse, GameData.OBJEKT_HOEHE.H)
 			"C":
 				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0))
 				_objekt_bild(GameData.VITRINE_KORPUS_BILD, p, sz.x)
@@ -650,31 +663,12 @@ func _build_fine(spec: Dictionary) -> void:
 				_case_lids[anc_c] = hinge_c
 			"S":
 				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56))
-				var breite_korpus := sz.x   # Tresor: so breit wie sein Feld
-				var korpus_s := _objekt_bild(GameData.SAFE_KORPUS_BILD, p, breite_korpus)
-				# Tresortür auf der Vorderseite: Drehpunkt am linken Rand, schwingt beim Öffnen auf
+				# Das Korpusbild zeigt die geschlossene Tresortür schon. Eine zweite Tür darüber würde doppelt gezeichnet.
 				var anc_s := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
-				var hinge_s := Node3D.new()
-				hinge_s.position = Vector3(p.x - breite_korpus * 0.4, 0.0, p.z + 0.01)   # Drehpunkt am linken Rand der Öffnung, auf der Ebene des Bildes
-				add_child(hinge_s)
-				var door_s := MeshInstance3D.new()
-				var dbm := BoxMesh.new()
-				dbm.size = Vector3(breite_korpus * 0.67, 1.14, 0.06)
-				door_s.mesh = dbm
-				door_s.material_override = _bild_mat(GameData.TUER_BILD["tresortuer"], GameData.TRESOR_AUSSCHNITT)
-				door_s.position = Vector3(breite_korpus * 0.335, 0.89, 0.0)
-				hinge_s.add_child(door_s)
-				_safe_nodes[anc_s] = hinge_s
-				_safe_korpus[anc_s] = korpus_s
-				# Innenansicht des Safes: erscheint, sobald die Tresortür offen ist
-				var innen := Sprite3D.new()
-				innen.texture = load(GameData.SAFE_OFFEN_BILD)
-				innen.pixel_size = minf(sz.x / float(innen.texture.get_width()), 1.6 / float(innen.texture.get_height()))
-				innen.position = Vector3(p.x, 0.8, p.z + 0.02)
-				innen.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-				innen.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				_safe_korpus[anc_s] = _objekt_bild(GameData.SAFE_KORPUS_BILD, p, sz.x)
+				# Offene Ansicht: am selben Standort, nur sichtbar, solange der Tresor offen ist
+				var innen := _objekt_bild(GameData.SAFE_OFFEN_BILD, p, sz.x)
 				innen.visible = false
-				add_child(innen)
 				_safe_innen[anc_s] = innen
 
 ## Unsichtbarer Kollisionskörper der Vitrine: ohne Umriss und ohne Zeichnung (layers 0). Die Sichtbarkeit
@@ -694,13 +688,22 @@ func _kollisionskasten(size: Vector3, pos: Vector3, col := Color(0.93, 0.9, 0.86
 const BODEN_OBEN := 0.1
 
 ## Objekt als aufrecht stehendes Bild (wie das Fahrzeug): Breite in Metern, Fuß auf der Höhe fuss.
+## Einrichtungsbild mit echter Höhe in Metern. Die Breite folgt aus dem Bild, damit nichts gestreckt wird.
+func _objekt_hoch(pfad: String, p: Vector3, hoehe: float, fuss := BODEN_OBEN) -> Sprite3D:
+	var tex: Texture2D = load(pfad)
+	return _objekt_bild(pfad, p, hoehe * float(tex.get_width()) / float(tex.get_height()), fuss)
+
+## Mitte eines Rechtecks in Unterfeldern (Raster des Grundrisses)
+func _mitte_sub(r: Array) -> Vector2i:
+	return Vector2i(int((float(r[0]) + float(r[2])) * 0.5), int((float(r[1]) + float(r[3])) * 0.5))
+
 func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -> Sprite3D:
 	var bild: Texture2D = load(pfad)
 	var sp := Sprite3D.new()
 	sp.texture = bild
 	sp.pixel_size = breite / float(bild.get_width())
 	sp.position = Vector3(p.x, fuss + float(bild.get_height()) * sp.pixel_size * 0.5, p.z)
-	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED   # volle Ausrichtung zur Kamera: die Kamera schaut von oben, senkrechte Bilder wären sonst gestaucht
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD   # transparente Bildteile werden verworfen, nicht schwarz gezeichnet
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sp)

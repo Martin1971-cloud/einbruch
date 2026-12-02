@@ -86,8 +86,7 @@ func _move_cam_to_floor(idx: int) -> void:
 	var fl: Dictionary = cfg.target.floors[idx]
 	var zc := (float(fl.rows[0]) + float(fl.rows[1])) * 0.5 - (float(fl.rows[0]) - float(cfg.target.floors[0].rows[0]))
 	var y := float(idx) * LEVEL_H
-	_cam.position = Vector3(_cam_mid.x, 19.0 + y, zc + 20.0)
-	_cam.look_at(Vector3(_cam_mid.x, y, zc), Vector3.UP)
+	_cam.transform = _cam_pose(Vector3(_cam_mid.x, y, zc), _cam_dist)
 
 func _followed_floor() -> int:
 	for c in sim.crew:
@@ -255,18 +254,12 @@ func _sync_body() -> void:
 	for lid in sim.loot:
 		var sl: Dictionary = sim.loot[lid]
 		var scell := Sim._v2i(sl.pos)
-		if not _safe_nodes.has(scell):
+		if not _safe_korpus.has(scell):
 			continue
-		var hs: Node3D = _safe_nodes[scell]
+		# Ein Bild ersetzt das andere: geschlossen der Korpus, offen die Innenansicht
 		var offen := bool(sl.get("opened", false))
-		var target_s := -PI * 0.62 if offen else 0.0
-		hs.rotation.y = move_toward(hs.rotation.y, target_s, 0.03)
-		# Während die Tür schwingt, bleibt der geschlossene Korpus stehen. Erst wenn sie ganz offen ist,
-		# ersetzt die offene Ansicht Korpus und Tür, sonst wäre der Tresor doppelt zu sehen.
-		var fertig_offen := GameData.tresor_fertig_offen(offen, hs.rotation.y, target_s)
-		_safe_korpus[scell].visible = not fertig_offen
-		hs.visible = not fertig_offen
-		_safe_innen[scell].visible = fertig_offen
+		_safe_korpus[scell].visible = not offen
+		_safe_innen[scell].visible = offen
 	# Objekt wird bearbeitet (Dietrich, Brecheisen, Öffnen): das Beutestück am Objekt pulsiert
 	var t_now := Time.get_ticks_msec() / 1000.0
 	for c in sim.crew:

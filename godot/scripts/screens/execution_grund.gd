@@ -33,6 +33,21 @@ var _follow_floor := 0        # zuletzt gefolgte Etage (Index)
 var _cam: Camera3D
 
 var _cam_home: Transform3D
+var _cam_dist := 20.0   # Abstand der Kamera vom Blickziel (perspektivisch)
+
+## Kamera: perspektivisch, 55 Grad Neigung von oben, die Linien verjüngen sich zur Ferne.
+const CAM_NEIGUNG := 55.0
+const CAM_FOV := 30.0
+
+## Kameraposition für einen Blick auf "ziel" aus dem Abstand "d", mit der festen Neigung.
+func _cam_pose(ziel: Vector3, d: float) -> Transform3D:
+	var r := deg_to_rad(CAM_NEIGUNG)
+	var pos := ziel + Vector3(0.0, sin(r), cos(r)) * d
+	return Transform3D(Basis.looking_at(ziel - pos, Vector3.UP), pos)
+
+## Abstand, bei dem die Höhe "sichtbar" ins Bild passt (perspektivisch: sichtbare Höhe = 2 d tan(FOV/2)).
+func _cam_abstand(sichtbar: float) -> float:
+	return sichtbar * 0.5 / tan(deg_to_rad(CAM_FOV) * 0.5)
 
 var _static_floor := {}        # feste Teile des Gebäudes -> Etage (-1 = außen, immer sichtbar)
 
@@ -50,8 +65,7 @@ var _spots: Array = []        # Scheinwerfer: leuchten bei Alarm
 
 var _siren: MeshInstance3D = null  # Sirene: dreht sich und blinkt bei Alarm
 
-var _safe_nodes := {}     # Tresortüren (Zelle -> Drehpunkt)
-var _safe_innen := {}     # Offene Ansicht des Safes (Zelle -> Sprite), ersetzt Korpus und Tür, sobald die Tür ganz offen ist
+var _safe_innen := {}     # Offene Ansicht des Safes (Zelle -> Sprite), ersetzt den Korpus, sobald der Tresor offen ist
 var _safe_korpus := {}    # Geschlossener Korpus des Safes (Zelle -> Sprite)
 var _vordere_mats := []   # Materialien der Vorderwand (zur Straße): werden im Gebäude gerastert durchlässig
 var _rand_cache := {}     # Randumriss je Figurenbild (Schlüssel: Bild-ID)
@@ -350,7 +364,7 @@ func _figure(key: String) -> Node3D:
 	spr.name = "Sprite"
 	spr.texture = _tex_for(key, "idle")
 	spr.pixel_size = FIG_H / 96.0
-	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
 	spr.position = Vector3(0, FIG_H * 0.5, 0)
@@ -359,7 +373,7 @@ func _figure(key: String) -> Node3D:
 	var umriss := Sprite3D.new()
 	umriss.name = "Umriss"
 	umriss.pixel_size = FIG_H / 96.0 * 1.1
-	umriss.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	umriss.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	umriss.no_depth_test = true
 	umriss.modulate = Color(0.05, 0.05, 0.08, 0.9)
 	umriss.position = spr.position
@@ -369,7 +383,7 @@ func _figure(key: String) -> Node3D:
 	var rand := Sprite3D.new()
 	rand.name = "Rand"
 	rand.pixel_size = FIG_H / 96.0
-	rand.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	rand.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	rand.no_depth_test = true
 	rand.position = spr.position
 	rand.visible = false
