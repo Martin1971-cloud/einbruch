@@ -334,6 +334,11 @@ func _plan_schritt() -> void:
 		_next = _f + 8
 		return
 	if _warte == 0:
+		# Während die Ansicht noch gleitet, verschieben sich die Felder: erst warten, dann die Position berechnen
+		var gleitet: bool = _main.current._grid._tween != null and _main.current._grid._tween.is_running()
+		if gleitet:
+			_next = _f + 4
+			return
 		var schritt: Array = _plan[0]
 		# Warnungen blockieren den Planer, wie beim Spieler: erst mit OK schließen
 		_schliesse_dialoge(root)
