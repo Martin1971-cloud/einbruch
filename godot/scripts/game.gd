@@ -291,6 +291,12 @@ func hint_once(id: String) -> bool:
 	return true
 
 
+## Aktuellen Stand auf einen Platz speichern (aus der Spielleiste). Der alte Stand bleibt als Sicherung.
+func save_to_slot(n: int) -> void:
+	slot = n
+	save_game()
+
+
 ## Neues Spiel auf einem Platz: der Platz wird überschrieben (Bestätigung kommt vorher vom Bildschirm).
 func new_game_in_slot(n: int) -> void:
 	slot = n
