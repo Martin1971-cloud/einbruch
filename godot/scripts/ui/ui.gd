@@ -152,7 +152,8 @@ static func dropdown(items: Array, selected: int, cb: Callable) -> OptionButton:
 
 
 ## Mehrfachauswahl als Menü mit Häkchen. items: [[Anzeige, Id], ...]. cb(id, an_oder_aus).
-static func multi_menu(title: String, items: Array, selected: Array, cb: Callable) -> MenuButton:
+## Mehrfachauswahl als Knopf. Ohne Auswahl steht title dort, mit Auswahl steht auswahl dort (die Namen zeigt der Aufrufer daneben).
+static func multi_menu(title: String, items: Array, selected: Array, cb: Callable, auswahl: String) -> MenuButton:
 	var mb := MenuButton.new()
 	mb.flat = false
 	var pm := mb.get_popup()
@@ -168,12 +169,7 @@ static func multi_menu(title: String, items: Array, selected: Array, cb: Callabl
 			if pm.is_item_checked(i):
 				names.append(str(items[i][0]))
 		# Kurze Anzeige, die Namen stehen im Hinweis
-		if names.is_empty():
-			mb.text = title
-		elif names.size() == 1:
-			mb.text = names[0]
-		else:
-			mb.text = Texte.t("ui.teile") % names.size()
+		mb.text = title if names.is_empty() else auswahl
 		mb.tooltip_text = ", ".join(names) if not names.is_empty() else title
 	refresh.call()
 	pm.id_pressed.connect(func(i: int):

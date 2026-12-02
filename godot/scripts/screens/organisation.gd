@@ -173,7 +173,6 @@ func _person_card(c: Dictionary, is_driver: bool) -> PanelContainer:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 4)
 	left.custom_minimum_size = Vector2(230, 0)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var gesperrt := Game.in_haft(c.id)
 	if gesperrt:
 		_selected[c.id] = false
@@ -190,14 +189,6 @@ func _person_card(c: Dictionary, is_driver: bool) -> PanelContainer:
 		bb.disabled = not _selected[c.id]
 		bb.tooltip_text = Texte.t("org.fahrer_tip")
 		left.add_child(bb)
-	var items: Array = []
-	for gid in GameData.GEAR:
-		if gid != "none" and Game.gear_owned.has(gid):
-			items.append([Texte.t(GameData.GEAR[gid].name), gid])
-	if items.is_empty():
-		left.add_child(_l(Texte.t("org.kleidung_keine"), 12, Color(0.55, 0.6, 0.66)))
-	else:
-		left.add_child(UI.multi_menu(Texte.t("org.kleidung_waehlen"), items, _gear_pick[c.id], _gear_cb(c.id)))
 	row.add_child(left)
 	# Porträt der Person in der Mitte der Karte (zwischen Name und Fähigkeiten)
 	var pp := GameData.portrait_path(c.id)
@@ -217,10 +208,28 @@ func _person_card(c: Dictionary, is_driver: bool) -> PanelContainer:
 		sr.tooltip_text = Texte.t(GameData.SKILL_INFO.get(k, ""))
 		skills.add_child(sr)
 	row.add_child(skills)
-	# Restbreite rechts nur zum Teil: Porträt und Fähigkeiten rücken nach links an die Namen heran
+	# Kleidung direkt rechts neben den Fähigkeiten: Auswahlknopf, daneben dauerhaft die gewählten Stücke
+	var items: Array = []
+	for gid in GameData.GEAR:
+		if gid != "none" and Game.gear_owned.has(gid):
+			items.append([Texte.t(GameData.GEAR[gid].name), gid])
+	if items.is_empty():
+		row.add_child(_l(Texte.t("org.kleidung_keine"), 12, Color(0.55, 0.6, 0.66)))
+	else:
+		# Knopf „Kleidung:“ mit der Auswahl daneben, untereinander, eines pro Zeile
+		var liste := VBoxContainer.new()
+		liste.add_theme_constant_override("separation", 2)
+		var menu := UI.multi_menu(Texte.t("org.kleidung_waehlen"), items, _gear_pick[c.id], func(gid: String, on: bool) -> void:
+			_on_gear_toggle(on, c.id, gid)
+			_zeige_gewaehlt(liste, c.id), Texte.t("org.kleidung_aktiv"))
+		menu.size_flags_horizontal = Control.SIZE_FILL
+		menu.custom_minimum_size = Vector2(170, 0)
+		row.add_child(menu)
+		row.add_child(liste)
+		_zeige_gewaehlt(liste, c.id)
+	# Restbreite rechts bleibt frei
 	var rest := Control.new()
 	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rest.size_flags_stretch_ratio = 0.6
 	row.add_child(rest)
 	return _card(row)
 
@@ -376,6 +385,14 @@ func _baue_kopfzeile(team_zahl: int) -> void:
 	_nav = neu
 
 
+## Die gewählte Kleidung einer Person, je Stück eine Zeile
+func _zeige_gewaehlt(liste: VBoxContainer, id: String) -> void:
+	for k in liste.get_children():
+		k.queue_free()
+	for gid in _gear_pick[id]:
+		liste.add_child(_l(Texte.t(GameData.GEAR[gid].name), 12, Color(0.85, 0.9, 0.95)))
+
+
 ## Regler für die Schriftgröße (wie im Planer): Schrift, A−, Wert, A+
 func _schrift_zeile() -> HBoxContainer:
 	var zeile := HBoxContainer.new()
@@ -460,11 +477,6 @@ func _on_burgle_toggle(pressed: bool, id: String) -> void:
 
 
 ## Das Kleidungsmenü ruft (Kleidungs-ID, angehakt) auf; hier wird die Person ergänzt.
-func _gear_cb(id: String) -> Callable:
-	return func(gid: String, on: bool) -> void:
-		_on_gear_toggle(on, id, gid)
-
-
 func _on_gear_toggle(pressed: bool, id: String, gid: String) -> void:
 	var lst: Array = _gear_pick[id]
 	if pressed and not lst.has(gid):
