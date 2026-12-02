@@ -14,10 +14,14 @@ var _loc_box: VBoxContainer
 var _image_box: PanelContainer
 var _dialog: Label
 var _msg: Label
+## Schriftgröße der Ortskarte, mit A− und A+ einstellbar (Grenzen wie im Planer)
+var _text_size := 13
+var _text_lbl: Label
 
 
 func _ready() -> void:
 	_selected = Game.target_id
+	_text_size = clampi(int(Game.settings.text_size), PlannerDaten.TEXT_MIN, PlannerDaten.TEXT_MAX)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(UI.backdrop())
 	var root := VBoxContainer.new()
@@ -40,24 +44,23 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation", 10)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
-	# Breiten: Stadtplan größer, Ortsbild schmaler (Verhältnis 1,7 : 0,8 : 1)
+	# Breiten: Stadtplan groß, Bild und Ortskarte (rechts) etwas breiter als das Bild allein
 	var map_card := _map_card()
 	map_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_card.size_flags_stretch_ratio = 2.4
 	body.add_child(map_card)
 	var image_card := _image_card()
 	image_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	image_card.size_flags_stretch_ratio = 0.8
+	image_card.size_flags_stretch_ratio = 0.6
 	body.add_child(image_card)
 	var info_card := _info_card()
 	info_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info_card.size_flags_stretch_ratio = 0.7
+	info_card.size_flags_stretch_ratio = 0.9
 	body.add_child(info_card)
 
 	_msg = UI.label("", 14, Color(0.85, 0.95, 0.75))
 	_msg.autowrap_mode = TextServer.AUTOWRAP_OFF
 	root.add_child(_msg)
-	root.add_child(_action_bar())
 	_refresh()
 
 
@@ -183,13 +186,34 @@ func _info_card() -> PanelContainer:
 	col.add_theme_constant_override("separation", 8)
 	col.custom_minimum_size = Vector2(300, 0)
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(UI.label(Texte.t("stadt.ort"), 12, Color(0.89, 0.71, 0.35)))
+	var kopf := HBoxContainer.new()
+	kopf.add_theme_constant_override("separation", 6)
+	kopf.add_child(UI.label(Texte.t("stadt.ort"), 12, Color(0.89, 0.71, 0.35)))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	kopf.add_child(sp)
+	kopf.add_child(UI.label(Texte.t("plan.schrift"), 12, Color(0.85, 0.85, 0.9)))
+	kopf.add_child(UI.button("A−", func() -> void: _set_text_size(_text_size - 1), 36))
+	_text_lbl = UI.label(str(_text_size), 12, Color(0.85, 0.85, 0.9))
+	kopf.add_child(_text_lbl)
+	kopf.add_child(UI.button("A+", func() -> void: _set_text_size(_text_size + 1), 36))
+	col.add_child(kopf)
 	_loc_box = VBoxContainer.new()
 	_loc_box.add_theme_constant_override("separation", 6)
 	col.add_child(_loc_box)
+	var luft := Control.new()
+	luft.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(luft)
+	col.add_child(_action_bar())
 	var c := _panel(col)
 	c.custom_minimum_size = Vector2(300, 0)
 	return c
+
+
+func _set_text_size(v: int) -> void:
+	_text_size = clampi(v, PlannerDaten.TEXT_MIN, PlannerDaten.TEXT_MAX)
+	_text_lbl.text = str(_text_size)
+	_refresh()
 
 
 func _with_icon(b: Button, icon_name: String) -> Button:
@@ -202,18 +226,18 @@ func _with_icon(b: Button, icon_name: String) -> Button:
 	return b
 
 
-func _action_bar() -> PanelContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.add_child(_with_icon(UI.button(Texte.t("stadt.umsehen"), _on_look, 0), "look"))
-	row.add_child(_with_icon(UI.button(Texte.t("stadt.sprechen"), _on_informant, 0), "talk"))
-	var hints := [Texte.t("stadt.hint_umsehen"), Texte.t("stadt.hint_informant")]
-	var bi := 0
-	for b in row.get_children():
+## Handlungen am gewählten Ort, unter den Ortsangaben (untereinander, volle Breite)
+func _action_bar() -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	var umsehen := _with_icon(UI.button(Texte.t("stadt.umsehen"), _on_look, 0), "look")
+	umsehen.tooltip_text = Texte.t("stadt.hint_umsehen")
+	var sprechen := _with_icon(UI.button(Texte.t("stadt.sprechen"), _on_informant, 0), "talk")
+	sprechen.tooltip_text = Texte.t("stadt.hint_informant")
+	for b in [umsehen, sprechen]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.tooltip_text = hints[bi]
-		bi += 1
-	return _panel(row)
+		col.add_child(b)
+	return col
 
 
 func _panel(content: Control) -> PanelContainer:
@@ -236,10 +260,10 @@ func _refresh() -> void:
 		c.queue_free()
 	var erfolgreich := Game.stufe_of(_selected) > 0
 	var name_col := Color(0.55, 0.92, 0.55) if erfolgreich else Color(0.97, 0.85, 0.55)
-	_loc_box.add_child(UI.label(Texte.t(t.name), 19, name_col))
+	_loc_box.add_child(UI.label(Texte.t(t.name), _text_size + 6, name_col))
 	if t.has("info"):
-		_loc_box.add_child(UI.label(Texte.t(t.info), 13, Color(0.89, 0.71, 0.35), true))
-	_loc_box.add_child(UI.label(Texte.t(t.desc), 13, Color(0.92, 0.92, 0.95), true))
+		_loc_box.add_child(UI.label(Texte.t(t.info), _text_size, Color(0.89, 0.71, 0.35), true))
+	_loc_box.add_child(UI.label(Texte.t(t.desc), _text_size, Color(0.92, 0.92, 0.95), true))
 	var lvl: int = int(Game.intel.get(_selected, 0))
 	var q: Dictionary = Game.quelle_of(_selected)
 	var shown_facts: Array = []
@@ -250,10 +274,10 @@ func _refresh() -> void:
 	shown_facts.insert(0, [Texte.t("stadt.polizeizeit"), Texte.t("stadt.polizeizeit_wert") % GameData.police_text(t, bool(q.get("inf", false)))])
 	for f in shown_facts:
 		var h := HBoxContainer.new()
-		var k := UI.label(Texte.t(GameData.FAKTEN.get(f[0], f[0])), 13, Color(0.7, 0.75, 0.82))
+		var k := UI.label(Texte.t(GameData.FAKTEN.get(f[0], f[0])), _text_size, Color(0.7, 0.75, 0.82))
 		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(k)
-		h.add_child(UI.label(Texte.t(str(f[1])), 13))
+		h.add_child(UI.label(Texte.t(str(f[1])), _text_size))
 		_loc_box.add_child(h)
 	var req := VBoxContainer.new()
 	for skill in t.bedarf:
@@ -266,13 +290,13 @@ func _refresh() -> void:
 			txt = Texte.t("stadt.skill_ca") % [nm, int(round(wert / 5.0)) * 5]
 		else:
 			txt = Texte.t("stadt.skill_ab") % [nm, wert, Texte.t(t.bedarf[skill].grund)]
-		req.add_child(UI.label(txt, 11, Color(0.8, 0.85, 0.9), true))
+		req.add_child(UI.label(txt, _text_size - 2, Color(0.8, 0.85, 0.9), true))
 	_loc_box.add_child(UI.fold(Texte.t("stadt.braucht"), req, true))
-	_loc_box.add_child(UI.label(Texte.t("stadt.ermittlung") % _ermittlung_text(lvl), 13, Color(0.6, 0.85, 1.0), true))
+	_loc_box.add_child(UI.label(Texte.t("stadt.ermittlung") % _ermittlung_text(lvl), _text_size, Color(0.6, 0.85, 1.0), true))
 	if lvl >= 2:
-		_loc_box.add_child(UI.label(Texte.t("plan.beutewert") % GameData.loot_text(t, lvl), 13, Color(0.97, 0.85, 0.55)))
+		_loc_box.add_child(UI.label(Texte.t("plan.beutewert") % GameData.loot_text(t, lvl), _text_size, Color(0.97, 0.85, 0.55)))
 	if erfolgreich:
-		_loc_box.add_child(UI.label(Texte.t("stadt.erfolgreich"), 15, Color(0.55, 0.92, 0.55)))
+		_loc_box.add_child(UI.label(Texte.t("stadt.erfolgreich"), _text_size + 2, Color(0.55, 0.92, 0.55)))
 	_refresh_image()
 
 

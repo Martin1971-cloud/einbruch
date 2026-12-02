@@ -15,13 +15,17 @@ var _selected := {}
 var _burgle := {}  # Fahrer, die zusätzlich einbrechen (Rolle „Einbrecher“)
 var _gear_pick := {}
 var _people_box: VBoxContainer
-var _shop_box: VBoxContainer
+var _besitz_box: VBoxContainer
 var _shop_hint: Label
 var _cover_box: VBoxContainer
 var _cost_label: Label
 var _summary: Label
 var _nav: Control  # Navigationsleiste oben; zeigt die Live-Auswahl im Team
 var _msg: Label
+## Schrift: A− und A+ skalieren alle Texte dieses Bildschirms um denselben Faktor
+var _text_size := 13
+var _text_basis := 13   # Schriftgröße aus den Einstellungen; Faktor = _text_size / _text_basis
+var _text_lbl: Label
 
 
 func _ready() -> void:
@@ -52,10 +56,21 @@ func _ready() -> void:
 
 	_nav = Navigation.leiste(main, "organisation", [], _selected_ids(false).size())
 	root.add_child(_nav)
-	root.add_child(_l(Texte.t("org.titel"), 24, Color(0.95, 0.8, 0.4)))
+	_text_basis = clampi(int(Game.settings.text_size), PlannerDaten.TEXT_MIN, PlannerDaten.TEXT_MAX)
+	_text_size = _text_basis
+	var titel := HBoxContainer.new()
+	titel.add_child(_l(Texte.t("org.titel"), 24, Color(0.95, 0.8, 0.4)))
+	var titel_abstand := Control.new()
+	titel_abstand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titel.add_child(titel_abstand)
+	titel.add_child(_schrift_zeile())
+	root.add_child(titel)
 	root.add_child(_l(Texte.t("org.ziel_zeile") % [Texte.t(GameData.TARGETS[Game.target_id].name), Game.stufe_of(Game.target_id), _fmt(Game.money)], 14, Color(0.8, 0.85, 0.92)))
 	_summary = _l("", 14, Color(0.85, 0.9, 0.95))
 	root.add_child(_summary)
+	# Kosten direkt unter der Teamzeile, damit Team und Preis zusammen oben stehen
+	_cost_label = _l("", 14, Color(0.85, 0.9, 0.95))
+	root.add_child(_cost_label)
 
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 12)
@@ -64,6 +79,7 @@ func _ready() -> void:
 
 	# Links: Personen. Nur diese Liste scrollt.
 	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 0)  # gleiche Höhe wie die Kopfzeile der Mitte
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(_l(Texte.t("org.personen"), 12, Color(0.89, 0.71, 0.35)))
@@ -77,32 +93,29 @@ func _ready() -> void:
 	scroll.add_child(_people_box)
 	cols.add_child(left)
 
-	# Mitte: Bedarf des Ziels und Abdeckung durch das Team. Feste Breite, scrollt nicht.
+	# Mitte: drei Blöcke untereinander, gleich hoch verteilt. Feste Breite, scrollt nicht.
 	var mid := VBoxContainer.new()
-	mid.custom_minimum_size = Vector2(320, 0)
+	mid.custom_minimum_size = Vector2(440, 0)
 	mid.add_theme_constant_override("separation", 8)
+	# Kopfzeilen wie links (Überschrift und Zeile darunter): so beginnen die Blöcke auf gleicher Höhe wie die Personenkarten
+	var mid_kopf := VBoxContainer.new()
+	mid_kopf.add_theme_constant_override("separation", 0)
+	mid_kopf.add_child(_l(Texte.t("org.mitte_titel"), 12, Color(0.89, 0.71, 0.35)))
+	mid_kopf.add_child(_l(Texte.t("org.mitte_zeile"), 12, Color(0.65, 0.7, 0.78)))
+	mid.add_child(mid_kopf)
 	_cover_box = VBoxContainer.new()
 	_cover_box.add_theme_constant_override("separation", 6)
-	mid.add_child(_scroll_col(UI.fold(Texte.t("org.bedarf"), _cover_box, true)))
-	cols.add_child(mid)
-	# Rechts: Einkauf. Feste Breite, scrollt nicht.
-	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(300, 0)
-	right.add_theme_constant_override("separation", 8)
-	right.add_child(_l(Texte.t("org.ausruestung"), 12, Color(0.89, 0.71, 0.35)))
-	_shop_box = VBoxContainer.new()
-	_shop_box.add_theme_constant_override("separation", 3)
+	mid.add_child(_block(_scroll_col(UI.fold(Texte.t("org.bedarf"), _cover_box, true))))
+	# Einkauf-Hinweis: wo die Ausrüstung herkommt, zwischen Bedarf und Besitz
 	_shop_hint = _l("", 12, Color(0.85, 0.88, 0.94))
 	_shop_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var shop_col := VBoxContainer.new()
-	shop_col.add_theme_constant_override("separation", 6)
-	shop_col.add_child(_shop_hint)
-	shop_col.add_child(_card(_shop_box))
-	right.add_child(_scroll_col(shop_col))
-	cols.add_child(right)
+	mid.add_child(_block(_card(_shop_fold(Texte.t("org.ausruestung"), _shop_hint))))
+	# Besitz: was das Team schon hat
+	_besitz_box = VBoxContainer.new()
+	_besitz_box.add_theme_constant_override("separation", 3)
+	mid.add_child(_block(_card(_besitz_box)))
+	cols.add_child(mid)
 
-	_cost_label = _l("", 14)
-	root.add_child(_cost_label)
 	_msg = _l("", 14, Color(1, 0.6, 0.5))
 	root.add_child(_msg)
 
@@ -204,6 +217,11 @@ func _person_card(c: Dictionary, is_driver: bool) -> PanelContainer:
 		sr.tooltip_text = Texte.t(GameData.SKILL_INFO.get(k, ""))
 		skills.add_child(sr)
 	row.add_child(skills)
+	# Restbreite rechts nur zum Teil: Porträt und Fähigkeiten rücken nach links an die Namen heran
+	var rest := Control.new()
+	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rest.size_flags_stretch_ratio = 0.6
+	row.add_child(rest)
 	return _card(row)
 
 
@@ -283,7 +301,7 @@ func _shop_fold(title: String, content: Control) -> PanelContainer:
 
 
 func _build_shop() -> void:
-	for c in _shop_box.get_children():
+	for c in _besitz_box.get_children():
 		c.queue_free()
 	_shop_hint.text = Texte.t("org.shop_hint")
 	var owned := VBoxContainer.new()
@@ -292,19 +310,19 @@ func _build_shop() -> void:
 	for tid in GameData.TOOLS:
 		if Game.tools_owned.has(tid):
 			tnames.append(Texte.t(GameData.TOOLS[tid].name))
-	owned.add_child(_w(Texte.t("org.werkzeug_zeile") % (", ".join(tnames) if not tnames.is_empty() else Texte.t("keines")), 12))
+	owned.add_child(_w(Texte.t("org.werkzeug_zeile") % (", ".join(tnames) if not tnames.is_empty() else Texte.t("keines")), 14))
 	var gnames: Array = []
 	for gid in GameData.GEAR:
 		if gid != "none" and Game.gear_owned.has(gid):
 			gnames.append(Texte.t(GameData.GEAR[gid].name))
-	owned.add_child(_w(Texte.t("org.kleidung_liste") % (", ".join(gnames) if not gnames.is_empty() else Texte.t("journal.beute_keine")), 12))
+	owned.add_child(_w(Texte.t("org.kleidung_liste") % (", ".join(gnames) if not gnames.is_empty() else Texte.t("journal.beute_keine")), 14))
 	if Game.car_id == "":
-		owned.add_child(_w(Texte.t("org.fluchtwagen_keiner"), 12))
+		owned.add_child(_w(Texte.t("org.fluchtwagen_keiner"), 14))
 	else:
 		var car := GameData.car_now(Game.car_id, 85.0)
 		var how := Texte.t("org.gemietet") % _fmt(int(car.rent)) if Game.car_id == "limo" else Texte.t("org.gekauft")
-		owned.add_child(_w(Texte.t("org.fluchtwagen_info") % [Texte.t(car.name), how], 12))
-	_shop_box.add_child(_shop_fold(Texte.t("org.besitz"), owned))
+		owned.add_child(_w(Texte.t("org.fluchtwagen_info") % [Texte.t(car.name), how], 14))
+	_besitz_box.add_child(_shop_fold(Texte.t("org.besitz"), owned))
 
 
 ## Wer das Werkzeug benutzen kann (wie im Original: Fähigkeit und Mindeststufe).
@@ -358,6 +376,36 @@ func _baue_kopfzeile(team_zahl: int) -> void:
 	_nav = neu
 
 
+## Regler für die Schriftgröße (wie im Planer): Schrift, A−, Wert, A+
+func _schrift_zeile() -> HBoxContainer:
+	var zeile := HBoxContainer.new()
+	zeile.add_theme_constant_override("separation", 6)
+	zeile.add_child(_l(Texte.t("plan.schrift"), 12, Color(0.85, 0.85, 0.9)))
+	zeile.add_child(UI.button("A−", func() -> void: _set_text_size(_text_size - 1), 36))
+	_text_lbl = _l(str(_text_size), 12, Color(0.85, 0.85, 0.9))
+	zeile.add_child(_text_lbl)
+	zeile.add_child(UI.button("A+", func() -> void: _set_text_size(_text_size + 1), 36))
+	return zeile
+
+
+func _set_text_size(v: int) -> void:
+	_text_size = clampi(v, PlannerDaten.TEXT_MIN, PlannerDaten.TEXT_MAX)
+	_text_lbl.text = str(_text_size)
+	_skaliere(self)
+
+
+## Setzt jede Schrift auf den Grundwert mal Faktor. Der Grundwert wird beim ersten Mal gemerkt,
+## damit sich die Größen nicht aufschaukeln, wenn der Regler mehrmals bewegt wird.
+func _skaliere(node: Node) -> void:
+	var faktor := float(_text_size) / float(_text_basis)
+	for c in node.get_children():
+		if c is Label or c is Button:
+			if not c.has_meta("schrift_basis"):
+				c.set_meta("schrift_basis", c.get_theme_font_size("font_size"))
+			c.add_theme_font_size_override("font_size", roundi(float(c.get_meta("schrift_basis")) * faktor))
+		_skaliere(c)
+
+
 func _refresh_summary() -> void:
 	var b := _selected_ids(false).size()
 	var d := _selected_ids(true).size()
@@ -370,9 +418,10 @@ func _refresh_summary() -> void:
 	elif d < 1:
 		missing = Texte.t("org.fehlt_fahrer")
 	_summary.text = Texte.t("org.team_zeile") % [b, d, Texte.t("org.bereit") if missing == "" else Texte.t("org.es_fehlt") % missing]
-	_cost_label.text = Texte.t("org.kosten") % [_fmt(_cost()), _fmt(Game.money)]
+	_cost_label.text = Texte.t("org.kosten") % _fmt(_cost())
 	_refresh_cover()
 	_build_shop()
+	_skaliere(self)
 
 
 func _on_toggle(pressed: bool, id: String) -> void:
@@ -512,6 +561,13 @@ func _scroll_col(content: Control) -> ScrollContainer:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(content)
 	return sc
+
+
+## Ein Block der Mittelspalte: füllt die Höhe, alle Blöcke bekommen gleich viel davon
+func _block(content: Control) -> Control:
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.size_flags_stretch_ratio = 1.0
+	return content
 
 
 func _card(content: Control) -> PanelContainer:
