@@ -789,6 +789,9 @@ func _loot_names(taken: bool) -> Array:
 	var out: Array = []
 	for lid in loot_order:
 		var l: Dictionary = loot[lid]
+		# Dekoobjekte sind keine Beute: sie stehen weder bei erbeutet noch bei zurückgelassen
+		if str(l.kat) == "deko":
+			continue
 		var got: bool = l.state == "DELIVERED" or l.state == "CARRIED"
 		if got == taken:
 			out.append(l.name)

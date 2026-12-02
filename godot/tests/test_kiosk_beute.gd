@@ -80,6 +80,9 @@ func _init() -> void:
 	for lid in ["deko_regal", "deko_zeitung"]:
 		var zustand: String = str(sim.loot[lid].state)
 		_check(zustand != "CARRIED" and zustand != "DELIVERED", "%s bleibt liegen (Zustand %s)" % [lid, zustand])
+	# Die Auflistung „zurückgelassen“ zeigt nur echte Beute, keine Dekoration
+	var zurueck: Array = sim.result().get("loot_missed", [])
+	_check(zurueck.is_empty(), "Zurückgelassen ist leer, Dekoration fehlt in der Auflistung (%s)" % str(zurueck))
 
 	print("Auszahlung:")
 	var erwartet := GameData.auszahlung([[6000, "bargeld"], [22000, "bargeld"]], "allround")
