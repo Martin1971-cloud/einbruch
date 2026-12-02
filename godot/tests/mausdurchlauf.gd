@@ -134,7 +134,6 @@ func _start() -> void:
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
 		["Planung speichern", func(): _klick_key("plan.speichern")],
 		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("nav.ausfuehrung")],
-		["Gespeicherte Planung wählen", func(): _klick_im_dialog(Texte.t("plan.planung_nr") % 1)],
 		["Ausführung läuft", func(): _snap("15_ausfuehrung_start")],
 		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
 		["Ausführung abwarten", func(): _warten_ende()],
