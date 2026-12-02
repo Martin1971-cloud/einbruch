@@ -417,7 +417,8 @@ func _draw() -> void:
 		var pts: Array = [pos]          # Haltepunkte (für die Nummern)
 		var line: Array = [pos]         # Weg entlang der begehbaren Unterfelder
 		var prev_f: Vector2i = Sim.center_i(Sim._v2i(c.start))
-		for a in actions:
+		for ai in range(actions.size()):
+			var a: Dictionary = actions[ai]
 			var goal := Vector2i(-1, -1)
 			var obj_pos := Vector2(-1, -1)
 			if a.t == "MOVE" and a.has("fine"):
@@ -434,7 +435,7 @@ func _draw() -> void:
 						obj_pos = _c(l.pos)
 			if goal.x < 0:
 				if obj_pos.x >= 0:
-					_waypoints.append({"pos": obj_pos + shift, "action": a, "who": c.name, "color": col})
+					_waypoints.append({"pos": obj_pos + shift, "action": a, "who": c.name, "color": col, "id": c.id, "i": ai})
 				continue
 			for f in Sim.plan_route(target, prev_f, goal):
 				line.append(_fpos(f) + shift)
@@ -442,7 +443,7 @@ func _draw() -> void:
 				line.append(_fpos(goal) + shift)
 			var gp := _fpos(goal) + shift
 			pts.append(gp)
-			_waypoints.append({"pos": gp, "action": a, "who": c.name, "color": col})
+			_waypoints.append({"pos": gp, "action": a, "who": c.name, "color": col, "id": c.id, "i": ai})
 			prev_f = goal
 		# Keine Laufwege mehr: nur die nummerierten Aktionsmarken. Die Marken der gewählten Person sind größer.
 		var mr := _cell * (0.44 if c.id == selected_id else 0.36)
@@ -452,6 +453,12 @@ func _draw() -> void:
 			draw_circle(q, mr, Color(col, fade))
 			_text_center(q, str(n), Color(0.05, 0.05, 0.08), _cell * 0.4)
 			n += 1
+
+	# Der gewählte Schritt (aus Zeitleiste oder Marke) bekommt einen Ring, auch wenn er ohne Zahl ist
+	if not marked_step.is_empty():
+		for w in _waypoints:
+			if w.id == marked_step.id and int(w.i) == int(marked_step.i):
+				draw_arc(w.pos, _cell * 0.5, 0, TAU, 24, Color(0.98, 0.85, 0.35), 3.0)
 
 	# Personen auf Startpositionen
 	for i in range(team.size()):

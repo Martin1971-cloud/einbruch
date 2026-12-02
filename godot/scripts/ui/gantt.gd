@@ -32,6 +32,7 @@ const COL := {
 const ALARM := Color(1.0, 0.35, 0.3)
 
 var segments: Dictionary = {}   # crew id -> Array of {i, t, start, end}
+var hervor := {}                 # {"id": Person, "i": Schritt}: der Balken, der über der Marke im Grundriss liegt
 var labels: Dictionary
 var labels_voll: Dictionary = {}     # crew id -> Array of Strings (Beschriftung je Aktion)
 var crew: Array = []            # [{id, name, color}]
@@ -185,7 +186,12 @@ func _draw() -> void:
 			var w := maxf(x2b - x1, 3.0)
 			var col: Color = COL.get(s.t, Color.GRAY)
 			var r := Rect2(x1 + 0.5, y + 5, w - 1.0, _rh() - 10)
+			var hoch: bool = c.id == hervor.get("id", "") and int(s.i) == int(hervor.get("i", -1))
+			if hoch:
+				r = r.grow(2.0)
 			_bar(r, col)
+			if hoch:
+				draw_rect(r.grow(1.0), Color(0.98, 0.85, 0.35), false, 2.0)
 			# Lautstärke des Schrittes: kleines Schild oben links am Balken (auch bei kurzen Balken sichtbar)
 			var db_b := float(s.get("loud", 0.0))
 			if db_b > LOUD_STD + 0.5:

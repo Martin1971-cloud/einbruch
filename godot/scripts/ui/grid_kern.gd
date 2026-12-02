@@ -4,12 +4,27 @@ extends Control
 signal cell_clicked(cell: Vector2i)
 signal point_clicked(fine: Vector2i)   # genaue Stelle in Unterfeldern (vor cell_clicked)
 signal person_clicked(id: String)  # Klick auf eine Person im Grundriss (wählt sie aus)
+signal step_clicked(crew_id: String, index: int)  # Klick auf eine Aktionsmarke: der Schritt wird gewählt
+signal step_hovered(crew_id: String, index: int)  # Mauszeiger über einer Marke (leer und -1, wenn keine)
+var _hover_step := {}  # zuletzt gemeldete Marke, damit nur Wechsel gemeldet werden
+var marked_step := {}  # {"id": Person, "i": Schritt}: der Schritt, der im Grundriss hervorgehoben wird
 
 ## Rasteransicht, Grundlage: Koordinaten, Ansicht und Zoom, Kacheln, Hilfen für Text und Symbole, Sicht.
 
 var describe: Callable = Callable()   # Text einer Aktion (vom Planer gesetzt)
 
 var _waypoints: Array = []
+
+## Nächste Aktionsmarke am Bildschirmpunkt (Index in _waypoints), -1 wenn keine in Reichweite ist.
+func _schritt_bei(pos: Vector2) -> int:
+	var best := -1
+	var bd := _cell * 0.45
+	for i in range(_waypoints.size()):
+		var d := (_waypoints[i].pos as Vector2).distance_to(pos)
+		if d < bd:
+			bd = d
+			best = i
+	return best
 
 var selected_id := ""  # die gerade ausgewählte Person (wird markiert)
 

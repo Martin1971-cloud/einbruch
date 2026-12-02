@@ -139,7 +139,14 @@ func _toggle_liste() -> void:
 ## Klick auf einen Balken: den Schritt auswählen und seine Details zeigen (Bearbeiten über die Detailzeile).
 func _select_step(crew_id: String, idx: int) -> void:
 	_sel = {"id": crew_id, "i": idx}
+	_grid.marked_step = {"id": crew_id, "i": idx}
+	_grid.queue_redraw()
 	_refresh_detail()
+
+## Hover über einer Marke im Grundriss: der Balken in der Zeitleiste wird größer. Leer = zurücknehmen.
+func _hervorheben(crew_id: String, idx: int) -> void:
+	_gantt.hervor = {"id": crew_id, "i": idx}
+	_gantt.queue_redraw()
 
 ## Details des ausgewählten Schritts aus der Simulation: Zeitraum, Ergebnis, Dauer, Lärm und Fehler.
 func _refresh_detail() -> void:

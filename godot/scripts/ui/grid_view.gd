@@ -48,6 +48,7 @@ func _gui_input(event: InputEvent) -> void:
 		if hc != _hover_cell:
 			_hover_cell = hc
 			queue_redraw()
+		_melde_hover(_schritt_bei(event.position))
 	elif event is InputEventMouseMotion and _pressing:
 		var mm := event as InputEventMouseMotion
 		if not _dragged and mm.position.distance_to(_press) < 4.0:
@@ -66,6 +67,12 @@ func _gui_input(event: InputEvent) -> void:
 ## Ein Klick auf das Feld an Position pos (Bildschirm): Limousine, Feld, Person.
 func _click(pos: Vector2) -> void:
 	_layout()
+	# Klick auf eine Aktionsmarke wählt ihren Schritt
+	var s := _schritt_bei(pos)
+	if s >= 0:
+		var w: Dictionary = _waypoints[s]
+		step_clicked.emit(w.id, int(w.i))
+		return
 	# Klick auf die Limousine zählt wie ein Klick auf das Wagenfeld (Einsteigen)
 	if target.points.has("fluchtwagen"):
 		var car_ex := Sim._v2i(target.points["fluchtwagen"])
@@ -153,9 +160,22 @@ func _reset_view() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		queue_redraw()
-	elif what == NOTIFICATION_MOUSE_EXIT and _hover_cell != Vector2i(-1, -1):
-		_hover_cell = Vector2i(-1, -1)
-		queue_redraw()
+	elif what == NOTIFICATION_MOUSE_EXIT:
+		if _hover_cell != Vector2i(-1, -1):
+			_hover_cell = Vector2i(-1, -1)
+			queue_redraw()
+		_melde_hover(-1)
+
+## Meldet die Marke unter dem Mauszeiger nur, wenn sie sich ändert (Index in _waypoints, -1 = keine).
+func _melde_hover(s: int) -> void:
+	var info := {} if s < 0 else {"id": _waypoints[s].id, "i": int(_waypoints[s].i)}
+	if info == _hover_step:
+		return
+	_hover_step = info
+	if info.is_empty():
+		step_hovered.emit("", -1)
+	else:
+		step_hovered.emit(info.id, info.i)
 
 func set_frame(f: Dictionary, noise: Array) -> void:
 	## Zeigt den Zustand zu einem Zeitpunkt der Vorschau. Leeres Dictionary = Planungsansicht.
@@ -188,13 +208,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 			namen.append(Texte.t(str(z.name)))
 		var status := Texte.t("grid.alarm_aus") if alarm_aus() else Texte.t("grid.alarm_aktiv")
 		return "%s – %s\n%s" % [Texte.t(str(target.panel.name)), status, ", ".join(namen)]
-	var best := -1
-	var bd := _cell * 0.45
-	for i in range(_waypoints.size()):
-		var d := (_waypoints[i].pos as Vector2).distance_to(at_position)
-		if d < bd:
-			bd = d
-			best = i
+	var best := _schritt_bei(at_position)
 	var wp_txt := ""
 	if best >= 0:
 		var w: Dictionary = _waypoints[best]
