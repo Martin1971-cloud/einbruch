@@ -81,8 +81,9 @@ func _ready() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 0)  # gleiche Höhe wie die Kopfzeile der Mitte
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_stretch_ratio = 1.6  # Personen etwas schmaler, die Mitte etwas breiter
 	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(_l(Texte.t("org.personen"), 12, Color(0.89, 0.71, 0.35)))
+	left.add_child(_kopf(Texte.t("org.personen"), 12, Color(0.89, 0.71, 0.35)))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -96,16 +97,19 @@ func _ready() -> void:
 	# Mitte: drei Blöcke untereinander, gleich hoch verteilt. Feste Breite, scrollt nicht.
 	var mid := VBoxContainer.new()
 	mid.custom_minimum_size = Vector2(440, 0)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.add_theme_constant_override("separation", 8)
 	# Kopfzeilen wie links (Überschrift und Zeile darunter): so beginnen die Blöcke auf gleicher Höhe wie die Personenkarten
 	var mid_kopf := VBoxContainer.new()
 	mid_kopf.add_theme_constant_override("separation", 0)
-	mid_kopf.add_child(_l(Texte.t("org.mitte_titel"), 12, Color(0.89, 0.71, 0.35)))
-	mid_kopf.add_child(_l(Texte.t("org.mitte_zeile"), 12, Color(0.65, 0.7, 0.78)))
+	mid_kopf.add_child(_kopf(Texte.t("org.mitte_titel"), 12, Color(0.89, 0.71, 0.35)))
+	mid_kopf.add_child(_kopf(Texte.t("org.mitte_zeile"), 12, Color(0.65, 0.7, 0.78)))
 	mid.add_child(mid_kopf)
 	_cover_box = VBoxContainer.new()
 	_cover_box.add_theme_constant_override("separation", 6)
-	mid.add_child(_block(_scroll_col(UI.fold(Texte.t("org.bedarf"), _cover_box, true))))
+	var bedarf := UI.fold(Texte.t("org.bedarf"), _cover_box, true)
+	_fett_knopf(bedarf.get_child(0).get_child(0))
+	mid.add_child(_block(_scroll_col(bedarf)))
 	# Einkauf-Hinweis: wo die Ausrüstung herkommt, zwischen Bedarf und Besitz
 	_shop_hint = _l("", 12, Color(0.85, 0.88, 0.94))
 	_shop_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -113,6 +117,7 @@ func _ready() -> void:
 	# Besitz: was das Team schon hat
 	_besitz_box = VBoxContainer.new()
 	_besitz_box.add_theme_constant_override("separation", 3)
+	_besitz_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mid.add_child(_block(_card(_besitz_box)))
 	cols.add_child(mid)
 
@@ -151,7 +156,7 @@ func _build_people() -> void:
 		var is_driver: bool = c.get("driver", false)
 		var group := Texte.t("org.grp_fahrer") if is_driver else Texte.t("org.grp_einbrecher")
 		if group != last_group:
-			_people_box.add_child(_l(group, 12, Color(0.89, 0.71, 0.35)))
+			_people_box.add_child(_kopf(group, 12, Color(0.89, 0.71, 0.35)))
 			last_group = group
 		_people_box.add_child(_person_card(c, is_driver))
 
@@ -293,7 +298,6 @@ func _refresh_cover() -> void:
 			grid.add_child(_l("✗ −%d %%" % (need - have), 14, Color(1, 0.5, 0.45)))
 		grid.get_child(grid.get_child_count() - 1).tooltip_text = Texte.t(bedarf[skill].grund)
 	_cover_box.add_child(grid)
-	_cover_box.add_child(_l(Texte.t("org.abdeckung_tip"), 11, Color(0.55, 0.6, 0.66)))
 
 
 # ---------------------------------------------------------------- Einkauf
@@ -305,6 +309,7 @@ func _shop_fold(title: String, content: Control) -> PanelContainer:
 	var is_open: bool = _shop_open.get(title, true)   # Besitz ist standardmäßig ausgeklappt
 	var f := UI.fold(title, content, is_open)
 	var head: Button = f.get_child(0).get_child(0)
+	_fett_knopf(head)
 	head.toggled.connect(func(on: bool): _shop_open[title] = on)
 	return f
 
@@ -331,7 +336,9 @@ func _build_shop() -> void:
 		var car := GameData.car_now(Game.car_id, 85.0)
 		var how := Texte.t("org.gemietet") % _fmt(int(car.rent)) if Game.car_id == "limo" else Texte.t("org.gekauft")
 		owned.add_child(_w(Texte.t("org.fluchtwagen_info") % [Texte.t(car.name), how], 14))
-	_besitz_box.add_child(_shop_fold(Texte.t("org.besitz"), owned))
+	var besitz := _shop_fold(Texte.t("org.besitz"), owned)
+	besitz.size_flags_vertical = Control.SIZE_EXPAND_FILL  # füllt den Kasten bis unten aus
+	_besitz_box.add_child(besitz)
 
 
 ## Wer das Werkzeug benutzen kann (wie im Original: Fähigkeit und Mindeststufe).
@@ -383,6 +390,31 @@ func _baue_kopfzeile(team_zahl: int) -> void:
 	eltern.move_child(neu, _nav.get_index())
 	_nav.queue_free()
 	_nav = neu
+
+
+## Überschriften: fett und zwei Stufen größer als die Schrift der Zeilen
+const KOPF_PLUS := 2
+static var _fett_schrift: Font
+
+
+static func _fett() -> Font:
+	if _fett_schrift == null:
+		var f := FontVariation.new()
+		f.base_font = ThemeDB.fallback_font
+		f.variation_embolden = 0.8
+		_fett_schrift = f
+	return _fett_schrift
+
+
+func _kopf(text: String, size: int, col: Color) -> Label:
+	var lbl := _l(text, size + KOPF_PLUS, col)
+	lbl.add_theme_font_override("font", _fett())
+	return lbl
+
+
+func _fett_knopf(b: Button) -> void:
+	b.add_theme_font_override("font", _fett())
+	b.add_theme_font_size_override("font_size", b.get_theme_font_size("font_size") + KOPF_PLUS)
 
 
 ## Die gewählte Kleidung einer Person, je Stück eine Zeile
