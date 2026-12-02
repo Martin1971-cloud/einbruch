@@ -191,7 +191,33 @@ static func hinweis(host: Node, titel: String, text: String) -> void:
 	dlg.ok_button_text = Texte.t("hint.verstanden")
 	dlg.dialog_autowrap = true
 	dlg.get_label().add_theme_font_size_override("font_size", 14)
-	host.add_child(dlg)
-	dlg.confirmed.connect(dlg.queue_free)
-	dlg.canceled.connect(dlg.queue_free)
-	dlg.popup_centered(Vector2i(560, 0))
+	dialog_zeigen(host, dlg, 560)
+
+## Modale Dialoge nacheinander: Godot erlaubt nur ein modales Fenster gleichzeitig, sonst meldet es einen Fehler.
+## Der nächste Dialog erscheint, sobald der aktuelle geschlossen ist.
+static var _warteschlange: Array = []
+static var _offen: AcceptDialog = null
+
+static func dialog_zeigen(host: Node, dlg: AcceptDialog, breite: int) -> void:
+	_warteschlange.append([host, dlg, breite])
+	if _offen == null or not is_instance_valid(_offen):
+		_naechster_dialog()
+
+static func _naechster_dialog() -> void:
+	while not _warteschlange.is_empty():
+		var eintrag: Array = _warteschlange.pop_front()
+		var host: Node = eintrag[0]
+		var dlg: AcceptDialog = eintrag[1]
+		if not is_instance_valid(host) or not is_instance_valid(dlg):
+			continue
+		_offen = dlg
+		host.add_child(dlg)
+		dlg.confirmed.connect(_dialog_geschlossen.bind(dlg))
+		dlg.canceled.connect(_dialog_geschlossen.bind(dlg))
+		dlg.popup_centered(Vector2i(int(eintrag[2]), 0))
+		return
+
+static func _dialog_geschlossen(dlg: AcceptDialog) -> void:
+	dlg.queue_free()
+	_offen = null
+	_naechster_dialog()

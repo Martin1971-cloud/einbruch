@@ -823,10 +823,7 @@ func _show_hint(id: String) -> void:
 	dlg.dialog_autowrap = true
 	dlg.get_label().add_theme_font_size_override("font_size", 14)
 	dlg.ok_button_text = Texte.t("hint.verstanden")
-	add_child(dlg)
-	dlg.confirmed.connect(dlg.queue_free)
-	dlg.canceled.connect(dlg.queue_free)
-	dlg.popup_centered(Vector2i(460, 0))
+	UI.dialog_zeigen(self, dlg, 460)
 
 func _on_map_click(cell: Vector2i) -> void:
 	if _active == "" and not Game.team.is_empty():

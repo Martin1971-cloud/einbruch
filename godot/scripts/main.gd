@@ -43,10 +43,7 @@ func show_error(meldung: String, was_tun: String, details := "") -> void:
 	dlg.ok_button_text = Texte.t("hint.verstanden")
 	dlg.dialog_autowrap = true
 	dlg.get_label().add_theme_font_size_override("font_size", 14)
-	add_child(dlg)
-	dlg.confirmed.connect(dlg.queue_free)
-	dlg.canceled.connect(dlg.queue_free)
-	dlg.popup_centered(Vector2i(480, 0))
+	UI.dialog_zeigen(self, dlg, 480)
 
 
 func open_journal() -> void:
@@ -108,9 +105,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _fit_viewport() -> void:
-	## Der Hauptknoten liegt direkt unter dem Fenster, daher Größe manuell setzen.
+	## Der Hauptknoten liegt mit vollen Ankern direkt unter dem Fenster und folgt der Größe von selbst.
+	## Eine feste Größe mit ungleichen Ankern würde Godot bei jedem Start als Warnung melden.
 	position = Vector2.ZERO
-	size = get_viewport_rect().size
 
 
 func go(screen: String, args: Dictionary = {}) -> void:
