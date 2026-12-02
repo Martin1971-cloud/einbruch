@@ -33,6 +33,17 @@ func _wall_line(r: Array, rect: Rect2) -> Rect2:
 		return Rect2(c.x - t * 0.5, rect.position.y, t, rect.size.y)
 	return Rect2(rect.position.x, c.y - t * 0.5, rect.size.x, t)
 
+## Fenster liegt in der Mauer: so breit wie die Mauerlinie, damit es nicht über die Außenwand ragt.
+## Die Richtung kommt von der Mauerlinie, in der das Fenster liegt.
+func _fenster_streifen(rect: Rect2, wandlinien: Array) -> Rect2:
+	var t := 0.25 * sqrt(_cw * _ch)
+	var c := rect.get_center()
+	for wl in wandlinien:
+		var senkrecht: bool = wl.size.x < wl.size.y
+		if senkrecht and absf(wl.get_center().x - c.x) < 0.5 and c.y >= wl.position.y and c.y <= wl.end.y:
+			return Rect2(c.x - t * 0.5, rect.position.y, t, rect.size.y)
+	return Rect2(rect.position.x, c.y - t * 0.5, rect.size.x, t)
+
 ## Rechteck der Limousine auf dem Bildschirm (für Zeichnung und Klick).
 func _car_rect(ex: Vector2i) -> Rect2:
 	var out := _car_out(ex)
@@ -98,7 +109,7 @@ func _draw_fine(spec: Dictionary) -> void:
 			"F":
 				# Fenster: intakt, oder zerbrochen wenn die Scheibe offen ist
 				var anc_w := _anker(r)
-				_tex_in(rect, _zustand("fenster_zerbrochen" if _is_open(anc_w.x, anc_w.y) else "fenster_intakt"))
+				_tex_in(_fenster_streifen(rect, lines), _zustand("fenster_zerbrochen" if _is_open(anc_w.x, anc_w.y) else "fenster_intakt"))
 			"D":
 				# Tür: zu oder offen, je nach Zustand der Tür
 				var anc := _anker(r)
