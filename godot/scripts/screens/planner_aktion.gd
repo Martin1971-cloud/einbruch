@@ -94,7 +94,8 @@ func _toggle_kanban() -> void:
 	var zeige_kanban := not _kanban.visible
 	_gantt.visible = not zeige_kanban
 	_kanban.visible = zeige_kanban
-	_kanban_btn.text = Texte.t("plan.ansicht_zeitleiste" if zeige_kanban else "plan.ansicht_kanban")
+	# Der Schalter nennt die Ansicht, die gerade zu sehen ist
+	_kanban_btn.text = Texte.t("plan.ansicht_kanban" if zeige_kanban else "plan.ansicht_zeitleiste")
 
 ## Kanban: je Phase eine Spalte, je Schritt eine Karte in Personenfarbe. Klick wählt den Schritt aus.
 func _baue_kanban(schritte: Array) -> void:

@@ -297,7 +297,7 @@ func _timeline_card() -> Control:
 	undo_btn.tooltip_text = Texte.t("plan.undo_tip")
 	bar.add_child(undo_btn)
 	# Umschalter: Zeitleiste (Hauptansicht) oder Kanban (Schritte nach Phase)
-	_kanban_btn = UI.button(Texte.t("plan.ansicht_kanban"), _toggle_kanban, 170)
+	_kanban_btn = UI.button(Texte.t("plan.ansicht_zeitleiste"), _toggle_kanban, 170)
 	bar.add_child(_kanban_btn)
 	_slider = HSlider.new()
 	_slider.min_value = 0.0
