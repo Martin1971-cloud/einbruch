@@ -5,7 +5,8 @@ extends RefCounted
 ## Während der Ausführung sind nur Pause und Beenden erlaubt.
 
 ## Die Leiste mit einer feinen Trennlinie darunter: trennt sie von jedem Fensterinhalt, überall gleich.
-static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = []) -> PanelContainer:
+## team_zahl: Anzahl für die Kopfzeile. -1 nimmt das bestätigte Team (Game.team); der Organisationsbildschirm gibt die Live-Auswahl mit.
+static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = [], team_zahl: int = -1) -> PanelContainer:
 	var panel := PanelContainer.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0, 0, 0, 0)
@@ -17,18 +18,19 @@ static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = []) -> 
 	box.add_theme_constant_override("separation", 0)
 	box.add_child(_zeile(main, aktiv, ausfuehrung_extra))
 	if Game.target_id != "":
-		box.add_child(_vorhaben_zeile())
+		box.add_child(_vorhaben_zeile(team_zahl))
 	panel.add_child(box)
 	return panel
 
 
 ## Kopfzeile „Vorhaben“: Ziel, Team, Wagen und Status. Sie zeigt den Stand der Vorbereitung auf jedem Fenster.
-static func _vorhaben_zeile() -> HBoxContainer:
+static func _vorhaben_zeile(team_zahl: int) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var ziel: String = Texte.t(GameData.TARGETS[Game.target_id].name)
 	var wagen := Texte.t(GameData.CARS[Game.car_id].name) if Game.car_id != "" else Texte.t("vorhaben.kein_wagen")
-	row.add_child(UI.label(Texte.t("vorhaben.zeile") % [ziel, Game.team.size(), wagen], 12, Color(0.8, 0.84, 0.9)))
+	var anzahl := Game.team.size() if team_zahl < 0 else team_zahl
+	row.add_child(UI.label(Texte.t("vorhaben.zeile") % [ziel, anzahl, wagen], 12, Color(0.8, 0.84, 0.9)))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)

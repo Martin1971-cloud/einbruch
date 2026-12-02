@@ -67,12 +67,12 @@ func _gui_input(event: InputEvent) -> void:
 ## Ein Klick auf das Feld an Position pos (Bildschirm): Limousine, Feld, Person.
 func _click(pos: Vector2) -> void:
 	_layout()
-	# Klick auf eine Aktionsmarke wählt ihren Schritt
+	# Klick auf eine Aktionsmarke wählt ihren Schritt; der Klick geht danach weiter an das Feld,
+	# sonst öffnet ein Objekt mit Marken (Kasse, Safe) kein Menü mehr.
 	var s := _schritt_bei(pos)
 	if s >= 0:
 		var w: Dictionary = _waypoints[s]
 		step_clicked.emit(w.id, int(w.i))
-		return
 	# Klick auf die Limousine zählt wie ein Klick auf das Wagenfeld (Einsteigen)
 	if target.points.has("fluchtwagen"):
 		var car_ex := Sim._v2i(target.points["fluchtwagen"])

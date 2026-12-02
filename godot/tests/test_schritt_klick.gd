@@ -40,6 +40,18 @@ func _run() -> void:
 	g._melde_hover(1)
 	g._melde_hover(-1)
 	_check(gemeldet == [["teo", 3], ["otto", 0], ["", -1]], "Wechsel und Verlassen werden gemeldet (%s)" % str(gemeldet))
+	print("Klick")
+	g.target = GameData.TARGETS["kiosk"]
+	g.size = Vector2(900, 700)
+	g._layout()
+	var schritte: Array = []
+	var felder: Array = []
+	g.step_clicked.connect(func(id: String, i: int) -> void: schritte.append([id, i]))
+	g.cell_clicked.connect(func(c: Vector2i) -> void: felder.append(c))
+	g._waypoints[0].pos = g._origin + Vector2(g._cw * 2.5, g._ch * 2.5)
+	g._click(g._waypoints[0].pos)
+	_check(schritte == [["teo", 3]], "Klick auf eine Marke wählt den Schritt (%s)" % str(schritte))
+	_check(felder.size() == 1, "Derselbe Klick geht auch an das Feld, damit das Objektmenü aufgeht (%s)" % str(felder))
 	g.free()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)

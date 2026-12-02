@@ -20,6 +20,7 @@ var _shop_hint: Label
 var _cover_box: VBoxContainer
 var _cost_label: Label
 var _summary: Label
+var _nav: Control  # Navigationsleiste oben; zeigt die Live-Auswahl im Team
 var _msg: Label
 
 
@@ -49,7 +50,8 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(UI.margin(root, 14))
 
-	root.add_child(Navigation.leiste(main, "organisation"))
+	_nav = Navigation.leiste(main, "organisation", [], _selected_ids(false).size())
+	root.add_child(_nav)
 	root.add_child(_l(Texte.t("org.titel"), 24, Color(0.95, 0.8, 0.4)))
 	root.add_child(_l(Texte.t("org.ziel_zeile") % [Texte.t(GameData.TARGETS[Game.target_id].name), Game.stufe_of(Game.target_id), _fmt(Game.money)], 14, Color(0.8, 0.85, 0.92)))
 	_summary = _l("", 14, Color(0.85, 0.9, 0.95))
@@ -344,9 +346,22 @@ func _cost() -> int:
 	return total
 
 
+## Baut die Navigationsleiste mit der Live-Anzahl neu auf, damit „Team: N“ dem Angeklickten entspricht.
+func _baue_kopfzeile(team_zahl: int) -> void:
+	if _nav == null:
+		return
+	var neu := Navigation.leiste(main, "organisation", [], team_zahl)
+	var eltern := _nav.get_parent()
+	eltern.add_child(neu)
+	eltern.move_child(neu, _nav.get_index())
+	_nav.queue_free()
+	_nav = neu
+
+
 func _refresh_summary() -> void:
 	var b := _selected_ids(false).size()
 	var d := _selected_ids(true).size()
+	_baue_kopfzeile(b)
 	var missing := ""
 	if b < 1 and d < 1:
 		missing = Texte.t("org.fehlt_beide")
