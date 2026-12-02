@@ -217,6 +217,17 @@ static func _naechster_dialog() -> void:
 		dlg.popup_centered(Vector2i(int(eintrag[2]), 0))
 		return
 
+## Beim Beenden: offene und wartende Dialoge freigeben, sonst bleiben sie als Speicherreste zurück.
+static func dialoge_leeren() -> void:
+	for eintrag in _warteschlange:
+		(eintrag[1] as AcceptDialog).free()
+	_warteschlange.clear()
+	if _offen != null and is_instance_valid(_offen):
+		if _offen.get_parent() != null:
+			_offen.get_parent().remove_child(_offen)
+		_offen.free()
+	_offen = null
+
 static func _dialog_geschlossen(dlg: AcceptDialog) -> void:
 	dlg.queue_free()
 	_offen = null

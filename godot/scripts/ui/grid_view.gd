@@ -154,6 +154,17 @@ func _zoom_center(factor: float) -> void:
 		return
 	_zoom_at(size * 0.5, factor)
 
+## Schritt gewählt (Zeitleiste oder Marke): liegt er außerhalb der Ansicht, gleitet die Ansicht dorthin.
+## Ohne Zoom passt das ganze Gebäude ohnehin in die Fläche, dann bleibt die Ansicht stehen.
+func zeige_schritt(crew_id: String, idx: int) -> void:
+	_layout()
+	for w in _waypoints:
+		if str(w.id) == crew_id and int(w.i) == idx:
+			var ansicht := Rect2(Vector2.ZERO, size).grow(-_cw)
+			if _zoom > 1.0 and not ansicht.has_point(w.pos):
+				focus_on((w.pos - _origin) / _cw, _zoom, true)
+			return
+
 ## Alles: die Ansicht zurücksetzen. Eine noch laufende Fokus-Animation würde sie sonst wieder verschieben.
 func _reset_view() -> void:
 	if _tween != null:

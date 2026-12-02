@@ -140,6 +140,7 @@ func _toggle_liste() -> void:
 func _select_step(crew_id: String, idx: int) -> void:
 	_sel = {"id": crew_id, "i": idx}
 	_grid.marked_step = {"id": crew_id, "i": idx}
+	_grid.zeige_schritt(crew_id, idx)
 	_grid.queue_redraw()
 	_refresh_detail()
 

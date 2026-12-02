@@ -52,6 +52,21 @@ func _run() -> void:
 	g._click(g._waypoints[0].pos)
 	_check(schritte == [["teo", 3]], "Klick auf eine Marke wählt den Schritt (%s)" % str(schritte))
 	_check(felder.size() == 1, "Derselbe Klick geht auch an das Feld, damit das Objektmenü aufgeht (%s)" % str(felder))
+	print("Auto-Fokus")
+	g.size = Vector2(900, 600)
+	g._zoom = 2.0
+	g._layout()
+	g._waypoints = [{"pos": Vector2(450, 300), "id": "otto", "i": 0}, {"pos": Vector2(5000, 300), "id": "otto", "i": 1}]
+	var davor: Vector2 = g._pan
+	g.zeige_schritt("otto", 0)
+	_check(g._pan == davor, "Schritt im Bild: die Ansicht bleibt stehen")
+	var vorher: Vector2 = g._pan
+	g.zeige_schritt("otto", 1)
+	_check(g._pan != vorher, "Schritt außerhalb des Bildes: die Ansicht verschiebt sich dorthin")
+	g._zoom = 1.0
+	g._pan = Vector2.ZERO
+	g.zeige_schritt("otto", 1)
+	_check(g._pan == Vector2.ZERO, "Ohne Zoom bleibt die Ansicht stehen")
 	print("Wagen")
 	var ex := Sim._v2i(g.target.points.fluchtwagen)
 	_check(g._car_treffer(ex).has_point(g._c(ex)), "Klick auf das Einstiegsfeld trifft den Fluchtwagen")

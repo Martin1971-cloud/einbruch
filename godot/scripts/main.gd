@@ -4,6 +4,10 @@ extends Control
 var current: Node = null
 
 
+func _exit_tree() -> void:
+	UI.dialoge_leeren()
+
+
 func _ready() -> void:
 	_fit_viewport()
 	get_viewport().size_changed.connect(_fit_viewport)
