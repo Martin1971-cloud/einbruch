@@ -52,7 +52,7 @@ func _process(_delta: float) -> bool:
 		return false
 	if _stage == 0:
 		var ex = _main.current
-		if ex.sim.time >= float(_targets[0][0]) or ex.finished:
+		if ex.sim.time >= float(_targets[0][0]) or ex.sim.status != "RUNNING":
 			_pending = _targets[0][1]
 			_targets.pop_front()
 			_stage = 1

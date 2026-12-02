@@ -104,12 +104,12 @@ const CARS := {
 ## Polizeifahrzeuge: die Szene wählt pro Einbruch zufällig eines.
 const POLIZEI_SEITE := ["res://assets/art/seite_polizeiauto.webp", "res://assets/art/seite_polizeivan.webp"]
 
-## Was man für eine Stufe braucht (Hinweis im Laden).
+## Hinweis, wie eine Stufe zu erreichen ist. Ohne auswählbares Gebäude für die Stufe (das zweite
+## richtige Gebäude fehlt noch) ist der Hinweis leer. Was man für eine Stufe braucht (Hinweis im Laden).
 static func stufe_hint(stufe: int) -> String:
-	if stufe <= 0:
+	if stufe <= 0 or stufe > ORDER.size():
 		return ""
-	var idx := clampi(stufe - 1, 0, STUFEN_GEBAEUDE.size() - 1)
-	return Texte.t("stufe.hint") % Texte.t(TARGETS[STUFEN_GEBAEUDE[idx]].name)
+	return Texte.t("stufe.hint") % Texte.t(TARGETS[ORDER[stufe - 1]].name)
 
 
 ## Geldbetrag mit Tausendertrennzeichen in der Sprache des Spiels (de: 1.500 €, en: 1,500 €).

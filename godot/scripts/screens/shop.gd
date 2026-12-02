@@ -116,7 +116,7 @@ func _build_laden() -> void:
 		var owned: bool = Game.tools_owned.has(tid)
 		var locked: bool = (not owned) and int(t.get("stufe", 0)) > Game.stage()
 		var col := Color(0.92, 0.9, 0.85) if not locked else Color(0.55, 0.58, 0.64)
-		var lock_txt := Texte.t("shop.gesperrt_zeile") % GameData.stufe_hint(int(t.get("stufe", 0))) if locked else "–"
+		var lock_txt := _sperr_text(int(t.get("stufe", 0))) if locked else "–"
 		grid.add_child(_zelle(Texte.t("shop.haken_an") if owned else Texte.t("shop.haken_aus"), 13, col))
 		# Der Name ist ebenfalls ein Knopf: Klick auf den Namen kauft bzw. gibt zurück (wie der Knopf rechts)
 		var nk := Button.new()
@@ -199,7 +199,7 @@ func _build_autohaus() -> void:
 		var status := Texte.t("shop.gewaehlt_status") if chosen else ""
 		var car_locked: bool = (not owned) and int(c.get("stufe", 0)) > Game.stage()
 		if car_locked:
-			status = Texte.t("shop.gesperrt_zeile") % GameData.stufe_hint(int(c.get("stufe", 0)))
+			status = _sperr_text(int(c.get("stufe", 0)))
 		if c.has("bild") and ResourceLoader.exists(str(c.bild)):
 			var tr := TextureRect.new()
 			tr.texture = load(str(c.bild))
@@ -227,10 +227,23 @@ func _build_autohaus() -> void:
 
 
 ## Werkzeug kaufen; nochmal klicken gibt es zurück (voller Preis).
+## Sperrtext eines Werkzeugs oder Wagens. Ohne Hinweis (kein auswählbares Gebäude für die Stufe) nur „gesperrt“.
+func _sperr_text(stufe: int) -> String:
+	var hinweis := GameData.stufe_hint(stufe)
+	return Texte.t("shop.gesperrt_zeile") % hinweis if hinweis != "" else Texte.t("shop.gesperrt")
+
+
+func _nicht_zu_haben(name_key: String, stufe: int) -> String:
+	var hinweis := GameData.stufe_hint(stufe)
+	if hinweis == "":
+		return Texte.t("shop.nicht_zu_haben") % Texte.t(name_key)
+	return Texte.t("shop.nicht_zu_haben_hinweis") % [Texte.t(name_key), hinweis]
+
+
 func buy_tool(tid: String) -> void:
 	var t: Dictionary = GameData.TOOLS[tid]
 	if not Game.tools_owned.has(tid) and int(t.get("stufe", 0)) > Game.stage():
-		_msg.text = "%s ist noch nicht zu haben (%s)." % [Texte.t(t.name), GameData.stufe_hint(int(t.get("stufe", 0)))]
+		_msg.text = _nicht_zu_haben(t.name, int(t.get("stufe", 0)))
 		return
 	if Game.tools_owned.has(tid):
 		Game.tools_owned.erase(tid)
@@ -267,7 +280,7 @@ func buy_gear(gid: String) -> void:
 func buy_car(cid: String) -> void:
 	var c: Dictionary = GameData.CARS[cid]
 	if not Game.cars_owned.has(cid) and int(c.get("stufe", 0)) > Game.stage():
-		_msg.text = "%s ist noch nicht zu haben (%s)." % [Texte.t(c.name), GameData.stufe_hint(int(c.get("stufe", 0)))]
+		_msg.text = _nicht_zu_haben(c.name, int(c.get("stufe", 0)))
 		return
 	if Game.cars_owned.has(cid):
 		choose_car(cid)

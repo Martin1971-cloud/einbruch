@@ -41,7 +41,7 @@ func _process(_d: float) -> bool:
 		var bohr := _find(btns, "Bohrmaschine")
 		_check(glas != null and not glas.disabled, "Glasschneider ist von Anfang an kaufbar (Stufe 0)")
 		_check(axt != null and axt.disabled and _label_has(_main.current, "Kiosk"), "Axt ist gesperrt mit Hinweis (Stufe 1)")
-		_check(bohr != null and bohr.disabled and _label_has(_main.current, GameData.stufe_hint(2)), "Bohrmaschine ist gesperrt mit Hinweis (Stufe 2)")
+		_check(bohr != null and bohr.disabled and _label_has(_main.current, Texte.t("shop.gesperrt").strip_edges()), "Bohrmaschine ist gesperrt (Stufe 2, ohne Hinweis auf das Prüfgebäude)")
 		G.stufe["kiosk"] = 1
 		_main.current._build()
 	elif _frames == 8:
