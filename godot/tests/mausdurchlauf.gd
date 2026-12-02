@@ -15,6 +15,7 @@ var _plan: Array = []       # Planungsschritte: [Zelle, Auswahlbedingung, Nachge
 var _warte := 0
 var _plan_laeuft := false
 var _versuche := 0
+var _fehler := 0            # Prüfungen, die nicht stimmen (Exit-Code)
 var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
 var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
 const MAX_WARTEN := 40000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
@@ -40,6 +41,28 @@ func _knopf(text: String, exakt := true, nr := 0) -> Button:
 	var alle: Array = []
 	_knoepfe(root, text, exakt, alle)
 	return alle[nr] if nr < alle.size() else null
+
+
+## Auszahlung auf der Ergebnisseite gegen den Sollwert: gleiche Hehler-Regel wie im Simulationstest
+## (Kasse 6.000 € und Wertschrank 22.000 €, Hehler allround). Der Text trägt Tausender-Punkte, daher nur Ziffern vergleichen.
+func _auszahlung_pruefen() -> void:
+	var soll := GameData.auszahlung([[6000, "bargeld"], [22000, "bargeld"]], "allround")
+	var labels: Array = []
+	_finde(root, "Label", labels)
+	var ist := ""
+	for l in labels:
+		var t: String = (l as Label).text
+		if t.begins_with("Auszahlung:") and (l as Label).is_visible_in_tree():
+			ist = t
+	var ziffern := ""
+	for z in ist:
+		if z.is_valid_int():
+			ziffern += z
+	if ziffern == str(soll):
+		print("  ok   Auszahlung %s € gleich Sollwert %d €" % [ziffern, soll])
+	else:
+		_fehler += 1
+		print("  FAIL Auszahlung „%s“ gegen Sollwert %d €" % [ist, soll])
 
 
 ## Sichtbare Schaltfläche, deren Text mit dem Anfang beginnt (Auswahl im Fenster „Mit welchem Plan ausführen?“).
@@ -159,6 +182,7 @@ func _start() -> void:
 		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
 		["Ausführung abwarten", func(): _warten_ende()],
 		["Auswertung", func(): _snap("17_ausfuehrung_ende"); _klick_key("ausf.auswertung")],
+		["Auszahlung prüfen", func(): _auszahlung_pruefen()],
 		["Auswertung: zurück", func(): _snap("18_auswertung"); _klick_key("nav.stadt")],
 		["Tagebuch", func(): _snap("19_stadt_nach_einbruch"); _klick_key("nav.journal")],
 		["Lexikon", func(): _snap("20_tagebuch"); _klick_key("nav.lexikon")],
@@ -311,7 +335,7 @@ func _process(_d: float) -> bool:
 	if _s >= _schritte.size():
 		print("Ende des Mausdurchlaufs. Geld: %d" % _G.money)
 		_G.delete_slot(3)   # Teststand wieder entfernen
-		quit(0)
+		quit(1 if _fehler > 0 else 0)
 		return false
 	var name: String = _schritte[_s][0]
 	if name == "Auswahl abwarten":
