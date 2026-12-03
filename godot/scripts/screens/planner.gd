@@ -54,7 +54,6 @@ func _ready() -> void:
 	left.queue_free()
 	row_a.add_child(right)  # Informationen und Team links
 	row_a.add_child(_center_column())  # Grundriss in der Mitte
-	row_a.add_child(_side_column())  # Ablaufplan und Vorschau rechts neben dem Grundriss
 
 	var row_b := HBoxContainer.new()
 	row_b.add_theme_constant_override("separation", 10)
@@ -93,6 +92,7 @@ func _header() -> PanelContainer:
 	var werkzeuge := HBoxContainer.new()
 	werkzeuge.add_theme_constant_override("separation", 12)
 	werkzeuge.add_child(_l(Texte.t("plan.titel"), 15, Color(0.62, 0.7, 0.8)))
+	werkzeuge.add_child(_l(Texte.t("plan.tag_zeit") % [Game.day, Game.clock_text()], 15, Color(0.85, 0.88, 0.94)))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	werkzeuge.add_child(sp)
@@ -102,10 +102,11 @@ func _header() -> PanelContainer:
 	werkzeuge.add_child(hehler_wahl)
 	if GameData.TESTHILFEN:
 		werkzeuge.add_child(UI.button(Texte.t("plan.beispiel"), _on_example, 170))
-	var vor_btn := UI.button(Texte.t("plan.vorschau"), _on_vorschau, 100)
+	# Vorschau als Symbol: Der Knopf spielt den ganzen Einbruch ab, das Wort braucht er nicht
+	var vor_btn := UI.button("▶", _on_vorschau, 44)
 	vor_btn.tooltip_text = Texte.t("plan.vorschau_tip")
 	werkzeuge.add_child(vor_btn)
-	werkzeuge.add_child(_l(Texte.t("plan.tag_zeit") % [Game.day, Game.clock_text()], 15, Color(0.85, 0.88, 0.94)))
+	werkzeuge.add_child(_schrift_zeile())
 	col.add_child(werkzeuge)
 	var wrap := PanelContainer.new()
 	wrap.add_theme_stylebox_override("panel", UI.card_style(Color(0.05, 0.07, 0.12, 0.7)))
@@ -226,24 +227,19 @@ func _right_column() -> Control:
 	col.add_child(team_fold)
 	return col
 
-## Spalte rechts neben dem Grundriss: nur die Schriftgröße, der Ablaufplan steht unter der Zeitleiste.
-func _side_column() -> Control:
-	var col := VBoxContainer.new()
-	col.custom_minimum_size = Vector2(SIDE_W, 0)
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 10)
-	# Schriftgröße: A− und A+, Mindestwert TEXT_MIN
+## Schriftgröße: A− und A+ in der Werkzeugzeile, Mindestwert TEXT_MIN
+func _schrift_zeile() -> Control:
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override("separation", 6)
 	size_row.add_child(_l(Texte.t("plan.schrift"), 12, Color(0.85, 0.85, 0.9)))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	size_row.add_child(sp)
 	size_row.add_child(UI.button("A−", func() -> void: _set_text_size(_text_size - 1), 36))
 	_text_lbl = _l(str(_text_size), 12, Color(0.85, 0.85, 0.9))
 	size_row.add_child(_text_lbl)
 	size_row.add_child(UI.button("A+", func() -> void: _set_text_size(_text_size + 1), 36))
-	col.add_child(size_row)
+	return size_row
+
+## Ablaufplan unter der Zeitleiste: oben die Zusammenfassung des Vorschau-Laufs, darunter die Schritte
+func _ablauf_fold() -> Control:
 	_steps_rt = RichTextLabel.new()
 	_steps_rt.bbcode_enabled = true
 	_steps_rt.fit_content = false
@@ -258,7 +254,6 @@ func _side_column() -> Control:
 	steps_scroll.custom_minimum_size = Vector2(0, 90)
 	steps_scroll.add_child(_steps_rt)
 	_steps_rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Ablaufplan: oben die Zusammenfassung des Vorschau-Laufs, darunter die Schritte
 	_preview = RichTextLabel.new()
 	_preview.bbcode_enabled = true
 	_preview.fit_content = true
@@ -275,7 +270,8 @@ func _side_column() -> Control:
 	liste_box.add_child(prev_scroll)
 	liste_box.add_child(steps_scroll)
 	_steps_fold = UI.fold(Texte.t("plan.ablauf"), liste_box, true)
-	return col
+	return _steps_fold
+
 
 func _timeline_card() -> Control:
 	var col := VBoxContainer.new()
@@ -352,7 +348,7 @@ func _timeline_card() -> Control:
 	detail_zeile.add_child(_detail_btn)
 	col.add_child(detail_zeile)
 	# Ablaufplan unter der Zeitleiste, über die volle Breite: Namen und Zeiten passen hier in eine Zeile
-	col.add_child(_steps_fold)
+	col.add_child(_ablauf_fold())
 	# Schriftzüge der Leiste etwas kleiner, damit mehr Platz für die Personen bleibt
 	_timeline_col = col
 	_shrink_text(col, _text_size)

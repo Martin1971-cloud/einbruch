@@ -58,11 +58,10 @@ const CREW_COL := GridView.COLORS
 
 const LOUD_HINT_DB := 5.5  # ab diesem Lärm erklärt der Hinweis „Lärm“ (über dem Gehen)
 
-const LEFT_W := 270
+const LEFT_W := 560
 
-const RIGHT_W := 250
+const RIGHT_W := 560
 
-const SIDE_W := 200   # Spalte rechts neben dem Grundriss: Ablaufplan und Vorschau
 
 const TEXT_MIN := 10  # kleinste Schriftgröße in Ablaufplan und Vorschau
 
