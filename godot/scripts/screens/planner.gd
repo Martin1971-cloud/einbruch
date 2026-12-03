@@ -248,6 +248,7 @@ func _ablauf_fold() -> Control:
 	# Ablaufplan und Vorschau scrollen im eigenen Bereich, damit der Text die Höhe der Seite nicht vergrößert
 	var steps_scroll := ScrollContainer.new()
 	steps_scroll.custom_minimum_size = Vector2(0, 90)
+	steps_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL  # die Schritte nutzen den restlichen Platz
 	steps_scroll.add_child(_steps_rt)
 	_steps_rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_preview = RichTextLabel.new()
@@ -256,14 +257,12 @@ func _ablauf_fold() -> Control:
 	_preview.add_theme_color_override("default_color", Color(0.85, 0.87, 0.9))
 	_preview.add_theme_font_size_override("normal_font_size", _text_size)
 	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var prev_scroll := ScrollContainer.new()
-	prev_scroll.custom_minimum_size = Vector2(0, 150)
-	prev_scroll.add_child(_preview)
 	# Umschalter: die Liste nach Person gegliedert oder zeitlich
 	_liste_btn = UI.button(Texte.t("plan.ansicht_person"), _toggle_liste, 180)
 	var liste_box := VBoxContainer.new()
 	liste_box.add_child(_liste_btn)
-	liste_box.add_child(prev_scroll)
+	liste_box.add_child(_preview)  # wächst mit dem Text, kein fester Platz
+	liste_box.add_child(HSeparator.new())  # trennt die Zusammenfassung von den Schritten
 	liste_box.add_child(steps_scroll)
 	_steps_fold = UI.fold(Texte.t("plan.ablauf"), liste_box, true)
 	return _steps_fold
