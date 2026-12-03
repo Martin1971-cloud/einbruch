@@ -257,6 +257,8 @@ const VITRINE_KORPUS_SEITENVERHAELTNIS := 1.011
 ## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 ## 3D-Bild der Theke von oben (freigestellt, flach): liegt auf der Oberkante, Breite zu Länge wie der Grundriss 1 zu 3.
 const THEKE_BILD := "res://assets/objekte/einrichtung/theke_draufsicht.png"
+## 3D-Bild der Frontseite der Theke (Schubladenfronten, drei Felder nebeneinander), liegt an der Raumseite.
+const THEKE_FRONT_BILD := "res://assets/objekte/einrichtung/theke_front.png"
 const SCHREIBTISCH_BILD := "res://assets/objekte/einrichtung/schreibtisch.png"
 ## 3D-Bild des Zeitungsständers (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 const ZEITUNG_BILD := "res://assets/objekte/einrichtung/zeitungsstaender.png"
