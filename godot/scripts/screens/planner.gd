@@ -102,10 +102,6 @@ func _header() -> PanelContainer:
 	werkzeuge.add_child(hehler_wahl)
 	if GameData.TESTHILFEN:
 		werkzeuge.add_child(UI.button(Texte.t("plan.beispiel"), _on_example, 170))
-	# Vorschau als Symbol: Der Knopf spielt den ganzen Einbruch ab, das Wort braucht er nicht
-	var vor_btn := UI.button("▶", _on_vorschau, 44)
-	vor_btn.tooltip_text = Texte.t("plan.vorschau_tip")
-	werkzeuge.add_child(vor_btn)
 	werkzeuge.add_child(_schrift_zeile())
 	col.add_child(werkzeuge)
 	var wrap := PanelContainer.new()
@@ -282,6 +278,7 @@ func _timeline_card() -> Control:
 	_play_btn = UI.button(Texte.t("plan.abspielen"), _on_play, 130)
 	_play_btn.tooltip_text = Texte.t("plan.play_tip")
 	bar.add_child(_play_btn)
+	# Vorschau als Symbol neben dem Abspielen: spielt den ganzen Einbruch ab, das Wort braucht er nicht
 	_speed_btn = UI.dropdown(["1x", "2x", "4x", "8x"], 1, _on_speed_pick)
 	bar.add_child(_speed_btn)
 	# Letzte Aktion zurücknehmen: dort, wo die Aktionen auch bearbeitet werden (Original: Escape = RemLastAction)

@@ -443,16 +443,6 @@ func _etage_von_zeile(y: int) -> int:
 			return i
 	return -1
 
-## Knopf Texte.t("plan.vorschau"): berechnet den Plan und spielt den ganzen Einbruch von vorn ab (alle Personen, Aktionen).
-func _on_vorschau() -> void:
-	_on_preview()
-	_playhead = 0.0
-	_play_until = -1.0
-	_playing = not (_res.get("frames", []) as Array).is_empty()
-	_grid.follow = _playing
-	_play_btn.text = Texte.t("plan.pause") if _playing else Texte.t("plan.abspielen")
-	_show_at(0.0)
-
 ## Zuletzt angezeigte Fehler: der Hinweis erscheint nur, wenn sich etwas geändert hat.
 var _gezeigt := ""
 
