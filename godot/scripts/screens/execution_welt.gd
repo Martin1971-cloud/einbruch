@@ -635,11 +635,10 @@ func _build_fine(spec: Dictionary) -> void:
 				_kollisionskasten(Vector3(sz.x, 0.8, sz.z), p + Vector3(0, 0.5, 0), Color(0.42, 0.28, 0.17))
 				_objekt_hoch(GameData.SCHREIBTISCH_BILD, p, GameData.OBJEKT_HOEHE.P)
 			"H":
-				# Theke: unsichtbarer Körper für die Kollision, sichtbar ist das Bild der Theke mit Kasse
-				# Theke als Körper: 1,15 m hoch, so lang und tief wie ihre Felder. Dieser Körper ist zugleich sichtbar
+				# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
 				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
 				theke.layers = 1
-				theke.material_override = _bild_mat(GameData.THEKE_BILD)
+				_theke_deckflaeche(p, sz)
 			"K":
 				# Kasse als Aufsatz auf der Theke: steht auf der Oberkante der Theke
 				_objekt_hoch(GameData.KASSE_AUFSATZ_BILD, p, GameData.OBJEKT_HOEHE.kasse, GameData.OBJEKT_HOEHE.H)
@@ -692,6 +691,17 @@ const BODEN_OBEN := 0.1
 func _objekt_hoch(pfad: String, p: Vector3, hoehe: float, fuss := BODEN_OBEN) -> Sprite3D:
 	var tex: Texture2D = load(pfad)
 	return _objekt_bild(pfad, p, hoehe * float(tex.get_width()) / float(tex.get_height()), fuss)
+
+## Deckfläche der Theke: liegt flach auf der Oberkante, das Bild zeigt nach Norden oben.
+func _theke_deckflaeche(p: Vector3, sz: Vector3) -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(sz.x, sz.z)
+	var mi := MeshInstance3D.new()
+	mi.mesh = quad
+	mi.material_override = _bild_mat(GameData.THEKE_BILD)
+	mi.rotation_degrees.x = -90.0
+	mi.position = Vector3(p.x, GameData.OBJEKT_HOEHE.H + 0.005, p.z)
+	add_child(mi)
 
 ## Mitte eines Rechtecks in Unterfeldern (Raster des Grundrisses)
 func _mitte_sub(r: Array) -> Vector2i:

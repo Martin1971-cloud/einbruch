@@ -254,15 +254,14 @@ const VITRINE_KORPUS_BILD := "res://assets/objekte/einrichtung/vitrine_korpus.pn
 const VITRINE_DECKEL_BILD := "res://assets/objekte/einrichtung/vitrine_deckel.png"
 ## Höhe zu Breite des Körperbildes (1102 zu 1114 Pixel): die Oberkante liegt bei dieser Höhe in Metern je Meter Breite.
 const VITRINE_KORPUS_SEITENVERHAELTNIS := 1.011
-## 3D-Bild der Theke mit Kasse und Beute auf der Platte (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 ## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
+## 3D-Bild der Theke von oben (freigestellt, flach): liegt auf der Oberkante, Breite zu Länge wie der Grundriss 1 zu 3.
+const THEKE_BILD := "res://assets/objekte/einrichtung/theke_draufsicht.png"
 const SCHREIBTISCH_BILD := "res://assets/objekte/einrichtung/schreibtisch.png"
 ## 3D-Bild des Zeitungsständers (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 const ZEITUNG_BILD := "res://assets/objekte/einrichtung/zeitungsstaender.png"
 const PFLANZE_BILD := "res://assets/objekte/einrichtung/pflanze.png"
 const KASSE_AUFSATZ_BILD := "res://assets/objekte/einrichtung/kasse_aufsatz.png"
-## Theke: Stück aus dem Objektbogen, auf den Körper der Theke gelegt (1 Feld, Längsseite zum Raum)
-const THEKE_BILD := "res://assets/objekte/einrichtung/theke.png"
 const RUNDTISCH_BILD := "res://assets/objekte/einrichtung/tisch_rund.png"
 ## Echte Höhe der Einrichtung in Metern (Oberkante des Bildes). Die Breite folgt aus dem Bild,
 ## damit kein Möbelstück gestreckt wird. Gleiche Größen wie in der Raumbeschreibung.
@@ -433,7 +432,7 @@ const ZIELE_ROH := {
 					[80, 48, 96, 64, "F"],      # Schaufenster (Glas): ein Feld in der Westwand, von außen mit dem Glasschneider öffnen
 					[128, 16, 144, 32, "S"],    # Wertschrank: 1 x 1 Feld an der Nordwand, Vorderseite nach Süden
 					[160, 32, 176, 80, "H"],    # Theke: 1 x 3 Felder, Mitte des Raums an der Ostseite (Kasse vorn, Verkäufer dahinter)
-					[160, 32, 176, 48, "K"],    # Kasse auf dem ersten Feld der Theke
+					[160, 48, 176, 64, "K"],    # Kasse auf der Mitte der Theke
 					[96, 64, 112, 80, "Z"],     # Zeitungsständer an der Westwand, Feld (6,4): in der Südreihe würde die Vorderwand die Figur und das Stück verdecken
 					[96, 16, 112, 32, "R"],     # Regal in der Nordwestecke (Dekoration, Kollision wie Vitrine)
 				],
