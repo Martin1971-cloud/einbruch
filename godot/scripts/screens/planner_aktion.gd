@@ -89,13 +89,10 @@ func _meilensteine(res: Dictionary) -> Array:
 		out.append({"t": letzter, "text": Texte.t("ms.alle_im_auto"), "color": Color(0.55, 0.9, 0.55)})
 	return out
 
-## Umschalter Zeitleiste/Kanban: die Zeitleiste bleibt die Hauptansicht.
-func _toggle_kanban() -> void:
-	var zeige_kanban := not _kanban.visible
-	_gantt.visible = not zeige_kanban
-	_kanban.visible = zeige_kanban
-	# Der Schalter nennt die Ansicht, die gerade zu sehen ist
-	_kanban_btn.text = Texte.t("plan.ansicht_kanban" if zeige_kanban else "plan.ansicht_zeitleiste")
+## Umschalter Zeitleiste/Phasen: genau eine Ansicht ist sichtbar. Die Zeitleiste bleibt die Hauptansicht.
+func _zeige_phasen(an: bool) -> void:
+	_gantt.visible = not an
+	_kanban.visible = an
 
 ## Kanban: je Phase eine Spalte, je Schritt eine Karte in Personenfarbe. Klick wählt den Schritt aus.
 func _baue_kanban(schritte: Array) -> void:

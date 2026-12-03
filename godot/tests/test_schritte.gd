@@ -71,10 +71,10 @@ func _process(_d: float) -> bool:
 		_check(not str(p._steps_rt.text).contains("im Auto ab"), "zeitliche Ansicht zeigt keinen Personenkopf")
 		p._toggle_liste()
 		print("Kanban")
-		p._toggle_kanban()
-		_check(p._kanban_btn.text == Texte.t("plan.ansicht_kanban"), "Schalter nennt die Kanban-Ansicht, wenn sie zu sehen ist")
-		p._toggle_kanban()
-		_check(p._kanban_btn.text == Texte.t("plan.ansicht_zeitleiste"), "Schalter nennt die Zeitleiste, wenn sie zu sehen ist")
+		p._phasen_btn.button_pressed = true
+		_check(p._kanban.visible and not p._gantt.visible, "Phasen-Knopf zeigt nur die Phasen")
+		p._zeit_btn.button_pressed = true
+		_check(p._gantt.visible and not p._kanban.visible, "Zeitleisten-Knopf zeigt nur die Zeitleiste")
 		_check(p._kanban.get_child_count() == 4, "vier Phasen-Spalten")
 		var karten := 0
 		for spalte in p._kanban.get_children():

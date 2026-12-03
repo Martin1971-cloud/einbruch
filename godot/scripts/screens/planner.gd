@@ -83,6 +83,19 @@ func _aktualisiere_nav() -> void:
 	_nav.queue_free()
 	_nav = neu
 
+## Knopf für eine Ansicht der Planung. Eingedrückt ist der Knopf der gerade sichtbaren Ansicht.
+func _sicht_knopf(text: String, phasen: bool, gruppe: ButtonGroup) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.button_group = gruppe
+	b.custom_minimum_size = Vector2(130, 40)
+	b.button_pressed = not phasen
+	b.toggled.connect(func(an: bool) -> void:
+		if an:
+			_zeige_phasen(phasen))
+	return b
+
 func _header() -> PanelContainer:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
@@ -284,9 +297,13 @@ func _timeline_card() -> Control:
 	var undo_btn := UI.button(Texte.t("plan.letzte_zurueck"), _undo, 170)
 	undo_btn.tooltip_text = Texte.t("plan.undo_tip")
 	bar.add_child(undo_btn)
-	# Umschalter: Zeitleiste (Hauptansicht) oder Kanban (Schritte nach Phase)
-	_kanban_btn = UI.button(Texte.t("plan.ansicht_zeitleiste"), _toggle_kanban, 170)
-	bar.add_child(_kanban_btn)
+	# Zwei Ansichten nebeneinander: Zeitleiste (Hauptansicht) oder Phasen; die gewählte ist eingedrückt
+	bar.add_child(_l(Texte.t("plan.sicht"), 13, Color(0.62, 0.7, 0.8)))
+	var sicht := ButtonGroup.new()
+	_zeit_btn = _sicht_knopf(Texte.t("plan.sicht_zeitleiste"), false, sicht)
+	bar.add_child(_zeit_btn)
+	_phasen_btn = _sicht_knopf(Texte.t("plan.sicht_phasen"), true, sicht)
+	bar.add_child(_phasen_btn)
 	_slider = HSlider.new()
 	_slider.min_value = 0.0
 	_slider.max_value = 120.0
