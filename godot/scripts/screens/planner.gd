@@ -226,7 +226,7 @@ func _right_column() -> Control:
 	col.add_child(team_fold)
 	return col
 
-## Spalte rechts neben dem Grundriss: Ablaufplan und Vorschau, Schriftgröße einstellbar.
+## Spalte rechts neben dem Grundriss: nur die Schriftgröße, der Ablaufplan steht unter der Zeitleiste.
 func _side_column() -> Control:
 	var col := VBoxContainer.new()
 	col.custom_minimum_size = Vector2(SIDE_W, 0)
@@ -258,27 +258,23 @@ func _side_column() -> Control:
 	steps_scroll.custom_minimum_size = Vector2(0, 90)
 	steps_scroll.add_child(_steps_rt)
 	_steps_rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Ablaufplan: oben die Zusammenfassung des Vorschau-Laufs, darunter die Schritte
+	_preview = RichTextLabel.new()
+	_preview.bbcode_enabled = true
+	_preview.fit_content = true
+	_preview.add_theme_color_override("default_color", Color(0.85, 0.87, 0.9))
+	_preview.add_theme_font_size_override("normal_font_size", _text_size)
+	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var prev_scroll := ScrollContainer.new()
+	prev_scroll.custom_minimum_size = Vector2(0, 150)
+	prev_scroll.add_child(_preview)
 	# Umschalter: die Liste nach Person gegliedert oder zeitlich
 	_liste_btn = UI.button(Texte.t("plan.ansicht_person"), _toggle_liste, 180)
 	var liste_box := VBoxContainer.new()
 	liste_box.add_child(_liste_btn)
+	liste_box.add_child(prev_scroll)
 	liste_box.add_child(steps_scroll)
-	_steps_fold = UI.fold(Texte.t("plan.ablauf"), liste_box, false)
-	_preview = RichTextLabel.new()
-	_preview.bbcode_enabled = true
-	_preview.custom_minimum_size = Vector2(0, 40)
-	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_preview.size_flags_stretch_ratio = 1.0
-	_preview.add_theme_color_override("default_color", Color(0.85, 0.87, 0.9))
-	_preview.add_theme_font_size_override("normal_font_size", _text_size)
-	var prev_scroll := ScrollContainer.new()
-	prev_scroll.custom_minimum_size = Vector2(0, 30)
-	prev_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	prev_scroll.add_child(_preview)
-	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var preview_fold := UI.fold(Texte.t("plan.vorschau"), prev_scroll, true)
-	preview_fold.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(preview_fold)
+	_steps_fold = UI.fold(Texte.t("plan.ablauf"), liste_box, true)
 	return col
 
 func _timeline_card() -> Control:
@@ -338,6 +334,8 @@ func _timeline_card() -> Control:
 	_grid.step_hovered.connect(_hervorheben)
 	_beute_lbl = _l("", 13, Color(0.97, 0.85, 0.55))
 	col.add_child(_beute_lbl)
+	_endstand_lbl = _l("", 13, Color(0.75, 0.85, 0.95))
+	col.add_child(_endstand_lbl)
 	col.add_child(_gantt)
 	# Kanban: dieselben Schritte als Spalten nach Phase. Umschalter in der Leiste, die Zeitleiste bleibt die Hauptansicht.
 	_kanban = HBoxContainer.new()
@@ -346,21 +344,15 @@ func _timeline_card() -> Control:
 	_kanban.visible = false
 	col.add_child(_kanban)
 	_gantt.tooltip_text = Texte.t("plan.gantt_tip")
-	# Detailzeile: Ergebnis, Dauer, Lärm und Fehler des angeklickten Schritts; "Bearbeiten" öffnet den Dialog
+	# Bearbeiten-Knopf des angeklickten Schritts; die Details zeigt der Zeitstrahl beim Darüberfahren
 	var detail_zeile := HBoxContainer.new()
-	detail_zeile.add_theme_constant_override("separation", 10)
-	_detail = RichTextLabel.new()
-	_detail.bbcode_enabled = true
-	_detail.fit_content = true
-	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_zeile.add_child(_detail)
+	detail_zeile.alignment = BoxContainer.ALIGNMENT_END
 	_detail_btn = UI.button(Texte.t("plan.bearbeiten"), func() -> void: _open_editor(str(_sel.get("id", "")), int(_sel.get("i", -1))), 110)
 	_detail_btn.visible = false
 	detail_zeile.add_child(_detail_btn)
 	col.add_child(detail_zeile)
 	# Ablaufplan unter der Zeitleiste, über die volle Breite: Namen und Zeiten passen hier in eine Zeile
 	col.add_child(_steps_fold)
-	_refresh_detail()
 	# Schriftzüge der Leiste etwas kleiner, damit mehr Platz für die Personen bleibt
 	_timeline_col = col
 	_shrink_text(col, _text_size)

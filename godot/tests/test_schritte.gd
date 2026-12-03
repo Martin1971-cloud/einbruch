@@ -58,11 +58,10 @@ func _process(_d: float) -> bool:
 		_check(sortiert, "zeitlich sortiert")
 		_check(schritte.size() > 0 and schritte[0].who == "Teodor", "Person steht im Schritt (%s)" % str(schritte[0].who) if schritte.size() > 0 else "keine Schritte")
 		_check(schritte.size() > 0 and str(schritte[0].text) != "", "jeder Schritt hat einen Text")
-		print("Detailzeile")
+		print("Auswahl")
 		var erster = schritte[0]
 		p._select_step(erster.id, int(res.segments[erster.id][0].i))
 		_check(p._detail_btn.visible, "Bearbeiten ist nach der Auswahl sichtbar")
-		_check(str(p._detail.text).contains(str(erster.text)), "Detailzeile nennt die Aktion des Schritts")
 		print("Liste")
 		p._refresh_timeline(res)
 		_check(p._liste_nach_person, "Standard: nach Person")

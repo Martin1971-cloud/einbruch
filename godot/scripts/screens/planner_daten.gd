@@ -14,6 +14,7 @@ var _grid: GridView
 
 var _gantt: Gantt
 var _beute_lbl: Label             # Beutestand zum Abspielzeitpunkt (Stückzahl, Wert, wer trägt was)
+var _endstand_lbl: Label          # Endstand des Ablaufs: Zustand der Behälter und wer im Auto sitzt
 var _kanban: HBoxContainer       # Kanban-Ansicht der Schritte (Umschalter zur Zeitleiste)
 var _kanban_btn: Button
 
@@ -72,7 +73,6 @@ var _text_size := 13
 var _text_lbl: Label
 
 var _timeline_col: Control
-var _detail: RichTextLabel       # Details zum ausgewählten Schritt unter der Zeitleiste
 var _detail_btn: Button          # öffnet den Bearbeitungsdialog des ausgewählten Schritts
 var _liste_nach_person := true  # Umschalter der Liste: nach Person (Standard) oder zeitlich
 var _liste_btn: Button
@@ -410,11 +410,6 @@ func _status_text(s: String) -> String:
 			return Texte.t("status.festgenommen")
 		_:
 			return Texte.t("status.abbruch")
-
-func _loot_text(list: Array) -> String:
-	if list.is_empty():
-		return Texte.t("journal.beute_keine")
-	return ", ".join(list)
 
 ## Möglichkeiten an einer Tür oder Vitrine, abhängig vom Zustand am Ende der Planung
 ## (Original: verschlossen -> entriegeln oder aufbrechen; entriegelt -> öffnen; offen -> Beute nehmen).

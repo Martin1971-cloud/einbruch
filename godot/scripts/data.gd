@@ -664,6 +664,26 @@ static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen:
 	return text
 
 
+## Endstand des Ablaufs aus dem letzten Bild: Zustand jeder Vitrine oder Kasse, und wer im Auto sitzt.
+## Steht oben im Zeitplan, damit man den Ausgang sieht und nicht den Stand eines einzelnen Schritts.
+static func endstand_text(fr: Dictionary, namen: Dictionary) -> String:
+	var teile: Array = []
+	var objekte: Dictionary = fr.get("obj", {})
+	for k in objekte:
+		var o: Dictionary = objekte[k]
+		if o.get("kind", "") != "case" or bool(o.get("leer", false)):
+			continue
+		var zustand := "plan.end_offen" if bool(o.get("open", false)) else "plan.end_verschlossen"
+		teile.append(Texte.t(zustand) % str(o.name))
+	var crew: Dictionary = fr.get("crew", {})
+	for pid in namen:
+		if not crew.has(pid):
+			continue
+		var im_auto := bool(crew[pid][7])
+		teile.append(Texte.t("plan.end_im_auto" if im_auto else "plan.end_nicht_im_auto") % namen[pid])
+	return Texte.t("plan.endstand") % ", ".join(teile)
+
+
 ## Wandblöcke aus den W-Feldern des Grundrisses, ohne die Öffnungen (D Tür, F Fenster) und ohne Überlappung.
 ## So stoßen Ecken und Wandenden zusammen. Koordinaten in Feldern, Rechtecke als [x0, y0, x1, y1].
 static func wand_bloecke(paint: Array) -> Array:

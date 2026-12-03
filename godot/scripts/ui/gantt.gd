@@ -241,6 +241,24 @@ func _bar(r: Rect2, col: Color) -> void:
 	draw_rect(Rect2(r.position + Vector2(3, 2), Vector2(maxf(r.size.x - 6, 0), 3)), Color(1, 1, 1, 0.22))
 
 
+## Tooltip beim Darüberfahren: größere Schrift auf dunklem Grund mit Rahmen, damit die Angaben lesbar sind
+func _make_custom_tooltip(for_text: String) -> Object:
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.06, 0.09, 0.97)
+	sb.border_color = Color(0.97, 0.85, 0.55)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", sb)
+	var text := Label.new()
+	text.text = for_text
+	text.add_theme_font_size_override("font_size", 16)
+	text.add_theme_color_override("font_color", Color(0.97, 0.97, 0.99))
+	panel.add_child(text)
+	return panel
+
+
 func _get_tooltip(at_position: Vector2) -> String:
 	## Beim Darüberfahren: Person, Aktion und Zeitraum.
 	var i := int((at_position.y - _top()) / _rh())

@@ -230,14 +230,28 @@ func _with_icon(b: Button, icon_name: String) -> Button:
 func _action_bar() -> VBoxContainer:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
-	var umsehen := _with_icon(UI.button(Texte.t("stadt.umsehen"), _on_look, 0), "look")
-	umsehen.tooltip_text = Texte.t("stadt.hint_umsehen")
-	var sprechen := _with_icon(UI.button(Texte.t("stadt.sprechen"), _on_informant, 0), "talk")
-	sprechen.tooltip_text = Texte.t("stadt.hint_informant")
-	for b in [umsehen, sprechen]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_child(b)
+	col.add_child(_handlung_knopf(Texte.t("stadt.umsehen"), "look", _on_look, Texte.t("stadt.hint_umsehen")))
+	col.add_child(_handlung_knopf(Texte.t("stadt.sprechen"), "talk", _on_informant, Texte.t("stadt.hint_informant")))
 	return col
+
+
+## Handlungsknopf am Ort: gerahmt, heller Grund und größere Schrift, damit er vom Text abgesetzt ist
+func _handlung_knopf(text: String, icon_name: String, cb: Callable, hint: String) -> Button:
+	var b := _with_icon(UI.button(text, cb, 0), icon_name)
+	b.tooltip_text = hint
+	b.custom_minimum_size = Vector2(0, 56)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size", _text_size + 2)
+	b.add_theme_color_override("font_color", Color(0.97, 0.95, 0.9))
+	for zustand in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.22, 0.32, 0.46) if zustand == "hover" else Color(0.16, 0.24, 0.36)
+		sb.border_color = Color(0.97, 0.85, 0.55)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(10)
+		sb.set_content_margin_all(8)
+		b.add_theme_stylebox_override(zustand, sb)
+	return b
 
 
 func _panel(content: Control) -> PanelContainer:

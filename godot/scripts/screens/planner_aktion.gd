@@ -142,37 +142,12 @@ func _select_step(crew_id: String, idx: int) -> void:
 	_grid.marked_step = {"id": crew_id, "i": idx}
 	_grid.zeige_schritt(crew_id, idx)
 	_grid.queue_redraw()
-	_refresh_detail()
+	_detail_btn.visible = true
 
 ## Hover über einer Marke im Grundriss: der Balken in der Zeitleiste wird größer. Leer = zurücknehmen.
 func _hervorheben(crew_id: String, idx: int) -> void:
 	_gantt.hervor = {"id": crew_id, "i": idx}
 	_gantt.queue_redraw()
-
-## Details des ausgewählten Schritts aus der Simulation: Zeitraum, Ergebnis, Dauer, Lärm und Fehler.
-func _refresh_detail() -> void:
-	if _detail == null:
-		return
-	var seg := {}
-	if _res != null and _sel.has("id"):
-		for s in _res.get("segments", {}).get(_sel.id, []):
-			if int(s.i) == int(_sel.i):
-				seg = s
-	if seg.is_empty():
-		_detail.text = "[color=gray]%s[/color]" % Texte.t("plan.detail_leer")
-		_detail_btn.visible = false
-		return
-	var zeilen: Array = ["[b]%s[/b]  %s–%s  %s" % [_crew_name(_sel.id), Sim.clock(float(seg.start)), Sim.clock(float(seg.end)), _describe(plans[_sel.id][int(_sel.i)])]]
-	if str(seg.get("msg", "")) != "":
-		zeilen.append("[color=lightgreen]→ %s[/color]" % seg.msg)
-	if float(seg.get("dur", 0.0)) > 0.0:
-		zeilen.append(Texte.t("plan.detail_dauer") % int(seg.dur))
-	if float(seg.get("loud", 0.0)) > Sim.LOUD_STD + 0.5:
-		zeilen.append("[color=orange]%s[/color]" % (Texte.t("gantt.laerm") % int(seg.loud)))
-	if str(seg.get("fail", "")) != "":
-		zeilen.append("[color=salmon]✗ %s[/color]" % seg.fail)
-	_detail.text = "\n".join(zeilen)
-	_detail_btn.visible = true
 
 func _open_editor(crew_id: String, idx: int) -> void:
 	var plan: Array = plans.get(crew_id, [])
@@ -512,12 +487,6 @@ func _on_preview() -> void:
 	_gezeigt = sig
 	if not zu_gross.is_empty():
 		msgs.append("[color=salmon]%s[/color]" % (Texte.t("plan.fahrzeug_passt_nicht") % [", ".join(zu_gross), Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))]))
-	if not _problems.is_empty():
-		msgs.append("[font_size=%d]%s[/font_size]" % [FEHLER_GROESSE, Texte.t("plan.n_aktionen_kaputt") % _problems.size()])
-		for p in _problems:
-			# Jede Meldung in einer Zeile: kleinere Schrift, damit sie vollständig passt
-			msgs.append("[font_size=%d][color=salmon]✗ %s[/color][/font_size]" % [FEHLER_GROESSE, p])
-		msgs.append("[color=gray]%s[/color]" % Texte.t("plan.gesperrt_hinweis"))
 	# Unfertige Planung: nur ein Hinweis in der Vorschau, kein Popup (der Plan ist ja noch nicht fertig)
 	for hinweis in _nicht_am_wagen():
 		msgs.append("[color=orange]%s[/color]" % hinweis)
@@ -534,7 +503,6 @@ func _on_preview() -> void:
 		"ENTKOMMEN_HEISS":
 			color = "yellow"
 	msgs.append("[color=%s][b]%s[/b][/color] – %s" % [color, _status_text(res.status), res.reason])
-	msgs.append(Texte.t("plan.beute_zeile") % _loot_text(res.loot_taken))
 	msgs.append(Texte.t("plan.wagen_laderaum") % Texte.t("size." + str(res.get("car_laderaum", "mittel"))))
 	msgs.append_array(_duration_lines(res))
 	# Lautstärke: lauteste Aktion gegen die Grenze des Gebäudes (Original: Lärm löst den Alarm aus)
@@ -657,6 +625,7 @@ func _show_at(t: float) -> void:
 	_beute_lbl.text = GameData.beute_text(target, fr.get("traeger", {}), int(Game.intel.get(target.id, 0)), GameData.vornamen(Game.team))
 	if frames.is_empty():
 		return
+	_endstand_lbl.text = GameData.endstand_text(frames.back(), GameData.vornamen(Game.team))
 	_grid.show_end = not _playing
 	_grid.set_frame(fr, _res.get("noise", []))
 	_folge_etage(fr)
