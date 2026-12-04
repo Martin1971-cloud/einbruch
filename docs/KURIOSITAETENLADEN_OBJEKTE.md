@@ -69,3 +69,16 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 - Entwürfe nach `godot/assets/objekte/` übernehmen, sobald umbenannt.
 - Gebäudeeintrag in `data.gd` (Voraussetzungen siehe Punkt 10).
 
+## Korrektur
+- Die Tür zwischen den Räumen ist eine Innentür (Mitteltür), keine Hintertür. Eine Hintertür gibt es im Plan nicht.
+- Balancing: Innentür (Mitteltür) Schwierigkeit 25 als Platzhalter übernommen (Ja).
+- Beute-Werte halbiert: Gesamtbeute 57.500 € (vorher 115.000 €). Verteilung je Objekt:
+  - 13 Geldkassette (Bargeld): 20.000 €
+  - 16 Gemälde „Porträt“: 12.500 €
+  - 8 Gemälde „Landschaft“: 10.000 €
+  - 15 Gemmensammlung: 7.500 €
+  - 17 Antike Pergamente: 2.500 €
+  - 3 Uhrensammlung: 3.000 €
+  - 4 Silberbesteck: 2.000 €
+  - Summe: 57.500 €
+
