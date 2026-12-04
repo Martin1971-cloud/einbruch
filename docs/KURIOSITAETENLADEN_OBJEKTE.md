@@ -17,8 +17,8 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 | 7 | Bild an der Wand | nein | EG | Wand, Ostwand | 1 × 0 (Wandobjekt) | offen | `einrichtung/bild.png` | vorhanden |
 | 8 | Gemälde „Landschaft“ | ja | EG | Wand, Westwand | 1 × 0 (Wandobjekt) | offen | `beute/landschaft.png` | vorhanden |
 | 9 | Schreibtisch (Deko) | nein | EG | frei, Mitte rechts | 2 × 1 | 0,8 (P) | `einrichtung/schreibtisch.png` | vorhanden |
-| 10 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/entwurf/stuhl_sued_entwurf.png` (Rückansicht, ca. 224 × 422 px) | **Entwurf da**: noch nicht übernommen |
-| 11 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/entwurf/stuhl_sued_entwurf.png` (Rückansicht, ca. 224 × 422 px) | **Entwurf da**: noch nicht übernommen |
+| 10 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/entwurf/stuhl_nord_kurio.png` (Rückansicht, ca. 224 × 422 px) | **Entwurf da**: noch nicht übernommen |
+| 11 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/entwurf/stuhl_nord_kurio.png` (Rückansicht, ca. 224 × 422 px) | **Entwurf da**: noch nicht übernommen |
 | 12 | Treppe nach oben | Treppe | EG | Westwand, Treppenfeld | 1 × 2 | — | keine | **Festlegung nötig**: Geometrie oder Grafik |
 | 13 | Geldkassette | ja (Bargeld) | EG | Ständer, Mitte rechts | 1 × 1 | 0,5 (kasse) | `beute/kassette.png` (Koffer), `beute/kasse.png` (ungeprüft) | entschieden: `kassette.png` (Koffer) |
 | 14 | Pflanze (Deko) | nein | EG | Ecke, Südost | 1 × 1 | 1,2 (pflanze) | `einrichtung/pflanze.png` (100 px), `2d/pflanze.png` (382 px) | vorhanden, 3D-Version klein |
@@ -34,7 +34,7 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 - **Vorhanden:** 1, 2, 4, 6, 7, 8, 9, 14, 15, 16, 17, +, *
 - **Prüfen:** 5 (zwei Teile), 14 (große Version wählen)
 - **Entschieden:** 13 Geldkassette = `beute/kassette.png` (Koffer)
-- **Entwurf da (noch nicht übernommen):** 3 (Uhrensammlung, `beute/entwurf/uhren_sammlung_entwurf.png`), 10 und 11 (Stühle, `einrichtung/entwurf/stuhl_*_entwurf.png`, vier Ausrichtungen zum Tisch, Nord, Ost, Süd, West)
+- **Entwurf da (noch nicht übernommen):** 3 (Uhrensammlung, `beute/entwurf/uhren_sammlung_entwurf.png`), 10 und 11 (Stühle, `einrichtung/entwurf/stuhl_*_kurio.png`, vier Ausrichtungen zum Tisch, Nord, Ost, Süd, West)
 - **Stühle Ausrichtung:** ein Stuhl blickt immer zum Tisch. „Süd“ = steht südlich des Tisches, blickt nach Norden (Rückansicht).
 - **Festlegung:** 12 und 18 (Treppen)
 
