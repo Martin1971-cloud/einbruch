@@ -7,7 +7,7 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 | Nr. | Objekt | Beute | Etage | Platzierung | Grundfläche (Felder, B × T) | Höhe (m) | Grafik vorhanden | Status |
 |---|---|---|---|---|---|---|---|---|
 | 1 | Regal (Deko) | nein | EG | Wand, Nordwest | 2 × 1 | 1,9 (R) | `einrichtung/regal.png` | ok |
-| 2 | Dekoregal | nein | EG | Wand, Nord | 2 × 1 | 1,9 (R) | `einrichtung/regal.png` | ok |
+| 2 | Dekoregal | nein | EG | Wand, Nord | 3 × 1 | 1,9 (R) | `einrichtung/regal.png` | ok |
 | 3 | Uhrensammlung | ja | EG | Ständer, frei | 1 × 1 | offen (Vorschlag 1,2) | `beute/uhren.png` (nur eine Uhr) | Grafik für Sammlung fehlt |
 | 4 | Silberbesteck | ja | EG | Ständer, frei | 1 × 1 | offen (Vorschlag 1,2) | `beute/besteck.png` | ok |
 | 5 | Vitrine (Deko) | nein | EG | frei, Mitte | 1 × 1 | 1,2 (Vorschlag) | `einrichtung/vitrine_korpus.png`, `vitrine_deckel.png` | ok |
@@ -20,11 +20,11 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 | 12 | Treppe nach oben | Treppe | EG | Ostecke, Treppenfeld | 1 × 2 | — | keine | Festlegung nötig |
 | 13 | Geldkassette | ja (Bargeld) | EG | Ständer, Mitte rechts | 1 × 1 | 0,5 (kasse) | `beute/kassette.png`, `beute_3d/kassette.png` | ok |
 | 14 | Pflanze (Deko) | nein | EG | Ecke, Südost | 1 × 1 | 1,2 (pflanze) | `einrichtung/pflanze.png` (100 px) | 3D-Version klein |
-| 15 | Gemmensammlung | ja | OG | Vitrine, Nordwand | 2 × 1 | offen | `beute/gemmen.png` | ok |
+| 15 | Gemmensammlung | ja | OG | Vitrine, Nordwand | 5 × 1 | offen | `beute/gemmen.png` | ok |
 | 16 | Gemälde „Porträt“ | ja | OG | Wand, Nordwand links neben der Vitrine (15) | 1 × 0 (Wandobjekt) | offen | `beute/portraet.png` | ok |
 | 17 | Antike Pergamente | ja | OG | Tisch, Ostseite | 2 × 1 | offen | `beute/pergamente.png` | ok |
 | 18 | Treppe nach unten | Treppe | OG | Westecke, Treppenfeld | 1 × 2 | — | keine | Festlegung nötig |
-| + | Dekoregal (neu) | nein | OG | Wand, Nordwand rechts neben der Gemmen-Vitrine | 2,5 × 1 | 1,9 (R) | `einrichtung/regal.png` | ok, Position nach Wunsch |
+| + | Dekoregal (neu) | nein | OG | Wand, Nordwand rechts neben der Gemmen-Vitrine | 2 × 1 | 1,9 (R) | `einrichtung/regal.png` | ok, Position nach Wunsch |
 
 ## Offene Punkte
 - Grundflächen bestätigen (besonders Nr. 3, 4, 15, 17 und die Wandobjekte).
