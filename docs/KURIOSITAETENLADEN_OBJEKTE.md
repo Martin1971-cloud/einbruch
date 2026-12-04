@@ -17,15 +17,15 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 | 7 | Bild an der Wand | nein | EG | Wand, Ostwand | 1 × 0 (Wandobjekt) | offen | `einrichtung/bild.png` | vorhanden |
 | 8 | Gemälde „Landschaft“ | ja | EG | Wand, Westwand | 1 × 0 (Wandobjekt) | offen | `beute/landschaft.png` | vorhanden |
 | 9 | Schreibtisch (Deko) | nein | EG | frei, Mitte rechts | 2 × 1 | 0,8 (P) | `einrichtung/schreibtisch.png` | vorhanden |
-| 10 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/entwurf/stuhl_nord_kurio.png` (Rückansicht, ca. 224 × 422 px) | **Entwurf da**: noch nicht übernommen |
-| 11 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/entwurf/stuhl_nord_kurio.png` (Rückansicht, ca. 224 × 422 px) | **Entwurf da**: noch nicht übernommen |
-| 12 | Treppe nach oben | Treppe | EG | Westwand, Treppenfeld | 1 × 2 | — | `einrichtung/entwurf/treppe_oben_kurio.png` (Pfeil nach oben, 1 : 2) | **Entwurf da**: noch nicht übernommen |
+| 10 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/stuhl_nord_kurio.png` (Rückansicht, ca. 224 × 422 px) | **im Projekt**, noch nicht eingebunden |
+| 11 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/stuhl_nord_kurio.png` (Rückansicht, ca. 224 × 422 px) | **im Projekt**, noch nicht eingebunden |
+| 12 | Treppe nach oben | Treppe | EG | Westwand, Treppenfeld | 1 × 2 | — | `einrichtung/treppe_oben_kurio.png` (Pfeil nach oben, 1 : 2) | **im Projekt**, noch nicht eingebunden |
 | 13 | Geldkassette | ja (Bargeld) | EG | Ständer, Mitte rechts | 1 × 1 | 0,5 (kasse) | `beute/kassette.png` (Koffer), `beute/kasse.png` (ungeprüft) | entschieden: `kassette.png` (Koffer) |
 | 14 | Pflanze (Deko) | nein | EG | Ecke, Südost | 1 × 1 | 1,2 (pflanze) | `einrichtung/pflanze.png` (100 px), `2d/pflanze.png` (382 px) | vorhanden, 3D-Version klein |
 | 15 | Gemmensammlung | ja | OG | Vitrine, Nordwand | 5 × 1 | offen | `beute/gemmen.png` | vorhanden |
 | 16 | Gemälde „Porträt“ | ja | OG | Wand, Nordwand links neben der Vitrine (15) | 1 × 0 (Wandobjekt) | offen | `beute/portraet.png` | vorhanden |
 | 17 | Antike Pergamente | ja | OG | Tisch, Ostseite | 2 × 1 | offen | `beute/pergamente.png` | vorhanden |
-| 18 | Treppe nach unten | Treppe | OG | Westwand, Treppenfeld | 1 × 2 | — | `einrichtung/entwurf/treppe_unten_kurio.png` (Pfeil nach unten, 1 : 2) | **Entwurf da**: noch nicht übernommen |
+| 18 | Treppe nach unten | Treppe | OG | Westwand, Treppenfeld | 1 × 2 | — | `einrichtung/treppe_unten_kurio.png` (Pfeil nach unten, 1 : 2) | **im Projekt**, noch nicht eingebunden |
 | + | Dekoregal (neu) | nein | OG | Wand, Nordwand rechts neben der Gemmen-Vitrine | 2 × 1 | 1,9 (R) | `einrichtung/regal.png` | vorhanden, Nummer festlegen |
 | * | Schreibtisch | nein | OG | frei, Mitte | 2 × 1 | 0,8 (P) | `einrichtung/schreibtisch.png` | vorhanden, Nummer festlegen |
 
@@ -34,7 +34,7 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 - **Vorhanden:** 1, 2, 4, 6, 7, 8, 9, 14, 15, 16, 17, +, *
 - **Prüfen:** 5 (zwei Teile), 14 (große Version wählen)
 - **Entschieden:** 13 Geldkassette = `beute/kassette.png` (Koffer)
-- **Entwurf da (noch nicht übernommen):** 3 (Uhrensammlung, `beute/entwurf/uhren_sammlung_entwurf.png`), 10 und 11 (Stühle, `einrichtung/entwurf/stuhl_*_kurio.png`, vier Ausrichtungen zum Tisch, Nord, Ost, Süd, West)
+- **im Projekt (noch nicht eingebunden):** 3 (Uhrensammlung, `beute/uhren_sammlung_kurio.png`), 10 und 11 (Stühle, `einrichtung/stuhl_*_kurio.png`, vier Ausrichtungen zum Tisch, Nord, Ost, Süd, West)
 - **Stühle Ausrichtung:** ein Stuhl blickt immer zum Tisch. „Süd“ = steht südlich des Tisches, blickt nach Norden (Rückansicht).
 - **Festlegung:** 12 und 18 (Treppen)
 
@@ -47,7 +47,7 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 - Grundflächen bestätigen (besonders Nr. 3, 4, 15, 17 und die Wandobjekte).
 - Höhen für Vitrinen, Bild, Gemälde und Sammlungen festlegen.
 - Nummer für Dekoregal (neu) und OG-Schreibtisch festlegen.
-- Stühle (Nr. 10, 11): Entwürfe ins Projekt übernehmen, vorhandene `stuhl_*.png` ersetzen oder daneben lassen.
+- Stühle (Nr. 10, 11): im Projekt, noch nicht im Gebäude eingebunden. Vorhandene `stuhl_*.png` bleiben unverändert (Entscheidung 7).
 - Treppen (Nr. 12, 18): Entwürfe mit Pfeil oben und unten liegen vor, 1 : 2. Übernahme ins Projekt offen.
 
 ## Entscheidungen (Stand)
