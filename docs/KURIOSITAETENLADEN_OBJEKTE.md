@@ -17,8 +17,8 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 | 7 | Bild an der Wand | nein | EG | Wand, Ostwand | 1 × 0 (Wandobjekt) | offen | `einrichtung/bild.png` | vorhanden |
 | 8 | Gemälde „Landschaft“ | ja | EG | Wand, Westwand | 1 × 0 (Wandobjekt) | offen | `beute/landschaft.png` | vorhanden |
 | 9 | Schreibtisch (Deko) | nein | EG | frei, Mitte rechts | 2 × 1 | 0,8 (P) | `einrichtung/schreibtisch.png` | vorhanden |
-| 10 | Stuhl (Deko) | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/stuhl_sued.png` (37 × 62 px) | **neu nötig**: zu klein |
-| 11 | Stuhl (Deko) | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/stuhl_sued.png` (37 × 62 px) | **neu nötig**: zu klein |
+| 10 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/entwurf/stuhl_sued_entwurf.png` (Rückansicht, ca. 224 × 422 px) | **Entwurf da**: noch nicht übernommen |
+| 11 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/entwurf/stuhl_sued_entwurf.png` (Rückansicht, ca. 224 × 422 px) | **Entwurf da**: noch nicht übernommen |
 | 12 | Treppe nach oben | Treppe | EG | Westwand, Treppenfeld | 1 × 2 | — | keine | **Festlegung nötig**: Geometrie oder Grafik |
 | 13 | Geldkassette | ja (Bargeld) | EG | Ständer, Mitte rechts | 1 × 1 | 0,5 (kasse) | `beute/kassette.png` (Koffer), `beute/kasse.png` (ungeprüft) | entschieden: `kassette.png` (Koffer) |
 | 14 | Pflanze (Deko) | nein | EG | Ecke, Südost | 1 × 1 | 1,2 (pflanze) | `einrichtung/pflanze.png` (100 px), `2d/pflanze.png` (382 px) | vorhanden, 3D-Version klein |
@@ -34,16 +34,38 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 - **Vorhanden:** 1, 2, 4, 6, 7, 8, 9, 14, 15, 16, 17, +, *
 - **Prüfen:** 5 (zwei Teile), 14 (große Version wählen)
 - **Entschieden:** 13 Geldkassette = `beute/kassette.png` (Koffer)
-- **Neu nötig:** 3 (Uhrensammlung), 10 und 11 (Stühle in Auflösung und Größe)
+- **Entwurf da (noch nicht übernommen):** 3 (Uhrensammlung, `beute/entwurf/uhren_sammlung_entwurf.png`), 10 und 11 (Stühle, `einrichtung/entwurf/stuhl_*_entwurf.png`, vier Ausrichtungen zum Tisch, Nord, Ost, Süd, West)
+- **Stühle Ausrichtung:** ein Stuhl blickt immer zum Tisch. „Süd“ = steht südlich des Tisches, blickt nach Norden (Rückansicht).
 - **Festlegung:** 12 und 18 (Treppen)
 
 ## Auftragsliste für ChatGPT (noch nicht bestellt)
 
 1. **Uhrensammlung (Nr. 3):** Mehrere Taschenuhren auf Tuch oder in einer Vitrine, Draufsicht wie `beute/uhren.png`, 1 × 1 Feld.
-2. **Stuhl (Nr. 10, 11):** Stuhl von Süden, Vorderansicht, ein Feld breit, mindestens 300 px breit.
+2. **Stuhl (Nr. 10, 11):** Erledigt als Entwurf (ChatGPT-Bogen, vier Ausrichtungen). Offen: Übernahme ins Projekt und Entscheidung, ob die vorhandenen `stuhl_*.png` ersetzt werden.
 
 ## Offene Punkte
 - Grundflächen bestätigen (besonders Nr. 3, 4, 15, 17 und die Wandobjekte).
 - Höhen für Vitrinen, Bild, Gemälde und Sammlungen festlegen.
 - Nummer für Dekoregal (neu) und OG-Schreibtisch festlegen.
-- Treppen (Nr. 12, 18): Form im Spiel festlegen.
+- Stühle (Nr. 10, 11): Entwürfe ins Projekt übernehmen, vorhandene `stuhl_*.png` ersetzen oder daneben lassen.
+- Treppen (Nr. 12, 18): Richtung festlegen (gleiche Grafik mit Beschriftung oder zwei Versionen mit Pfeil) und Seitenverhältnis 1 : 2 (Entwurf ist etwa 1 : 2,5).
+
+## Entscheidungen (Stand)
+
+1. **Treppen (12, 18):** zwei Grafiken, eine mit Pfeil nach oben, eine mit Pfeil nach unten.
+2. **Seitenverhältnis Treppe:** 1 : 2 (der Entwurf ist 1 : 2,5, muss neu erzeugt werden).
+3. **Stühle:** Dateinamen nach Blickrichtung, wie im Spiel (`stuhl_nord` = blickt nach Norden).
+4. **Nummern:** Dekoregal im OG = 19, Schreibtisch im OG = 20.
+5. **Pflanze (14):** große Version `einrichtung/2d/pflanze.png`.
+6. **Vitrine (5):** bleibt wie im Spiel, Korpus aufrecht, Deckel oben.
+7. **Stühle und Kiosk:** Die neuen Stühle bekommen eigene Dateinamen, der Kiosk bleibt unverändert.
+8. **Höhen:** wie im Vorschlag (Uhren, Besteck, Gemmen, Pergamente, Vitrine 1,2 m; Glasschrank und Regal 1,9 m; Geldkassette 0,5 m; Schreibtisch 0,8 m; Stuhl 0,9 m; Pflanze 1,2 m).
+9. **Grundflächen:** aus dem Raster-Schema, festgelegt.
+10. **Gebäude:** Der Kuriositätenladen wird als Gebäude in `godot/scripts/data.gd` eingetragen. Voraussetzung: Schlösser, Wachen und Beute werden vorher festgelegt.
+
+## Umsetzung offen
+- Stuhl-Entwürfe nach Blickrichtung umbenennen (Stand: Dateinamen nach Position, müssen angepasst werden).
+- Zwei Treppen-Grafiken mit Pfeil im Verhältnis 1 : 2 erzeugen.
+- Entwürfe nach `godot/assets/objekte/` übernehmen, sobald umbenannt.
+- Gebäudeeintrag in `data.gd` (Voraussetzungen siehe Punkt 10).
+
