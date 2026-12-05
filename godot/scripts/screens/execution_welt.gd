@@ -513,6 +513,13 @@ func _build_extras() -> void:
 func _build_fine(spec: Dictionary) -> void:
 	_build_walls(spec)
 	var sb := float(Sim.SUB)
+	# Treppenfelder als Zellen: aufeinanderfolgende Felder sind eine einzige Treppe
+	var treppenfelder := {}
+	for r in spec.paint:
+		if String(r[4]) == "T":
+			for fy in range(floori(float(r[1]) / sb), ceili(float(r[3]) / sb)):
+				for fx in range(floori(float(r[0]) / sb), ceili(float(r[2]) / sb)):
+					treppenfelder[Vector2i(fx, fy)] = true
 	for r in spec.paint:
 		var x0 := float(r[0]) / sb
 		var y0 := float(r[1]) / sb
@@ -520,18 +527,31 @@ func _build_fine(spec: Dictionary) -> void:
 		var y1 := float(r[3]) / sb
 		var p := Vector3((x0 + x1) * 0.5, 0, (y0 + y1) * 0.5)
 		var sz := Vector3(x1 - x0, 0.1, y1 - y0)
-		match String(r[4]):
+		# Jedes Feld außer Wänden und Öffnungen bekommt eine Bodenplatte, auch unter Vitrinen, Safes, Kasse und Treppen.
+		# Sonst sieht man dort die dunkle Leere unter dem Objekt.
+		var code := String(r[4])
+		if code != "W" and code != "D" and code != "F":
+			_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97), false)
+		match code:
 			".":
 				_innenraeume.append([x0, y0, x1, y1])
-				_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97), false)
 			"W":
 				pass  # Wände werden unten als durchgehende Stücke gebaut (_build_walls)
 			"T":
-				# Treppe: unten steigt sie bis zur nächsten Etage, oben liegt nur der Boden (Podest)
+				# Treppe: unten steigt sie bis zur nächsten Etage, oben liegt nur das Podest mit dem Abgang.
+				# Nur das erste Feld einer Treppe baut sie, es erfasst die ganze Länge.
+				var kopf := Vector2i(floori(x0), floori(y0))
+				if treppenfelder.has(kopf + Vector2i(0, -1)):
+					continue
+				var laenge := 1
+				while treppenfelder.has(kopf + Vector2i(0, laenge)):
+					laenge += 1
+				var treppe_p := Vector3((x0 + x1) * 0.5, 0, y0 + laenge * 0.5)
+				var treppe_sz := Vector3(x1 - x0, 0.1, float(laenge))
 				if _floor_idx_z(p.z) == 0:
-					_treppe(p, sz)
+					_treppe(treppe_p, treppe_sz)
 				else:
-					_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97), false)
+					_treppe_abgang(treppe_p, treppe_sz)
 			"F":
 				var anc_w := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var fsz := _wand_groesse(sz, anc_w)
@@ -920,15 +940,58 @@ func _wand_arme(zellen: Array) -> Array:
 				arme.append({"r": [cx - h, cy - 0.5, cx + h, cy + (h if quer_x else 0.0)], "h": false})
 	return arme
 
-## Treppe im Feld: zwölf Stufen steigen von der unteren Etage bis zur Höhe der nächsten Etage.
+## Stufen je Treppe: bei 3,2 m Höhe und 5 Feldern Länge: Setzstufe 13 cm, Auftritt 21 cm. Niedrige Setzstufen lassen die braunen Kanten schmal wirken.
+const TREPPE_STUFEN := 24
+## Holz der Treppe: Stufenkörper, Geländer und Rand am Podest
+const HOLZ_TREPPE := Color(0.42, 0.28, 0.16)
+## Läufer auf den Setzstufen (rot wie im Teppich des Treppenbildes) und Messing der Stangen
+const TEPPICH_TREPPE := Color(0.6, 0.08, 0.08)
+const MESSING_TREPPE := Color(0.85, 0.65, 0.25)
+
+## Treppe im Feld: die Stufen steigen von der unteren Etage bis zur Höhe der nächsten Etage.
+## Die Treppe steigt zur Rückseite des Feldes an. Jede Stufe ist ein sichtbarer Körper mit Stirnseite, auf der
+## Trittfläche liegt ein Teil des Treppenbildes. Die Stufen davor sind niedriger, so verdecken sie die Trittflächen nicht.
 func _treppe(p: Vector3, sz: Vector3) -> void:
-	var n := 12
+	# Stehendes Bild: die Spitze liegt auf der Decke der Etage (LEVEL_H), der Fuß auf der Bodenplatte.
+	var bild: Texture2D = load(GameData.TREPPE_FREISTELLER_BILD)
+	var breite := (LEVEL_H - BODEN_OBEN) * float(bild.get_width()) / float(bild.get_height())
+	_objekt_bild(GameData.TREPPE_FREISTELLER_BILD, p, breite)
+
+
+## Eine Stufe aus dünnen Brettern: Auftritt, Setzstufe an der Vorderkante und Wangen an den Seiten. Die Stufen stehen
+## offen da, damit keine breiten braunen Flächen entstehen. Die Wangen sind nur so hoch wie die Stufe.
+func _stufe_korper(p: Vector3, sz: Vector3, z: float, tiefe: float, oberkante: float) -> void:
+	var stufe := LEVEL_H / float(TREPPE_STUFEN)
+	_box_m(Vector3(sz.x, 0.04, tiefe), Vector3(p.x, oberkante - 0.02, z), _mat(HOLZ_TREPPE, 0.6), false)
+	_box_m(Vector3(sz.x, stufe, 0.03), Vector3(p.x, oberkante - stufe * 0.5, z + tiefe * 0.5 - 0.015), _mat(TEPPICH_TREPPE, 0.9), false)
+	# Messingstange auf der Setzstufe, hält den Läufer
+	_box_m(Vector3(sz.x - 0.1, 0.025, 0.025), Vector3(p.x, oberkante - stufe * 0.5, z + tiefe * 0.5 + 0.01), _mat(MESSING_TREPPE, 0.3), false)
+	for sgn in [-1.0, 1.0]:
+		var x: float = p.x + sgn * (sz.x * 0.5 - 0.02)
+		_box_m(Vector3(0.04, stufe, tiefe), Vector3(x, oberkante - stufe * 0.5, z), _mat(HOLZ_TREPPE, 0.6), false)
+
+## Waagerechte Fläche mit einem Teil eines Treppenbildes. Der Ausschnitt bestimmt, welcher Teil auf der Fläche liegt.
+func _treppen_tritt(pfad: String, pos: Vector3, groesse: Vector2, ausschnitt: Array) -> void:
+	var flaeche := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = groesse
+	flaeche.mesh = qm
+	flaeche.material_override = _bild_mat(pfad, ausschnitt)
+	flaeche.rotation_degrees.x = -90.0
+	flaeche.position = pos
+	add_child(flaeche)
+
+## Obergeschoss: die Treppenöffnung im Boden. Die Stufen gehen von der Bodenhöhe nach unten in das Loch, so sieht man
+## den Abgang mit Tiefe. Der Pfeil des Bildes zeigt zur Vorderseite, also nach unten.
+func _treppe_abgang(p: Vector3, sz: Vector3) -> void:
+	var n := TREPPE_STUFEN
 	var stufe := LEVEL_H / float(n)
 	var tiefe := sz.z / float(n)
 	for i in range(n):
-		var h := stufe * float(i + 1)
+		var oberkante := BODEN_OBEN - stufe * float(i)
 		var z := p.z - sz.z * 0.5 + tiefe * (float(i) + 0.5)
-		_box_m(Vector3(sz.x, h, tiefe), Vector3(p.x, h * 0.5, z), _mat(Color(0.5, 0.36, 0.22), 0.6), false)
+		_stufe_korper(p, sz, z, tiefe, oberkante)
+		_treppen_tritt(GameData.TREPPE_UNTEN_BILD, Vector3(p.x, oberkante + 0.01, z), Vector2(sz.x, tiefe), [0.0, float(i) / float(n), 1.0, float(i + 1) / float(n)])
 
 ## Etagen: nur die gewählte Etage zeigen. Die Zuordnung kommt aus der Höhe (Zeile der Karte).
 func _floor_idx_z(z: float) -> int:
