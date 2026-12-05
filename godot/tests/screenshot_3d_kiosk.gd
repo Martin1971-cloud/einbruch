@@ -62,43 +62,47 @@ func _process(_d: float) -> bool:
 				{"t": "MOVE", "to": "aussen_eingang"},
 				{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 				{"t": "OPEN", "on": "eingangstuer"},
-				{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]},
+				{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 2]},
 				{"t": "TOOL", "tool": "lockpick", "on": "kasse"},
 				{"t": "OPEN", "on": "kasse"},
 				{"t": "TAKE", "loot": "kasse"},
-				{"t": "MOVE", "cell": [8, 3]},
+				{"t": "MOVE", "cell": [8, 2]},
 				{"t": "TOOL", "tool": "lockpick", "on": "safe"},
 				{"t": "OPEN", "on": "safe"},
 				{"t": "TAKE", "loot": "safe"},
 				{"t": "CALL_CAR"},
-				{"t": "MOVE", "to": "fluchtwagen"},
+				{"t": "MOVE", "to": "fluchtwagen", "board": true},
 			]
 			pl.plans["teo"] = plan.duplicate(true)
 			if pl.plans.has("otto"):
-				pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen"}]
+				pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 			pl._on_changed()
 			_step = 3
 		3:
 			var cur = _main.current
 			print("Vorschau: %s" % cur._res.get("status", "?"))
-			cur._on_execute()
+			# Die Ausführung läuft nur mit einer gespeicherten Planung. Dann öffnet sie das Auswahlfenster.
+			cur._save_plan()
+			cur.ausfuehren()
+			var knopf := _erster_plan_knopf(root)
+			if knopf == null:
+				print("Kein Auswahlfenster mit Planknopf gefunden")
+				quit(1)
+				return false
+			knopf.pressed.emit()
 			_step = 4
 		4:
-			_wait += 1
 			var cur = _main.current
-			if _wait == 60:
-				for cid in cur._crew_nodes:
-					var n = cur._crew_nodes[cid]
-					var sp = n.get_node("Sprite")
-					print("DEBUG %s pos=%s vis=%s tex=%s pix=%s" % [cid, str(n.position), str(n.visible), str(sp.texture != null), str(sp.pixel_size)])
-				for c in cur.sim.crew:
-					print("DEBUG sim %s pos=%s" % [c.id, str(c.pos)])
+			# Bis die Ausführungsszene die Planung ersetzt, hat sie noch keine Simulation
+			if cur.get("sim") == null:
+				return false
+			_wait += 1
 			if _wait == 60 or _wait == 200:
 				root.get_texture().get_image().save_png(_out.path_join("exec3d_%d.png" % _wait))
 				print("Bild %d gespeichert" % _wait)
 			if _wait == 200:
 				quit(0)
-			if cur.finished or _wait > 4000:
+			if cur.sim.status != "RUNNING" or _wait > 4000:
 				print("Ausführung beendet, Status: %s" % cur.sim.status)
 				print("Protokoll:")
 				for l in cur.sim.log_lines:
@@ -110,8 +114,20 @@ func _process(_d: float) -> bool:
 			print("Auswertung: %s, Auszahlung %d €, Fahndung +%d %%, Zeit %.0f s" % [res.get("status", "?"), int(res.get("payout", 0)), int(res.get("heat", 0)), float(res.get("time", 0))])
 			print("Geld vorher: %d €, nachher: %d €, Differenz: %d €" % [_money_before, G.money, G.money - _money_before])
 			print("Fahndung %d %%, Tag %d %s" % [int(G.heat), G.day, G.clock_text()])
-			print("Museum freigeschaltet: %s, Sicherungsstufe Kiosk: %d" % [str(G.unlocked.museum), G.stufe_of("kiosk")])
 			var img := root.get_texture().get_image()
 			img.save_png(_out.path_join("spiel_auswertung_klein.png"))
 			quit(0)
 	return false
+
+
+## Der Knopf im Auswahlfenster, der die gespeicherte Planung startet (nicht ausgegraut).
+func _erster_plan_knopf(node: Node) -> Button:
+	if node is Button and not node.disabled and node.get_parent() is BoxContainer:
+		var eltern := node.get_parent().get_parent()
+		if eltern is PopupPanel:
+			return node
+	for kind in node.get_children():
+		var gefunden := _erster_plan_knopf(kind)
+		if gefunden != null:
+			return gefunden
+	return null

@@ -23,6 +23,9 @@ func _process(_d: float) -> bool:
 
 func _run() -> void:
 	var G = _g()
+	# Reste früherer Läufe (abgebrochene Durchläufe) entfernen, damit die Plätze leer starten
+	for n in range(1, G.SLOTS + 1):
+		G.delete_slot(n)
 	G.new_game_in_slot(2)
 	G.money = 12345
 	G.save_game()

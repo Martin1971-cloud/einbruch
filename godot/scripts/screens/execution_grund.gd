@@ -33,6 +33,23 @@ var _follow_floor := 0        # zuletzt gefolgte Etage (Index)
 var _cam: Camera3D
 
 var _cam_home: Transform3D
+var _alle_ansicht := false          # Ansicht "Alle": die Etagen liegen nebeneinander statt übereinander
+var _etagen_versatz := {}           # Knoten -> Etage, die beim Umschalten der Ansicht mit verschoben werden
+var _cam_dist := 20.0   # Abstand der Kamera vom Blickziel (perspektivisch)
+
+## Kamera: perspektivisch, 55 Grad Neigung von oben, die Linien verjüngen sich zur Ferne.
+const CAM_NEIGUNG := 55.0
+const CAM_FOV := 30.0
+
+## Kameraposition für einen Blick auf "ziel" aus dem Abstand "d", mit der festen Neigung.
+func _cam_pose(ziel: Vector3, d: float) -> Transform3D:
+	var r := deg_to_rad(CAM_NEIGUNG)
+	var pos := ziel + Vector3(0.0, sin(r), cos(r)) * d
+	return Transform3D(Basis.looking_at(ziel - pos, Vector3.UP), pos)
+
+## Abstand, bei dem die Höhe "sichtbar" ins Bild passt (perspektivisch: sichtbare Höhe = 2 d tan(FOV/2)).
+func _cam_abstand(sichtbar: float) -> float:
+	return sichtbar * 0.5 / tan(deg_to_rad(CAM_FOV) * 0.5)
 
 var _static_floor := {}        # feste Teile des Gebäudes -> Etage (-1 = außen, immer sichtbar)
 
@@ -50,11 +67,14 @@ var _spots: Array = []        # Scheinwerfer: leuchten bei Alarm
 
 var _siren: MeshInstance3D = null  # Sirene: dreht sich und blinkt bei Alarm
 
-var _drawer_nodes := {}   # Kassenschubladen (Zelle -> Knoten), fahren beim Öffnen heraus
-
-var _drawer_pos := {}
-
-var _safe_nodes := {}     # Tresortüren (Zelle -> Drehpunkt)
+var _safe_innen := {}     # Offene Ansicht des Safes (Zelle -> Sprite), ersetzt den Korpus, sobald der Tresor offen ist
+var _safe_korpus := {}    # Geschlossener Korpus des Safes (Zelle -> Sprite)
+var _vordere_mats := []   # Materialien der Vorderwand (zur Straße): werden im Gebäude gerastert durchlässig
+var _roentgen_mats := []  # Materialien der übrigen Wände: Röntgen-Kreis um die erste Figur
+var _rand_cache := {}     # Randumriss je Figurenbild (Schlüssel: Bild-ID)
+var _innenraeume := []    # Bodenflächen des Gebäudes in Feldern [x0, y0, x1, y1]
+var _ausblend := 0.0      # wie stark die Vorderwand gerade durchlässig ist (gleitet zum Ziel)
+var _vorn_y := 0.0        # Südkante des Gebäudes (Vorderseite zur Straße), in Feldern
 
 var _window_nodes := {}   # Glasscheiben der Schaufenster (Zelle -> Knoten)
 
@@ -99,8 +119,11 @@ var _result_btn: Button
 var _pause_btn: Button
 
 const WALL_H := 2.6   # 1 Feld = 1 m: Wandhöhe ca. 2,6 m
+const WAND_DICKE_3D := 0.5   # Darstellung: eine Feldwand wird 0,5 m dick gezeichnet, auf der Feldlinie zentriert. Im Grundriss bleibt sie 1 Feld.
+const DOOR_H := 2.08  # Türhöhe: Standardmaß einer Innentür (2,08 m)
 
 const LEVEL_H := 3.2  # Höhe einer Etage (Wand plus Decke)
+const ETAGEN_ABSTAND := 2.0  # Abstand in Feldern zwischen den Etagen in der Ansicht "Alle"
 
 const WALL_T := 0.25  # sichtbare Wandstärke in 3D (die Kollision bleibt beim Originalmaß)
 
@@ -143,7 +166,27 @@ func _outline(parent: Node3D, mesh: Mesh, grow: float, pos: Vector3, size: Vecto
 	mi.position = pos
 	parent.add_child(mi)
 
-func _box_m(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+## Material mit Bild (Türblatt, Fenster, Tresortür): das Bild liegt auf allen Flächen, Ränder sind ausgestanzt.
+## Ausschnitt [x0, y0, x1, y1] in Bruchteilen des Bildes: nur dieser Teil wird auf den Körper gelegt (ohne Türrahmen).
+func _bild_mat(pfad: String, ausschnitt := [0.0, 0.0, 1.0, 1.0]) -> StandardMaterial3D:
+	var key := "bild|%s|%s" % [pfad, str(ausschnitt)]
+	if _mat_cache.has(key):
+		return _mat_cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(pfad)
+	m.roughness = 0.7
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.uv1_scale = Vector3(ausschnitt[2] - ausschnitt[0], ausschnitt[3] - ausschnitt[1], 1.0)
+	m.uv1_offset = Vector3(ausschnitt[0], ausschnitt[1], 0.0)
+	_mat_cache[key] = m
+	return m
+
+## Körper mit Gebäudematerial. Ohne Umriss, wenn er als Teil einer Säulenreihe (Treppe) sonst als schwarzer Block erscheint.
+func _box_m(size: Vector3, pos: Vector3, mat: Material, umriss := true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
@@ -151,17 +194,27 @@ func _box_m(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	mi.material_override = mat
 	mi.position = pos
 	add_child(mi)
-	_outline(self, bm, 0.1, pos, size)
+	if umriss:
+		_outline(self, bm, 0.1, pos, size)
 	return mi
 
 var _wand_cache := {}
+
+## Kachelbild für Wand oder Boden: "stein" und "ziegel" bleiben die Standardbilder, andere Namen sind Dateien in assets/tiles.
+func _kachel_bild(art: String) -> Texture2D:
+	if art == "ziegel":
+		return _ziegel_bild()
+	if art == "stein":
+		return _stein_bild()
+	var path := "res://assets/tiles/%s.png" % art
+	return load(path) if ResourceLoader.exists(path) else _stein_bild()
 
 ## Wandmaterial mit prozeduraler Textur. Triplanar: die Muster laufen ohne Kanten über alle Flächen.
 func _wand_mat(art: String) -> StandardMaterial3D:
 	if _wand_cache.has(art):
 		return _wand_cache[art]
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = _ziegel_bild() if art == "ziegel" else _stein_bild()
+	m.albedo_texture = _kachel_bild(art)
 	m.albedo_color = Color(1, 1, 1)
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
@@ -264,6 +317,23 @@ func _wall_size(sz: Vector3) -> Vector3:
 		return Vector3(sz.x, 0.1, WALL_T)
 	return Vector3(WALL_T, 0.1, sz.z)
 
+## Ausrichtung eines Wandteils (Fenster, Tür) aus den Nachbarfeldern: liegt oben oder unten eine Wand,
+## verläuft die Wand senkrecht (Westwand), sonst waagerecht. Gilt nur für Felder, die quadratisch sind.
+func _wand_groesse(sz: Vector3, anc: Vector2i) -> Vector3:
+	if sz.x != sz.z:
+		return _wall_size(sz)
+	var senkrecht := _ist_wand(anc + Vector2i(0, -1)) or _ist_wand(anc + Vector2i(0, 1))
+	var waagerecht := _ist_wand(anc + Vector2i(-1, 0)) or _ist_wand(anc + Vector2i(1, 0))
+	if senkrecht and not waagerecht:
+		return Vector3(WALL_T, 0.1, sz.z)
+	return Vector3(sz.x, 0.1, WALL_T)
+
+func _ist_wand(c: Vector2i) -> bool:
+	var karte: Array = cfg.target.map
+	if c.y < 0 or c.y >= karte.size() or c.x < 0 or c.x >= String(karte[0]).length():
+		return true
+	return String(karte[c.y]).substr(c.x, 1) == "W"
+
 func _box_child(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rough := 0.85, metal := 0.0, emit := 0.0) -> void:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -297,11 +367,30 @@ func _figure(key: String) -> Node3D:
 	spr.name = "Sprite"
 	spr.texture = _tex_for(key, "idle")
 	spr.pixel_size = FIG_H / 96.0
-	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
 	spr.position = Vector3(0, FIG_H * 0.5, 0)
 	root.add_child(spr)
+	# Umriss: dunkle Kopie des Sprites, etwas größer und ohne Tiefentest, zeigt die Figur hinter einer Wand
+	var umriss := Sprite3D.new()
+	umriss.name = "Umriss"
+	umriss.pixel_size = FIG_H / 96.0 * 1.1
+	umriss.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	umriss.no_depth_test = true
+	umriss.modulate = Color(0.05, 0.05, 0.08, 0.9)
+	umriss.position = spr.position
+	umriss.visible = false
+	root.add_child(umriss)
+	# Dünner Randumriss in Gold: ein Ring um die Figur, damit sie auf dem Ziegel klar bleibt
+	var rand := Sprite3D.new()
+	rand.name = "Rand"
+	rand.pixel_size = FIG_H / 96.0
+	rand.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	rand.no_depth_test = true
+	rand.position = spr.position
+	rand.visible = false
+	root.add_child(rand)
 	root.set_meta("key", key)
 	root.set_meta("last", Vector3.ZERO)
 	root.set_meta("dir", Vector2(0, 1))
@@ -310,6 +399,9 @@ func _figure(key: String) -> Node3D:
 	lbl.pixel_size = 0.01
 	lbl.font_size = 34
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	# Dunkler Umriss: der Name bleibt lesbar, wenn er über Möbeln oder dem Tresor steht
+	lbl.outline_size = 10
+	lbl.outline_modulate = Color(0, 0, 0, 0.9)
 	lbl.position = Vector3(0, FIG_H + 0.35, 0)
 	lbl.text = ""
 	root.add_child(lbl)
@@ -328,3 +420,31 @@ func _cone_mat(col: Color) -> StandardMaterial3D:
 var _flash_t := 0.0
 
 var _cone_key := {}  # Wache -> letzter Zustand des Kegels (nur neu bauen, wenn er sich ändert)
+
+## Dünner Randumriss: Ring aus Pixeln außerhalb der Figur, in Gold. Pro Bild einmal berechnet.
+func _rand_tex(tex: Texture2D) -> Texture2D:
+	var schluessel := tex.get_instance_id()
+	if _rand_cache.has(schluessel):
+		return _rand_cache[schluessel]
+	var quelle := tex.get_image()
+	quelle.convert(Image.FORMAT_RGBA8)
+	var b := quelle.get_width()
+	var h := quelle.get_height()
+	var rand := Image.create(b, h, false, Image.FORMAT_RGBA8)
+	rand.fill(Color(0, 0, 0, 0))
+	for y in range(h):
+		for x in range(b):
+			if quelle.get_pixel(x, y).a > 0.5:
+				continue
+			var nah := false
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					var nx := x + dx
+					var ny := y + dy
+					if nx >= 0 and ny >= 0 and nx < b and ny < h and quelle.get_pixel(nx, ny).a > 0.5:
+						nah = true
+			if nah:
+				rand.set_pixel(x, y, Color(0.95, 0.8, 0.4, 1.0))
+	var t := ImageTexture.create_from_image(rand)
+	_rand_cache[schluessel] = t
+	return t

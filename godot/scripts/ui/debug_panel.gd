@@ -3,7 +3,7 @@ extends RefCounted
 ## Entwicklerhilfe: Gebäude direkt auswählen und alles freischalten. Wird nur in Debug-Versionen eingeblendet
 ## (OS.is_debug_build), in den Release-Versionen erscheint es nicht.
 
-const ZIELE := ["kiosk", "curiosity", "juwelier", "museum", "testhaus"]
+const ZIELE := ["kiosk", "testhaus"]
 
 
 ## Das Spielobjekt (Autoload „Game“) über den Baum holen, weil statische Funktionen den Namen nicht sehen.
@@ -45,8 +45,10 @@ static func _gruppe(titel: String) -> Label:
 
 ## Ermittlung für alle Gebäude auf voll.
 static func ermittlung_voll() -> void:
+	# Umsehen (2x) und Informant: genau das ergibt die volle Ermittlung in Stadt und Planung
 	for z in ZIELE:
 		_g().intel[z] = 2
+		_g().ermittlung_quelle[z] = {"look": 2, "inf": true}
 
 
 ## Bild des gesamten Fensters speichern (Ordner user://screenshots).

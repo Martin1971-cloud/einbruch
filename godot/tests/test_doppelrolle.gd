@@ -33,8 +33,8 @@ func _process(_d: float) -> bool:
 		org._gear_pick["otto"] = ["gloves"]
 		var burglars: Array = org._selected_ids(false)
 		_check(burglars.has("otto") and org._gear_pick["otto"].has("gloves"), "Kleidung von Otto liegt beim Einbrechen bereit")
-		org._gear_cb("otto").call("boots", true)
-		_check(org._gear_pick["otto"].has("boots"), "Kleidung im Menü wird der richtigen Person zugeordnet")
+		org._on_gear_toggle(true, "otto", "sneakers")
+		_check(org._gear_pick["otto"].has("sneakers"), "Kleidung im Menü wird der richtigen Person zugeordnet")
 		org._on_burgle_toggle(false, "otto")
 		_check(not org._selected_ids(false).has("otto"), "ohne Haken arbeitet Otto nur als Fahrer")
 		print("Ergebnis: %d Fehler" % _fails)

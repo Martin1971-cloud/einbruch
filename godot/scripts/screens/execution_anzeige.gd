@@ -62,7 +62,17 @@ func _animate_action(node: Node3D, act: String) -> void:
 
 func _sync() -> void:
 	_sync_body()
+	_sync_vordere_wand()
+	_sync_roentgen()
 	_apply_floor_view()
+
+## Röntgen-Kreis: Mitte ist die erste Figur des Teams. Die Wände ziehen ihren Abstand zu dieser Stelle selbst ab.
+func _sync_roentgen() -> void:
+	if _roentgen_mats.is_empty() or sim.crew.is_empty():
+		return
+	var figur: Node3D = _crew_nodes[sim.crew[0].id]
+	for m in _roentgen_mats:
+		(m as ShaderMaterial).set_shader_parameter("spieler_pos", figur.position)
 
 func _floor_index_by_id(id: String) -> int:
 	var fl: Array = cfg.target.get("floors", [])
@@ -73,6 +83,7 @@ func _floor_index_by_id(id: String) -> int:
 
 func _on_floor_pick(id: String) -> void:
 	_floor_pick = id
+	_etagen_ansicht(id == "alle")
 	if id == "alle":
 		_cam.transform = _cam_home
 		return
@@ -85,8 +96,7 @@ func _move_cam_to_floor(idx: int) -> void:
 	var fl: Dictionary = cfg.target.floors[idx]
 	var zc := (float(fl.rows[0]) + float(fl.rows[1])) * 0.5 - (float(fl.rows[0]) - float(cfg.target.floors[0].rows[0]))
 	var y := float(idx) * LEVEL_H
-	_cam.position = Vector3(_cam_mid.x, 19.0 + y, zc + 20.0)
-	_cam.look_at(Vector3(_cam_mid.x, y, zc), Vector3.UP)
+	_cam.transform = _cam_pose(Vector3(_cam_mid.x, y, zc), _cam_dist)
 
 func _followed_floor() -> int:
 	for c in sim.crew:
@@ -131,6 +141,8 @@ func _sync_body() -> void:
 	for c in sim.crew:
 		var node: Node3D = _crew_nodes[c.id]
 		node.position = _L(Vector3(Sim.cu(c.pos).x + 0.5, 0, Sim.cu(c.pos).y + 0.5))
+		# Eingestiegen: die Person ist im Auto und verschwindet aus dem Bild
+		node.visible = not c.get("im_auto", false)
 		var moved := _figure_moved(node)
 		# Steht die Person still und arbeitet an einem Objekt, schaut sie zu diesem Objekt (Sim setzt facing bei Reichweite)
 		var fac: Vector2 = c.get("facing", Vector2.ZERO)
@@ -138,7 +150,13 @@ func _sync_body() -> void:
 			node.set_meta("dir", fac.normalized())
 		_animate_figure(node, moved)
 		_animate_action(node, _current_act(c))
-		node.get_node("Name").text = String(c.name).split(" ")[0]
+		var kopf := String(c.name).split(" ")[0]
+		node.get_node("Name").text = kopf
+		# Warten: Name und Hinweis in einer Zeile ("Ilja: ⏳ wartet"), damit sich Schilder nebeneinander nicht überlagern
+		if str(c.get("warte_ms", "")) != "":
+			node.get_node("Name").text = Texte.t("sim.wartet_schild") % kopf
+		# Die Schrift hat die Farbe der Person, damit die Hinweise zu ihr gehören
+		node.get_node("Name").modulate = GridView.COLORS.get(c.id, Color.WHITE)
 		# Namensschild: liegen zwei Personen auf demselben Feld, steht das eine höher
 		var rank := 0
 		for other in sim.crew:
@@ -190,26 +208,15 @@ func _sync_body() -> void:
 		hl.rotation.x = move_toward(hl.rotation.x, -PI * 0.42 if case_open else 0.0, 0.05)
 	for lid in sim.loot:
 		var l: Dictionary = sim.loot[lid]
+		if l.get("leer", false):
+			continue  # Dekoobjekt: bleibt als Möbelstück stehen
 		var n: MeshInstance3D = _loot_nodes[lid]
 		if l.state == "ROOM":
 			# Wie im Original: Beute steckt im Objekt (Kasse, Wertschrank), es schwebt nichts im Raum
 			n.visible = false
 		elif l.state == "CARRIED":
-			# Wie im Original: ein Beutesack auf dem Rücken des Trägers (Original: lsAddLootBag)
-			var carrier: Dictionary = {}
-			for c in sim.crew:
-				if c.id == l.carrier:
-					carrier = c
-			var cp := Sim.cu(carrier.pos)
-			# Sack auf dem Rücken: hinter der Figur (entgegen der Blickrichtung), auf Schulterhöhe
-			var face: Vector2 = carrier.get("facing", Vector2(0, 1))
-			if face.length() < 0.001:
-				face = Vector2(0, 1)
-			face = face.normalized()
-			var back := -face * 0.28
-			n.position = _L(Vector3(cp.x + 0.5 + back.x, 1.1, cp.y + 0.5 + back.y))
-			n.scale = Vector3(0.7, 0.8, 0.5)
-			n.visible = true
+			# Die getragene Beute steckt in der Tasche der Person; die Füllstufe steht im Namensschild
+			n.visible = false
 		else:
 			n.visible = false
 	# Schaufenster geöffnet: die Scheibe zerbricht, Splitter fallen herab
@@ -244,22 +251,12 @@ func _sync_body() -> void:
 	for lid in sim.loot:
 		var sl: Dictionary = sim.loot[lid]
 		var scell := Sim._v2i(sl.pos)
-		if not _safe_nodes.has(scell):
+		if not _safe_korpus.has(scell):
 			continue
-		var hs: Node3D = _safe_nodes[scell]
-		var target_s := -PI * 0.62 if bool(sl.get("opened", false)) else 0.0
-		hs.rotation.y = move_toward(hs.rotation.y, target_s, 0.03)
-	# Kasse geöffnet: die Schublade gleitet heraus (weich, bis zur Endposition)
-	for lid in sim.loot:
-		var kl: Dictionary = sim.loot[lid]
-		var cell := Sim._v2i(kl.pos)
-		if not _drawer_nodes.has(cell):
-			continue
-		var node_d: MeshInstance3D = _drawer_nodes[cell]
-		var base: Vector3 = _drawer_pos.get(cell, node_d.position)
-		_drawer_pos[cell] = base
-		var goal := base + Vector3(0, 0, 0.35) if bool(kl.get("opened", false)) else base
-		node_d.position = node_d.position.move_toward(goal, 0.02)
+		# Ein Bild ersetzt das andere: geschlossen der Korpus, offen die Innenansicht
+		var offen := bool(sl.get("opened", false))
+		_safe_korpus[scell].visible = not offen
+		_safe_innen[scell].visible = offen
 	# Objekt wird bearbeitet (Dietrich, Brecheisen, Öffnen): das Beutestück am Objekt pulsiert
 	var t_now := Time.get_ticks_msec() / 1000.0
 	for c in sim.crew:
@@ -268,7 +265,7 @@ func _sync_body() -> void:
 			continue
 		var on_id := str(c.plan[c.idx].get("on", ""))
 		for lid in sim.loot:
-			if str(sim.loot[lid].get("id", "")) == on_id and sim.loot[lid].state == "ROOM":
+			if str(sim.loot[lid].get("id", "")) == on_id and sim.loot[lid].state == "ROOM" and not sim.loot[lid].get("leer", false):
 				_loot_nodes[lid].scale = Vector3.ONE * (1.0 + 0.15 * absf(sin(t_now * 10.0)))
 	_car_node.visible = sim.car.present
 	_refresh_ui()
@@ -332,6 +329,9 @@ func _update_sight_and_rings() -> void:
 			line.position = (a + b) * 0.5
 			line.look_at(b, Vector3.UP)
 
+## Höhe des Sichtkegels über dem Boden: Augenhöhe einer Wache (ca. 1,5 m), nicht auf dem Boden.
+const KEGEL_HOEHE := 1.5
+
 func _update_cones() -> void:
 	# Einfache Darstellung: keine Sichtkegel, Sichtlinien und Ringe (weniger Rechenzeit, übersichtlicher)
 	if bool(Game.settings.get("einfach", false)):
@@ -354,7 +354,7 @@ func _update_cones() -> void:
 		var pts := sim.view_cone(g.pos, g.facing, float(g.vision))
 		var verts := PackedVector3Array()
 		for pt in pts:
-			verts.append(_L(Vector3(pt.x + 0.5, 0.14, pt.y + 0.5)))
+			verts.append(_L(Vector3(pt.x + 0.5, KEGEL_HOEHE, pt.y + 0.5)))
 		var idx := PackedInt32Array()
 		for i in range(1, pts.size() - 1):
 			idx.append_array([0, i, i + 1])
@@ -380,6 +380,65 @@ func _refresh_ui() -> void:
 		parts.append(Texte.t("ausf.polizei_in") % sim.countdown)
 	if sim.car.called and not sim.car.present:
 		parts.append(Texte.t("ausf.wagen_unterwegs"))
+	# Beute in der Statuszeile: wer trägt wie viel (zuverlässig, auch wenn das Namensschild nicht mitzieht)
+	parts.append(GameData.beute_text(cfg.target, sim.traeger_map(), int(Game.intel.get(cfg.target.id, 0)), GameData.vornamen(sim.crew)))
+	var naechster := _naechster_meilenstein()
+	if naechster != "":
+		parts.append(naechster)
 	_status.text = " · ".join(parts)
+
+## Vordere Wand (zur Straße): wird durchlässig, sobald eine Figur im Gebäude ist und ein Zugang offen ist.
+## Bei geschlossener Tür bleibt sie fest. Die hintere Wand bleibt immer voll.
+func _sync_vordere_wand() -> void:
+	var drinnen := false
+	var offen := not sim.open_cells.is_empty()
+	for c in sim.crew:
+		var cp := Sim.cu(c.pos)
+		var im_raum := false
+		for rect in _innenraeume:
+			if cp.x > float(rect[0]) and cp.x < float(rect[2]) and cp.y > float(rect[1]) and cp.y < float(rect[3]):
+				im_raum = true
+		drinnen = drinnen or im_raum
+		# Hinter der geschlossenen Vorderwand: die Figur bekommt den Umriss, damit sie lesbar bleibt
+		var node: Node3D = _crew_nodes[c.id]
+		var umriss: Sprite3D = node.get_node("Umriss")
+		var rand: Sprite3D = node.get_node("Rand")
+		var spr: Sprite3D = node.get_node("Sprite")
+		umriss.texture = spr.texture
+		rand.texture = _rand_tex(spr.texture)
+		umriss.visible = im_raum and not offen
+		rand.visible = im_raum and not offen
+	# Nur wenn ein Zugang offen ist, kann man hineingehen: bei geschlossener Tür bleibt die Wand fest
+	var ziel := GameData.VORDERWAND_DRINNEN if (drinnen and offen) else 0.0
+	_ausblend = move_toward(_ausblend, ziel, 0.04)
+	for m in _vordere_mats:
+		m.set_shader_parameter("ausblend", _ausblend)
+
+## Der nächste Meilenstein des Plans, der noch aussteht: Haupttür, Alarm, dann alle im Auto.
+## Nur was der Plan überhaupt vorsieht. Leer, wenn alles erreicht ist.
+func _naechster_meilenstein() -> String:
+	var tuer_geplant := false
+	var alarm_geplant := false
+	for c in sim.crew:
+		for a in c.plan:
+			if str(a.get("t", "")) == "OPEN" and str(a.get("on", "")) == "eingangstuer":
+				tuer_geplant = true
+			if str(a.get("t", "")) == "TOOL" and sim.panel.has("id") and str(a.get("on", "")) == str(sim.panel.id):
+				alarm_geplant = true
+	var tuer_offen := false
+	for k in sim.open_cells.keys():
+		if sim.doors.has(k) and str(sim.doors[k].get("id", "")) == "eingangstuer":
+			tuer_offen = true
+	if tuer_geplant and not tuer_offen:
+		return Texte.t("ausf.naechster") % Texte.t("ms.tuer_offen")
+	if alarm_geplant and sim.alarm_active:
+		return Texte.t("ausf.naechster") % Texte.t("ms.alarm_aus")
+	var im := 0
+	for c in sim.crew:
+		if c.im_auto:
+			im += 1
+	if im < sim.crew.size():
+		return Texte.t("ausf.naechster") % ("%s (%d/%d)" % [Texte.t("ms.alle_im_auto"), im, sim.crew.size()])
+	return ""
 	var lines: Array = sim.log_lines.slice(max(0, sim.log_lines.size() - 40))
 	_log.text = "\n".join(lines)

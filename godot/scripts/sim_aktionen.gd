@@ -34,7 +34,7 @@ func _next(c: Dictionary) -> void:
 	if c.idx < c.plan.size():
 		# "fail": Grund, falls die Aktion nicht ausgeführt werden konnte
 		var ev_a: Dictionary = c.plan[c.idx]
-		events.append({"t": c.act_start, "end": time, "crew": c.id, "name": c.name, "kind": ev_a.t, "obj": _ev_obj(ev_a), "tool": GameData.TOOLS[ev_a.tool].name if ev_a.t == "TOOL" else "", "ok": str(c.get("fail", "")) == "", "fail": str(c.get("fail", "")), "msg": str(c.get("msg", "")), "alarm": false})
+		events.append({"t": c.act_start, "end": time, "crew": c.id, "name": c.name, "kind": ev_a.t, "obj": _ev_obj(ev_a), "on": str(ev_a.get("on", "")), "tool": GameData.TOOLS[ev_a.tool].name if ev_a.t == "TOOL" else "", "ok": str(c.get("fail", "")) == "", "fail": str(c.get("fail", "")), "msg": str(c.get("msg", "")), "alarm": false})
 		c.segments.append({"i": c.idx, "t": c.plan[c.idx].t, "start": c.act_start, "end": time, "fail": str(c.get("fail", "")), "msg": str(c.get("msg", "")), "loud": float(c.get("loud", LOUD_STD)), "dur": float(c.get("dur", 0.0)) if c.plan[c.idx].t == "TOOL" else 0.0, "skill": float(c.skills.get(GameData.TOOLS[c.plan[c.idx].tool].type, 0)) if c.plan[c.idx].t == "TOOL" else 0.0})
 		c["msg"] = ""
 	c["fail"] = ""
@@ -60,10 +60,22 @@ func _step_crew(c: Dictionary, dt: float) -> void:
 	match a.t:
 		"MOVE":
 			_do_move(c, a, dt)
-		"WAIT":
+		"WARTE_AUF":
+			# Die Person bleibt stehen, bis der Meilenstein erreicht ist (Koordination im Team)
+			if _meilenstein_erreicht(str(a.ms)):
+				c["warte_ms"] = ""
+				_next(c)
+			else:
+				c["warte_ms"] = str(a.ms)
+				if not c.get("wartet", false):
+					c["wartet"] = true
+					_log(Texte.t("sim.wartet_auf") % [c.name, Texte.t("ms." + str(a.ms))])
+		"WAIT", "POSTEN":
 			if not c.started:
 				c.timer = float(a.sec)
 				c.started = true
+				if a.t == "POSTEN":
+					posten_zeiten.append([time, time + float(a.sec)])
 			c.timer -= dt
 			if c.timer <= 0.0:
 				_next(c)
@@ -105,6 +117,8 @@ func _do_move(c: Dictionary, a: Dictionary, dt: float) -> void:
 	if not c.started:
 		c.started = true
 		var here := Vector2i(floori(c.pos.x), floori(c.pos.y))
+		if not a.has("fine") and cell_of(Vector2(goal)) == escape_cell:
+			goal = _stand_am_wagen(here, goal)
 		if not body_clear(Vector2(goal)):
 			goal = _stand_near(goal)
 		if not body_clear(Vector2(goal)):
@@ -120,7 +134,48 @@ func _do_move(c: Dictionary, a: Dictionary, dt: float) -> void:
 			c["stuck"] = false
 			_fail(c, Texte.t("fail.anstoss") % c.name)
 			return
+		_blick_zum_wagen(c)
+		if a.get("board", false):
+			_einsteigen(c)
 		_next(c)
+
+## Zum Wagen geht man bis an sein Feld heran: das freie Nachbarfeld, das dem Weg am nächsten liegt.
+func _stand_am_wagen(von: Vector2i, wagen: Vector2i) -> Vector2i:
+	var best := wagen
+	var best_d := INF
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var q := center_i(escape_cell + d)
+		if not body_clear(Vector2(q)):
+			continue
+		var dd := Vector2(q - von).length()
+		if dd < best_d:
+			best_d = dd
+			best = q
+	return best
+
+## Nur wer einsteigt, sitzt im Auto und gilt als entkommen. Am Wagen stehen zählt nicht.
+func _einsteigen(c: Dictionary) -> void:
+	c["im_auto"] = true
+	c["msg"] = Texte.t("sim.im_auto")
+	_log(Texte.t("sim.eingestiegen") % c.name)
+
+## Am Wagen (oder daneben) schaut die Person zum Wagen, damit man beim Einsteigen sieht, wohin sie geht.
+func _blick_zum_wagen(c: Dictionary) -> void:
+	if cheb(cell_of(c.pos), escape_cell) > 1:
+		return
+	var zum_wagen: Vector2 = center(escape_cell) - c.pos
+	if zum_wagen.length() > 0.01:
+		c["facing"] = zum_wagen.normalized()
+
+## Meilensteine, auf die eine Person warten kann: Haupttür offen, Alarm aus.
+## Die Tür wird über dieselbe Zelle geprüft wie beim Öffnen, damit beides übereinstimmt.
+func _meilenstein_erreicht(ms: String) -> bool:
+	match ms:
+		"tuer_offen":
+			return open_cells.has(_cell_of({"on": "eingangstuer"}, "on"))
+		"alarm_aus":
+			return not alarm_active
+	return false
 
 func _goal_name(a: Dictionary) -> String:
 	return _ziel_name(a)
@@ -195,16 +250,22 @@ func _do_tool(c: Dictionary, a: Dictionary, dt: float) -> void:
 			loot[case_id].opened = true
 			c["msg"] = Texte.t("sim.msg_aufgebrochen") % _case_word(loot[case_id])
 			_log(Texte.t("sim.vitrine_aufgebrochen") % [c.name, _case_word(loot[case_id]), loot[case_id].name])
+			_pruefe_alarmkontakt(case_id)
 		else:
 			c["msg"] = Texte.t("sim.msg_entriegelt") % _case_word(loot[case_id])
-			_log(Texte.t("sim.vitrine_entriegelt") % [c.name, _case_word(loot[case_id]), loot[case_id].name])
+			if loot[case_id].get("leer", false):
+				_log(Texte.t("sim.deko_entriegelt") % [c.name, loot[case_id].name])
+			else:
+				_log(Texte.t("sim.vitrine_entriegelt") % [c.name, _case_word(loot[case_id]), loot[case_id].name])
 	elif door != null:
 		door.locked = false
 		if tool.destroys:
 			door.destroyed = true
 			open_cells[cell] = true
+			open_since[cell] = time
 			c["msg"] = Texte.t("sim.msg_tuer_aufgebrochen")
 			_log(Texte.t("sim.tuer_aufgebrochen") % _disp(a.on))
+			_pruefe_alarmkontakt(str(door.id))
 		else:
 			c["msg"] = Texte.t("sim.msg_tuer_entriegelt")
 			_log(Texte.t("sim.tuer_entriegelt") % _disp(a.on))
@@ -241,6 +302,7 @@ func _do_close(c: Dictionary, a: Dictionary, dt: float) -> void:
 	if c.timer > 0.0:
 		return
 	open_cells.erase(cell)
+	open_since.erase(cell)
 	c["msg"] = Texte.t("sim.msg_tuer_zu")
 	_log(Texte.t("sim.tuer_zu") % [c.name, _disp(a.on)])
 	_noise(center(cell), 4.0)
@@ -283,12 +345,16 @@ func _do_open(c: Dictionary, a: Dictionary, dt: float) -> void:
 		return
 	if door != null:
 		open_cells[cell] = true
+		open_since[cell] = time
 		c["msg"] = Texte.t("sim.msg_tuer_offen")
 		_log(Texte.t("sim.oeffnet") % [c.name, _disp(a.on)])
 	else:
 		loot[case_id].opened = true
 		c["msg"] = Texte.t("sim.msg_offen") % _case_word(loot[case_id])
-		_log(Texte.t("sim.oeffnet_vitrine") % [c.name, _case_word(loot[case_id]), loot[case_id].name])
+		if loot[case_id].get("leer", false):
+			_log(Texte.t("sim.deko_oeffnet") % [c.name, loot[case_id].name])
+		else:
+			_log(Texte.t("sim.oeffnet_vitrine") % [c.name, _case_word(loot[case_id]), loot[case_id].name])
 	_pruefe_alarmkontakt(str(door.id) if door != null else case_id)
 	_next(c)
 
@@ -350,19 +416,25 @@ func _do_neutralize(c: Dictionary, a: Dictionary, dt: float) -> void:
 
 ## Treppe: die Person steht auf dem Treppenfeld, braucht 8 s und ist danach auf der anderen Etage.
 func _do_stairs(c: Dictionary, a: Dictionary, dt: float) -> void:
-	var here := anchor_of(Vector2i(floori(c.pos.x), floori(c.pos.y)))
-	if not stairs.has(here):
-		_fail(c, Texte.t("fail.keine_treppe") % c.name)
-		return
 	if not c.started:
+		var here := anchor_of(Vector2i(floori(c.pos.x), floori(c.pos.y)))
+		if not stairs.has(here):
+			_fail(c, Texte.t("fail.keine_treppe") % c.name)
+			return
 		c.started = true
 		c.timer = STAIRS_TIME
+		c["treppe_von"] = c.pos
+		c["treppe_ziel"] = stairs[here]
 		_log(Texte.t("sim.treppe_steigt") % c.name)
 		return
 	c.timer -= dt
+	# Beim Steigen geht die Person gleichmäßig vom unteren zum oberen Treppenende
+	var fortschritt := clampf(1.0 - c.timer / STAIRS_TIME, 0.0, 1.0)
+	var ziel: Vector2i = c.treppe_ziel
+	c.pos = (c.treppe_von as Vector2).lerp(center(ziel), fortschritt)
 	if c.timer > 0.0:
 		return
-	c.pos = center(stairs[here])
+	c.pos = center(ziel)
 	c.path = []
 	_log(Texte.t("sim.treppe_fertig") % c.name)
 	_next(c)
@@ -378,6 +450,9 @@ func _do_take(c: Dictionary, a: Dictionary, dt: float) -> void:
 			return
 		if not _reach(c, center(l.pos)):
 			_fail(c, Texte.t("fail.nicht_vor_beute") % c.name)
+			return
+		if l.get("leer", false) and l.get("durchsucht", false):
+			_fail(c, Texte.t("fail.schon_durchsucht") % l.name)
 			return
 		if l.state != "ROOM":
 			_fail(c, Texte.t("fail.schon_weg") % l.name)
@@ -402,6 +477,13 @@ func _do_take(c: Dictionary, a: Dictionary, dt: float) -> void:
 	c.timer -= dt
 	if c.timer > 0.0:
 		return
+	if l.get("leer", false):
+		# Dekoration: durchsucht, aber nichts drin
+		l["durchsucht"] = true
+		c["msg"] = Texte.t("sim.msg_leer")
+		_log(Texte.t("sim.leer") % [c.name, l.name])
+		_next(c)
+		return
 	l.state = "CARRIED"
 	l.carrier = c.id
 	c.carried.append(l.id)
@@ -420,7 +502,7 @@ func _check_escape() -> void:
 		return
 	for c in crew:
 		# Erst wenn jede Person ihren Plan abgeschlossen hat und am Wagen steht
-		if not c.done or cheb(cell_of(c.pos), escape_cell) > 1:
+		if not c.im_auto:
 			return
 	departed = true
 	_log(Texte.t("sim.wagen_faehrt") % car.eta)
@@ -439,11 +521,13 @@ func _check_escape() -> void:
 		if verdict == "KNAPP":
 			_log(Texte.t("sim.knapp"))
 	var total := 0
+	var verkauf: Array = []
 	for c in crew:
 		for lid in c.carried:
 			loot[lid].state = "DELIVERED"
 			total += int(loot[lid].value)
-	payout = int(round(total * 0.6))
+			verkauf.append([int(loot[lid].value), str(loot[lid].kat)])
+	payout = GameData.auszahlung(verkauf, hehler)
 	if total == 0:
 		_end("ABBRUCH", Texte.t("end.ohne_beute"))
 		return
@@ -459,7 +543,7 @@ func abort() -> void:
 	_log(Texte.t("sim.funk_abbruch"))
 	for c in crew:
 		_unlock_all(c)
-		c.plan = [{"t": "MOVE", "to": "fluchtwagen"}]
+		c.plan = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 		c.idx = 0
 		c.started = false
 		c.path = []

@@ -71,18 +71,18 @@ func _process(_d: float) -> bool:
 				{"t": "OPEN", "on": "goldbarren"},
 				{"t": "TAKE", "loot": "goldbarren"},
 				{"t": "CALL_CAR"},
-				{"t": "MOVE", "to": "fluchtwagen"},
+				{"t": "MOVE", "to": "fluchtwagen", "board": true},
 			]
 			pl.plans["teo"] = plan.duplicate(true)
 			if pl.plans.has("otto"):
-				pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen"}]
+				pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 			pl._on_changed()
 			_step = 3
 		3:
 			var cur = _main.current
 			print("Vorschau: %s" % cur._res.get("status", "?"))
 			print("Problems vor Ausführung: %s" % str(cur._problems))
-			cur._on_execute()
+			cur.ausfuehren()
 			print("Problems danach: %s" % str(cur._problems))
 			_step = 4
 		4:

@@ -13,6 +13,11 @@ var plans := {}
 var _grid: GridView
 
 var _gantt: Gantt
+var _beute_lbl: Label             # Beutestand zum Abspielzeitpunkt (Stückzahl, Wert, wer trägt was)
+var _endstand_lbl: Label          # Endstand des Ablaufs: Zustand der Behälter und wer im Auto sitzt
+var _kanban: HBoxContainer       # Kanban-Ansicht der Schritte (Umschalter zur Zeitleiste)
+var _zeit_btn: Button
+var _phasen_btn: Button
 
 var _preview: RichTextLabel
 
@@ -54,11 +59,10 @@ const CREW_COL := GridView.COLORS
 
 const LOUD_HINT_DB := 5.5  # ab diesem Lärm erklärt der Hinweis „Lärm“ (über dem Gehen)
 
-const LEFT_W := 270
+const LEFT_W := 560
 
-const RIGHT_W := 250
+const RIGHT_W := 560
 
-const SIDE_W := 200   # Spalte rechts neben dem Grundriss: Ablaufplan und Vorschau
 
 const TEXT_MIN := 10  # kleinste Schriftgröße in Ablaufplan und Vorschau
 
@@ -69,6 +73,12 @@ var _text_size := 13
 var _text_lbl: Label
 
 var _timeline_col: Control
+var _detail_btn: Button          # öffnet den Bearbeitungsdialog des ausgewählten Schritts
+var _liste_nach_person := true  # Umschalter der Liste: nach Person (Standard) oder zeitlich
+var _liste_btn: Button
+var _steps_fold: Control         # Klappe mit dem Ablaufplan (liegt unter der Zeitleiste)
+var _labels_voll := {}           # volle Texte der Schritte, für den Tooltip der Zeitleiste
+var _sel := {}                   # ausgewählter Schritt: {"id": Person, "i": Index im Plan}
 
 ## Etagen des Ziels (leer = eine Etage).
 func _floor_list() -> Array:
@@ -220,6 +230,69 @@ func _crew_name(id: String) -> String:
 
 var _problems: Array = []  # Aktionen, die in der Vorschau nicht ausgeführt werden können
 
+## Alle Schritte der Simulation als eine zeitlich sortierte Liste. Grundlage für Ablaufplan und Zeitleiste:
+## jede Ansicht liest nur diese Liste, die Texte entstehen an einer Stelle.
+func _schritte(res: Dictionary) -> Array:
+	var out: Array = []
+	for c in Game.team:
+		var plan: Array = plans[c.id]
+		for seg in res.get("segments", {}).get(c.id, []):
+			var idx := int(seg.i)
+			var act: Dictionary = plan[idx] if idx < plan.size() else {"t": seg.t}
+			var text := _describe(act)
+			var braucht := _vorbedingung(act)
+			if braucht != "":
+				text += "  ·  " + Texte.t("plan.braucht") % Texte.t("ms." + braucht)
+			out.append({"id": c.id, "i": idx, "who": c.name.split(" ")[0], "start": float(seg.start), "end": float(seg.end), "text": text, "ergebnis": str(seg.get("msg", "")), "fehler": str(seg.get("fail", "")), "phase": _phase(act)})
+	out.sort_custom(func(a, b): return a.start < b.start)
+	return out
+
+## Vorbedingung, die das Spiel vorgibt: wer ins Gebäude geht, braucht die offene Haupttür.
+## Wird nur angezeigt, wenn der Plan die Tür überhaupt öffnet.
+func _vorbedingung(a: Dictionary) -> String:
+	if str(a.get("t", "")) != "MOVE" or a.has("fine"):
+		return ""
+	var zelle := Vector2i(-1, -1)
+	if a.has("cell"):
+		zelle = Vector2i(int(a.cell[0]), int(a.cell[1]))
+	elif target.points.has(str(a.get("to", ""))):
+		zelle = Sim._v2i(target.points[a.to])
+	if zelle.x < 0 or zelle.y < 0 or zelle.y >= target.map.size():
+		return ""
+	# "." ist das Innere des Gebäudes, "o" das Gelände davor
+	if String(target.map[zelle.y]).substr(zelle.x, 1) != ".":
+		return ""
+	return "tuer_offen" if _tuer_wird_geoeffnet() else ""
+
+func _tuer_wird_geoeffnet() -> bool:
+	for id in plans:
+		for a in plans[id]:
+			if str(a.get("t", "")) == "OPEN" and str(a.get("on", "")) == "eingangstuer":
+				return true
+	return false
+
+## Phase eines Schritts für das Kanban: Eingang, Innen, Beute oder Flucht.
+## Eingang = Weg nach außen, Tür und Schloss; Beute = Mitnehmen; Flucht = Wagen rufen und einsteigen.
+const PHASEN := ["eingang", "innen", "beute", "flucht"]
+
+func _phase(a: Dictionary) -> String:
+	match str(a.get("t", "")):
+		"TAKE":
+			return "beute"
+		"WARTE_AUF":
+			return "eingang" if a.get("ms", "") == "tuer_offen" else "innen"
+		"CALL_CAR":
+			return "flucht"
+		"MOVE":
+			if a.get("board", false) or a.get("to", "") == "fluchtwagen":
+				return "flucht"
+			if a.get("to", "") == "aussen_eingang" or a.get("on", "") == "eingangstuer":
+				return "eingang"
+			return "innen"
+		"TOOL", "OPEN", "CLOSE":
+			return "eingang" if a.get("on", "") == "eingangstuer" else "innen"
+	return "innen"
+
 func _describe(a: Dictionary) -> String:
 	match a.t:
 		"MOVE":
@@ -238,6 +311,10 @@ func _describe(a: Dictionary) -> String:
 			return Texte.t("plan.beute_nehmen")
 		"WAIT":
 			return Texte.t("plan.warten_s") % int(a.sec)
+		"WARTE_AUF":
+			return Texte.t("plan.warte_auf") % Texte.t("ms." + str(a.ms))
+		"POSTEN":
+			return Texte.t("plan.posten_s") % int(a.sec)
 		"TREPPE":
 			return Texte.t("plan.treppe")
 		"CALL_CAR":
@@ -262,6 +339,8 @@ func _default_action(kind: String) -> Dictionary:
 			return {"t": "OPEN", "on": _tuer_vorschlag()}
 		"WAIT":
 			return {"t": "WAIT", "sec": 5.0}
+		"POSTEN":
+			return {"t": "POSTEN", "sec": GameData.POSTEN_DAUER_S}
 		"NEUTRALIZE":
 			return {"t": "NEUTRALIZE", "guard": target.guards[0].id if not target.guards.is_empty() else ""}
 		"CALL_CAR":
@@ -297,7 +376,9 @@ func _config() -> Dictionary:
 		team.append(c)
 	var skill := float(Game.driver.get("skills", {}).get("FAHREN", 85))
 	var car: Dictionary = GameData.car_now(Game.car_id, skill)  # gewähltes Fahrzeug (gemietet oder gekauft)
-	return {"target": target, "team": team, "plans": plans, "car": car}
+	# Eintrittskarte: liegt vor, wenn der Informant für dieses Ziel gesprochen wurde
+	var karte := bool(Game.quelle_of(str(target.id)).get("inf", false))
+	return {"target": target, "team": team, "plans": plans, "car": car, "karte": karte, "hehler": Game.hehler_id}
 
 ## Werkzeugdauer je Person: Dauer und Fähigkeit, die sie dafür mitbringt.
 func _duration_lines(res: Dictionary) -> Array:
@@ -330,11 +411,6 @@ func _status_text(s: String) -> String:
 		_:
 			return Texte.t("status.abbruch")
 
-func _loot_text(list: Array) -> String:
-	if list.is_empty():
-		return Texte.t("journal.beute_keine")
-	return ", ".join(list)
-
 ## Möglichkeiten an einer Tür oder Vitrine, abhängig vom Zustand am Ende der Planung
 ## (Original: verschlossen -> entriegeln oder aufbrechen; entriegelt -> öffnen; offen -> Beute nehmen).
 func _object_entries(cell: Vector2i) -> Array:
@@ -346,12 +422,27 @@ func _object_entries(cell: Vector2i) -> Array:
 	var what := Texte.t("plan.leg_tuer") if st.kind == "door" else str(st.get("word", Texte.t("obj.vitrine")))
 	# Crosscheck wie im Original: Objekt nur in Blickrichtung der Person erreichbar (plGetObjectsList)
 	var stand := _stand_after(_active)
-	if absi(stand.cell.x - cell.x) + absi(stand.cell.y - cell.y) != 1:
+	# Nahe heißt: benachbartes Feld UND innerhalb der Reichweite der Simulation (sonst liegt die Person am Feldrand zu weit weg)
+	var nahe := absi(stand.cell.x - cell.x) + absi(stand.cell.y - cell.y) == 1 and _in_reichweite(stand, cell)
+	if not nahe:
+		# Nicht daneben: die Aktionen werden trotzdem angeboten, die Person geht vorher neben das Objekt
 		var nb := _neighbor_of(cell, stand.cell)
-		out.append(["%s: zu weit weg" % Texte.t(GameData.name_von(nm)), {}, false])
-		if nb != Vector2i(-1, -1):
-			out.append([Texte.t("plan.neben_gehen") % Texte.t(GameData.name_von(nm)), {"t": "MOVE", "cell": [nb.x, nb.y]}, true])
+		if nb == Vector2i(-1, -1):
+			out.append(["%s: zu weit weg" % Texte.t(GameData.name_von(nm)), {}, false])
+			return out
+		var aktionen := _aktionen_nahe(cell, st, nm, what)
+		for e in aktionen:
+			if bool(e[2]) and not (e[1] as Dictionary).is_empty():
+				(e[1] as Dictionary)["approach"] = [nb.x, nb.y]
+				e[0] = Texte.t("plan.vorher_neben") % e[0]
+		out.append_array(aktionen)
 		return out
+	out.append_array(_aktionen_nahe(cell, st, nm, what))
+	return out
+
+## Aktionen für ein Objekt, wenn die Person daneben steht (Schloss, Öffnen, Beute, Schließen).
+func _aktionen_nahe(cell: Vector2i, st: Dictionary, nm: String, what: String) -> Array:
+	var out: Array = []
 	if st.locked:
 		# Alle Werkzeuge für Schlösser, die man besitzt (Original: Werkzeugliste am Objekt)
 		var any := false
@@ -408,7 +499,7 @@ func _menu_icon(a: Dictionary) -> Texture2D:
 					name = "unlock"
 		"CALL_CAR":
 			name = "car"
-		"WAIT":
+		"WAIT", "WARTE_AUF":
 			name = "wait"
 	return UI.icon(name) if name != "" else null
 
@@ -417,8 +508,42 @@ func _stand_after(id: String) -> Dictionary:
 	var ends: Dictionary = _res.get("crew_end", {}) if _res != null else {}
 	if ends.has(id):
 		var e: Dictionary = ends[id]
-		return {"cell": Vector2i(int(e.cell[0]), int(e.cell[1])), "face": Vector2i(int(e.face[0]), int(e.face[1]))}
-	return {"cell": Sim._v2i(target.points.fluchtwagen), "face": Vector2i(0, 1)}
+		var fein := Vector2(float(e.fine[0]), float(e.fine[1])) if e.has("fine") else Sim.center(Vector2i(int(e.cell[0]), int(e.cell[1])))
+		return {"cell": Vector2i(int(e.cell[0]), int(e.cell[1])), "fine": fein, "face": Vector2i(int(e.face[0]), int(e.face[1]))}
+	return {"cell": Sim._v2i(target.points.fluchtwagen), "fine": Sim.center(Sim._v2i(target.points.fluchtwagen)), "face": Vector2i(0, 1)}
+
+## Beute, die nicht in den Laderaum des gewählten Fluchtwagens passt. Mit Informationen (Umsehen, Informant) mit Namen,
+## ohne Informationen leer (dann gibt es nur den allgemeinen Hinweis, siehe _koennte_zu_gross).
+func _zu_grosse_beute() -> Array:
+	if Game.car_id == "" or int(Game.intel.get(target.id, 0)) < 1:
+		return []
+	var raum := str(GameData.CARS[Game.car_id].laderaum)
+	var out: Array = []
+	for l in target.loot:
+		if l.get("leer", false):
+			continue
+		if GameData.SIZE_RANK[str(l.size)] > GameData.SIZE_RANK[raum]:
+			out.append(Texte.t(str(l.name)))
+	return out
+
+## Ohne Informationen: kann eine Beute des Ziels zu groß für den Fluchtwagen sein?
+func _koennte_zu_gross() -> bool:
+	if Game.car_id == "" or int(Game.intel.get(target.id, 0)) >= 1:
+		return false
+	var raum := str(GameData.CARS[Game.car_id].laderaum)
+	for l in target.loot:
+		if not l.get("leer", false) and GameData.SIZE_RANK[str(l.size)] > GameData.SIZE_RANK[raum]:
+			return true
+	return false
+
+## Umsehen und Informant liegen vor.
+func alles_bekannt() -> bool:
+	return Game.ermittlung_key(target.id) == "stadt.erm_beide"
+
+## Wie die Simulation: die Person erreicht ein Objekt nur innerhalb etwa eines Feldes von seiner Mitte.
+func _in_reichweite(stand: Dictionary, cell: Vector2i) -> bool:
+	var d: Vector2 = (Sim.center(cell) - stand.fine) / float(Sim.SUB)
+	return absf(d.x) + absf(d.y) <= 1.05
 
 func _walkable(c: Vector2i) -> bool:
 	if c.x < 0 or c.y < 0 or c.y >= target.map.size() or c.x >= String(target.map[0]).length():
@@ -434,20 +559,69 @@ func _walkable(c: Vector2i) -> bool:
 
 ## Ein begehbares Feld orthogonal neben dem Objekt, möglichst nahe an der Person.
 func _neighbor_of(cell: Vector2i, from: Vector2i) -> Vector2i:
+	# Erst Nachbarn ohne geschlossene Tür auf dem Weg, sonst (wenn keiner frei ist) der nächste
 	var best := Vector2i(-1, -1)
+	var best_frei := Vector2i(-1, -1)
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var c: Vector2i = cell + d
-		if _walkable(c) and (best == Vector2i(-1, -1) or absi(c.x - from.x) + absi(c.y - from.y) < absi(best.x - from.x) + absi(best.y - from.y)):
+		if not _walkable(c):
+			continue
+		var naeher := best == Vector2i(-1, -1) or absi(c.x - from.x) + absi(c.y - from.y) < absi(best.x - from.x) + absi(best.y - from.y)
+		if naeher:
 			best = c
-	return best
+		if _tuer_im_weg(c) == "" and (best_frei == Vector2i(-1, -1) or absi(c.x - from.x) + absi(c.y - from.y) < absi(best_frei.x - from.x) + absi(best_frei.y - from.y)):
+			best_frei = c
+	return best_frei if best_frei != Vector2i(-1, -1) else best
+
+## Die erste verschlossene oder geschlossene Tür auf dem Weg von der Person zum Feld (leer, wenn keine). Der Weg
+## darf durch Türen laufen, die der Plan erst öffnet; deshalb zählt der Stand am Ende des bisherigen Plans.
+func _tuer_im_weg(ziel: Vector2i) -> String:
+	var start: Vector2i = _stand_after(_active).cell
+	if start == ziel:
+		return ""
+	# plan_route arbeitet in Unterfeldern: die Mitten der beiden Felder. Nur ein Unterfeld mit Tür zählt,
+	# denn die Wand reicht oft nur über die halbe Feldtiefe (der Weg draußen läuft am Rest vorbei).
+	for f in Sim.plan_route(target, Sim.center_i(start), Sim.center_i(ziel)):
+		if Sim.plan_tile(target, f) != "D":
+			continue
+		var c := Vector2i(floori(f.x / float(Sim.SUB)), floori(f.y / float(Sim.SUB)))
+		var st: Dictionary = _res.get("states", {}).get("%d,%d" % [c.x, c.y], {}) if _res != null else {}
+		if str(st.get("kind", "")) == "door" and (st.get("locked", false) or not st.get("open", false)):
+			return str(st.get("id", ""))
+	return ""
 
 ## Name eines benannten Ortes an einer Zelle, sonst die Koordinaten.
+## Kurzer Text für den Balken in der Zeitleiste. Der volle Text steht im Tooltip.
+func _kurz(a: Dictionary) -> String:
+	match str(a.get("t", "")):
+		"MOVE":
+			if a.get("board", false) or a.get("to", "") == "fluchtwagen":
+				return "→ " + Texte.t("kurz.wagen")
+			if a.has("cell"):
+				return "→ " + Texte.t(_name_at(a.cell))
+			return "→ " + Texte.t(GameData.name_von(str(a.get("to", "?"))))
+		"TOOL":
+			return Texte.t("kurz.schloss")
+		"OPEN":
+			return Texte.t("kurz.oeffnen")
+		"CLOSE":
+			return Texte.t("kurz.schliessen")
+		"TAKE":
+			return Texte.t("kurz.beute")
+		"CALL_CAR":
+			return Texte.t("kurz.wagen")
+		"WAIT":
+			return Texte.t("kurz.warten")
+		"WARTE_AUF":
+			return Texte.t("kurz.warten")
+	return _describe(a)
+
 func _name_at(cell) -> String:
 	var v := Sim._v2i(cell)
 	for k in target.points:
 		if Sim._v2i(target.points[k]) == v:
 			return GameData.name_von(k)
-	return Texte.t("plan.feld_pos") % [v.x, v.y]
+	return Texte.t("plan.feld")
 
 func _fmt(n: int) -> String:
 	return GameData.geld(n)
@@ -478,11 +652,13 @@ func _interp_frame(frames: Array, t: float) -> Dictionary:
 	var fidx := t / Sim.SNAP
 	var idx := clampi(int(floor(fidx)), 0, frames.size() - 1)
 	var nxt := mini(idx + 1, frames.size() - 1)
-	# Keine Zwischenpositionen: gezeichnet wird die gespeicherte Position (liegt immer auf begehbarem Boden)
-	var frac := 0.0
+	# Zwischen zwei Momentaufnahmen (0,1 s) gleitet die Position: bei 1,5 m/s sind das 15 cm, also kein Sprung und kein Sprung durch Wände
+	var frac := fidx - float(idx)
 	var a: Dictionary = frames[idx]
 	var b: Dictionary = frames[nxt]
 	var out := a.duplicate(false)
+	# Die Laufanimation folgt der Abspielzeit, nicht der 0,1-s-Momentaufnahme: sonst ruckelt die Beinbewegung
+	out.t = t
 	out.crew = {}
 	for id in a.crew:
 		var ca: Array = a.crew[id]

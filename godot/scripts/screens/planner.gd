@@ -54,7 +54,6 @@ func _ready() -> void:
 	left.queue_free()
 	row_a.add_child(right)  # Informationen und Team links
 	row_a.add_child(_center_column())  # Grundriss in der Mitte
-	row_a.add_child(_side_column())  # Ablaufplan und Vorschau rechts neben dem Grundriss
 
 	var row_b := HBoxContainer.new()
 	row_b.add_theme_constant_override("separation", 10)
@@ -71,32 +70,56 @@ func _ready() -> void:
 	_on_preview()
 
 # ---------------------------------------------------------------- Aufbau
+var _nav: Control  # Navigationsleiste oben; wird nach jeder Planänderung neu aufgebaut
+
+## „Ausführung“ in der Leiste ist nur klickbar, wenn der Plan gültig ist. Nach jeder Änderung neu aufbauen.
+func _aktualisiere_nav() -> void:
+	if _nav == null:
+		return   # Plan vor dem Aufbau der Leiste
+	var neu := Navigation.leiste(main, "planung")
+	var box := _nav.get_parent()
+	box.add_child(neu)
+	box.move_child(neu, _nav.get_index())
+	_nav.queue_free()
+	_nav = neu
+
+## Knopf für eine Ansicht der Planung. Eingedrückt ist der Knopf der gerade sichtbaren Ansicht.
+func _sicht_knopf(text: String, phasen: bool, gruppe: ButtonGroup) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.button_group = gruppe
+	b.custom_minimum_size = Vector2(130, 40)
+	b.button_pressed = not phasen
+	b.toggled.connect(func(an: bool) -> void:
+		if an:
+			_zeige_phasen(phasen))
+	return b
+
 func _header() -> PanelContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var title := _l(Texte.t("app.titel"), 24, Color(0.97, 0.82, 0.42))
-	row.add_child(title)
-	row.add_child(_l(Texte.t("plan.titel"), 15, Color(0.62, 0.7, 0.8)))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	_nav = Navigation.leiste(main, "planung")
+	col.add_child(_nav)
+	# Planungswerkzeuge in einer zweiten Zeile, die Navigation bleibt oben gleich
+	var werkzeuge := HBoxContainer.new()
+	werkzeuge.add_theme_constant_override("separation", 12)
+	werkzeuge.add_child(_l(Texte.t("plan.titel"), 15, Color(0.62, 0.7, 0.8)))
+	werkzeuge.add_child(_l(Texte.t("plan.tag_zeit") % [Game.day, Game.clock_text()], 15, Color(0.85, 0.88, 0.94)))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(sp)
-	# Reihenfolge wie der Ablauf: Vorbereitung (Stadt, Organisation), Planung, Vorschau, Ausführung
-	row.add_child(UI.button(Texte.t("nav.stadt"), func(): main.go("town"), 100))
-	row.add_child(UI.button(Texte.t("nav.organisation"), func(): main.go("organisation"), 130))
-	var tab := UI.primary(Texte.t("plan.titel"), func(): pass, 100)
-	tab.disabled = true
-	row.add_child(tab)
+	werkzeuge.add_child(sp)
+	werkzeuge.add_child(_l(Texte.t("plan.hehler"), 15, Color(0.62, 0.7, 0.8)))
+	var hehler_wahl := UI.dropdown(GameData.HEHLER_ORDER.map(func(id): return Texte.t("hehler." + id)), GameData.HEHLER_ORDER.find(Game.hehler_id), _on_hehler)
+	hehler_wahl.tooltip_text = Texte.t("hehler.satz") % _hehler_satz(Game.hehler_id)
+	werkzeuge.add_child(hehler_wahl)
 	if GameData.TESTHILFEN:
-		row.add_child(UI.button(Texte.t("plan.beispiel"), _on_example, 170))
-	var vor_btn := UI.button(Texte.t("plan.vorschau"), _on_vorschau, 100)
-	vor_btn.tooltip_text = Texte.t("plan.vorschau_tip")
-	row.add_child(vor_btn)
-	row.add_child(UI.primary(Texte.t("plan.ausfuehrung_btn"), _on_execute, 150))
-	row.add_child(_l(Texte.t("plan.tag_zeit") % [Game.day, Game.clock_text()], 15, Color(0.85, 0.88, 0.94)))
-	row.add_child(UI.button(Texte.t("menue.beenden"), func(): Optionen.beenden_frage(self, true), 110))
+		werkzeuge.add_child(UI.button(Texte.t("plan.beispiel"), _on_example, 170))
+	werkzeuge.add_child(_schrift_zeile())
+	col.add_child(werkzeuge)
 	var wrap := PanelContainer.new()
 	wrap.add_theme_stylebox_override("panel", UI.card_style(Color(0.05, 0.07, 0.12, 0.7)))
-	wrap.add_child(row)
+	wrap.add_child(col)
 	return wrap
 
 func _left_column() -> Control:
@@ -136,6 +159,11 @@ func _left_column() -> Control:
 		info.add_child(alarm)
 		var status := _l(Texte.t("grid.alarm_aus") if _alarm_aus_im_plan() else Texte.t("grid.alarm_aktiv"), 12, Color(0.95, 0.5, 0.45) if not _alarm_aus_im_plan() else Color(0.6, 0.62, 0.68))
 		info.add_child(status)
+	if str(target.get("karte_tuer", "")) != "":
+		var karte_da := bool(Game.quelle_of(target.id).get("inf", false))
+		var karte := _l(Texte.t("plan.karte_da") if karte_da else Texte.t("plan.karte_fehlt"), 12, Color(0.6, 0.85, 0.6) if karte_da else Color(0.95, 0.7, 0.4))
+		karte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(karte)
 	col.add_child(_card(info))
 	_checklist = VBoxContainer.new()
 	_checklist.add_theme_constant_override("separation", 4)
@@ -208,24 +236,19 @@ func _right_column() -> Control:
 	col.add_child(team_fold)
 	return col
 
-## Spalte rechts neben dem Grundriss: Ablaufplan und Vorschau, Schriftgröße einstellbar.
-func _side_column() -> Control:
-	var col := VBoxContainer.new()
-	col.custom_minimum_size = Vector2(SIDE_W, 0)
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 10)
-	# Schriftgröße: A− und A+, Mindestwert TEXT_MIN
+## Schriftgröße: A− und A+ in der Werkzeugzeile, Mindestwert TEXT_MIN
+func _schrift_zeile() -> Control:
 	var size_row := HBoxContainer.new()
 	size_row.add_theme_constant_override("separation", 6)
 	size_row.add_child(_l(Texte.t("plan.schrift"), 12, Color(0.85, 0.85, 0.9)))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	size_row.add_child(sp)
 	size_row.add_child(UI.button("A−", func() -> void: _set_text_size(_text_size - 1), 36))
 	_text_lbl = _l(str(_text_size), 12, Color(0.85, 0.85, 0.9))
 	size_row.add_child(_text_lbl)
 	size_row.add_child(UI.button("A+", func() -> void: _set_text_size(_text_size + 1), 36))
-	col.add_child(size_row)
+	return size_row
+
+## Ablaufplan unter der Zeitleiste: oben die Zusammenfassung des Vorschau-Laufs, darunter die Schritte
+func _ablauf_fold() -> Control:
 	_steps_rt = RichTextLabel.new()
 	_steps_rt.bbcode_enabled = true
 	_steps_rt.fit_content = false
@@ -237,29 +260,26 @@ func _side_column() -> Control:
 	_steps_rt.add_theme_font_size_override("normal_font_size", _text_size)
 	# Ablaufplan und Vorschau scrollen im eigenen Bereich, damit der Text die Höhe der Seite nicht vergrößert
 	var steps_scroll := ScrollContainer.new()
-	steps_scroll.custom_minimum_size = Vector2(0, 30)
-	steps_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	steps_scroll.custom_minimum_size = Vector2(0, 90)
+	steps_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL  # die Schritte nutzen den restlichen Platz
 	steps_scroll.add_child(_steps_rt)
 	_steps_rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var steps_fold := UI.fold(Texte.t("plan.ablauf"), steps_scroll, true)
-	steps_fold.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(steps_fold)
 	_preview = RichTextLabel.new()
 	_preview.bbcode_enabled = true
-	_preview.custom_minimum_size = Vector2(0, 40)
-	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_preview.size_flags_stretch_ratio = 1.0
+	_preview.fit_content = true
 	_preview.add_theme_color_override("default_color", Color(0.85, 0.87, 0.9))
 	_preview.add_theme_font_size_override("normal_font_size", _text_size)
-	var prev_scroll := ScrollContainer.new()
-	prev_scroll.custom_minimum_size = Vector2(0, 30)
-	prev_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	prev_scroll.add_child(_preview)
 	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var preview_fold := UI.fold(Texte.t("plan.vorschau"), prev_scroll, true)
-	preview_fold.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(preview_fold)
-	return col
+	# Umschalter: die Liste nach Person gegliedert oder zeitlich
+	_liste_btn = UI.button(Texte.t("plan.ansicht_person"), _toggle_liste, 180)
+	var liste_box := VBoxContainer.new()
+	liste_box.add_child(_liste_btn)
+	liste_box.add_child(_preview)  # wächst mit dem Text, kein fester Platz
+	liste_box.add_child(HSeparator.new())  # trennt die Zusammenfassung von den Schritten
+	liste_box.add_child(steps_scroll)
+	_steps_fold = UI.fold(Texte.t("plan.ablauf"), liste_box, true)
+	return _steps_fold
+
 
 func _timeline_card() -> Control:
 	var col := VBoxContainer.new()
@@ -270,12 +290,20 @@ func _timeline_card() -> Control:
 	_play_btn = UI.button(Texte.t("plan.abspielen"), _on_play, 130)
 	_play_btn.tooltip_text = Texte.t("plan.play_tip")
 	bar.add_child(_play_btn)
+	# Vorschau als Symbol neben dem Abspielen: spielt den ganzen Einbruch ab, das Wort braucht er nicht
 	_speed_btn = UI.dropdown(["1x", "2x", "4x", "8x"], 1, _on_speed_pick)
 	bar.add_child(_speed_btn)
 	# Letzte Aktion zurücknehmen: dort, wo die Aktionen auch bearbeitet werden (Original: Escape = RemLastAction)
 	var undo_btn := UI.button(Texte.t("plan.letzte_zurueck"), _undo, 170)
 	undo_btn.tooltip_text = Texte.t("plan.undo_tip")
 	bar.add_child(undo_btn)
+	# Zwei Ansichten nebeneinander: Zeitleiste (Hauptansicht) oder Phasen; die gewählte ist eingedrückt
+	bar.add_child(_l(Texte.t("plan.sicht"), 13, Color(0.62, 0.7, 0.8)))
+	var sicht := ButtonGroup.new()
+	_zeit_btn = _sicht_knopf(Texte.t("plan.sicht_zeitleiste"), false, sicht)
+	bar.add_child(_zeit_btn)
+	_phasen_btn = _sicht_knopf(Texte.t("plan.sicht_phasen"), true, sicht)
+	bar.add_child(_phasen_btn)
 	_slider = HSlider.new()
 	_slider.min_value = 0.0
 	_slider.max_value = 120.0
@@ -301,15 +329,39 @@ func _timeline_card() -> Control:
 	var load_btn := UI.button(Texte.t("plan.laden"), _load_plan, 80)
 	load_btn.tooltip_text = Texte.t("plan.load_tip")
 	bar.add_child(load_btn)
+	var run_btn := UI.primary(Texte.t("plan.ausfuehren"), ausfuehren, 150)
+	run_btn.tooltip_text = Texte.t("plan.ausfuehren_tip")
+	bar.add_child(run_btn)
 	_refresh_saved_list()
 	_gantt = Gantt.new()
 	_gantt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gantt.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_gantt.seek.connect(_seek)
 	_gantt.dropped.connect(_on_dropped)
-	_gantt.bar_clicked.connect(_open_editor)
+	_gantt.bar_clicked.connect(_select_step)
+	_grid.step_clicked.connect(_select_step)
+	_grid.step_hovered.connect(_hervorheben)
+	_beute_lbl = _l("", 13, Color(0.97, 0.85, 0.55))
+	col.add_child(_beute_lbl)
+	_endstand_lbl = _l("", 13, Color(0.75, 0.85, 0.95))
+	col.add_child(_endstand_lbl)
 	col.add_child(_gantt)
+	# Kanban: dieselben Schritte als Spalten nach Phase. Umschalter in der Leiste, die Zeitleiste bleibt die Hauptansicht.
+	_kanban = HBoxContainer.new()
+	_kanban.add_theme_constant_override("separation", 8)
+	_kanban.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_kanban.visible = false
+	col.add_child(_kanban)
 	_gantt.tooltip_text = Texte.t("plan.gantt_tip")
+	# Bearbeiten-Knopf des angeklickten Schritts; die Details zeigt der Zeitstrahl beim Darüberfahren
+	var detail_zeile := HBoxContainer.new()
+	detail_zeile.alignment = BoxContainer.ALIGNMENT_END
+	_detail_btn = UI.button(Texte.t("plan.bearbeiten"), func() -> void: _open_editor(str(_sel.get("id", "")), int(_sel.get("i", -1))), 110)
+	_detail_btn.visible = false
+	detail_zeile.add_child(_detail_btn)
+	col.add_child(detail_zeile)
+	# Ablaufplan unter der Zeitleiste, über die volle Breite: Namen und Zeiten passen hier in eine Zeile
+	col.add_child(_ablauf_fold())
 	# Schriftzüge der Leiste etwas kleiner, damit mehr Platz für die Personen bleibt
 	_timeline_col = col
 	_shrink_text(col, _text_size)
@@ -325,3 +377,18 @@ func _vsep() -> Control:
 	v.custom_minimum_size = Vector2(1, 26)
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return v
+
+
+## Hehler gewählt: die Auszahlung in der Vorschau neu berechnen
+func _on_hehler(i: int) -> void:
+	Game.hehler_id = GameData.HEHLER_ORDER[i]
+	_on_changed()
+
+
+## Anteile in Prozent für den Hinweis am Hehler-Auswahlfeld
+func _hehler_satz(id: String) -> Array:
+	var h: Dictionary = GameData.HEHLER[id]
+	var out: Array = []
+	for kat in ["kunst", "schmuck", "metall", "bargeld"]:
+		out.append("%d %%" % int(round(float(h.kat.get(kat, h.satz)) * 100.0)))
+	return out

@@ -17,12 +17,14 @@ const LABEL_W_BASE := 132.0  # Breite der Namensspalte bei Standardschrift
 func _label_w() -> float:
 	return LABEL_W_BASE * maxf(1.0, float(text_size) / 11.0)
 const RULER_H := 20.0
+const MS_H := 18.0  # Zeile der Meilensteine über den Personenzeilen
 const PAD := 8.0
 const COL := {
 	"MOVE": Color(0.96, 0.78, 0.38),
 	"TOOL": Color(0.4, 0.68, 1.0),
 	"TAKE": Color(1.0, 0.62, 0.32),
 	"WAIT": Color(0.6, 0.66, 0.78),
+	"POSTEN": Color(0.5, 0.85, 0.8),
 	"CALL_CAR": Color(0.74, 0.56, 1.0),
 	"FLAG_SET": Color(0.36, 0.9, 0.56),
 	"FLAG_WAIT": Color(0.36, 0.9, 0.56),
@@ -30,7 +32,9 @@ const COL := {
 const ALARM := Color(1.0, 0.35, 0.3)
 
 var segments: Dictionary = {}   # crew id -> Array of {i, t, start, end}
-var labels: Dictionary = {}     # crew id -> Array of Strings (Beschriftung je Aktion)
+var hervor := {}                 # {"id": Person, "i": Schritt}: der Balken, der über der Marke im Grundriss liegt
+var labels: Dictionary
+var labels_voll: Dictionary = {}     # crew id -> Array of Strings (Beschriftung je Aktion)
 var crew: Array = []            # [{id, name, color}]
 var max_time := 900.0
 var alarm_time := -1.0
@@ -38,24 +42,53 @@ var playhead := 0.0
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(560, RULER_H + ROW_H * 3 + PAD)
+	custom_minimum_size = Vector2(560, _top() + ROW_H * 3 + PAD)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-func set_data(p_segments: Dictionary, p_labels: Dictionary, p_crew: Array, p_max: float, p_alarm: float) -> void:
+func set_data(p_segments: Dictionary, p_labels: Dictionary, p_crew: Array, p_max: float, p_alarm: float, p_voll: Dictionary = {}) -> void:
 	segments = p_segments
 	labels = p_labels
+	labels_voll = p_voll
 	crew = p_crew
 	max_time = maxf(p_max, 60.0)
 	alarm_time = p_alarm
-	custom_minimum_size = Vector2(560, RULER_H + ROW_H * maxi(crew.size(), 4) + PAD)  # Platz für mindestens 4 Personen
+	custom_minimum_size = Vector2(560, _top() + ROW_H * maxi(crew.size(), 4) + PAD)  # Platz für mindestens 4 Personen
 	queue_redraw()
 
 
 
 ## Zeilenhöhe: füllt die verfügbare Höhe, mindestens ROW_H (Platz für 4 Personen ist immer da).
 func _rh() -> float:
-	return clampf((size.y - RULER_H - PAD) / float(maxi(crew.size(), 4)), ROW_H, 44.0)
+	return clampf((size.y - _top() - PAD) / float(maxi(crew.size(), 4)), ROW_H, 44.0)
+
+
+## Oberkante der Personenzeilen: unter Zeitskala und Meilenstein-Zeile.
+func _top() -> float:
+	return RULER_H + MS_H
+
+
+## Meilensteine: Liste aus {t, text, color}. Sie stehen in einer eigenen Zeile über den Personen.
+var milestones: Array = []
+
+func set_milestones(p_milestones: Array) -> void:
+	milestones = p_milestones
+	queue_redraw()
+
+
+func _draw_milestones() -> void:
+	var font := ThemeDB.fallback_font
+	var mitte := RULER_H + MS_H * 0.5
+	for m in milestones:
+		var x := _x(float(m.t))
+		var d := 5.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x, mitte - d), Vector2(x + d, mitte), Vector2(x, mitte + d), Vector2(x - d, mitte)]), m.color)
+		var txt := "%s %s" % [Sim.clock(float(m.t)), m.text]
+		var breite := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+		# Am rechten Rand schreibt die Beschriftung nach links, damit sie nicht aus dem Bild läuft
+		var links := x + 8 + breite > size.x
+		var px := x - 8 - breite if links else x + 8
+		draw_string(font, Vector2(px, mitte + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, m.color)
 
 
 func set_playhead(t: float) -> void:
@@ -72,7 +105,7 @@ func _x(t: float) -> float:
 
 
 func _row_at(p: Vector2) -> int:
-	var i := int((p.y - RULER_H) / _rh())
+	var i := int((p.y - _top()) / _rh())
 	if i < 0 or i >= crew.size():
 		return -1
 	return i
@@ -106,7 +139,7 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
-	var top := RULER_H
+	var top := _top()
 	var bottom := top + _rh() * maxi(crew.size(), 1)
 	# Hintergrund der Spur
 	draw_rect(Rect2(_label_w(), top, _track_w(), bottom - top), Color(0.05, 0.08, 0.14, 0.9))
@@ -133,6 +166,7 @@ func _draw() -> void:
 			draw_string(font, Vector2(x2 + 3, top - 9), Sim.clock(t), HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color(0.7, 0.75, 0.84))
 		t += 30.0
 
+	_draw_milestones()
 	# Zeilen
 	for i in range(crew.size()):
 		var c: Dictionary = crew[i]
@@ -152,7 +186,12 @@ func _draw() -> void:
 			var w := maxf(x2b - x1, 3.0)
 			var col: Color = COL.get(s.t, Color.GRAY)
 			var r := Rect2(x1 + 0.5, y + 5, w - 1.0, _rh() - 10)
+			var hoch: bool = c.id == hervor.get("id", "") and int(s.i) == int(hervor.get("i", -1))
+			if hoch:
+				r = r.grow(2.0)
 			_bar(r, col)
+			if hoch:
+				draw_rect(r.grow(1.0), Color(0.98, 0.85, 0.35), false, 2.0)
 			# Lautstärke des Schrittes: kleines Schild oben links am Balken (auch bei kurzen Balken sichtbar)
 			var db_b := float(s.get("loud", 0.0))
 			if db_b > LOUD_STD + 0.5:
@@ -161,6 +200,9 @@ func _draw() -> void:
 				draw_rect(Rect2(x1 + 3, y + 1, tw + 8, 12), Color(0.85, 0.2, 0.15, 0.95))
 				draw_string(font, Vector2(x1 + 7, y + 10), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1))
 			var label: String = labs[int(s.i)] if int(s.i) < labs.size() else ""
+			# Abhängigkeit: orange Kante links am Balken, auch wenn der Text abgeschnitten ist
+			if label.contains(Texte.t("plan.braucht_kurz")):
+				draw_rect(Rect2(x1, y + 3, 3.0, _rh() - 6), Color(1.0, 0.65, 0.2))
 			if w > 46.0 and label != "":
 				var txt := label
 				var maxw := w - 12.0
@@ -199,18 +241,38 @@ func _bar(r: Rect2, col: Color) -> void:
 	draw_rect(Rect2(r.position + Vector2(3, 2), Vector2(maxf(r.size.x - 6, 0), 3)), Color(1, 1, 1, 0.22))
 
 
+## Tooltip beim Darüberfahren: größere Schrift auf dunklem Grund mit Rahmen, damit die Angaben lesbar sind
+func _make_custom_tooltip(for_text: String) -> Object:
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.06, 0.09, 0.97)
+	sb.border_color = Color(0.97, 0.85, 0.55)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", sb)
+	var text := Label.new()
+	text.text = for_text
+	text.add_theme_font_size_override("font_size", 16)
+	text.add_theme_color_override("font_color", Color(0.97, 0.97, 0.99))
+	panel.add_child(text)
+	return panel
+
+
 func _get_tooltip(at_position: Vector2) -> String:
 	## Beim Darüberfahren: Person, Aktion und Zeitraum.
-	var i := int((at_position.y - RULER_H) / _rh())
+	var i := int((at_position.y - _top()) / _rh())
 	if i < 0 or i >= crew.size() or at_position.x < _label_w():
 		return ""
 	var c: Dictionary = crew[i]
 	var t := (at_position.x - _label_w()) / _track_w() * max_time
-	var labs: Array = labels.get(c.id, [])
+	var labs: Array = labels_voll.get(c.id, labels.get(c.id, []))
 	for s in segments.get(c.id, []):
 		if t >= float(s.start) and t <= float(s.end):
 			var lab: String = labs[int(s.i)] if int(s.i) < labs.size() else String(s.t)
 			var db := float(s.get("loud", 0.0))
 			var extra := "\n" + Texte.t("gantt.laerm") % int(db) if db > LOUD_STD + 0.5 else ""
-			return "%s: %s\n%s – %s%s" % [c.name, lab, Sim.clock(float(s.start)), Sim.clock(float(s.end)), extra]
+			var ergebnis := "\n→ %s" % s.msg if str(s.get("msg", "")) != "" else ""
+			var fehler := "\n✗ %s" % s.fail if str(s.get("fail", "")) != "" else ""
+			return "%s: %s\n%s – %s%s%s%s" % [c.name, lab, Sim.clock(float(s.start)), Sim.clock(float(s.end)), extra, ergebnis, fehler]
 	return ""

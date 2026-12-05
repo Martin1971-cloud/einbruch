@@ -56,7 +56,7 @@ func _process(_d: float) -> bool:
 				{"t": "MOVE", "to": "aussen_eingang"},
 				{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 				{"t": "OPEN", "on": "eingangstuer"},
-				{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]},
+				{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [11, 3]},
 				{"t": "TOOL", "tool": "lockpick", "on": "kasse"},
 				{"t": "OPEN", "on": "kasse"},
 				{"t": "TAKE", "loot": "kasse"},
@@ -65,17 +65,17 @@ func _process(_d: float) -> bool:
 				{"t": "OPEN", "on": "safe"},
 				{"t": "TAKE", "loot": "safe"},
 				{"t": "CALL_CAR"},
-				{"t": "MOVE", "to": "fluchtwagen"},
+				{"t": "MOVE", "to": "fluchtwagen", "board": true},
 			]
 			pl.plans["teo"] = plan.duplicate(true)
 			if pl.plans.has("otto"):
-				pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen"}]
+				pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 			pl._on_changed()
 			_step = 3
 		3:
 			var cur = _main.current
 			print("Vorschau: %s" % cur._res.get("status", "?"))
-			cur._on_execute()
+			cur.ausfuehren()
 			_step = 4
 		4:
 			_wait += 1

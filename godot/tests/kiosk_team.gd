@@ -19,7 +19,7 @@ func _run(team_ids: Array, plans: Dictionary) -> Dictionary:
 	var all := plans.duplicate(true)
 	if not team_ids.has("otto"):
 		team.append(_crew("otto"))
-	all["otto"] = [{"t": "MOVE", "to": "fluchtwagen"}]
+	all["otto"] = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 	var s := Sim.create(GameData.TARGETS.kiosk, team, all, GameData.car_now("limo", 85.0))
 	var n := 0
 	while s.status == "RUNNING" and n < 20000:
@@ -38,23 +38,23 @@ func _init() -> void:
 		"Teo allein": {
 			"ids": ["teo"],
 			"plans": {"teo": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"}, {"t": "OPEN", "on": "eingangstuer"},
-				{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"},
+				{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [11, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"},
 				{"t": "MOVE", "cell": [8, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "TAKE", "loot": "safe"},
-				{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"}]},
+				{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}]},
 		},
 		"Teo + Ilja": {
 			"ids": ["teo", "ilja"],
 			"plans": {
-				"teo": teo_entry + [{"t": "MOVE", "cell": [9, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"}],
-				"ilja": door + [{"t": "MOVE", "cell": [8, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "TAKE", "loot": "safe"}, {"t": "MOVE", "to": "fluchtwagen"}],
+				"teo": teo_entry + [{"t": "MOVE", "cell": [11, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+				"ilja": door + [{"t": "MOVE", "cell": [8, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "TAKE", "loot": "safe"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
 			},
 		},
 		"Teo + Ilja + Rosa": {
 			"ids": ["teo", "ilja", "rosa"],
 			"plans": {
-				"teo": teo_entry + [{"t": "MOVE", "cell": [9, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"}],
-				"ilja": door + [{"t": "MOVE", "cell": [8, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "MOVE", "to": "fluchtwagen"}],
-				"rosa": door + [{"t": "MOVE", "cell": [8, 3]}, {"t": "WAIT", "sec": 40}, {"t": "TAKE", "loot": "safe"}, {"t": "MOVE", "to": "fluchtwagen"}],
+				"teo": teo_entry + [{"t": "MOVE", "cell": [11, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+				"ilja": door + [{"t": "MOVE", "cell": [8, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+				"rosa": door + [{"t": "MOVE", "cell": [8, 3]}, {"t": "WAIT", "sec": 40}, {"t": "TAKE", "loot": "safe"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
 			},
 		},
 	}

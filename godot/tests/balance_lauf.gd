@@ -41,11 +41,11 @@ func _run(target_id: String, team_ids: Array, plan: Array, car: String) -> Dicti
 	for id in team_ids:
 		team.append(_crew(id))
 	for id in team_ids:
-		plans[id] = [{"t": "MOVE", "to": "fluchtwagen"}]
+		plans[id] = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 	plans["teo"] = plan.duplicate(true)
 	if not team_ids.has("otto"):
 		team.append(_crew("otto"))
-	plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen"}]
+	plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 	return _lauf(target_id, team, plans, car)
 
 
@@ -117,7 +117,7 @@ func _verteilt(plan: Array, ids: Array) -> Dictionary:
 	for id in ids:
 		if id != "teo":
 			out[id] = [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "WAIT", "sec": 18.0}] + out[id]
-			out[id].append({"t": "MOVE", "to": "fluchtwagen"})
+			out[id].append({"t": "MOVE", "to": "fluchtwagen", "board": true})
 	out["teo"].append_array(ende)
 	return out
 
@@ -188,23 +188,9 @@ func _plans() -> Dictionary:
 	return {
 		"kiosk": [
 			{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"}, {"t": "OPEN", "on": "eingangstuer"},
-			{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"},
+			{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [11, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"},
 			{"t": "MOVE", "cell": [8, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "TAKE", "loot": "safe"},
-			{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"},
-		],
-		"curiosity": entry + [
-			{"t": "MOVE", "cell": [4, 5]}, {"t": "TOOL", "tool": "lockpick", "on": "uhren"}, {"t": "OPEN", "on": "uhren"}, {"t": "TAKE", "loot": "uhren"},
-			{"t": "MOVE", "cell": [6, 5]}, {"t": "TOOL", "tool": "lockpick", "on": "besteck"}, {"t": "OPEN", "on": "besteck"}, {"t": "TAKE", "loot": "besteck"},
-			{"t": "MOVE", "cell": [4, 6]}, {"t": "TAKE", "loot": "landschaft"},
-			{"t": "MOVE", "cell": [4, 8]}, {"t": "TREPPE"}, {"t": "MOVE", "cell": [4, 17]}, {"t": "TOOL", "tool": "lockpick", "on": "gemmen"}, {"t": "OPEN", "on": "gemmen"}, {"t": "TAKE", "loot": "gemmen"},
-			{"t": "MOVE", "cell": [4, 20]}, {"t": "TREPPE"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"},
-		],
-		"juwelier": entry + [
-			{"t": "MOVE", "cell": [4, 5]}, {"t": "TOOL", "tool": "lockpick", "on": "diamantring"}, {"t": "OPEN", "on": "diamantring"}, {"t": "TAKE", "loot": "diamantring"},
-			{"t": "MOVE", "cell": [6, 5]}, {"t": "TOOL", "tool": "lockpick", "on": "perlen"}, {"t": "OPEN", "on": "perlen"}, {"t": "TAKE", "loot": "perlen"},
-			{"t": "MOVE", "cell": [8, 6]}, {"t": "TOOL", "tool": "schneidbrenner", "on": "stahltuer"},
-			{"t": "MOVE", "cell": [12, 7]}, {"t": "TOOL", "tool": "lockpick", "on": "tresor"}, {"t": "OPEN", "on": "tresor"}, {"t": "TAKE", "loot": "tresor"},
-			{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"},
+			{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true},
 		],
 	}
 
@@ -223,13 +209,13 @@ func _init() -> void:
 	var plans := _plans()
 	var teams := [["teo"], ["teo", "ilja"], ["teo", "ilja", "rosa"]]
 	print("Startgeld: %d €, Grundausrüstung je Person: %s" % [Game.START_MONEY, GEAR_BASIS])
-	for tid in ["kiosk", "curiosity", "juwelier"]:
+	for tid in ["kiosk"]:
 		print("== %s ==" % tid)
 		for car in AUTOS:
 			for t in teams:
 				print(_zeile(_run(tid, t, plans[tid], car)))
 	print("== mit verteilter Arbeit (Otto gehört jetzt zum Team der Aufgaben) ==")
-	for tid in ["kiosk", "curiosity", "juwelier"]:
+	for tid in ["kiosk"]:
 		print("== %s verteilt ==" % tid)
 		for t in [["teo", "otto"], ["teo", "ilja", "otto"], ["teo", "ilja", "rosa", "otto"]]:
 			var verteilt := _verteilt(plans[tid], t)

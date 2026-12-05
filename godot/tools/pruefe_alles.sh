@@ -14,7 +14,12 @@ total=0
 for f in tests/test_*.gd; do
   t=$(basename "$f" .gd)
   total=$((total+1))
-  timeout 600 xvfb-run -a "$GODOT" --headless --path . --script "res://tests/$t.gd" > "$OUT/$t.txt" 2>&1
+  # Tests mit Screenshots brauchen ein Bild (virtuelles Display); reine Logik-Tests laufen direkt headless (schneller)
+  if grep -q "save_png" "tests/$t.gd"; then
+    timeout 600 xvfb-run -a "$GODOT" --path . --script "res://tests/$t.gd" > "$OUT/$t.txt" 2>&1
+  else
+    timeout 600 "$GODOT" --headless --path . --script "res://tests/$t.gd" > "$OUT/$t.txt" 2>&1
+  fi
   rc=$?
   fails=$(grep -c '  FAIL' "$OUT/$t.txt")
   errs=$(grep -c 'SCRIPT ERROR\|Parse Error' "$OUT/$t.txt")

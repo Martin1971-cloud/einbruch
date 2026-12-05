@@ -18,19 +18,27 @@ func _ready() -> void:
 	root.add_theme_constant_override("separation", 14)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(UI.margin(root, 40))
+	var overlay := bool(args.get("overlay", false))
+	# Als Überlagerung liegt das Fenster unter der Leiste; sonst gibt es keine Leiste, also einen Zurück-Knopf
 	var head := HBoxContainer.new()
 	var titel := Texte.t("slots.titel_neu") if str(args.get("mode", "alle")) == "neu" else Texte.t("slots.titel")
 	head.add_child(UI.label(titel, 26, Color(0.97, 0.82, 0.42)))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	head.add_child(UI.button(Texte.t("slots.zurueck"), func(): main.go("title"), 140))
+	if not overlay:
+		head.add_child(UI.button(Texte.t("slots.zurueck"), _zurueck, 140))
 	root.add_child(head)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 12)
 	root.add_child(_rows)
 	root.add_child(UI.label(Texte.t("slots.hinweis"), 13, Color(0.7, 0.74, 0.8), true))
 	_fill()
+
+
+## Nur ohne Überlagerung (vom Titel aus) gibt es diesen Weg zurück zum Titel.
+func _zurueck() -> void:
+	main.go("title")
 
 
 func _fill() -> void:
@@ -60,6 +68,8 @@ func _row(n: int) -> Control:
 		txt.add_child(UI.label(Texte.t("slots.einbrueche") % int(info.einbrueche), 13, Color(0.75, 0.8, 0.88)))
 	if str(args.get("mode", "alle")) == "neu":
 		h.add_child(UI.button(Texte.t("slots.neu_hier"), func(): _new(n), 200))
+	if bool(args.get("overlay", false)):
+		h.add_child(UI.button(Texte.t("slots.speichern"), func(): _save(n), 140))
 	if not info.get("leer", true) and not info.get("defekt", false):
 		h.add_child(UI.button(Texte.t("slots.laden"), func(): _load(n), 130))
 		h.add_child(UI.button(Texte.t("slots.loeschen"), func(): _ask_delete(n), 120))
@@ -85,6 +95,22 @@ func _new(n: int) -> void:
 	d.cancel_button_text = Texte.t("ui.abbrechen")
 	add_child(d)
 	d.confirmed.connect(func(): Game.new_game_in_slot(n); main.go("town"))
+	d.popup_centered()
+
+
+## Aus dem Spiel heraus: auf einen leeren Platz direkt, auf einen belegten nach Bestätigung.
+func _save(n: int) -> void:
+	if Game.slot_info(n).get("leer", true):
+		Game.save_to_slot(n)
+		_fill()
+		return
+	var d := ConfirmationDialog.new()
+	d.title = Texte.t("slots.ueberschreiben_titel")
+	d.dialog_text = Texte.t("slots.speichern_text") % n
+	d.ok_button_text = Texte.t("slots.ueberschreiben_ok")
+	d.cancel_button_text = Texte.t("ui.abbrechen")
+	add_child(d)
+	d.confirmed.connect(func(): Game.save_to_slot(n); _fill())
 	d.popup_centered()
 
 
