@@ -253,9 +253,9 @@ const TUER_BILD := {
 ## 3D-Bilder der Vitrine: Körper ohne Deckel (aufrecht) und Deckel (flach, schwenkt an der Rückkante).
 const VITRINE_KORPUS_BILD := "res://assets/objekte/einrichtung/vitrine_korpus.png"
 const VITRINE_DECKEL_BILD := "res://assets/objekte/einrichtung/vitrine_deckel.png"
-## 3D-Bild des Treppenabgangs im Obergeschoss (Pfeil zeigt zur Vorderseite) und das stehende Treppenbild im Erdgeschoss.
-const TREPPE_UNTEN_BILD := "res://assets/objekte/einrichtung/treppe_unten_kurio.png"
+## Stehende Treppenbilder: Erdgeschoss (steigt) und Obergeschoss (Abgang nach unten).
 const TREPPE_FREISTELLER_BILD := "res://assets/objekte/einrichtung/treppe_kurio_freisteller_5.png"
+const TREPPE_ABGANG_BILD := "res://assets/objekte/einrichtung/treppe_og_abgang_freisteller.png"
 ## Höhe zu Breite des Körperbildes (1102 zu 1114 Pixel): die Oberkante liegt bei dieser Höhe in Metern je Meter Breite.
 const VITRINE_KORPUS_SEITENVERHAELTNIS := 1.011
 ## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
@@ -525,9 +525,9 @@ const ZIELE_ROH := {
 			"ooW..CCCCC..RR...Woo",
 			"ooWT.............Foo",
 			"ooWT...PP.........Woo",
-			"ooWT.........CC..Woo",
-			"ooWT.............Woo",
-			"ooWT.............Woo",
+			"ooW..........CC..Woo",
+			"ooW..............Woo",
+			"ooW..............Woo",
 			"ooWWWWWWWWWFWWWWWWoo",
 		],
 		"fine": {

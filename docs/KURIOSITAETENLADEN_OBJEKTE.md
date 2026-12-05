@@ -19,13 +19,13 @@ Höhen aus `godot/scripts/data.gd` (`OBJEKT_HOEHE`), wo vorhanden. Alles andere 
 | 9 | Schreibtisch (Deko) | nein | EG | frei, Mitte rechts | 2 × 1 | 0,8 (P) | `einrichtung/schreibtisch.png` | vorhanden |
 | 10 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/stuhl_nord_kurio.png` (Rückansicht, ca. 224 × 422 px) | **im Projekt**, noch nicht eingebunden |
 | 11 | Stuhl (Deko), steht südlich des Schreibtischs, blickt nach Norden | nein | EG | am Schreibtisch, Süd | 1 × 1 | 0,9 (stuhl) | `einrichtung/stuhl_nord_kurio.png` (Rückansicht, ca. 224 × 422 px) | **im Projekt**, noch nicht eingebunden |
-| 12 | Treppe nach oben | Treppe | EG | Westwand, Treppenfeld | 1 × 2 | — | `einrichtung/treppe_oben_kurio.png` (Pfeil nach oben, 1 : 2) | **im Projekt**, noch nicht eingebunden |
+| 12 | Treppe nach oben | Treppe | EG | Westwand, Treppenfeld | 1 × 2 | — | `einrichtung/treppe_oben_kurio.png` (Pfeil nach oben, 1 : 2) | **archiviert** (`godot/assets/archiv/objekte/einrichtung/`), nicht eingebunden |
 | 13 | Geldkassette | ja (Bargeld) | EG | Tresen, auf der Kasse | 1 × 1 | 0,5 (kasse) | `beute/kassette.png` (Koffer), `beute/kasse.png` (ungeprüft) | entschieden: `kassette.png` (Koffer) |
 | 14 | Pflanze (Deko) | nein | EG | Ecke, Südost | 1 × 1 | 1,2 (pflanze) | `einrichtung/2d/pflanze.png` (382 px) | vorhanden, **nicht im Gebäude eingetragen** |
 | 15 | Gemmensammlung | ja | OG | Vitrine, Nordwand | 5 × 1 | offen | `beute/gemmen.png` | vorhanden |
 | 16 | Gemälde „Porträt“ | ja | OG | Wand, Nordwand links neben der Vitrine (15) | 1 × 0 (Wandobjekt) | offen | `beute/portraet.png` | vorhanden |
 | 17 | Antike Pergamente | ja | OG | Tisch, Ostseite | 2 × 1 | offen | `beute/pergamente.png` | vorhanden |
-| 18 | Treppe nach unten | Treppe | OG | Westwand, Treppenfeld | 1 × 2 | — | `einrichtung/treppe_unten_kurio.png` (Pfeil nach unten, 1 : 2) | **im Projekt**, noch nicht eingebunden |
+| 18 | Treppe nach unten | Treppe | OG | Westwand, Treppenfeld | 1 × 2 | — | `einrichtung/treppe_unten_kurio.png` (Pfeil nach unten, 1 : 2) | **archiviert** (`godot/assets/archiv/objekte/einrichtung/`), nicht eingebunden |
 | + | Dekoregal (neu) | nein | OG | Wand, Nordwand rechts neben der Gemmen-Vitrine | 2 × 1 | 1,9 (R) | `einrichtung/regal.png` | vorhanden, Nummer festlegen |
 | * | Schreibtisch | nein | OG | frei, Mitte | 2 × 1 | 0,8 (P) | `einrichtung/schreibtisch.png` | vorhanden, Nummer festlegen |
 

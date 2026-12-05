@@ -1,7 +1,6 @@
 extends SceneTree
-## Treppe im 3D-Grundriss. Im Erdgeschoss steht je Treppe ein Bild, dessen Spitze auf der Decke der Etage liegt
-## (LEVEL_H). Die Decke wird nicht gezeichnet, sie ist nur die Höhe, auf die die Prüfung zielt.
-## Im Obergeschoss trägt jede Stufe das obere Treppenbild, die Schräge zeigt nach oben.
+## Treppe im 3D-Grundriss. In jeder Etage steht je Treppe ein Bild: sein Fuß liegt auf dem Boden, seine Spitze auf der
+## Decke der Etage (LEVEL_H). Die Decke wird nicht gezeichnet, sie ist nur die Höhe, auf die die Prüfung zielt.
 ## Aufruf: godot --headless --path . --script res://tests/test_treppe_3d.gd
 var _main: Node
 var _frames := 0
@@ -85,13 +84,14 @@ func _pruefe() -> void:
 		else:
 			og += 1
 	var stehend := _bild_knoten(_ex, GameData.TREPPE_FREISTELLER_BILD, [])
-	var unten := _bild_knoten(_ex, GameData.TREPPE_UNTEN_BILD, [])
+	var abgang := _bild_knoten(_ex, GameData.TREPPE_ABGANG_BILD, [])
 	_check(stehend.size() == eg, "%s: %d Treppenfelder im EG, %d stehende Treppenbilder" % [z, eg, stehend.size()])
-	_check(unten.size() == og * ExecWelt.TREPPE_STUFEN, "%s: %d Treppenfelder im OG, je %d Abgangsstufen, %d Bilder" % [z, og, ExecWelt.TREPPE_STUFEN, unten.size()])
+	_check(abgang.size() == og, "%s: %d Treppenfelder im OG, %d Abgangsbilder" % [z, og, abgang.size()])
 	for sp: Sprite3D in stehend:
 		var h: float = float(sp.texture.get_height()) * sp.pixel_size
+		var fuss: float = sp.global_position.y - h * 0.5
 		var spitze: float = sp.global_position.y + h * 0.5
+		_check(absf(fuss - ExecWelt.BODEN_OBEN) < 0.01, "%s: Treppenbild steht bei %.2f m auf dem Boden (%.2f m)" % [z, fuss, ExecWelt.BODEN_OBEN])
 		_check(absf(spitze - ExecWelt.LEVEL_H) < 0.01, "%s: Treppenspitze bei %.2f m, Decke bei %.2f m" % [z, spitze, ExecWelt.LEVEL_H])
-	for f in unten:
-		var nach_oben := (f as Node3D).global_transform.basis.z.y > 0.0
-		_check(nach_oben, "%s: Treppenbild zeigt mit der Vorderseite nach oben" % z)
+	for f in abgang:
+		_check((f as Node3D).global_transform.basis.z.y > 0.0, "%s: Abgangsbild liegt mit der Vorderseite nach oben" % z)
