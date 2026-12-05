@@ -4,7 +4,7 @@ extends ExecGrund
 ## Die Bausteine stehen in execution_grund.gd.
 
 ## Deko: Möbel und Bilder, rein zur Ansicht. Sie gehören nicht zur Beute und blockieren nichts.
-func _build_deko(liste: Array) -> void:
+func _build_deko(liste: Array, stuhl_bild: Dictionary) -> void:
 	var sb := float(Sim.SUB)
 	var holz := Color(0.42, 0.28, 0.17)
 	var holz_hell := Color(0.55, 0.4, 0.26)
@@ -27,7 +27,7 @@ func _build_deko(liste: Array) -> void:
 			"stuhl":
 				# Stuhl als Bild (Sitz und Lehne): ohne Kollision, Dekoration blockiert keine Wege.
 				# Die Vorderseite zeigt zum Tresen oder Schreibtisch, an dem er steht.
-				_objekt_hoch(GameData.STUHL_BILD[str(d.get("blick", "west"))], Vector3(cx, 0, cz), GameData.OBJEKT_HOEHE.stuhl)
+				_objekt_hoch(stuhl_bild[str(d.get("blick", "west"))], Vector3(cx, 0, cz), GameData.OBJEKT_HOEHE.stuhl)
 			"regal":
 				_box(Vector3(w, 2.0, dp), Vector3(cx, 1.0, cz), holz, 0.8)
 				for hy in [0.6, 1.3]:
@@ -295,7 +295,7 @@ func _build_world() -> void:
 
 	if fine_on:
 		_build_fine(Sim.fine_spec(cfg.target))
-		_build_deko(GameData.DEKO.get(str(cfg.target.get("id", "")), []))
+		_build_deko(GameData.DEKO.get(str(cfg.target.get("id", "")), []), cfg.target.get("stuhl_bilder", GameData.STUHL_BILD))
 	_build_extras()
 	# Beute: mit feinem Grundriss ist die Vitrine selbst ein Rechteck, sonst ein Sockel mit Absperrung
 	for l in cfg.target.loot:

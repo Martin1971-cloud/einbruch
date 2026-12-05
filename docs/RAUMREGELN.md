@@ -21,6 +21,9 @@ Wenn eine Regel und ein bestehender Grundriss sich widersprechen, gewinnt die Re
   Die Stufe bestimmt, ob ein Objekt die Sicht verdeckt.
 - **Fahrzeuge und alles mit Rädern** stehen auf dem Boden. Die Bildfläche endet an der Bodenlinie.
 - **Objekte stehen an einer Wand oder frei im Raum.** Nie in einer Wand, nie halb darin.
+- **Alle Objekte stehen von Beginn an im Grundriss,** mit und ohne Beute, unabhängig vom Ermittlungsstand. Der Grundriss ist die Grundlage für den Aufbau, deshalb fehlt nie ein Objekt.
+- **Beute im Grundriss:** Jedes Objekt mit Beute hat einen goldenen Kreis, auch ein Wandbild. Objekte ohne Beute (Deko) haben keinen Kreis. So erkennt man im Grundriss, was Beute ist.
+- **Der Ermittlungsstand bestimmt nur die Wertangabe:** ohne Ermittlung kein Wert, mit „Umsehen“ ein gerundeter Wert, mit „Informant“ der genaue Wert.
 
 ## 3. Abstände (immer in ganzen Feldern)
 
@@ -40,7 +43,7 @@ Wenn eine Regel und ein bestehender Grundriss sich widersprechen, gewinnt die Re
 
 - **Keine Schatten:** Im Spiel gibt es keine Schattenwürfe. Die Lichtquellen (Mond, Lampen, Scheinwerfer) werfen keine Schatten.
 - **Kamera:** fest, orthografisch, Neigung wie im Spiel (etwa 44 Grad von oben). Der Grundriss ist die Draufsicht derselben Ebene, deshalb passen Feld und Bild zusammen.
-- **Wände:** volle Blöcke über die Feldbreite (1 m). Ecken und Wandenden stoßen von selbst zusammen. Tür und Fenster sind Aussparungen in der Wand und liegen in ihrer Zelle. Die Türzarge reicht bis zum Boden und ist so tief wie die Wand.
+- **Wände:** volle Blöcke über die Feldbreite (1 m). Ecken und Wandenden stoßen von selbst zusammen. Im Grundriss gilt dafür: Hat ein Wandfeld einen Wandnachbarn, läuft sein Balken bis zur gemeinsamen Feldkante. Lange Wandstücke werden feldweise gezeichnet und danach zusammengefasst. Eine Ecke ist eine saubere L-Form ohne Lücke und ohne Überstand. Tür und Fenster sind Aussparungen in der Wand und liegen in ihrer Zelle. Die Türzarge reicht bis zum Boden und ist so tief wie die Wand.
 - **Vorderwand (zur Straße):** Betritt eine Figur das Gebäude und ist ein Zugang offen, wird die Vorderwand gerastert durchlässig, auf 50 % (`GameData.VORDERWAND_DRINNEN`). Dazu gehören Wandkrone und Sturz über der Tür. Der Übergang gleitet über einige Bilder.
 - **Bei geschlossener Tür bleibt die Vorderwand fest.** Die Durchlässigkeit gilt nur, wenn man hineingehen kann.
 - **Hintere Wand:** bleibt immer voll.
@@ -83,6 +86,8 @@ Die folgenden Regeln prüfen Tests. Die vorhandenen Tests werden auf diese Regel
 | Ganzzahlige Felder, Wände auf Feldgrenzen | `test_bezuege.gd` (Erweiterung) |
 | Dekoration: Anlaufseite frei, Nachbarn frei | `test_deko_abstand.gd` |
 | Überlappung und Wand im Grundriss | `test_ueberlappung_2d.gd` |
+| Wandecken im Grundriss stoßen ohne Lücke zusammen | `test_wand_ecken_2d.gd` |
+| Bild an der Wand liegt an einem Wandfeld | `test_wandbild.gd` |
 | Überlappung im 3D-Körper | `test_ueberlappung_3d.gd` |
 | Wege zu jedem Ziel, zwei unabhängige Wege | `test_weg_tuer.gd` / neu |
 | Bedienstelle mit Freiraum | neu |

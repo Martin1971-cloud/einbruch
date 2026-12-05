@@ -1,5 +1,8 @@
 class_name GridZeichnung
 extends GridKern
+
+const BODEN_KACHEL_FELDER := 4.0  # Felder, über die sich ein Bodenbild wiederholt
+const WALL_KORPER := Color(0.2, 0.23, 0.31)  # dunkler Körper eines Wandfelds im Grundriss
 ## Rasteransicht, Zeichnung: Grundriss, Etagen, Wände, Alarm, Figuren, Kegel.
 
 ## Rechteck in Unterfeldern (wie in Sim.paint) auf den Bildschirm.
@@ -27,7 +30,7 @@ func _wall_line(r: Array, rect: Rect2) -> Rect2:
 	else:
 		var up := Sim.plan_tile(target, Vector2i(mx, y0 - 1)) == "W" or Sim.plan_tile(target, Vector2i(mx, y1)) == "W"
 		var side := Sim.plan_tile(target, Vector2i(x0 - 1, my)) == "W" or Sim.plan_tile(target, Vector2i(x1, my)) == "W"
-		vertical = side and not up
+		vertical = up and not side
 	var c := rect.get_center()
 	if vertical:
 		return Rect2(c.x - t * 0.5, rect.position.y, t, rect.size.y)
@@ -90,42 +93,136 @@ func _wand_linien(spec: Dictionary) -> Array:
 			lines.append(_wall_line(r, _frect(float(r[0]), float(r[1]), float(r[2]), float(r[3]))))
 	return lines
 
-func _draw_fine(spec: Dictionary) -> void:
-	# Außenkanten: senkrechte Wände enden an der Außenkante der waagerechten und umgekehrt.
-	# So ragt an keiner Ecke ein Wandstück über das Gebäude hinaus (wie beim Original-Mauerwerk).
+## Wand im Grundriss, innerhalb des Gebäudes. Außerhalb zählt nicht als Wand, sonst ragt ein Balken über die Außenkante.
+func _ist_wand_nachbar(f: Vector2i) -> bool:
+	if f.x < 0 or f.y < 0 or f.x >= int(target.fine.w) or f.y >= int(target.fine.h):
+		return false
+	return Sim.plan_tile(target, f) == "W"
+
+## Wandbild (Gemälde): ein Rahmen an der Wandseite des Feldes, damit man die Bilder schon im Grundriss sieht.
+func _wandbild_zeichnen(pos: Vector2i) -> void:
+	var feld := Rect2(_c(pos) - Vector2(_cw, _ch) * 0.5, Vector2(_cw, _ch))
+	var mitte := pos * Sim.SUB + Vector2i(Sim.SUB / 2, Sim.SUB / 2)
+	var rahmen := 0.12 * _cw
+	var lang := 0.7 * _cw
+	var rand := 0.15 * _cw
+	var seite := ""
+	if _ist_wand_nachbar(mitte + Vector2i(-Sim.SUB, 0)):
+		seite = "links"
+	elif _ist_wand_nachbar(mitte + Vector2i(Sim.SUB, 0)):
+		seite = "rechts"
+	elif _ist_wand_nachbar(mitte + Vector2i(0, -Sim.SUB)):
+		seite = "oben"
+	elif _ist_wand_nachbar(mitte + Vector2i(0, Sim.SUB)):
+		seite = "unten"
+	if seite == "":
+		return
+	var b: Rect2
+	match seite:
+		"links":
+			b = Rect2(feld.position.x + 0.04 * _cw, feld.position.y + rand, rahmen, lang)
+		"rechts":
+			b = Rect2(feld.end.x - 0.04 * _cw - rahmen, feld.position.y + rand, rahmen, lang)
+		"oben":
+			b = Rect2(feld.position.x + rand, feld.position.y + 0.04 * _cw, lang, rahmen)
+		_:
+			b = Rect2(feld.position.x + rand, feld.end.y - 0.04 * _cw - rahmen, lang, rahmen)
+	draw_rect(b, Color(0.8, 0.62, 0.25))
+	draw_rect(b.grow(-rahmen * 0.25), Color(0.93, 0.9, 0.82))
+
+## Balken eines Wandstücks. Ein Stück über ein Feld zeigt in jede Richtung, in der die Nachbarn Wand sind,
+## bis zur Feldkante. So stoßen Wandstücke an jeder Ecke und an jedem Knick zusammen. Lange Stücke bleiben
+## bei ihrer Richtung und Länge.
+func _wand_balken(r: Array, rect: Rect2) -> Array:
+	if rect.size.x != rect.size.y:
+		return [_wall_line(r, rect)]
 	var t := 0.25 * sqrt(_cw * _ch)
+	var c := rect.get_center()
+	var mitte := Vector2i(int(r[0]) + Sim.SUB / 2, int(r[1]) + Sim.SUB / 2)
+	var step := Sim.SUB
+	var links := _ist_wand_nachbar(mitte + Vector2i(-step, 0))
+	var rechts := _ist_wand_nachbar(mitte + Vector2i(step, 0))
+	var oben := _ist_wand_nachbar(mitte + Vector2i(0, -step))
+	var unten := _ist_wand_nachbar(mitte + Vector2i(0, step))
+	var balken := []
+	if links or rechts or not (oben or unten):
+		var x0 := rect.position.x if links else c.x - t * 0.5
+		var x1 := rect.end.x if rechts else c.x + t * 0.5
+		balken.append(Rect2(x0, c.y - t * 0.5, x1 - x0, t))
+	if oben or unten or not (links or rechts):
+		var y0 := rect.position.y if oben else c.y - t * 0.5
+		var y1 := rect.end.y if unten else c.y + t * 0.5
+		balken.append(Rect2(c.x - t * 0.5, y0, t, y1 - y0))
+	return balken
+
+## Bodenbild über ein Rechteck legen: jedes Feld zeigt seinen Ausschnitt des Bildes, und das Bild wiederholt
+## sich alle BODEN_KACHEL_FELDER Felder. So wird das Bild nie über mehrere Felder gestreckt.
+func _boden_kacheln(r: Rect2, bild: Texture2D) -> void:
+	var kante := float(bild.get_width()) / BODEN_KACHEL_FELDER
+	var ersteZelle := Vector2i(floori((r.position.x - _origin.x) / _cw), floori((r.position.y - _origin.y) / _ch))
+	var letzteZelle := Vector2i(ceili((r.end.x - _origin.x) / _cw), ceili((r.end.y - _origin.y) / _ch))
+	for cy in range(ersteZelle.y, letzteZelle.y):
+		for cx in range(ersteZelle.x, letzteZelle.x):
+			var zelle := Rect2(_origin + Vector2(cx * _cw, cy * _ch), Vector2(_cw, _ch))
+			var teil := zelle.intersection(r)
+			if teil.size.x <= 0.0 or teil.size.y <= 0.0:
+				continue
+			var anteil := (teil.position - zelle.position) / Vector2(_cw, _ch)
+			var quelle := Rect2(
+				fposmod(float(cx), BODEN_KACHEL_FELDER) * kante + anteil.x * kante,
+				fposmod(float(cy), BODEN_KACHEL_FELDER) * kante + anteil.y * kante,
+				teil.size.x / _cw * kante, teil.size.y / _ch * kante)
+			draw_texture_rect_region(bild, teil, quelle)
+
+## Alle Wandbalken für die Zeichnung. Jeder Balken endet an der Feldkante seines Nachbarn, dadurch stoßen Ecken
+## und Knicke ohne Lücke zusammen. Diese Funktion nutzt auch die Prüfung.
+## Lange Wandstücke werden feldweise gezeichnet, damit die Ecken an ihren Enden dieselbe Regel haben wie
+## einzelne Felder. Danach werden gleich gerichtete, aneinanderstoßende Balken zu einem Stück vereinigt.
+func _wand_zeichenbalken(spec: Dictionary) -> Array:
+	var balken := []
+	for r in spec.paint:
+		if String(r[4]) != "W":
+			continue
+		for fy in range(int(r[1]), int(r[3]), Sim.SUB):
+			for fx in range(int(r[0]), int(r[2]), Sim.SUB):
+				var feld := [fx, fy, fx + Sim.SUB, fy + Sim.SUB]
+				balken.append_array(_wand_balken(feld, _frect(fx, fy, fx + Sim.SUB, fy + Sim.SUB)))
+	return _vereinige_balken(balken)
+
+## Zwei Balken derselben Richtung, die sich berühren, werden zu einem langen Balken.
+func _vereinige_balken(balken: Array) -> Array:
+	var out := []
+	for b in balken:
+		var vereinigt := false
+		for i in range(out.size()):
+			var o: Rect2 = out[i]
+			var waagerecht: bool = b.size.x > b.size.y and o.size.x > o.size.y
+			var senkrecht: bool = b.size.x <= b.size.y and o.size.x <= o.size.y
+			if waagerecht and is_equal_approx(o.position.y, b.position.y) and is_equal_approx(o.size.y, b.size.y) \
+					and (is_equal_approx(o.end.x, b.position.x) or is_equal_approx(b.end.x, o.position.x)):
+				out[i] = o.merge(b)
+				vereinigt = true
+				break
+			if senkrecht and is_equal_approx(o.position.x, b.position.x) and is_equal_approx(o.size.x, b.size.x) \
+					and (is_equal_approx(o.end.y, b.position.y) or is_equal_approx(b.end.y, o.position.y)):
+				out[i] = o.merge(b)
+				vereinigt = true
+				break
+		if not vereinigt:
+			out.append(b)
+	return out
+
+func _draw_fine(spec: Dictionary) -> void:
+	var balken := _wand_zeichenbalken(spec)
 	var lines := _wand_linien(spec)
-	var vx0 := INF
-	var vx1 := -INF
-	var hy0 := INF
-	var hy1 := -INF
-	for wl in lines:
-		if wl.size.x < wl.size.y:
-			vx0 = minf(vx0, wl.get_center().x)
-			vx1 = maxf(vx1, wl.get_center().x)
-		else:
-			hy0 = minf(hy0, wl.get_center().y)
-			hy1 = maxf(hy1, wl.get_center().y)
-	var wi := 0
 	for r in spec.paint:
 		var rect := _frect(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
 		match String(r[4]):
 			".":
 				_tile(rect, GameData.oberflaeche(target, "boden", "parkett"), 0, 0)
 			"W":
-				var line: Rect2 = lines[wi]
-				wi += 1
-				if line.size.x < line.size.y:
-					if hy0 < INF:
-						var y0 := maxf(line.position.y, hy0 - t * 0.5)
-						var y1 := minf(line.end.y, hy1 + t * 0.5)
-						line = Rect2(line.position.x, y0, line.size.x, maxf(0.0, y1 - y0))
-				elif vx0 < INF:
-					var x0 := maxf(line.position.x, vx0 - t * 0.5)
-					var x1 := minf(line.end.x, vx1 + t * 0.5)
-					line = Rect2(x0, line.position.y, maxf(0.0, x1 - x0), line.size.y)
-				draw_rect(line.grow(1.0), Color(0.08, 0.09, 0.14))
-				draw_rect(line, WALL_TOP)
+				# Die Wand füllt das ganze Feld (1 m). Der helle Balken kommt danach aus _wand_zeichenbalken.
+				draw_rect(rect, WALL_KORPER)
 			"F":
 				# Fenster: intakt, oder zerbrochen wenn die Scheibe offen ist
 				var anc_w := _anker(r)
@@ -176,6 +273,11 @@ func _draw_fine(spec: Dictionary) -> void:
 				var kc := rect.get_center()
 				var ks := 0.45 * sqrt(_cw * _ch)
 				draw_rect(Rect2(kc - Vector2(ks, ks) * 0.5, Vector2(ks, ks)), Color(0.85, 0.2, 0.2))
+	# Wände zuletzt: erst alle Umrisse, dann alle Flächen, damit Stücke ohne Naht zusammenstoßen
+	for b in balken:
+		draw_rect(b.grow(1.0), Color(0.08, 0.09, 0.14))
+	for b in balken:
+		draw_rect(b, WALL_TOP)
 
 ## Zustandsbild aus assets/objekte/zustand/2d (Draufsicht), einmal geladen.
 func _zustand(name: String) -> Texture2D:
@@ -215,9 +317,8 @@ func _tile(r: Rect2, name: String, x: int, y: int) -> void:
 	if FLAT:
 		# Böden zeigen ihr Bild (von oben, also flach). Wände, Rasen und Fenster bleiben bei ihrer Farbe.
 		if GameData.OBERFLAECHEN.get(name, {}).get("art", "") == "boden" and _tile_tex(name) != null:
-			draw_texture_rect(_tile_tex(name), r, false)
-			# Feldgrenze dunkel nachziehen, sonst verschwimmen die Felder auf hellem Holz
-			draw_rect(r, Color(0.12, 0.08, 0.04, 0.7), false, 1.0)
+			# Jedes Feld zeigt einen festen Ausschnitt des Bodenbildes, die Muster setzen sich über die Felder fort
+			_boden_kacheln(r, _tile_tex(name))
 			return
 		draw_rect(r, FLAT_COL.get(name, Color(0.8, 0.84, 0.9)))
 		draw_rect(r, Color(0.45, 0.52, 0.64, 0.35), false, 1.0)
@@ -381,11 +482,11 @@ func _draw() -> void:
 		# Hinweis nur, solange die Beute noch im Objekt liegt (Planung immer)
 		if not _frame.is_empty() and str(_frame.get("loot", {}).get(l.id, "ROOM")) != "ROOM":
 			continue
-		# Ermittlung steuert die Sicht: ohne Information keine Beute-Positionen (nur der Gesamtwert in der Stadt)
-		if intel < 1:
-			continue
-		# Beute ist sichtbar: goldener Ring, Bild und Wert. Die Details (Gewicht, Kategorie) zeigt der Hover.
+		# Jedes Objekt steht von Beginn an im Grundriss, unabhängig von der Ermittlung. Die Ermittlung bestimmt nur
+		# den Wert (siehe unten). Die Details (Gewicht, Kategorie) zeigt der Hover.
 		var lp := _c(l.pos)
+		if l.get("wall", false) and target.has("fine"):
+			_wandbild_zeichnen(Sim._v2i(l.pos))
 		var hot: bool = Sim._v2i(l.pos) == _hover_cell
 		var ico := _loot_icon(l.id)
 		var isz := _cell * 1.15
@@ -398,16 +499,17 @@ func _draw() -> void:
 			# Ohne Maus: nur ein Markierungspunkt, das Bild bleibt dem Darüberfahren vorbehalten
 			draw_circle(lp, _cell * 0.3, GOLD)
 			draw_circle(lp, _cell * 0.3, Color(0.05, 0.06, 0.09), false, 1.5)
-		# Wertangabe als kleines Schild unter dem Objekt
+		# Wertangabe als kleines Schild unter dem Objekt, erst ab „Umsehen“
 		# Mit „Umsehen“ nur ungefährer Wert (auf 5.000 € gerundet), mit „Informant“ genau
-		var wert := int(l.value) if intel >= 2 else int(round(float(l.value) / 5000.0)) * 5000
-		var val := ("%s €" if intel >= 2 else "ca. %s €") % _grp_money(wert)
-		var fs := maxi(10, int(_cell * 0.34))
-		var vsz := font_for_label().get_string_size(val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		var vb := Rect2(lp + Vector2(-vsz.x * 0.5 - 4, isz * 0.62 + 2), Vector2(vsz.x + 8, fs + 6))
-		draw_rect(vb, Color(0.05, 0.06, 0.09, 0.9))
-		draw_rect(vb, GOLD, false, 1.0)
-		draw_string(font_for_label(), vb.position + Vector2(4, fs + 1), val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.85, 0.55))
+		if intel >= 1:
+			var wert := int(l.value) if intel >= 2 else int(round(float(l.value) / 5000.0)) * 5000
+			var val := ("%s €" if intel >= 2 else "ca. %s €") % _grp_money(wert)
+			var fs := maxi(10, int(_cell * 0.34))
+			var vsz := font_for_label().get_string_size(val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			var vb := Rect2(lp + Vector2(-vsz.x * 0.5 - 4, isz * 0.62 + 2), Vector2(vsz.x + 8, fs + 6))
+			draw_rect(vb, Color(0.05, 0.06, 0.09, 0.9))
+			draw_rect(vb, GOLD, false, 1.0)
+			draw_string(font_for_label(), vb.position + Vector2(4, fs + 1), val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.85, 0.55))
 		_draw_lock_marker(Sim._v2i(l.pos))
 
 	# Geplante Wege je Person. Jede Person bekommt einen kleinen seitlichen Versatz, damit sich Wege an
