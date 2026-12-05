@@ -63,6 +63,12 @@ func _an_wand(a: AABB, b: AABB) -> bool:
 		return true
 	return y_ok and x_ok and (absf(a.end.z - b.position.z) < tol or absf(b.end.z - a.position.z) < tol)
 
+## Wandmaterial: Textur-Material oder Shader-Material (Röntgen-Wände, Vorderwand).
+func _hat_wandmaterial(mi: MeshInstance3D) -> bool:
+	if mi.material_override is ShaderMaterial:
+		return true
+	return mi.material_override is StandardMaterial3D and (mi.material_override as StandardMaterial3D).albedo_texture != null
+
 ## Steht ein Körper: auf dem Boden, auf einem anderen Körper oder an einer Wand.
 func _steht(a: AABB, stuetzen: Array, waende: Array) -> bool:
 	if a.position.y < 0.02:
@@ -119,9 +125,16 @@ func _process(_d: float) -> bool:
 	for m in kasten:
 		var mi := m as MeshInstance3D
 		var ws := (mi.mesh as BoxMesh).size
-		if ws.y >= 2.0 and ws.y <= 2.7 and mi.material_override is StandardMaterial3D and (mi.material_override as StandardMaterial3D).albedo_texture != null:
+		if ws.y >= 2.0 and ws.y <= 2.7 and _hat_wandmaterial(mi):
 			waende.append(mi)
 	_check(waende.size() > 0, "%s: Wände gefunden (%d), Prüfung ist nicht leer" % [_ziele[_index], waende.size()])
+	# Jede Wand trägt einen Wand-Shader: Röntgen-Kreis oder (zur Straße) die Vorderwand. Eine Wand ohne Shader bliebe im Gebäude undurchsichtig.
+	var ohne_shader := 0
+	for w in waende:
+		var sm := (w as MeshInstance3D).material_override as ShaderMaterial
+		if sm == null or (not sm.shader.resource_path.ends_with("roentgen_kreis.gdshader") and not sm.shader.resource_path.ends_with("vordere_wand.gdshader")):
+			ohne_shader += 1
+	_check(ohne_shader == 0, "%s: jede Wand hat den Wand-Shader (%d ohne)" % [_ziele[_index], ohne_shader])
 	var wandtreffer := 0
 	for m in teile:
 		for w in waende:
@@ -139,7 +152,7 @@ func _process(_d: float) -> bool:
 	for m in kasten:
 		var wm := m as MeshInstance3D
 		var hoch := (wm.mesh as BoxMesh).size.y >= 2.0 and (wm.mesh as BoxMesh).size.y <= 2.7
-		if hoch and (wm.material_override is ShaderMaterial or (wm.material_override is StandardMaterial3D and (wm.material_override as StandardMaterial3D).albedo_texture != null)):
+		if hoch and _hat_wandmaterial(wm):
 			wand_boxen.append(_aabb(wm))
 	var luecken := 0
 	var wandzellen := 0

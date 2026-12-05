@@ -63,7 +63,16 @@ func _animate_action(node: Node3D, act: String) -> void:
 func _sync() -> void:
 	_sync_body()
 	_sync_vordere_wand()
+	_sync_roentgen()
 	_apply_floor_view()
+
+## Röntgen-Kreis: Mitte ist die erste Figur des Teams. Die Wände ziehen ihren Abstand zu dieser Stelle selbst ab.
+func _sync_roentgen() -> void:
+	if _roentgen_mats.is_empty() or sim.crew.is_empty():
+		return
+	var figur: Node3D = _crew_nodes[sim.crew[0].id]
+	for m in _roentgen_mats:
+		(m as ShaderMaterial).set_shader_parameter("spieler_pos", figur.position)
 
 func _floor_index_by_id(id: String) -> int:
 	var fl: Array = cfg.target.get("floors", [])
@@ -74,6 +83,7 @@ func _floor_index_by_id(id: String) -> int:
 
 func _on_floor_pick(id: String) -> void:
 	_floor_pick = id
+	_etagen_ansicht(id == "alle")
 	if id == "alle":
 		_cam.transform = _cam_home
 		return
@@ -196,19 +206,6 @@ func _sync_body() -> void:
 				case_open = true
 		var hl: Node3D = _case_lids[cell]
 		hl.rotation.x = move_toward(hl.rotation.x, -PI * 0.42 if case_open else 0.0, 0.05)
-	# Dekoobjekte ohne Beute: Klappe am Regal schwingt auf, Zeitungsstapel hebt sich, Schublade gleitet heraus
-	for cell in _deko_anim:
-		var da: Dictionary = _deko_anim[cell]
-		var d_open := false
-		for lid in sim.loot:
-			var dl: Dictionary = sim.loot[lid]
-			if dl.get("leer", false) and Sim._v2i(dl.pos) == cell and dl.opened:
-				d_open = true
-		var dn: Node3D = da.node
-		var rest: Vector3 = da.rest
-		match str(da.kind):
-			"R":
-				dn.rotation.y = move_toward(dn.rotation.y, -PI * 0.45 if d_open else 0.0, 0.03)
 	for lid in sim.loot:
 		var l: Dictionary = sim.loot[lid]
 		if l.get("leer", false):

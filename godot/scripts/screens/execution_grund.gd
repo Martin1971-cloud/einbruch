@@ -33,6 +33,8 @@ var _follow_floor := 0        # zuletzt gefolgte Etage (Index)
 var _cam: Camera3D
 
 var _cam_home: Transform3D
+var _alle_ansicht := false          # Ansicht "Alle": die Etagen liegen nebeneinander statt übereinander
+var _etagen_versatz := {}           # Knoten -> Etage, die beim Umschalten der Ansicht mit verschoben werden
 var _cam_dist := 20.0   # Abstand der Kamera vom Blickziel (perspektivisch)
 
 ## Kamera: perspektivisch, 55 Grad Neigung von oben, die Linien verjüngen sich zur Ferne.
@@ -68,11 +70,11 @@ var _siren: MeshInstance3D = null  # Sirene: dreht sich und blinkt bei Alarm
 var _safe_innen := {}     # Offene Ansicht des Safes (Zelle -> Sprite), ersetzt den Korpus, sobald der Tresor offen ist
 var _safe_korpus := {}    # Geschlossener Korpus des Safes (Zelle -> Sprite)
 var _vordere_mats := []   # Materialien der Vorderwand (zur Straße): werden im Gebäude gerastert durchlässig
+var _roentgen_mats := []  # Materialien der übrigen Wände: Röntgen-Kreis um die erste Figur
 var _rand_cache := {}     # Randumriss je Figurenbild (Schlüssel: Bild-ID)
 var _innenraeume := []    # Bodenflächen des Gebäudes in Feldern [x0, y0, x1, y1]
 var _ausblend := 0.0      # wie stark die Vorderwand gerade durchlässig ist (gleitet zum Ziel)
 var _vorn_y := 0.0        # Südkante des Gebäudes (Vorderseite zur Straße), in Feldern
-var _deko_anim := {}      # Dekoobjekte ohne Beute: Zelle -> {node, kind, rest} (Klappe, Zeitungsstapel, Schublade)
 
 var _window_nodes := {}   # Glasscheiben der Schaufenster (Zelle -> Knoten)
 
@@ -121,6 +123,7 @@ const WAND_DICKE_3D := 0.5   # Darstellung: eine Feldwand wird 0,5 m dick gezeic
 const DOOR_H := 2.08  # Türhöhe: Standardmaß einer Innentür (2,08 m)
 
 const LEVEL_H := 3.2  # Höhe einer Etage (Wand plus Decke)
+const ETAGEN_ABSTAND := 2.0  # Abstand in Feldern zwischen den Etagen in der Ansicht "Alle"
 
 const WALL_T := 0.25  # sichtbare Wandstärke in 3D (die Kollision bleibt beim Originalmaß)
 

@@ -50,7 +50,7 @@ func _build_deko(liste: Array, stuhl_bild: Dictionary) -> void:
 					bild.rotation.y = 0.0 if zum_raum_z > 0.0 else PI
 					bild.position = Vector3(cx, 1.5, cz + zum_raum_z * (bd * 0.5 + 0.004))
 				bild.mesh = bild_quad
-				bild.material_override = _bild_mat(GameData.GEMAELDE_BILD)
+				bild.material_override = _bild_mat(d.get("bild", GameData.GEMAELDE_BILD))
 				add_child(bild)
 			"rundtisch":
 				# Runder Tisch: Bild steht auf einem unsichtbaren Körper, der die Wege sperrt
@@ -311,7 +311,7 @@ func _build_world() -> void:
 			_box(Vector3(0.7, 0.9, 0.7), lp + Vector3(0, 0.45, 0), Color(0.93, 0.9, 0.86), 0.25)
 		# Beutewürfel auf dem Samt der Vitrine, ohne Umriss (sonst ragt der dunkle Rand über das Vitrinenbild)
 		var n := _box_m(Vector3(0.3, 0.3, 0.3), lp + Vector3(0, 0.8, 0), _mat(Color(1.0, 0.82, 0.25), 0.2, 1.0, 1.4), false)
-		n.position = _L(n.position)
+		_in_etage_heben(n)
 		_loot_nodes[l.id] = n
 		if not fine_on:
 			for off in [Vector3(0.6, 0, 0.6), Vector3(-0.6, 0, 0.6), Vector3(0.6, 0, -0.6), Vector3(-0.6, 0, -0.6)]:
@@ -338,12 +338,14 @@ func _build_world() -> void:
 		_static_floor[ch] = fi
 		if fi > 0:
 			(ch as Node3D).position = cp + _lift_for_floor(fi)
+			_etagen_versatz[ch] = fi
 	for l in _lamps:
 		var lp3: Vector3 = l.position
 		if cfg.target.get("floors", []).size() > 0 and lp3.x >= _bx0 and lp3.x <= _bx1:
 			var lf := _floor_idx_z(lp3.z)
 			if lf > 0:
 				l.position = lp3 + _lift_for_floor(lf)
+				_etagen_versatz[l] = lf
 	_cam_mid = Vector2(_building_box(cfg.target).get_center().x, _building_box(cfg.target).get_center().y)
 	var bb := _building_box(cfg.target)
 	if cfg.target.get("floors", []).size() > 1:
@@ -465,7 +467,7 @@ func _build_extras() -> void:
 		if bool(l.get("wall", false)):
 			var pp := Vector3(l.pos[0] + 0.5, 0, l.pos[1] + 0.5)
 			_paint_nodes[l.id] = _box(Vector3(0.08, 0.8, 0.62), Vector3(pp.x - 0.46, 1.5, pp.z), Color(0.7, 0.55, 0.2), 0.3, 0.6)
-			_paint_nodes[l.id].position = _L(_paint_nodes[l.id].position)
+			_in_etage_heben(_paint_nodes[l.id])
 	for cell in sim.doors:
 		if str(sim.doors[cell].get("kind", "")) == "stahl" and _door_nodes.has(cell):
 			var leaf := (_door_nodes[cell] as Node3D).get_child(0) as MeshInstance3D
@@ -493,7 +495,8 @@ func _build_extras() -> void:
 	# Scheinwerfer (Testgebäude: am Eingang), leuchten bei Alarm
 	for p in cfg.target.get("scheinwerfer", []):
 		var sp := SpotLight3D.new()
-		sp.position = _L(Vector3(p[0] + 0.5, 3.2, p[1] + 0.5))
+		sp.position = Vector3(p[0] + 0.5, 3.2, p[1] + 0.5)
+		_in_etage_heben(sp)
 		sp.rotation_degrees = Vector3(-80, 0, 0)
 		sp.spot_range = 14.0
 		sp.spot_angle = 32.0
@@ -505,7 +508,7 @@ func _build_extras() -> void:
 	if cfg.target.has("sirene"):
 		var sr: Array = cfg.target.sirene
 		_siren = _box(Vector3(0.4, 0.22, 0.4), Vector3(sr[0] + 0.5, 2.6, sr[1] + 0.5), Color(0.9, 0.2, 0.2), 0.3, 0.0, 0.0)
-		_siren.position = _L(_siren.position)
+		_in_etage_heben(_siren)
 
 func _build_fine(spec: Dictionary) -> void:
 	_build_walls(spec)
@@ -615,25 +618,18 @@ func _build_fine(spec: Dictionary) -> void:
 				# Schwelle auf Bodenhöhe: schließt die Öffnung unten, sonst sieht man durch den Spalt unter dem Blatt den Boden
 				var schwelle := Vector3(dsz.x, 0.01, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, 0.01, dsz.z)
 				_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
+			"G":
+				# Glasschrank ohne Beute: Bild im Grundrissmaß, an der Wand, ohne Vitrinendeckel
+				_moebel_bild(r, _moebel_pfad(r, "G"))
 			"R":
-				# Regal ohne Beute: hohes Holzregal mit zwei Böden; die Klappe vorn schwingt beim Öffnen auf (Kollision wie Vitrine)
-				var rholz := Color(0.42, 0.28, 0.17)
-				_kollisionskasten(Vector3(sz.x, 2.0, sz.z), p + Vector3(0, 1.0, 0), rholz)
-				_objekt_hoch(GameData.REGAL_BILD, p, GameData.OBJEKT_HOEHE.R)
-				var rklappe := Node3D.new()
-				rklappe.position = Vector3(p.x - sz.x * 0.47, 0.0, p.z + sz.z * 0.5 + 0.02)
-				add_child(rklappe)
-				_mesh_in(rklappe, Vector3(sz.x * 0.92, 1.9, 0.04), Vector3(sz.x * 0.47, 1.0, 0.0), Color(0.5, 0.34, 0.2), 0.6)
-				rklappe.get_child(0).layers = 0   # die Klappe steckt im Bild; ihre Bewegung läuft unsichtbar mit
-				_deko_anim[Vector2i(floori(float(r[0] + r[2]) * 0.5 / Sim.SUB), floori(float(r[1] + r[3]) * 0.5 / Sim.SUB))] = {"node": rklappe, "kind": "R", "rest": rklappe.position}
+				# Regal ohne Beute: schräge Ansicht als Bild, an der Wand, die Raumseite zeigt in den Raum
+				_moebel_bild(r, _moebel_pfad(r, "R"))
 			"Z":
-				# Zeitungsständer: unsichtbarer Körper für Kollision, sichtbar ist das Bild (0,9 m hoch)
-				_kollisionskasten(Vector3(sz.x, 0.9, sz.z), p + Vector3(0, 0.45, 0), Color(0.6, 0.14, 0.1))
-				_objekt_hoch(GameData.ZEITUNG_BILD, p, GameData.OBJEKT_HOEHE.Z)
+				# Zeitungsständer: Körper in Grundrissmaß, an der Wand
+				_moebel_koerper(r, 0.0, GameData.OBJEKT_HOEHE.Z, HOLZ_HELL)
 			"P":
-				# Schreibtisch: unsichtbarer Körper für die Kollision, sichtbar ist das Bild (0,8 m hoch)
-				_kollisionskasten(Vector3(sz.x, 0.8, sz.z), p + Vector3(0, 0.5, 0), Color(0.42, 0.28, 0.17))
-				_objekt_hoch(GameData.SCHREIBTISCH_BILD, p, GameData.OBJEKT_HOEHE.P)
+				# Schreibtisch: schräge Ansicht als Bild, an der Wand, die Raumseite zeigt in den Raum
+				_moebel_bild(r, _moebel_pfad(r, "P"))
 			"H":
 				# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
 				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
@@ -645,11 +641,17 @@ func _build_fine(spec: Dictionary) -> void:
 				_objekt_hoch(GameData.KASSE_AUFSATZ_BILD, p, GameData.OBJEKT_HOEHE.kasse, GameData.OBJEKT_HOEHE.H)
 			"C":
 				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0))
-				_objekt_bild(GameData.VITRINE_KORPUS_BILD, p, sz.x)
+				# Beute mit eigenem Bild (Tisch) bleibt in der Vitrinen-Logik: Sicherung und Alarm wie gehabt, sichtbar ist das Bild
+				var bild_unter := _bild_unter_beute(r)
+				if bild_unter != "":
+					_moebel_bild(r, bild_unter)
+					continue
+				for feld in _felder_je_bild(x0, y0, x1, y1):
+					_objekt_bild(GameData.VITRINE_KORPUS_BILD, feld, 1.0)
 				# Glasdeckel: an der Rückkante gelenkt, hebt sich beim Öffnen der Vitrine (siehe _sync)
 				var anc_c := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var hinge_c := Node3D.new()
-				hinge_c.position = Vector3(p.x, sz.x * GameData.VITRINE_KORPUS_SEITENVERHAELTNIS, p.z - sz.z * 0.5)   # Scharnier an der Rückkante der Oberkante
+				hinge_c.position = Vector3(p.x, GameData.VITRINE_KORPUS_SEITENVERHAELTNIS, p.z - sz.z * 0.5)   # Scharnier an der Rückkante der Oberkante, ein Feld hoch
 				add_child(hinge_c)
 				# Deckel als flache Bildfläche, liegt auf der Vitrine und schwenkt an der Rückkante auf
 				var lid := MeshInstance3D.new()
@@ -670,6 +672,86 @@ func _build_fine(spec: Dictionary) -> void:
 				var innen := _objekt_bild(GameData.SAFE_OFFEN_BILD, p, sz.x)
 				innen.visible = false
 				_safe_innen[anc_s] = innen
+
+## Farben der Einrichtung (Holz dunkel und hell)
+const HOLZ_HELL := Color(0.55, 0.4, 0.26)
+
+## Richtungen (Felder), in denen eine Wand an das Möbelstück grenzt. Außerhalb des Grundrisses zählt als Wand.
+static func moebel_wand_seiten(target: Dictionary, r: Array) -> Array:
+	var seiten := []
+	var mx := int((int(r[0]) + int(r[2])) * 0.5)
+	var my := int((int(r[1]) + int(r[3])) * 0.5)
+	var sb := Sim.SUB
+	var pruefe := {
+		Vector2i(-1, 0): Vector2i(int(r[0]) - sb / 2, my),
+		Vector2i(1, 0): Vector2i(int(r[2]) + sb / 2, my),
+		Vector2i(0, -1): Vector2i(mx, int(r[1]) - sb / 2),
+		Vector2i(0, 1): Vector2i(mx, int(r[3]) + sb / 2),
+	}
+	for d in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+		if Sim.plan_tile(target, pruefe[d]) == "W":
+			seiten.append(d)
+	return seiten
+
+## Raumseite eines Möbelstücks: der Gegenseite der ersten Wand. Ohne Wand zeigt es nach Süden, zur Kamera.
+static func moebel_front(target: Dictionary, r: Array) -> Vector2i:
+	var seiten := moebel_wand_seiten(target, r)
+	if seiten.is_empty():
+		return Vector2i(0, 1)
+	return -seiten[0]
+
+## Körper eines Möbelstücks in Grundrissmaß (Felder → Meter), von "unten" bis "oben". Die Seiten an einer Wand
+## rücken um die halbe Wanddicke ein: die Wand ist 0,5 m dick und auf der Feldlinie zentriert, das Möbel steht an ihrer Fläche.
+func _moebel_koerper(r: Array, unten: float, oben: float, col: Color, rough := 0.8) -> AABB:
+	var kasten := _moebel_grund(r, unten, oben)
+	_box(kasten.size, kasten.get_center(), col, rough)
+	return kasten
+
+## Grundfläche eines Möbelstücks, von "unten" bis "oben", mit eingerückten Wandseiten (ohne Zeichnung).
+func _moebel_grund(r: Array, unten: float, oben: float) -> AABB:
+	var sb := float(Sim.SUB)
+	var x0 := float(r[0]) / sb
+	var z0 := float(r[1]) / sb
+	var x1 := float(r[2]) / sb
+	var z1 := float(r[3]) / sb
+	var inset := WAND_DICKE_3D * 0.5
+	for d in moebel_wand_seiten(cfg.target, r):
+		if d.x < 0: x0 += inset
+		if d.x > 0: x1 -= inset
+		if d.y < 0: z0 += inset
+		if d.y > 0: z1 -= inset
+	return AABB(Vector3(x0, unten, z0), Vector3(x1 - x0, oben - unten, z1 - z0))
+
+## Bild eines Möbelstücks (schräge Ansicht von oben): Breite = Länge entlang der Wand, Höhe folgt dem
+## Seitenverhältnis des Bildes, damit nichts gestreckt wird. Die Raumseite zeigt in den Raum.
+func _moebel_pfad(r: Array, code: String) -> String:
+	var laenge := int(maxf(float(r[2] - r[0]), float(r[3] - r[1])) / float(Sim.SUB))
+	return GameData.MOEBEL_BILD[code][laenge]
+
+## Bild, das die Beute auf ihrer Vitrinenfläche zeigt (Zieldaten "bild_unter"); leer, wenn keins eingetragen ist.
+func _bild_unter_beute(r: Array) -> String:
+	var feld := Vector2i(floori(float(r[0]) / Sim.SUB), floori(float(r[1]) / Sim.SUB))
+	var bilder: Dictionary = cfg.target.get("bild_unter", {})
+	for l in cfg.target.loot:
+		var lage := Vector2i(int(l.pos[0]), int(l.pos[1]))
+		if lage == feld and bilder.has(l.id):
+			return bilder[l.id]
+	return ""
+
+func _moebel_bild(r: Array, pfad: String) -> void:
+	var kasten := _moebel_grund(r, 0.0, 0.0)
+	var front := moebel_front(cfg.target, r)
+	var breite := kasten.size.x if front.y != 0 else kasten.size.z
+	var tex: Texture2D = load(pfad)
+	var hoehe := breite * float(tex.get_height()) / float(tex.get_width())
+	var quad := QuadMesh.new()
+	quad.size = Vector2(breite, hoehe)
+	var mi := MeshInstance3D.new()
+	mi.mesh = quad
+	mi.material_override = _bild_mat(pfad)
+	mi.position = Vector3(kasten.get_center().x, BODEN_OBEN + hoehe * 0.5, kasten.get_center().z)
+	mi.rotation.y = atan2(float(front.x), float(front.y))
+	add_child(mi)
 
 ## Unsichtbarer Kollisionskörper der Vitrine: ohne Umriss und ohne Zeichnung (layers 0). Die Sichtbarkeit
 ## wird jeden Frame gesetzt, deshalb steuert hier die Ebene und nicht das Flag "visible".
@@ -692,6 +774,15 @@ const BODEN_OBEN := 0.1
 func _objekt_hoch(pfad: String, p: Vector3, hoehe: float, fuss := BODEN_OBEN) -> Sprite3D:
 	var tex: Texture2D = load(pfad)
 	return _objekt_bild(pfad, p, hoehe * float(tex.get_width()) / float(tex.get_height()), fuss)
+
+## Vitrinen und Tresore sind ein Feld breit. Ein Rechteck aus mehreren Feldern bekommt je Feld ein eigenes Bild,
+## sonst würde das Bild so breit wie das ganze Rechteck und entsprechend hoch.
+func _felder_je_bild(x0: float, y0: float, x1: float, y1: float) -> Array:
+	var mitten := []
+	for fy in range(int(round(y0)), int(round(y1))):
+		for fx in range(int(round(x0)), int(round(x1))):
+			mitten.append(Vector3(fx + 0.5, 0, fy + 0.5))
+	return mitten
 
 ## Frontseite der Theke am Südende, also der Seite, die von der Kamera gesehen wird: ein Schubladenfeld, aufrecht, Unterkante am Boden.
 func _theke_front(p: Vector3, sz: Vector3) -> void:
@@ -730,6 +821,16 @@ func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -
 	add_child(sp)
 	return sp
 
+## Übrige Wände bekommen den Röntgen-Kreis: Wände zwischen Kamera und Figur werden in der Nähe der Figur durchlässig (siehe _sync_roentgen).
+func _zu_roentgen(teile: Array) -> void:
+	for mi in teile:
+		var alt: StandardMaterial3D = mi.material_override
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/roentgen_kreis.gdshader")
+		m.set_shader_parameter("tex", alt.albedo_texture)
+		mi.material_override = m
+		_roentgen_mats.append(m)
+
 ## Teile einer Vorderwand (zur Straße) bekommen das Ausschnitt-Material, das Figuren verdeckt und im Gebäude ausblendet.
 func _zu_vorderwand(teile: Array) -> void:
 	for mi in teile:
@@ -764,6 +865,8 @@ func _build_walls(spec: Dictionary) -> void:
 			# Vorderwand samt Krone: die obere Fläche ist von oben sichtbar und muss mit ausblenden
 			_zu_vorderwand(teile)
 			_zu_vorderwand([krone])
+		else:
+			_zu_roentgen(teile + [krone])
 
 ## Wandzellen aus den Wandblöcken: je Feld ein Eintrag.
 func _wand_zellen(blocke: Array) -> Array:
@@ -841,11 +944,42 @@ func _is_ground(n: MeshInstance3D) -> bool:
 	return sz.x > 30.0 or sz.z > 30.0
 
 func _lift_for_floor(i: int) -> Vector3:
-	## Versatz einer Etage: nach oben (Höhe) und auf die Grundrissfläche der ersten Etage (gestapelter Grundriss).
+	## Versatz einer Etage. Der Grundriss der oberen Etage liegt immer auf dem der ersten. Gestapelt steht sie
+	## darüber (Höhe), in der Ansicht "Alle" daneben (seitlich).
 	var fl: Array = cfg.target.get("floors", [])
 	if i <= 0 or i >= fl.size():
 		return Vector3.ZERO
-	return Vector3(0.0, float(i) * LEVEL_H, -(float(fl[i].rows[0]) - float(fl[0].rows[0])))
+	var zeile := -(float(fl[i].rows[0]) - float(fl[0].rows[0]))
+	if _alle_ansicht:
+		return Vector3(float(i) * _etagen_breite(), 0.0, zeile)
+	return Vector3(0.0, float(i) * LEVEL_H, zeile)
+
+## Breite einer Etage plus Abstand, in Metern (1 Feld = 1 m).
+func _etagen_breite() -> float:
+	return (_bx1 - _bx0) + ETAGEN_ABSTAND
+
+## Hebt einen Knoten auf seine Etage und merkt sie sich, damit die Ansicht "Alle" ihn verschieben kann.
+func _in_etage_heben(n: Node3D) -> void:
+	var fi := _floor_idx_z(n.position.z)
+	n.position = _L(n.position)
+	if fi > 0:
+		_etagen_versatz[n] = fi
+
+## Ansicht "Alle": EG und OG liegen nebeneinander. Figuren, Beute und Wachen folgen über _L, feste Teile werden verschoben.
+func _etagen_ansicht(alle: bool) -> void:
+	if alle == _alle_ansicht or cfg.target.get("floors", []).size() < 2:
+		return
+	for n in _etagen_versatz:
+		(n as Node3D).position -= _lift_for_floor(_etagen_versatz[n])
+	_alle_ansicht = alle
+	for n in _etagen_versatz:
+		(n as Node3D).position += _lift_for_floor(_etagen_versatz[n])
+	var breite := _bx1 - _bx0
+	if alle:
+		var mitte := Vector3(_cam_mid.x + _etagen_breite() * 0.5, 0.0, _cam_mid.y)
+		_cam_home = _cam_pose(mitte, _cam_dist * (breite + _etagen_breite()) / breite)
+	else:
+		_cam_home = _cam_pose(Vector3(_cam_mid.x, 0.0, _cam_mid.y), _cam_dist)
 
 ## Position mit Etagenversatz (für Figuren, Beute, Wachen und Sichtlinien). Die Zuordnung kommt aus der Karte.
 func _L(v: Vector3) -> Vector3:

@@ -268,7 +268,14 @@ const KASSE_AUFSATZ_BILD := "res://assets/objekte/einrichtung/kasse_aufsatz.png"
 const RUNDTISCH_BILD := "res://assets/objekte/einrichtung/tisch_rund.png"
 ## Echte Höhe der Einrichtung in Metern (Oberkante des Bildes). Die Breite folgt aus dem Bild,
 ## damit kein Möbelstück gestreckt wird. Gleiche Größen wie in der Raumbeschreibung.
-const OBJEKT_HOEHE := {"H": 1.15, "Z": 1.2, "R": 1.9, "P": 0.8, "stuhl": 0.9, "pflanze": 1.2, "kasse": 0.5, "rundtisch": 0.75}
+const OBJEKT_HOEHE := {"H": 1.15, "Z": 1.2, "stuhl": 0.9, "pflanze": 1.2, "kasse": 0.5, "rundtisch": 0.75}
+## Bilder der Möbel im 3D-Grundriss (schräge Ansicht von oben): je Code und Länge in Feldern entlang der Wand.
+## Die Höhe folgt aus dem Seitenverhältnis des Bildes, die Breite aus der Grundfläche.
+const MOEBEL_BILD := {
+	"R": {1: "res://assets/objekte/einrichtung/moebel/regal_1x1.png", 2: "res://assets/objekte/einrichtung/moebel/regal_2x1.png", 3: "res://assets/objekte/einrichtung/moebel/regal_3x1.png"},
+	"P": {2: "res://assets/objekte/einrichtung/moebel/schreibtisch_2x1.png"},
+	"G": {2: "res://assets/objekte/einrichtung/glasschrank.png"},
+}
 ## 3D-Bild des Tresors im geschlossenen Zustand (freigestellt, aufrecht stehend, Tür im Bild).
 const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
 ## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
@@ -488,7 +495,7 @@ const ZIELE_ROH := {
 	"kuriositaet": {
 		"id": "kuriositaet",
 		"sprecher": "paul_renner",
-		"guard_rate": 10.0,   # keine Wache: die Polizei kommt nur über die Schlösser und das Schaufenster
+		"guard_rate": 10.0,   # keine Wache: die Polizei kommt nur über Streifen, wenn eine Tür oder ein Fenster zu lange offen steht (ein Dietrich-Einsatz allein löst nichts aus)
 		"escape_km": 10.0,
 		"max_volume": 200.0,
 		"oberflaeche": {"boden": "fliese_quadrat_beige", "wand": "vertaefelung", "aussen": "aussen_quader"},
@@ -496,10 +503,11 @@ const ZIELE_ROH := {
 		"name": "ziel.kuriositaet.name",
 		"info": "ziel.kuriositaet.info",
 		"desc": "ziel.kuriositaet.desc",
+		"bild_unter": {"pergamente": "res://assets/objekte/einrichtung/moebel/tisch_2x1.png"},
 		# Grundriss nach dem Schema (Raster nach docs/RAUMREGELN.md). Erdgeschoss oben, Obergeschoss ab Zeile 12.
 		"map": [
 			"ooWWWWWWFWWWWWWWWWoo",
-			"ooWRR.....W...CC.Woo",
+			"ooWRR.....W...GG.Woo",
 			"ooW.......WRRR...Woo",
 			"ooW.....C.W......Woo",
 			"ooW.C.C...WPP....Woo",
@@ -563,7 +571,7 @@ const ZIELE_ROH := {
 				[48, 16, 80, 32, "R"],
 				[160, 16, 176, 32, "W"],
 				[176, 16, 224, 32, "."],
-				[224, 16, 256, 32, "C"],
+				[224, 16, 256, 32, "G"],
 				[272, 16, 288, 32, "W"],
 				[32, 32, 48, 48, "W"],
 				[160, 32, 176, 48, "W"],
@@ -1086,5 +1094,11 @@ const DEKO := {
 		{"kind": "stuhl", "rect": [96, 32, 112, 48], "blick": "ost"},   # Stuhl westlich des Tisches, Sitz nach Osten zum Tisch
 		{"kind": "stuhl", "rect": [112, 48, 128, 64], "blick": "nord"}, # Stuhl südlich des Tisches, Sitz nach Norden zum Tisch
 		{"kind": "pflanze", "rect": [112, 80, 128, 96]},  # Südwestecke, Feld (7,5): frei zu den Nachbarn (Zeitungsständer liegt diagonal auf (6,4))
+	],
+	"kuriositaet": [
+		{"kind": "stuhl", "rect": [176, 96, 192, 112], "blick": "nord"},  # Stuhl Nr. 10, eine Reihe südlich des Schreibtischs (Feld 11,6: nicht neben der Mitteltür), Sitz nach Norden
+		{"kind": "stuhl", "rect": [192, 80, 208, 96], "blick": "nord"},  # Stuhl Nr. 11, südlich des Schreibtischs, Sitz nach Norden
+		{"kind": "pflanze", "rect": [256, 288, 272, 304]},              # Pflanze Nr. 14, Ecke Südost
+		{"kind": "bild", "rect": [268, 56, 272, 72], "bild": "res://assets/objekte/einrichtung/bild.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
 	],
 }

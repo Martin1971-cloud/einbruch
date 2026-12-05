@@ -247,6 +247,11 @@ func _draw_fine(spec: Dictionary) -> void:
 				# Tresen: dunkles Holz, damit er nicht wie eine Vitrine oder ein Durchgang wirkt
 				draw_rect(rect, Color(0.36, 0.22, 0.13))
 				draw_rect(rect, Color(0.5, 0.33, 0.2), false, 2.0)
+			"G":
+				# Glasschrank: dunkles Holz mit heller Glasfläche, damit er nicht wie eine Vitrine mit Deckel wirkt
+				draw_rect(rect, Color(0.42, 0.28, 0.17))
+				draw_rect(rect.grow(-rect.size.x * 0.12), Color(0.7, 0.82, 0.86))
+				draw_rect(rect, GOLD, false, 1.0)
 			"R":
 				# Regal ohne Beute: dunkles Holz mit zwei Böden
 				draw_rect(rect, Color(0.42, 0.28, 0.17))

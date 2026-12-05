@@ -6,7 +6,7 @@ extends SceneTree
 var _fails := 0
 
 ## Grundrisscodes, die einen eigenen Platz belegen (ohne Wand-Umriss, ohne Boden).
-const BELEGT := ["C", "S", "H", "R", "Z", "P", "K", "T", "D", "F"]
+const BELEGT := ["C", "S", "H", "R", "Z", "P", "G", "K", "T", "D", "F"]
 ## Öffnungen liegen absichtlich in der Wandlinie (Tür, Fenster); die Kassenschublade steht absichtlich auf dem Tresen.
 const OEFFNUNGEN := ["D", "F"]
 ## Gebäude, die noch nicht auf das Raster umgestellt sind (halbe Felder bei Wänden, Türen, Fenstern).
