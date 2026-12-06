@@ -89,6 +89,15 @@ func _ueberlappt(a: AABB, b: AABB) -> bool:
 	var hi := a.end.min(b.end) - tol
 	return lo.x < hi.x and lo.y < hi.y and lo.z < hi.z
 
+## Standfeld einer Einrichtung aus der DEKO-Liste: Stühle und Pflanzen sind Bilder ohne Körper, sie zählen mit ihrem Feld.
+func _deko_feld(e: Dictionary) -> AABB:
+	var r: Array = e.rect
+	var x0 := float(r[0]) / Sim.SUB
+	var y0 := float(r[1]) / Sim.SUB
+	var x1 := float(r[2]) / Sim.SUB
+	var y1 := float(r[3]) / Sim.SUB
+	return AABB(Vector3(x0, 0.0, y0), Vector3(x1 - x0, GameData.OBJEKT_HOEHE[String(e.kind)], y1 - y0))
+
 func _aabb(m: MeshInstance3D) -> AABB:
 	return m.global_transform * (m.mesh as BoxMesh).get_aabb()
 
@@ -182,6 +191,20 @@ func _process(_d: float) -> bool:
 				if not gedeckt:
 					luecken += 1
 	_check(luecken == 0, "%s: Wände laufen ohne Lücke durch (%d Lücken an %d Wandzellen)" % [_ziele[_index], luecken, wandzellen])
+	# DEKO-Stühle und -Pflanzen: ihr Standfeld darf kein Möbel und keine Wand berühren
+	var deko_felder: Array = []
+	for e in GameData.DEKO.get(_ziele[_index], []):
+		if String(e.kind) == "stuhl" or String(e.kind) == "pflanze":
+			deko_felder.append(_deko_feld(e))
+	var deko_treffer := 0
+	for d in deko_felder:
+		for m in teile:
+			if _ueberlappt(d, _aabb(m)):
+				deko_treffer += 1
+		for w in waende:
+			if _ueberlappt(d, _aabb(w)):
+				deko_treffer += 1
+	_check(deko_treffer == 0, "%s: Stühle und Pflanzen stecken in keinem Möbel und keiner Wand (%d Fälle)" % [_ziele[_index], deko_treffer])
 	var treffer := 0
 	for i in range(teile.size()):
 		for j in range(i + 1, teile.size()):

@@ -43,12 +43,13 @@ func _build_deko(liste: Array, stuhl_bild: Dictionary) -> void:
 					var zum_raum := 1.0 if cx < raum.x else -1.0
 					bild_quad.size = Vector2(bd, 0.9)
 					bild.rotation.y = zum_raum * PI * 0.5
-					bild.position = Vector3(cx + zum_raum * (bw * 0.5 + 0.004), 1.5, cz)
+					# Bildfläche liegt an der Wand: vom Wandrand her um den halben Abstand zum Raum versetzt
+					bild.position = Vector3(cx - zum_raum * (bw * 0.5 - 0.004), 1.5, cz)
 				else:
 					var zum_raum_z := 1.0 if cz < raum.y else -1.0
 					bild_quad.size = Vector2(bw, 0.9)
 					bild.rotation.y = 0.0 if zum_raum_z > 0.0 else PI
-					bild.position = Vector3(cx, 1.5, cz + zum_raum_z * (bd * 0.5 + 0.004))
+					bild.position = Vector3(cx, 1.5, cz - zum_raum_z * (bd * 0.5 - 0.004))
 				bild.mesh = bild_quad
 				bild.material_override = _bild_mat(d.get("bild", GameData.GEMAELDE_BILD))
 				add_child(bild)

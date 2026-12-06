@@ -57,6 +57,15 @@ func _oeffnungs_fehler(sim: Sim, paint: Array) -> Array:
 			fehler.append("%s: keine Wand links und rechts oder oben und unten" % lage)
 	return fehler
 
+## Ein Wandbild liegt an einer Wand, wenn sein Rechteck eine Wandkante berührt und sich mit ihr überlappt.
+func _an_wand(rect: Array, waende: Array) -> bool:
+	for w in waende:
+		var senkrecht := (int(rect[2]) == int(w[0]) or int(rect[0]) == int(w[2])) and int(rect[1]) < int(w[3]) and int(w[1]) < int(rect[3])
+		var waagerecht := (int(rect[3]) == int(w[1]) or int(rect[1]) == int(w[3])) and int(rect[0]) < int(w[2]) and int(w[0]) < int(rect[2])
+		if senkrecht or waagerecht:
+			return true
+	return false
+
 func _initialize() -> void:
 	for t in GameData.TARGETS.values():
 		if not t.has("fine"):
@@ -70,6 +79,15 @@ func _initialize() -> void:
 				waende.append(r)
 			elif String(r[4]) in BELEGT:
 				belegt.append(r)
+		# Einrichtung aus der DEKO-Liste (Stühle, Pflanzen, Tische) belegt Felder wie Beute. Bilder hängen an der Wand.
+		var bilder_ohne_wand := 0
+		for e in GameData.DEKO.get(tid, []):
+			if String(e.kind) == "bild":
+				if not _an_wand(e.rect, waende):
+					bilder_ohne_wand += 1
+			else:
+				belegt.append(e.rect + ["DEKO"])
+		_check(bilder_ohne_wand == 0, "%s: Wandbilder liegen an einer Wand (%d ohne Wand)" % [tid, bilder_ohne_wand])
 		var paare := 0
 		var wand := 0
 		for i in range(belegt.size()):
