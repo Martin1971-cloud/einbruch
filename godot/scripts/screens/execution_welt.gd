@@ -670,13 +670,14 @@ func _build_fine(spec: Dictionary) -> void:
 				if bild_unter != "":
 					_moebel_bild(r, bild_unter)
 					continue
+				var raum_mitte := _building_box(cfg.target).get_center()
 				for feld in _felder_je_bild(x0, y0, x1, y1):
-					_objekt_bild(GameData.VITRINE_KORPUS_BILD, feld, 1.0)
+					_objekt_bild(GameData.VITRINE_BILD.korpus[vitrine_blick(feld, raum_mitte)], feld, 1.0)
 				# Glasdeckel als Bild in derselben Schrägansicht wie der Korpus, auf dessen Oberkante. Beim Öffnen verschwindet er (siehe _sync).
 				var anc_c := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var deckel: Array = []
 				for feld in _felder_je_bild(x0, y0, x1, y1):
-					deckel.append(_objekt_bild(GameData.VITRINE_DECKEL_BILD, feld, 1.0))
+					deckel.append(_objekt_bild(GameData.VITRINE_BILD.deckel[vitrine_blick(feld, raum_mitte)], feld, 1.0))
 				_case_lids[anc_c] = deckel
 			"S":
 				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56))
@@ -855,6 +856,15 @@ func _theke_deckflaeche(p: Vector3, sz: Vector3) -> void:
 ## Mitte eines Rechtecks in Unterfeldern (Raster des Grundrisses)
 func _mitte_sub(r: Array) -> Vector2i:
 	return Vector2i(int((float(r[0]) + float(r[2])) * 0.5), int((float(r[1]) + float(r[3])) * 0.5))
+
+## Richtung der Glasfront einer Vitrine: zur Mitte des Gebäudes. Die längere Achse bestimmt die Seite, so zeigt
+## die Front in den Raum und nicht zur Wand. Ergebnis ist der Name des Bildes (west, nord, ost, sued).
+static func vitrine_blick(feld: Vector3, raum_mitte: Vector2) -> String:
+	var dx := raum_mitte.x - feld.x
+	var dz := raum_mitte.y - feld.z
+	if absf(dx) >= absf(dz):
+		return "ost" if dx > 0.0 else "west"
+	return "sued" if dz > 0.0 else "nord"
 
 func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -> Sprite3D:
 	var bild: Texture2D = load(pfad)
