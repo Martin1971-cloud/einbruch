@@ -713,6 +713,11 @@ static func moebel_front(target: Dictionary, r: Array) -> Vector2i:
 	var seiten := moebel_wand_seiten(target, r)
 	if seiten.is_empty():
 		return Vector2i(0, 1)
+	# Steht das Möbel an mehreren Wänden, zählt die Wand an seiner langen Seite: das Bild liegt dann flach an ihr
+	var lang_x: bool = int(r[2]) - int(r[0]) >= int(r[3]) - int(r[1])
+	for d in seiten:
+		if (d.y != 0) == lang_x:
+			return -d
 	return -seiten[0]
 
 ## Körper eines Möbelstücks in Grundrissmaß (Felder → Meter), von "unten" bis "oben". Die Seiten an einer Wand

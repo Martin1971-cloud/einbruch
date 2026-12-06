@@ -34,7 +34,14 @@ func _run() -> void:
 			if seiten.is_empty():
 				_check(front == Vector2i(0, 1), "%s: ohne Wand zeigt es nach Süden" % bezeichnung)
 				continue
-			_check(front == -seiten[0], "%s: Raumseite liegt der ersten Wand gegenüber" % bezeichnung)
+			# An mehreren Wänden zählt die Wand an der langen Seite (siehe moebel_front)
+			var lang_x: bool = int(r[2]) - int(r[0]) >= int(r[3]) - int(r[1])
+			var wand_lang: Vector2i = seiten[0]
+			for d in seiten:
+				if (d.y != 0) == lang_x:
+					wand_lang = d
+					break
+			_check(front == -wand_lang, "%s: Raumseite liegt der Wand an der langen Seite gegenüber" % bezeichnung)
 			_check(not front in seiten, "%s: Raumseite ist nicht die Wandseite" % bezeichnung)
 			var mx := int((int(r[0]) + int(r[2])) * 0.5)
 			var my := int((int(r[1]) + int(r[3])) * 0.5)

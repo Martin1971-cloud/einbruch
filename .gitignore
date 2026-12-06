@@ -10,6 +10,7 @@ build/
 # Godot-Kennungen einzelner Testdateien, nicht versioniert
 godot/assets/shaders/roentgen_kreis.gdshader.uid
 godot/tests/test_deckel_3d.gd.uid
+godot/tests/test_moebel_front.gd.uid
 godot/tests/test_laufwege.gd.uid
 godot/tests/test_licht_versatz.gd.uid
 godot/tests/test_etagen_alle.gd.uid
