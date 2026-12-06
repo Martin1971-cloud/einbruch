@@ -52,6 +52,9 @@ func _build_deko(liste: Array, stuhl_bild: Dictionary) -> void:
 				bild.mesh = bild_quad
 				bild.material_override = _bild_mat(d.get("bild", GameData.GEMAELDE_BILD))
 				add_child(bild)
+			"sessel":
+				# Sessel als Bild wie der Stuhl: ohne Kollision, Blickrichtung nach den Bildern der Blickrichtung
+				_objekt_hoch(GameData.SESSEL_BILD[str(d.get("blick", "west"))], Vector3(cx + v.x, 0, cz + v.y), GameData.OBJEKT_HOEHE.sessel)
 			"rundtisch":
 				# Runder Tisch: Bild steht auf einem unsichtbaren Körper, der die Wege sperrt
 				var tischbreite := minf(w, dp)

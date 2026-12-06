@@ -11,7 +11,7 @@ var _ex: Node
 var _geprueft := 0
 
 const HOEHEN := {
-	"zeitung": "Z", "pflanze": "pflanze", "stuhl": "stuhl", "kasse": "kasse", "rundtisch": "rundtisch",
+	"zeitung": "Z", "pflanze": "pflanze", "stuhl": "stuhl", "sessel": "sessel", "kasse": "kasse", "rundtisch": "rundtisch",
 }
 const WAND_CODES := ["W", "D", "F"]
 

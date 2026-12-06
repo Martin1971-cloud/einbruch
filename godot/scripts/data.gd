@@ -271,7 +271,14 @@ const RUNDTISCH_BILD := "res://assets/objekte/einrichtung/tisch_rund.png"
 const TISCH_BILD := "res://assets/objekte/einrichtung/moebel/tisch_2x1.png"
 ## Echte Höhe der Einrichtung in Metern (Oberkante des Bildes). Die Breite folgt aus dem Bild,
 ## damit kein Möbelstück gestreckt wird. Gleiche Größen wie in der Raumbeschreibung.
-const OBJEKT_HOEHE := {"H": 1.15, "Z": 1.2, "stuhl": 0.9, "pflanze": 1.2, "kasse": 0.5, "rundtisch": 0.75, "tisch": 0.75}
+const OBJEKT_HOEHE := {"H": 1.15, "Z": 1.2, "stuhl": 0.9, "sessel": 1.0, "pflanze": 1.2, "kasse": 0.5, "rundtisch": 0.75, "tisch": 0.75}
+## Sessel nach Blickrichtung (Sprites aus dem Blatt, transparent)
+const SESSEL_BILD := {
+	"west": "res://assets/objekte/einrichtung/sessel_west.png",
+	"ost": "res://assets/objekte/einrichtung/sessel_ost.png",
+	"nord": "res://assets/objekte/einrichtung/sessel_nord.png",
+	"sued": "res://assets/objekte/einrichtung/sessel_sued.png",
+}
 ## Bilder der Möbel im 3D-Grundriss (schräge Ansicht von oben): je Code und Länge in Feldern entlang der Wand.
 ## Die Höhe folgt aus dem Seitenverhältnis des Bildes, die Breite aus der Grundfläche.
 const MOEBEL_BILD := {
@@ -1113,6 +1120,7 @@ const DEKO := {
 		{"kind": "pflanze", "rect": [256, 128, 272, 144]},  # Ostraum, Südostecke, Feld (16,8): Blickfang am Ende der Sitzecke
 		{"kind": "pflanze", "rect": [176, 128, 192, 144]},  # Ostraum, Südwestecke, Feld (11,8): Ecke an der Südwand, die Mitteltür (10,5) bleibt frei
 		{"kind": "pflanze", "rect": [256, 288, 272, 304]},              # Pflanze Nr. 14, Ecke Südost
+		{"kind": "sessel", "rect": [256, 96, 272, 112], "blick": "west"},  # Sessel an der Ostwand, Feld (16,6): Sitz zum Raum, neben der Lampe über der Kasse
 		{"kind": "bild", "rect": [268, 56, 272, 72], "bild": "res://assets/objekte/einrichtung/bild.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
 	],
 }
