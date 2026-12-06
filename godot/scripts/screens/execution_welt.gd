@@ -20,10 +20,8 @@ func _build_deko(liste: Array, stuhl_bild: Dictionary) -> void:
 		var cz := (y0 + y1) * 0.5
 		match String(d.kind):
 			"tisch":
-				_box(Vector3(w, 0.08, dp), Vector3(cx, 0.76, cz), holz_hell, 0.6)
-				for ex in [-1.0, 1.0]:
-					for ez in [-1.0, 1.0]:
-						_box(Vector3(0.07, 0.74, 0.07), Vector3(cx + ex * (w * 0.5 - 0.12), 0.37, cz + ez * (dp * 0.5 - 0.12)), holz, 0.7)
+				# Tisch als Bild wie der Stuhl: ohne Kollision, die Beute liegt darauf
+				_objekt_hoch(GameData.TISCH_BILD, Vector3(cx, 0, cz), GameData.OBJEKT_HOEHE.tisch)
 			"stuhl":
 				# Stuhl als Bild (Sitz und Lehne): ohne Kollision, Dekoration blockiert keine Wege.
 				# Die Vorderseite zeigt zum Tresen oder Schreibtisch, an dem er steht.
@@ -658,9 +656,10 @@ func _build_fine(spec: Dictionary) -> void:
 				_theke_front(p, sz)
 			"K":
 				# Kasse als Aufsatz auf der Theke: steht auf der Oberkante der Theke
-				_objekt_hoch(GameData.KASSE_AUFSATZ_BILD, p, GameData.OBJEKT_HOEHE.kasse, GameData.OBJEKT_HOEHE.H)
+				_objekt_hoch(GameData.KASSE_AUFSATZ_BILD, p, GameData.OBJEKT_HOEHE.kasse, _kasse_ablage(r))
 			"C":
-				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, 0.5, 0))
+				# Körper auf der Bodenoberkante, wie das Vitrinenbild (_objekt_bild, Fuß BODEN_OBEN)
+				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, BODEN_OBEN + 0.5, 0))
 				# Beute mit eigenem Bild (Tisch) bleibt in der Vitrinen-Logik: Sicherung und Alarm wie gehabt, sichtbar ist das Bild
 				var bild_unter := _bild_unter_beute(r)
 				if bild_unter != "":
@@ -668,21 +667,12 @@ func _build_fine(spec: Dictionary) -> void:
 					continue
 				for feld in _felder_je_bild(x0, y0, x1, y1):
 					_objekt_bild(GameData.VITRINE_KORPUS_BILD, feld, 1.0)
-				# Glasdeckel: an der Rückkante gelenkt, hebt sich beim Öffnen der Vitrine (siehe _sync)
+				# Glasdeckel als Bild in derselben Schrägansicht wie der Korpus, auf dessen Oberkante. Beim Öffnen verschwindet er (siehe _sync).
 				var anc_c := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
-				var hinge_c := Node3D.new()
-				hinge_c.position = Vector3(p.x, GameData.VITRINE_KORPUS_SEITENVERHAELTNIS, p.z - sz.z * 0.5)   # Scharnier an der Rückkante der Oberkante, ein Feld hoch
-				add_child(hinge_c)
-				# Deckel als flache Bildfläche, liegt auf der Vitrine und schwenkt an der Rückkante auf
-				var lid := MeshInstance3D.new()
-				var quad := QuadMesh.new()
-				quad.size = Vector2(sz.x, sz.z)
-				lid.mesh = quad
-				lid.rotation_degrees.x = -90.0
-				lid.material_override = _bild_mat(GameData.VITRINE_DECKEL_BILD)
-				lid.position = Vector3(0, 0, sz.z * 0.5)
-				hinge_c.add_child(lid)
-				_case_lids[anc_c] = hinge_c
+				var deckel: Array = []
+				for feld in _felder_je_bild(x0, y0, x1, y1):
+					deckel.append(_objekt_bild(GameData.VITRINE_DECKEL_BILD, feld, 1.0))
+				_case_lids[anc_c] = deckel
 			"S":
 				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56))
 				# Das Korpusbild zeigt die geschlossene Tresortür schon. Eine zweite Tür darüber würde doppelt gezeichnet.
@@ -741,6 +731,15 @@ func _moebel_grund(r: Array, unten: float, oben: float) -> AABB:
 		if d.y < 0: z0 += inset
 		if d.y > 0: z1 -= inset
 	return AABB(Vector3(x0, unten, z0), Vector3(x1 - x0, oben - unten, z1 - z0))
+
+## Höhe der Fläche, auf der die Kasse steht: ein Tisch an derselben Stelle, sonst die Theke.
+func _kasse_ablage(r: Array) -> float:
+	for e in GameData.DEKO.get(str(cfg.target.get("id", "")), []):
+		var t: Array = e.rect
+		var ueberlappt := int(r[0]) < int(t[2]) and int(t[0]) < int(r[2]) and int(r[1]) < int(t[3]) and int(t[1]) < int(r[3])
+		if e.kind == "tisch" and ueberlappt:
+			return GameData.OBJEKT_HOEHE.tisch
+	return GameData.OBJEKT_HOEHE.H
 
 ## Bild eines Möbelstücks (schräge Ansicht von oben): Breite = Länge entlang der Wand, Höhe folgt dem
 ## Seitenverhältnis des Bildes, damit nichts gestreckt wird. Die Raumseite zeigt in den Raum.
@@ -1024,7 +1023,8 @@ func _boden_mat(tone: float) -> StandardMaterial3D:
 		return _wand_cache[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = _kachel_bild(GameData.oberflaeche(cfg.target, "boden", "parkett"))
-	m.albedo_color = Color(tone, tone, tone)
+	# Nachtlicht ist kühl und entsättigt beiges Material. Der Ton wird deshalb leicht warm gehalten, damit der Boden beige wirkt.
+	m.albedo_color = Color(tone, tone * 0.96, tone * 0.84)
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3(0.6, 0.6, 0.6)

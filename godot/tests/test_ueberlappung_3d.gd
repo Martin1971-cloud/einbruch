@@ -7,7 +7,7 @@ extends SceneTree
 var _main: Node
 var _frames := 0
 var _fails := 0
-var _ziele := ["kiosk"]
+var _ziele := ["kiosk", "kuriositaet"]
 var _index := 0
 var _ex: Node = null
 
@@ -36,7 +36,7 @@ func _freistehend(m: MeshInstance3D) -> bool:
 			return false   # Umrisse (dunkle Hülle)
 		if mat.albedo_color.is_equal_approx(Color(1.0, 0.82, 0.25)):
 			return false   # Beute: steckt im Möbel (Vitrine, Safe) und ist im Grundriss ausgeblendet
-		if mat.albedo_color.is_equal_approx(Color(0.78, 0.7, 0.5)):
+		if mat.albedo_color.is_equal_approx(Color(0.7, 0.55, 0.2)):
 			return false   # Gemälde: hängen absichtlich im Rahmen an der Wand
 		if mat.albedo_texture != null:
 			return false   # Türblätter und Scheiben mit Bild: liegen auf dem Körper
@@ -100,6 +100,15 @@ func _deko_feld(e: Dictionary) -> AABB:
 
 func _aabb(m: MeshInstance3D) -> AABB:
 	return m.global_transform * (m.mesh as BoxMesh).get_aabb()
+
+## Die obere Etage liegt in 3D um die Zeilen ihres Grundrisses nach vorn verschoben (siehe _lift_for_floor).
+## Ein Grundrissfeld der Zeile z steht dort bei z minus diesem Versatz.
+func _zeilen_versatz(ziel: Dictionary, zeile: float) -> float:
+	var fl: Array = ziel.get("floors", [])
+	for f in fl:
+		if zeile >= float(f.rows[0]) and zeile < float(f.rows[1]):
+			return float(f.rows[0]) - float(fl[0].rows[0])
+	return 0.0
 
 func _process(_d: float) -> bool:
 	_frames += 1
@@ -182,14 +191,17 @@ func _process(_d: float) -> bool:
 				punkte.append(Vector2(x + 1.0, y + 0.5))
 			if y + 1 < zh and fein.ftile(Vector2i(x, y + 1) * Sim.SUB + Vector2i(8, 8)) == "W":
 				punkte.append(Vector2(x + 0.5, y + 1.0))
+			var pz_versatz := _zeilen_versatz(GameData.TARGETS[_ziele[_index]], float(y))
 			for pk in punkte:
 				var gedeckt := false
 				for a in wand_boxen:
-					if pk.x > a.position.x - 0.02 and pk.x < a.end.x + 0.02 and pk.y > a.position.z - 0.02 and pk.y < a.end.z + 0.02:
+					if pk.x > a.position.x - 0.02 and pk.x < a.end.x + 0.02 and pk.y - pz_versatz > a.position.z - 0.02 and pk.y - pz_versatz < a.end.z + 0.02:
 						gedeckt = true
 						break
 				if not gedeckt:
 					luecken += 1
+					if luecken <= 8:
+						print("  Wandlücke %s: Zelle %s bei %s" % [_ziele[_index], str(Vector2i(x, y)), str(pk)])
 	_check(luecken == 0, "%s: Wände laufen ohne Lücke durch (%d Lücken an %d Wandzellen)" % [_ziele[_index], luecken, wandzellen])
 	# DEKO-Stühle und -Pflanzen: ihr Standfeld darf kein Möbel und keine Wand berühren
 	var deko_felder: Array = []

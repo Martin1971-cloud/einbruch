@@ -256,8 +256,6 @@ const VITRINE_DECKEL_BILD := "res://assets/objekte/einrichtung/vitrine_deckel.pn
 ## Stehende Treppenbilder: Erdgeschoss (steigt) und Obergeschoss (Abgang nach unten).
 const TREPPE_FREISTELLER_BILD := "res://assets/objekte/einrichtung/treppe_kurio_freisteller_5.png"
 const TREPPE_ABGANG_BILD := "res://assets/objekte/einrichtung/treppe_og_abgang_freisteller.png"
-## Höhe zu Breite des Körperbildes (1102 zu 1114 Pixel): die Oberkante liegt bei dieser Höhe in Metern je Meter Breite.
-const VITRINE_KORPUS_SEITENVERHAELTNIS := 1.011
 ## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 ## 3D-Bild der Theke von oben (freigestellt, flach): liegt auf der Oberkante, Breite zu Länge wie der Grundriss 1 zu 3.
 const THEKE_BILD := "res://assets/objekte/einrichtung/theke_draufsicht.png"
@@ -269,9 +267,11 @@ const ZEITUNG_BILD := "res://assets/objekte/einrichtung/zeitungsstaender.png"
 const PFLANZE_BILD := "res://assets/objekte/einrichtung/pflanze.png"
 const KASSE_AUFSATZ_BILD := "res://assets/objekte/einrichtung/kasse_aufsatz.png"
 const RUNDTISCH_BILD := "res://assets/objekte/einrichtung/tisch_rund.png"
+## Rechteckiger Tisch als stehendes Bild (Frontansicht, Schublade und Beine).
+const TISCH_BILD := "res://assets/objekte/einrichtung/moebel/tisch_2x1.png"
 ## Echte Höhe der Einrichtung in Metern (Oberkante des Bildes). Die Breite folgt aus dem Bild,
 ## damit kein Möbelstück gestreckt wird. Gleiche Größen wie in der Raumbeschreibung.
-const OBJEKT_HOEHE := {"H": 1.15, "Z": 1.2, "stuhl": 0.9, "pflanze": 1.2, "kasse": 0.5, "rundtisch": 0.75}
+const OBJEKT_HOEHE := {"H": 1.15, "Z": 1.2, "stuhl": 0.9, "pflanze": 1.2, "kasse": 0.5, "rundtisch": 0.75, "tisch": 0.75}
 ## Bilder der Möbel im 3D-Grundriss (schräge Ansicht von oben): je Code und Länge in Feldern entlang der Wand.
 ## Die Höhe folgt aus dem Seitenverhältnis des Bildes, die Breite aus der Grundfläche.
 const MOEBEL_BILD := {
@@ -512,10 +512,10 @@ const ZIELE_ROH := {
 			"ooWWWWWWFWWWWWWWWWoo",
 			"ooWRR.....W...GG.Woo",
 			"ooW.......WRRR...Woo",
-			"ooW.....C.W......Woo",
+			"ooW.....C.W....K.Woo",
 			"ooWTC.C...WPP....Woo",
 			"ooWT......D......Foo",
-			"ooWT......W...K..Woo",
+			"ooWT......W......Woo",
 			"ooWT......W......Woo",
 			"ooWT......W......Woo",
 			"ooWWWWWDWWWWWWWWWWoo",
@@ -549,6 +549,7 @@ const ZIELE_ROH := {
 				[176, 80, 272, 96, "."],
 				[64, 96, 160, 112, "."],
 				[176, 96, 224, 112, "."],
+				[224, 96, 240, 112, "."],
 				[240, 96, 272, 112, "."],
 				[48, 112, 160, 128, "."],
 				[176, 112, 272, 128, "."],
@@ -596,7 +597,7 @@ const ZIELE_ROH := {
 				[32, 96, 48, 112, "W"],
 				[48, 96, 64, 112, "T"],
 				[160, 96, 176, 112, "W"],
-				[224, 96, 240, 112, "K"],
+				[240, 48, 256, 64, "K"],
 				[272, 96, 288, 112, "W"],
 				[32, 112, 48, 128, "W"],
 				[160, 112, 176, 128, "W"],
@@ -658,7 +659,7 @@ const ZIELE_ROH := {
 		"floors": [{"id": "eg", "name": "EG", "rows": [0, 12]}, {"id": "og", "name": "OG", "rows": [12, 20]}],
 		"sensors": [],
 		"loot": [
-			{"id": "kassette", "pos": [14, 6], "kat": "bargeld", "value": 20000},
+			{"id": "kassette", "pos": [15, 3], "kat": "bargeld", "value": 20000},
 			{"id": "deko_regal", "pos": [4, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_regal_2", "pos": [12, 2], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_glasschrank", "pos": [15, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
@@ -1099,8 +1100,10 @@ const DEKO := {
 		{"kind": "pflanze", "rect": [112, 80, 128, 96]},  # Südwestecke, Feld (7,5): frei zu den Nachbarn (Zeitungsständer liegt diagonal auf (6,4))
 	],
 	"kuriositaet": [
-		{"kind": "stuhl", "rect": [176, 96, 192, 112], "blick": "nord"},  # Stuhl Nr. 10, eine Reihe südlich des Schreibtischs (Feld 11,6: nicht neben der Mitteltür), Sitz nach Norden
-		{"kind": "stuhl", "rect": [192, 80, 208, 96], "blick": "nord"},  # Stuhl Nr. 11, südlich des Schreibtischs, Sitz nach Norden
+		{"kind": "stuhl", "rect": [176, 96, 192, 112], "blick": "ost"},  # Stuhl Nr. 10, westlich des Tisches (12,6), Sitz nach Osten zum Tisch
+		{"kind": "stuhl", "rect": [192, 80, 208, 96], "blick": "sued"},  # Stuhl Nr. 11, nördlich des Tisches (12,6), Sitz nach Süden zum Tisch
+		{"kind": "tisch", "rect": [192, 96, 208, 112]},  # Tisch zwischen den Stühlen Nr. 10 und 11, Feld (12,6): beide Stühle stehen an seiner Kante
+		{"kind": "tisch", "rect": [240, 48, 256, 64]},  # Tisch für die Geldkassette, Feld (15,3): freie Nachbarfelder, keine Stühle und keine Beute daneben
 		{"kind": "pflanze", "rect": [256, 288, 272, 304]},              # Pflanze Nr. 14, Ecke Südost
 		{"kind": "bild", "rect": [268, 56, 272, 72], "bild": "res://assets/objekte/einrichtung/bild.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
 	],

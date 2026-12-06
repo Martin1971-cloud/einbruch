@@ -197,15 +197,15 @@ func _sync_body() -> void:
 	if _siren != null:
 		_siren.visible = alarm and flash
 		_siren.rotation.y += 0.2
-	# Vitrinen-Deckel: heben sich, sobald die Vitrine offen ist
+	# Vitrinen-Deckel: verschwinden, sobald die Vitrine offen ist (der Korpus zeigt dann den offenen Innenraum)
 	for cell in _case_lids:
 		var case_open := false
 		for lid_id in sim.loot:
 			var ll: Dictionary = sim.loot[lid_id]
 			if ll.pos == cell and ll.opened:
 				case_open = true
-		var hl: Node3D = _case_lids[cell]
-		hl.rotation.x = move_toward(hl.rotation.x, -PI * 0.42 if case_open else 0.0, 0.05)
+		for dk in _case_lids[cell]:
+			(dk as Sprite3D).visible = not case_open
 	for lid in sim.loot:
 		var l: Dictionary = sim.loot[lid]
 		if l.get("leer", false):

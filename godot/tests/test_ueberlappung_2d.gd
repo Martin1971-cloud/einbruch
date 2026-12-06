@@ -22,10 +22,10 @@ func _ueberlappt(a: Array, b: Array) -> bool:
 	# Rechtecke im Unterfeld-Raster: [x0, y0, x1, y1]; Berührung an der Kante zählt nicht
 	return int(a[0]) < int(b[2]) and int(b[0]) < int(a[2]) and int(a[1]) < int(b[3]) and int(b[1]) < int(a[3])
 
-## Die Kasse (K) darf auf dem Tresen (H) liegen, sonst überschneidet nichts.
+## Die Kasse (K) darf auf dem Tresen (H) oder auf einem Tisch liegen, sonst überschneidet nichts.
 func _auf_theke(a: Array, b: Array) -> bool:
 	var paar := [str(a[4]), str(b[4])]
-	return paar.has("K") and paar.has("H")
+	return paar.has("K") and (paar.has("H") or paar.has("tisch"))
 
 ## Anzahl der Flächen, die nicht auf Feldgrenzen liegen.
 func _nicht_auf_raster(paint: Array) -> int:
@@ -86,7 +86,7 @@ func _initialize() -> void:
 				if not _an_wand(e.rect, waende):
 					bilder_ohne_wand += 1
 			else:
-				belegt.append(e.rect + ["DEKO"])
+				belegt.append(e.rect + [String(e.kind)])
 		_check(bilder_ohne_wand == 0, "%s: Wandbilder liegen an einer Wand (%d ohne Wand)" % [tid, bilder_ohne_wand])
 		var paare := 0
 		var wand := 0

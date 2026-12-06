@@ -286,7 +286,7 @@ func _draw_fine(spec: Dictionary) -> void:
 		draw_rect(b, WALL_TOP)
 
 ## Farben der Einrichtung im Grundriss, nach Art des Stücks
-const DEKO_FARBE := {"stuhl": Color(0.45, 0.27, 0.14), "pflanze": Color(0.2, 0.55, 0.25), "rundtisch": Color(0.55, 0.37, 0.2), "bild": Color(0.85, 0.7, 0.35), "regal": Color(0.4, 0.28, 0.16)}
+const DEKO_FARBE := {"tisch": Color(0.55, 0.37, 0.2), "stuhl": Color(0.45, 0.27, 0.14),"pflanze": Color(0.2, 0.55, 0.25), "rundtisch": Color(0.55, 0.37, 0.2), "bild": Color(0.85, 0.7, 0.35), "regal": Color(0.4, 0.28, 0.16)}
 
 ## Einrichtung ohne Beute (DEKO-Liste): nur zur Ansicht, im Grundriss als Symbol in ihrem Feld.
 ## Runde Stücke (Tisch, Pflanze) als Kreis, die übrigen als Rechteck.
