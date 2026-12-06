@@ -1104,6 +1104,8 @@ const DEKO := {
 		{"kind": "stuhl", "rect": [192, 80, 208, 96], "blick": "sued"},  # Stuhl Nr. 11, nördlich des Tisches (12,6), Sitz nach Süden zum Tisch
 		{"kind": "tisch", "rect": [192, 96, 208, 112]},  # Tisch zwischen den Stühlen Nr. 10 und 11, Feld (12,6): beide Stühle stehen an seiner Kante
 		{"kind": "tisch", "rect": [240, 48, 256, 64]},  # Tisch für die Geldkassette, Feld (15,3): freie Nachbarfelder, keine Stühle und keine Beute daneben
+		{"kind": "pflanze", "rect": [256, 128, 272, 144]},  # Ostraum, Südostecke, Feld (16,8): Blickfang am Ende der Sitzecke
+		{"kind": "pflanze", "rect": [176, 128, 192, 144]},  # Ostraum, Südwestecke, Feld (11,8): Ecke an der Südwand, die Mitteltür (10,5) bleibt frei
 		{"kind": "pflanze", "rect": [256, 288, 272, 304]},              # Pflanze Nr. 14, Ecke Südost
 		{"kind": "bild", "rect": [268, 56, 272, 72], "bild": "res://assets/objekte/einrichtung/bild.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
 	],
