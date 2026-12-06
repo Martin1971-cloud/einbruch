@@ -527,10 +527,10 @@ func _build_fine(spec: Dictionary) -> void:
 		var y1 := float(r[3]) / sb
 		var p := Vector3((x0 + x1) * 0.5, 0, (y0 + y1) * 0.5)
 		var sz := Vector3(x1 - x0, 0.1, y1 - y0)
-		# Jedes Feld außer Wänden und Öffnungen bekommt eine Bodenplatte, auch unter Vitrinen, Safes, Kasse und Treppen.
-		# Sonst sieht man dort die dunkle Leere unter dem Objekt.
+		# Jedes Feld außer Fenstern bekommt eine Bodenplatte, auch unter Wänden, Türen, Vitrinen, Safes, Kasse und Treppen.
+		# Sonst sieht man dort die dunkle Leere.
 		var code := String(r[4])
-		if code != "D" and code != "F":
+		if code != "F":
 			_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97), false)
 		match code:
 			".":
@@ -1027,6 +1027,8 @@ func _boden_mat(tone: float) -> StandardMaterial3D:
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3(0.6, 0.6, 0.6)
+	# Mipmaps mit Anisotropie: die dünnen Fugen bleiben beim Verkleinern durchgehend sichtbar
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.roughness = 0.9
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
