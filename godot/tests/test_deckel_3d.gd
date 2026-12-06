@@ -36,7 +36,7 @@ func _deckel_fehler(ex: Node) -> Array:
 	var fehler := []
 	var sprites: Array = []
 	_sprites(ex, sprites)
-	var korpusse := sprites.filter(func(sp): return sp.texture != null and GameData.VITRINE_BILD.korpus.values().has(String(sp.texture.resource_path)))
+	var korpusse := sprites.filter(func(sp): return sp.texture != null and String(sp.texture.resource_path) == GameData.VITRINE_KORPUS_BILD)
 	var deckel: Dictionary = ex.get("_case_lids")
 	for zelle in deckel:
 		var lage := "Vitrine bei %s" % str(zelle)
@@ -44,7 +44,7 @@ func _deckel_fehler(ex: Node) -> Array:
 			fehler.append("%s: kein Deckelbild" % lage)
 		for dk in deckel[zelle]:
 			var bild := dk as Sprite3D
-			if not GameData.VITRINE_BILD.deckel.values().has(String(bild.texture.resource_path)):
+			if String(bild.texture.resource_path) != GameData.VITRINE_DECKEL_BILD:
 				fehler.append("%s: Deckel ist kein Deckelbild" % lage)
 				continue
 			var passt := false
