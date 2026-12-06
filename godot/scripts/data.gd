@@ -503,6 +503,11 @@ const ZIELE_ROH := {
 		"max_volume": 200.0,
 		"oberflaeche": {"boden": "fliese_quadrat_beige", "wand": "vertaefelung", "aussen": "aussen_quader"},
 		"stuhl_bilder": {"west": "res://assets/objekte/einrichtung/stuhl_west_kurio.png", "ost": "res://assets/objekte/einrichtung/stuhl_ost_kurio.png", "nord": "res://assets/objekte/einrichtung/stuhl_nord_kurio.png", "sued": "res://assets/objekte/einrichtung/stuhl_sued_kurio.png"},
+		# Warme Lichtinseln im Erdgeschoss (Feld, Höhe über dem Boden in m, Helligkeit, Reichweite in m). Ohne Schatten.
+		"lichter": [
+			{"feld": [15, 5], "hoehe": 2.4, "energie": 1.6, "reichweite": 4.5},  # Lampe über der Kasse, aus der Ostseite durch die Mitteltür zu sehen
+			{"feld": [12, 6], "hoehe": 2.4, "energie": 1.4, "reichweite": 4.0},  # Warme Insel über der Sitzgruppe am Tisch
+		],
 		"name": "ziel.kuriositaet.name",
 		"info": "ziel.kuriositaet.info",
 		"desc": "ziel.kuriositaet.desc",
@@ -512,9 +517,9 @@ const ZIELE_ROH := {
 			"ooWWWWWWFWWWWWWWWWoo",
 			"ooWRR.....W...GG.Woo",
 			"ooW.......WRRR...Woo",
-			"ooW.....C.W....K.Woo",
+			"ooW.....C.W......Woo",
 			"ooWTC.C...WPP....Woo",
-			"ooWT......D......Foo",
+			"ooWT......D....K.Foo",
 			"ooWT......W......Woo",
 			"ooWT......W......Woo",
 			"ooWT......W......Woo",
@@ -597,7 +602,8 @@ const ZIELE_ROH := {
 				[32, 96, 48, 112, "W"],
 				[48, 96, 64, 112, "T"],
 				[160, 96, 176, 112, "W"],
-				[240, 48, 256, 64, "K"],
+				[240, 48, 256, 64, "."],
+				[240, 80, 256, 96, "K"],
 				[272, 96, 288, 112, "W"],
 				[32, 112, 48, 128, "W"],
 				[160, 112, 176, 128, "W"],
@@ -659,7 +665,7 @@ const ZIELE_ROH := {
 		"floors": [{"id": "eg", "name": "EG", "rows": [0, 12]}, {"id": "og", "name": "OG", "rows": [12, 20]}],
 		"sensors": [],
 		"loot": [
-			{"id": "kassette", "pos": [15, 3], "kat": "bargeld", "value": 20000},
+			{"id": "kassette", "pos": [15, 5], "kat": "bargeld", "value": 20000},
 			{"id": "deko_regal", "pos": [4, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_regal_2", "pos": [12, 2], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_glasschrank", "pos": [15, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
@@ -1101,9 +1107,9 @@ const DEKO := {
 	],
 	"kuriositaet": [
 		{"kind": "stuhl", "rect": [176, 96, 192, 112], "blick": "ost"},  # Stuhl Nr. 10, westlich des Tisches (12,6), Sitz nach Osten zum Tisch
-		{"kind": "stuhl", "rect": [192, 80, 208, 96], "blick": "sued"},  # Stuhl Nr. 11, nördlich des Tisches (12,6), Sitz nach Süden zum Tisch
+		{"kind": "stuhl", "rect": [208, 96, 224, 112], "blick": "west"},  # Stuhl Nr. 11, östlich des Tisches (12,6), Sitz nach Westen zum Tisch; Reihe 5 bleibt für die Sicht von der Mitteltür frei
 		{"kind": "tisch", "rect": [192, 96, 208, 112]},  # Tisch zwischen den Stühlen Nr. 10 und 11, Feld (12,6): beide Stühle stehen an seiner Kante
-		{"kind": "tisch", "rect": [240, 48, 256, 64]},  # Tisch für die Geldkassette, Feld (15,3): freie Nachbarfelder, keine Stühle und keine Beute daneben
+		{"kind": "tisch", "rect": [240, 80, 256, 96]},  # Tisch für die Geldkassette, Feld (15,5) auf Höhe der Mitteltür: von dort aus zu sehen
 		{"kind": "pflanze", "rect": [256, 128, 272, 144]},  # Ostraum, Südostecke, Feld (16,8): Blickfang am Ende der Sitzecke
 		{"kind": "pflanze", "rect": [176, 128, 192, 144]},  # Ostraum, Südwestecke, Feld (11,8): Ecke an der Südwand, die Mitteltür (10,5) bleibt frei
 		{"kind": "pflanze", "rect": [256, 288, 272, 304]},              # Pflanze Nr. 14, Ecke Südost

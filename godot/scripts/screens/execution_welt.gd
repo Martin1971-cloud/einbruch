@@ -18,14 +18,15 @@ func _build_deko(liste: Array, stuhl_bild: Dictionary) -> void:
 		var dp := y1 - y0
 		var cx := (x0 + x1) * 0.5
 		var cz := (y0 + y1) * 0.5
+		var v := versatz(r)
 		match String(d.kind):
 			"tisch":
 				# Tisch als Bild wie der Stuhl: ohne Kollision, die Beute liegt darauf
-				_objekt_hoch(GameData.TISCH_BILD, Vector3(cx, 0, cz), GameData.OBJEKT_HOEHE.tisch)
+				_objekt_hoch(GameData.TISCH_BILD, Vector3(cx + v.x, 0, cz + v.y), GameData.OBJEKT_HOEHE.tisch)
 			"stuhl":
 				# Stuhl als Bild (Sitz und Lehne): ohne Kollision, Dekoration blockiert keine Wege.
 				# Die Vorderseite zeigt zum Tresen oder Schreibtisch, an dem er steht.
-				_objekt_hoch(stuhl_bild[str(d.get("blick", "west"))], Vector3(cx, 0, cz), GameData.OBJEKT_HOEHE.stuhl)
+				_objekt_hoch(stuhl_bild[str(d.get("blick", "west"))], Vector3(cx + v.x, 0, cz + v.y), GameData.OBJEKT_HOEHE.stuhl)
 			"regal":
 				_box(Vector3(w, 2.0, dp), Vector3(cx, 1.0, cz), holz, 0.8)
 				for hy in [0.6, 1.3]:
@@ -55,10 +56,10 @@ func _build_deko(liste: Array, stuhl_bild: Dictionary) -> void:
 				# Runder Tisch: Bild steht auf einem unsichtbaren Körper, der die Wege sperrt
 				var tischbreite := minf(w, dp)
 				_kollisionskasten(Vector3(tischbreite, GameData.OBJEKT_HOEHE.rundtisch, tischbreite), Vector3(cx, GameData.OBJEKT_HOEHE.rundtisch * 0.5, cz)).layers = 0
-				_objekt_hoch(GameData.RUNDTISCH_BILD, Vector3(cx, 0, cz), GameData.OBJEKT_HOEHE.rundtisch)
+				_objekt_hoch(GameData.RUNDTISCH_BILD, Vector3(cx + v.x, 0, cz + v.y), GameData.OBJEKT_HOEHE.rundtisch)
 			"pflanze":
 				# Palme im Topf als Bild, wie die übrigen Einrichtungsstücke
-				_objekt_hoch(GameData.PFLANZE_BILD, Vector3(cx, 0.0, cz), GameData.OBJEKT_HOEHE.pflanze)
+				_objekt_hoch(GameData.PFLANZE_BILD, Vector3(cx + v.x, 0.0, cz + v.y), GameData.OBJEKT_HOEHE.pflanze)
 			"kiste":
 				_box(Vector3(w, 0.6, dp), Vector3(cx, 0.3, cz), holz, 0.8)
 	return
@@ -295,6 +296,7 @@ func _build_world() -> void:
 	if fine_on:
 		_build_fine(Sim.fine_spec(cfg.target))
 		_build_deko(GameData.DEKO.get(str(cfg.target.get("id", "")), []), cfg.target.get("stuhl_bilder", GameData.STUHL_BILD))
+		_build_lichter(cfg.target.get("lichter", []))
 	_build_extras()
 	# Beute: mit feinem Grundriss ist die Vitrine selbst ein Rechteck, sonst ein Sockel mit Absperrung
 	for l in cfg.target.loot:
@@ -790,6 +792,24 @@ const BODEN_OBEN := 0.1
 
 ## Objekt als aufrecht stehendes Bild (wie das Fahrzeug): Breite in Metern, Fuß auf der Höhe fuss.
 ## Einrichtungsbild mit echter Höhe in Metern. Die Breite folgt aus dem Bild, damit nichts gestreckt wird.
+## Lampen je Eintrag der Zieldaten "lichter": eine warme Lichtinsel auf dem Feld, ohne Schatten.
+func _build_lichter(liste: Array) -> void:
+	for l in liste:
+		var lampe := OmniLight3D.new()
+		lampe.light_color = Color(1.0, 0.78, 0.48)
+		lampe.light_energy = float(l.energie)
+		lampe.omni_range = float(l.reichweite)
+		lampe.shadow_enabled = false
+		lampe.position = Vector3(float(l.feld[0]) + 0.5, float(l.hoehe), float(l.feld[1]) + 0.5)
+		add_child(lampe)
+
+## Versatz eines Bildes: höchstens ein Achtel Feld in beide Richtungen, fest aus der Lage berechnet.
+## Die Logik bleibt unverändert, nur die Darstellung wirkt lebendiger (Raumregeln, Abschnitt 6).
+static func versatz(r: Array) -> Vector2:
+	var s := sin(float(r[0]) * 12.9898 + float(r[1]) * 78.233) * 43758.5453
+	var t := sin(float(r[1]) * 39.346 + float(r[0]) * 11.135) * 24634.6345
+	return Vector2((s - floorf(s)) * 0.25 - 0.125, (t - floorf(t)) * 0.25 - 0.125)
+
 func _objekt_hoch(pfad: String, p: Vector3, hoehe: float, fuss := BODEN_OBEN) -> Sprite3D:
 	var tex: Texture2D = load(pfad)
 	return _objekt_bild(pfad, p, hoehe * float(tex.get_width()) / float(tex.get_height()), fuss)
