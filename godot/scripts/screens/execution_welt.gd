@@ -670,13 +670,18 @@ func _build_fine(spec: Dictionary) -> void:
 				if bild_unter != "":
 					_moebel_bild(r, bild_unter)
 					continue
+				# Die Vorderseite zeigt in den Raum, daher das Bild der Richtung, in die die Front schaut
+				var richtung := blick_name(moebel_front(cfg.target, r))
 				for feld in _felder_je_bild(x0, y0, x1, y1):
-					_objekt_bild(GameData.VITRINE_KORPUS_BILD, feld, 1.0)
+					_objekt_bild(GameData.VITRINE_KORPUS_BILD[richtung], feld, 1.0)
 				# Glasdeckel als Bild in derselben Schrägansicht wie der Korpus, auf dessen Oberkante. Beim Öffnen verschwindet er (siehe _sync).
 				var anc_c := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var deckel: Array = []
 				for feld in _felder_je_bild(x0, y0, x1, y1):
-					deckel.append(_objekt_bild(GameData.VITRINE_DECKEL_BILD, feld, 1.0))
+					var dk := _objekt_bild(GameData.VITRINE_DECKEL_BILD[richtung], feld, 1.0)
+					# Glas ist halbdurchsichtig: mit Alpha-Schnitt würde es zu einer undurchsichtigen Platte
+					dk.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+					deckel.append(dk)
 				_case_lids[anc_c] = deckel
 			"S":
 				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56))
@@ -709,6 +714,12 @@ static func moebel_wand_seiten(target: Dictionary, r: Array) -> Array:
 	return seiten
 
 ## Raumseite eines Möbelstücks: der Gegenseite der ersten Wand. Ohne Wand zeigt es nach Süden, zur Kamera.
+## Name der Blickrichtung zum Bildschlüssel (wie SESSEL_BILD): Süden = +y, Norden = -y.
+static func blick_name(front: Vector2i) -> String:
+	if front.y != 0:
+		return "sued" if front.y > 0 else "nord"
+	return "ost" if front.x > 0 else "west"
+
 static func moebel_front(target: Dictionary, r: Array) -> Vector2i:
 	var seiten := moebel_wand_seiten(target, r)
 	if seiten.is_empty():
