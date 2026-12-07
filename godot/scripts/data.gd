@@ -223,7 +223,6 @@ const OBERFLAECHEN := {
 	"boden_eiche": {"art": "boden", "datei": "boden_eiche"},
 	"boden_schachbrett": {"art": "boden", "datei": "boden_schachbrett"},
 	"boden_marmor": {"art": "boden", "datei": "boden_marmor"},
-	"boden_eiche_geoelt": {"art": "boden", "datei": "boden_eiche_geoelt"},
 	"boden_paket_eiche": {"art": "boden", "datei": "boden_paket_eiche"},
 	"vorplatz_granit": {"art": "boden", "datei": "vorplatz_granit"},
 	"vorplatz_klinker": {"art": "boden", "datei": "vorplatz_klinker"},
@@ -526,7 +525,7 @@ const ZIELE_ROH := {
 		"guard_rate": 10.0,   # keine Wache: die Polizei kommt nur über Streifen, wenn eine Tür oder ein Fenster zu lange offen steht (ein Dietrich-Einsatz allein löst nichts aus)
 		"escape_km": 10.0,
 		"max_volume": 200.0,
-		"oberflaeche": {"boden": "boden_eiche_geoelt", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "aussen": "aussen_quader"},
+		"oberflaeche": {"boden": "boden_paket_eiche", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "aussen": "aussen_quader"},
 		"vorplatz_ab": 160,
 		# Gehweg westlich des Gebäudes (Felder x0, y0, x1, y1), mit dem Belag des Vorplatzes
 		"vorplatz_rechtecke": [[0, 0, 2, 20]],
