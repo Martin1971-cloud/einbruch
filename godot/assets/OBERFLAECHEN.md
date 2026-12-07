@@ -18,6 +18,7 @@ Gebäude verweisen nur auf diese IDs (`oberflaeche` je Ziel). Der Test `tests/te
 | wand_damast_gruen | wand | wand_damast_gruen.png | Tapete, nicht genutzt |
 | wand_damast_rot | wand | wand_damast_rot.png | Tapete, nicht genutzt |
 | mauer | wand | mauer.png | Standard im Grundriss |
+| wand_quader | wand | aussen_quader.png (gleiche Datei wie aussen_quader) | im Spiel (Kuriositätenladen, Innenseite der Vorderwand über `wand_vorn`) |
 | fenster | fenster | fenster.png | Standard im Grundriss |
 | rasen | aussen | rasen.png | Standard im Grundriss (außen) |
 

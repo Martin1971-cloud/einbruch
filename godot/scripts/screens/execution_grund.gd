@@ -74,7 +74,9 @@ var _roentgen_mats := []  # Materialien der übrigen Wände: Röntgen-Kreis um d
 var _rand_cache := {}     # Randumriss je Figurenbild (Schlüssel: Bild-ID)
 var _innenraeume := []    # Bodenflächen des Gebäudes in Feldern [x0, y0, x1, y1]
 var _ausblend := 0.0      # wie stark die Vorderwand gerade durchlässig ist (gleitet zum Ziel)
-var _vorn_y := 0.0        # Südkante des Gebäudes (Vorderseite zur Straße), in Feldern
+var _vorn_je_etage := {}  # Etage -> Südkante ihrer Vorderwand (Vorderseite zur Straße), in Feldern
+var _aussen_g := PackedByteArray()   # Außenerkennung des Grundrisses (1 = außen), für Wandteile an Türen und Fenstern
+var _aussen_spec := {}               # feiner Grundriss, zu dem _aussen_g gehört
 
 var _window_nodes := {}   # Glasscheiben der Schaufenster (Zelle -> Knoten)
 

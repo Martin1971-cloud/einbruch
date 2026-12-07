@@ -21,6 +21,8 @@ func _initialize() -> void:
 			_check(GameData.OBERFLAECHEN.has(ob.aussen) and GameData.OBERFLAECHEN[ob.aussen].art == "aussen", "%s: Außenwand gültig" % tid)
 		if ob.has("wand"):
 			_check(GameData.OBERFLAECHEN.has(ob.wand) and GameData.OBERFLAECHEN[ob.wand].art == "wand", "%s: Wand gültig" % tid)
+		if ob.has("wand_vorn"):
+			_check(GameData.OBERFLAECHEN.has(ob.wand_vorn) and GameData.OBERFLAECHEN[ob.wand_vorn].art == "wand", "%s: Wand der Vorderseite gültig" % tid)
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(1 if _fails > 0 else 0)
 

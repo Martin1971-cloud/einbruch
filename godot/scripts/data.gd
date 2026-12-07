@@ -238,6 +238,7 @@ const OBERFLAECHEN := {
 	"wand_damast_gruen": {"art": "wand", "datei": "wand_damast_gruen"},
 	"wand_damast_rot": {"art": "wand", "datei": "wand_damast_rot"},
 	"mauer": {"art": "wand", "datei": "mauer"},
+	"wand_quader": {"art": "wand", "datei": "aussen_quader"},
 	"fenster": {"art": "fenster", "datei": "fenster"},
 	"rasen": {"art": "aussen", "datei": "rasen"},
 	"aussen_backstein": {"art": "aussen", "datei": "aussen_backstein"},
@@ -326,6 +327,9 @@ const TUER_ZUSTAND_2D := {
 ## 3D-Bilder der Fenster, Schlüssel "fenster" im Ziel. Die Sprossen-, Milchglas- und Bleiglas-Fenster sind Vorrat für weitere Gebäude.
 # Fensterrahmen mit Sprossen und Fensterbank, in vier Richtungen gerendert. Das Glas ist eine eigene Fläche.
 const FENSTER_RAHMEN_PX_PRO_M := 512.0 / 3.4
+# Fensteröffnung in Metern über dem Boden: Brüstung (Unterkante) und Sturz (Oberkante). Der Rahmen füllt sie, darüber und darunter ist Wand.
+const FENSTER_BRUSTHOEHE := 0.45
+const FENSTER_STURZHOEHE := 2.15
 const FENSTER_RAHMEN_BILD := {
 	"sued": "res://assets/objekte/zustand/3d/fenster_rahmen_sued.png",
 	"west": "res://assets/objekte/zustand/3d/fenster_rahmen_west.png",
@@ -533,7 +537,7 @@ const ZIELE_ROH := {
 		"guard_rate": 10.0,   # keine Wache: die Polizei kommt nur über Streifen, wenn eine Tür oder ein Fenster zu lange offen steht (ein Dietrich-Einsatz allein löst nichts aus)
 		"escape_km": 10.0,
 		"max_volume": 200.0,
-		"oberflaeche": {"boden": "boden_paket_eiche", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "aussen": "aussen_quader"},
+		"oberflaeche": {"boden": "boden_paket_eiche", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "wand_vorn": "wand_quader", "aussen": "aussen_quader"},
 		"vorplatz_ab": 160,
 		# Gehweg westlich des Gebäudes (Felder x0, y0, x1, y1), mit dem Belag des Vorplatzes
 		"vorplatz_rechtecke": [[0, 0, 2, 20]],

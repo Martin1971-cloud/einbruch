@@ -139,9 +139,12 @@ func _strahl_aussen(g: PackedByteArray, spec: Dictionary, x_t: float, y_t: float
 	var h := int(spec.h)
 	var t := 0.0
 	while t < 1.5:
-		var ix := clampi(floori((x_t + dx * t) * sbf), 0, w - 1)
-		var iy := clampi(floori((y_t + dy * t) * sbf), 0, h - 1)
-		var zelle: int = g[iy * w + ix]
+		var fx := floori((x_t + dx * t) * sbf)
+		var fy := floori((y_t + dy * t) * sbf)
+		# Verlässt der Strahl das Raster, liegt er außerhalb des Gebäudes (Wände an der Nordkante und Westkante)
+		if fx < 0 or fy < 0 or fx >= w or fy >= h:
+			return true
+		var zelle: int = g[fy * w + fx]
 		if zelle != 2:
 			return zelle == 1
 		t += 1.0 / sbf
@@ -170,8 +173,11 @@ func _aussen_v(g: PackedByteArray, spec: Dictionary, iv: Array, cx: float) -> in
 	return 0
 
 ## Wandstück: innen Stein, außen Ziegel. Außenwände werden in zwei Hälften geteilt (keine gemeinsamen Flächen = kein Flimmern).
-func _wand_stueck(size: Vector3, pos: Vector3, achse: int, aussen: int) -> Array:
+## Vorderwand (zur Straße): die Raumseite nimmt das Material "wand_vorn", sonst wie die übrigen Wände.
+func _wand_stueck(size: Vector3, pos: Vector3, achse: int, aussen: int, vorn := false) -> Array:
 	var innen := GameData.oberflaeche(cfg.target, "wand", "stein")
+	if vorn:
+		innen = GameData.oberflaeche(cfg.target, "wand_vorn", innen)
 	if aussen == 0:
 		return [_box_m(size, pos, _wand_mat(innen), false)]
 	# Außenwand: ein Körper mit Außenmaterial. Die Raumseite bekommt eine dünne Fläche mit Innenmaterial,
@@ -431,15 +437,12 @@ func _build_world() -> void:
 
 ## Eine Tür liegt an der Außenkante, wenn ein Nachbarfeld außen ist (Zeichen "o" in der Karte).
 ## Außenseite einer Wand an dieser Zelle: Vorzeichen entlang der Wandnormale (+1 oder -1), 0 wenn innen.
+## Außenseite eines Wandteils im Feld c: -1 oder +1 entlang der Achse, 0 wenn unklar. Dieselbe Erkennung
+## wie bei den Wänden (Flutung von außen), damit der Vorplatz vor einer Tür als außen zählt und nicht nur "o".
 func _aussen_seite(c: Vector2i, achse: int) -> int:
-	var rows: Array = cfg.target.map
-	var richtung := Vector2i(0, 1) if achse == 2 else Vector2i(1, 0)
-	for sgn in [1, -1]:
-		var n: Vector2i = c + richtung * sgn
-		if n.y >= 0 and n.y < rows.size() and n.x >= 0 and n.x < String(rows[n.y]).length():
-			if String(rows[n.y]).substr(n.x, 1) == "o":
-				return sgn
-	return 0
+	if achse == 2:
+		return _aussen_h(_aussen_g, _aussen_spec, [float(c.x), float(c.x + 1)], float(c.y) + 0.5)
+	return _aussen_v(_aussen_g, _aussen_spec, [float(c.y), float(c.y + 1)], float(c.x) + 0.5)
 
 ## Gebäude aus dem feinen Grundriss: jedes Rechteck wird ein Körper (Maße in Feldern).
 ## Umriss des Gebäudes in Feldkoordinaten: aus dem feinen Grundriss, sonst aus der Karte.
@@ -549,11 +552,10 @@ func _build_fine(spec: Dictionary) -> void:
 		var y1 := float(r[3]) / sb
 		var p := Vector3((x0 + x1) * 0.5, 0, (y0 + y1) * 0.5)
 		var sz := Vector3(x1 - x0, 0.1, y1 - y0)
-		# Jedes Feld außer Fenstern bekommt eine Bodenplatte, auch unter Wänden, Türen, Vitrinen, Safes, Kasse und Treppen.
-		# Sonst sieht man dort die dunkle Leere.
+		# Jedes Feld bekommt eine Bodenplatte, auch unter Wänden, Fenstern, Türen, Vitrinen, Safes, Kasse und Treppen.
+		# Sonst sieht man vor einem Fenster und an den Wänden die dunkle Leere durch den Boden.
 		var code := String(r[4])
-		if code != "F":
-			_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _belag_fuer_feld(r, 0.97), false)
+		_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _belag_fuer_feld(r, 0.97), false)
 		match code:
 			".":
 				_innenraeume.append([x0, y0, x1, y1])
@@ -576,11 +578,22 @@ func _build_fine(spec: Dictionary) -> void:
 			"F":
 				var anc_w := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var fsz := _wand_groesse(sz, anc_w)
-				# Der Fensterrahmen hat die Dicke der Wand (0,5 m) und liegt in der Öffnung
-				var fenster_entlang_x: bool = (int(r[2]) - int(r[0])) > (int(r[3]) - int(r[1]))
+				# Der Fensterrahmen hat die Dicke der Wand (0,5 m) und liegt in der Öffnung. Die Richtung kommt aus der
+				# Wandlage (fsz), nicht aus der Form des Rechtecks: ein Fenster über einem Feld ist quadratisch.
+				var fenster_entlang_x: bool = fsz.x > fsz.z
 				# Rahmen als Bild in Blickrichtung des Raums; unten auf der Fensterbank-Höhe
 				var rahmen: String = GameData.FENSTER_RAHMEN_BILD[_fenster_blick(anc_w, fenster_entlang_x)]
-				_objekt_bild(rahmen, p, float(load(rahmen).get_width()) / GameData.FENSTER_RAHMEN_PX_PRO_M, 0.45)
+				_objekt_bild(rahmen, p, float(load(rahmen).get_width()) / GameData.FENSTER_RAHMEN_PX_PRO_M, GameData.FENSTER_BRUSTHOEHE)
+				# Wand unter der Fensterbank und über dem Rahmen, sonst sieht man durch die Öffnung bis zum Boden
+				var fenster_achse := 2 if fenster_entlang_x else 0
+				var fenster_aussen := _aussen_seite(anc_w, fenster_achse)
+				var brust := GameData.FENSTER_BRUSTHOEHE
+				var sturz := GameData.FENSTER_STURZHOEHE
+				var fenster_vorn := _ist_vorderwand_zeile(anc_w.y)
+				var fenster_wand := _wand_stueck(Vector3(fsz.x, brust, fsz.z), p + Vector3(0, brust * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
+				fenster_wand += _wand_stueck(Vector3(fsz.x, WALL_H - sturz, fsz.z), p + Vector3(0, sturz + (WALL_H - sturz) * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
+				if fenster_vorn:
+					_zu_vorderwand(fenster_wand)
 				# Glasscheibe: zerbricht beim Öffnen (siehe _sync)
 				_window_nodes[anc_w] = _box_m(Vector3(fsz.x * 0.6, WALL_H - 0.9, fsz.z * 0.6), p + Vector3(0, 0.45 + (WALL_H - 0.9) * 0.5, 0), _bild_mat(GameData.FENSTER_BILD[str(cfg.target.get("fenster", "schaufenster"))]))
 			"D":
@@ -638,9 +651,10 @@ func _build_fine(spec: Dictionary) -> void:
 				var sturz_size := Vector3(dsz.x, sturz_h, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, sturz_h, dsz.z)
 				# Sturz wie ein Wandstück: außen Backstein, innen Putz; die Außenseite kommt aus der Karte
 				var sturz_achse := 2 if along_x else 0
-				var sturz := _wand_stueck(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), sturz_achse, _aussen_seite(anc, sturz_achse))
+				var sturz_vorn := _ist_vorderwand_zeile(anc.y)
+				var sturz := _wand_stueck(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), sturz_achse, _aussen_seite(anc, sturz_achse), sturz_vorn)
 				# Der Sturz über einer Tür an der Vorderseite gehört zur Vorderwand und blendet mit aus
-				if absf(float(anc.y) + 1.0 - _vorn_y) < 0.01:
+				if sturz_vorn:
 					_zu_vorderwand(sturz)
 					# Krone über dem Sturz, damit die Oberkante auf gleicher Höhe wie die übrige Wand endet
 					var krone_sturz := _box_m(Vector3(sturz_size.x, 0.08, sturz_size.z), p + Vector3(0, WALL_H + 0.04, 0), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
@@ -919,12 +933,14 @@ func _zu_vorderwand(teile: Array) -> void:
 ## von selbst zusammen, Tür und Fenster sind Aussparungen. Die Aufteilung kommt aus GameData.wand_bloecke.
 func _build_walls(spec: Dictionary) -> void:
 	var aussen_g := _aussen_gitter(spec)
+	_aussen_g = aussen_g
+	_aussen_spec = spec
 	var zellen := _wand_zellen(GameData.wand_bloecke(spec.paint))
-	# Die Südkante ist die Vorderseite zur Straße: dort gilt die Transparenzregel
-	var vorn := 0.0
+	# Die Südkante jeder Etage ist deren Vorderseite zur Straße: dort gilt die Transparenzregel
+	_vorn_je_etage = {}
 	for z in zellen:
-		vorn = maxf(vorn, float(z.y) + 1.0)
-	_vorn_y = vorn
+		var fi := _floor_idx_z(float(z.y))
+		_vorn_je_etage[fi] = maxf(float(_vorn_je_etage.get(fi, 0.0)), float(z.y) + 1.0)
 	for arm in _wand_arme(zellen):
 		var r: Array = arm.r
 		var waagerecht: bool = arm.h
@@ -932,15 +948,23 @@ func _build_walls(spec: Dictionary) -> void:
 		var d: float = r[3] - r[1]
 		var c := Vector2((r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5)
 		var aus := _aussen_h(aussen_g, spec, [r[0], r[2]], c.y) if waagerecht else _aussen_v(aussen_g, spec, [r[1], r[3]], c.x)
-		var teile := _wand_stueck(Vector3(w, WALL_H, d), Vector3(c.x, WALL_H * 0.5, c.y), 2 if waagerecht else 0, aus)
+		var an_vorn: bool = _ist_vorderwand_arm(r, waagerecht)
+		var teile := _wand_stueck(Vector3(w, WALL_H, d), Vector3(c.x, WALL_H * 0.5, c.y), 2 if waagerecht else 0, aus, an_vorn)
 		# Wandkrone in Ziegel: von oben und aus dem Schrägwinkel ist die Wand als Wand erkennbar
 		var krone := _box_m(Vector3(w, 0.08, d), Vector3(c.x, WALL_H + 0.04, c.y), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
-		if waagerecht and c.y > vorn - 0.5 - 0.01:
+		if an_vorn:
 			# Vorderwand samt Krone: die obere Fläche ist von oben sichtbar und muss mit ausblenden
 			_zu_vorderwand(teile)
 			_zu_vorderwand([krone])
 		else:
 			_zu_roentgen(teile + [krone])
+
+## Ein Wandarm hat das Vorderwand-Material, wenn er an der Vorderkante seiner Etage liegt. Eine waagerechte Wand liegt dort;
+## eine senkrechte Wand trägt es als Eckstück, wenn sie an der Vorderkante endet.
+func _ist_vorderwand_arm(r: Array, waagerecht: bool) -> bool:
+	if waagerecht:
+		return _ist_vorderwand_zeile(floori((r[1] + r[3]) * 0.5))
+	return _ist_vorderwand_zeile(floori(r[3] - 0.01))
 
 ## Wandzellen aus den Wandblöcken: je Feld ein Eintrag.
 func _wand_zellen(blocke: Array) -> Array:
@@ -1023,6 +1047,11 @@ func _floor_idx_z(z: float) -> int:
 		if z >= float(fl[i].rows[0]) and z < float(fl[i].rows[1]):
 			return i
 	return 0
+
+## Liegt die Wandzeile y an der Südkante ihrer Etage (Vorderseite zur Straße)?
+func _ist_vorderwand_zeile(y: int) -> bool:
+	var fi := _floor_idx_z(float(y))
+	return absf(float(y) + 1.0 - float(_vorn_je_etage.get(fi, -1.0))) < 0.01
 
 func _is_ground(n: MeshInstance3D) -> bool:
 	## Große Flächen (Boden, Straße) bleiben immer sichtbar.
