@@ -286,6 +286,7 @@ const OBJEKT_HOEHE := {"H": 1.15, "stuhl": 0.9, "sessel": 1.0, "pflanze": 1.2, "
 ## Alle Bilder haben denselben Maßstab (MOEBEL_PX_PRO_M Pixel je Meter), die Breite folgt aus dem Bild.
 const MOEBEL_PX_PRO_M := 512.0 / 3.4
 const MOEBEL_BILD := {
+	"kommode": {"sued": "res://assets/objekte/einrichtung/moebel_neu/kommode_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/kommode_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/kommode_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/kommode_ost.png"},
 	"regal": {"sued": "res://assets/objekte/einrichtung/moebel_neu/regal_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/regal_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/regal_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/regal_ost.png"},
 	"schreibtisch": {"sued": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_ost.png"},
 	"tisch": {"sued": "res://assets/objekte/einrichtung/moebel_neu/tisch_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/tisch_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/tisch_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/tisch_ost.png"},
@@ -299,7 +300,7 @@ const MOEBEL_BILD := {
 const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
 ## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
 ## Grundriss-Code eines Möbelstücks ohne Beute und sein Typ im Bildschlüssel MOEBEL_BILD.
-const MOEBEL_TYP_FUER_CODE := {"R": "regal", "P": "schreibtisch", "Z": "zeitung"}
+const MOEBEL_TYP_FUER_CODE := {"R": "regal", "G": "kommode", "P": "schreibtisch", "Z": "zeitung"}
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
 const GEMAELDE_BILD := "res://assets/objekte/einrichtung/bild.png"
@@ -338,7 +339,7 @@ const ITEMS := {
 	"kasse": {"name": "beute.kasse.name", "gewicht": 0.5, "groesse": "mittel", "icon": "kasse"},
 	# Dekoration: nichts drin, nur zum Öffnen und Durchsuchen (kein Wert)
 	"deko_regal": {"name": "deko.regal.name", "gewicht": 0, "groesse": "klein"},
-	"deko_regal_2": {"name": "deko.regal.name", "gewicht": 0, "groesse": "klein"},
+	"deko_kommode_2": {"name": "deko.kommode.name", "gewicht": 0, "groesse": "klein"},
 	"deko_regal_3": {"name": "deko.regal.name", "gewicht": 0, "groesse": "klein"},
 	"deko_zeitung": {"name": "deko.zeitung.name", "gewicht": 0, "groesse": "klein"},
 	"deko_vitrine": {"name": "deko.vitrine.name", "gewicht": 0, "groesse": "klein"},
@@ -591,7 +592,7 @@ const ZIELE_ROH := {
 				[160, 16, 176, 32, "W"],
 				[176, 16, 224, 32, "."],
 				[224, 16, 256, 32, "R"],
-				[176, 16, 208, 32, "R"],
+				[176, 16, 208, 32, "G"],
 				[272, 16, 288, 32, "W"],
 				[32, 32, 48, 48, "W"],
 				[160, 32, 176, 48, "W"],
@@ -678,7 +679,7 @@ const ZIELE_ROH := {
 		"loot": [
 			{"id": "kassette", "pos": [15, 5], "kat": "bargeld", "value": 20000},
 			{"id": "deko_regal", "pos": [4, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_regal_2", "pos": [12, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_kommode_2", "pos": [12, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_regal_4", "pos": [15, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_vitrine", "pos": [8, 3], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "uhren", "pos": [4, 4], "kat": "schmuck", "value": 3000},
@@ -1117,7 +1118,7 @@ const DEKO := {
 	],
 	"kuriositaet": [
 		{"kind": "stuhl", "rect": [176, 96, 192, 112], "blick": "ost"},  # Stuhl Nr. 10, westlich des Tisches (12,6), Sitz nach Osten zum Tisch
-		{"kind": "stuhl", "rect": [208, 96, 224, 112], "blick": "west"},  # Stuhl Nr. 11, östlich des Tisches (12,6), Sitz nach Westen zum Tisch; Reihe 5 bleibt für die Sicht von der Mitteltür frei
+		{"kind": "stuhl", "rect": [192, 112, 208, 128], "blick": "nord"},  # Stuhl Nr. 11, unter dem Tisch (12,6) an der Südkante auf (12,7), Sitz nach Norden zum Tisch
 		{"kind": "tisch", "rect": [192, 96, 208, 112]},  # Tisch zwischen den Stühlen Nr. 10 und 11, Feld (12,6): beide Stühle stehen an seiner Kante
 		{"kind": "tisch", "rect": [240, 80, 256, 96]},  # Tisch für die Geldkassette, Feld (15,5) auf Höhe der Mitteltür: von dort aus zu sehen
 		{"kind": "pflanze", "rect": [256, 128, 272, 144]},  # Ostraum, Südostecke, Feld (16,8): Blickfang am Ende der Sitzecke

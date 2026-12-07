@@ -4,7 +4,7 @@ extends SceneTree
 ## Aufruf: godot --headless --path . --script res://tests/test_moebel_3d.gd
 const MOEBEL := ["R", "P", "Z", "G"]
 ## Regale und Schränke stehen immer an einer Wand (docs/RAUMREGELN.md, Abschnitt 2)
-const WANDMOEBEL := ["R"]
+const WANDMOEBEL := ["R", "G"]
 
 var _fails := 0
 var _geprueft := 0
