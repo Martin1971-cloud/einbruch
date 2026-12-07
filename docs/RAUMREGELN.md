@@ -21,6 +21,7 @@ Wenn eine Regel und ein bestehender Grundriss sich widersprechen, gewinnt die Re
   Die Stufe bestimmt, ob ein Objekt die Sicht verdeckt.
 - **Fahrzeuge und alles mit Rädern** stehen auf dem Boden. Die Bildfläche endet an der Bodenlinie.
 - **Objekte stehen an einer Wand oder frei im Raum.** Nie in einer Wand, nie halb darin.
+- **Regale und Schränke stehen immer an einer Wand.** Die Öffnung (Vorderseite) zeigt in den Raum, die Rückwand liegt an der Wand. Ein Regal steht mit seiner langen Seite an der Wand, nicht nur mit einer Schmalseite.
 - **Alle Objekte stehen von Beginn an im Grundriss,** mit und ohne Beute, unabhängig vom Ermittlungsstand. Der Grundriss ist die Grundlage für den Aufbau, deshalb fehlt nie ein Objekt.
 - **Beute im Grundriss:** Jedes Objekt mit Beute hat einen goldenen Kreis, auch ein Wandbild. Objekte ohne Beute (Deko) haben keinen Kreis. So erkennt man im Grundriss, was Beute ist.
 - **Der Ermittlungsstand bestimmt nur die Wertangabe:** ohne Ermittlung kein Wert, mit „Umsehen“ ein gerundeter Wert, mit „Informant“ der genaue Wert.

@@ -3,6 +3,8 @@ extends SceneTree
 ## Steht ein Möbel an einer Wand, zeigt seine Raumseite in den Raum (Gegenseite der Wand). Ohne Wand zeigt es nach Süden.
 ## Aufruf: godot --headless --path . --script res://tests/test_moebel_3d.gd
 const MOEBEL := ["R", "P", "Z", "G"]
+## Regale und Schränke stehen immer an einer Wand (docs/RAUMREGELN.md, Abschnitt 2)
+const WANDMOEBEL := ["R"]
 
 var _fails := 0
 var _geprueft := 0
@@ -32,16 +34,17 @@ func _run() -> void:
 			var seiten := ExecWelt.moebel_wand_seiten(t, r)
 			var front := ExecWelt.moebel_front(t, r)
 			if seiten.is_empty():
+				_check(not String(r[4]) in WANDMOEBEL, "%s: Regal oder Schrank steht an einer Wand" % bezeichnung)
 				_check(front == Vector2i(0, 1), "%s: ohne Wand zeigt es nach Süden" % bezeichnung)
 				continue
 			# An mehreren Wänden zählt die Wand an der langen Seite (siehe moebel_front)
 			var lang_x: bool = int(r[2]) - int(r[0]) >= int(r[3]) - int(r[1])
-			var wand_lang: Vector2i = seiten[0]
+			var erwartet: Vector2i = Vector2i(0, 1) if int(r[2]) - int(r[0]) > int(r[3]) - int(r[1]) else -seiten[0]
 			for d in seiten:
 				if (d.y != 0) == lang_x:
-					wand_lang = d
+					erwartet = -d
 					break
-			_check(front == -wand_lang, "%s: Raumseite liegt der Wand an der langen Seite gegenüber" % bezeichnung)
+			_check(front == erwartet, "%s: Raumseite liegt der Wand an der langen Seite gegenüber" % bezeichnung)
 			_check(not front in seiten, "%s: Raumseite ist nicht die Wandseite" % bezeichnung)
 			var mx := int((int(r[0]) + int(r[2])) * 0.5)
 			var my := int((int(r[1]) + int(r[3])) * 0.5)

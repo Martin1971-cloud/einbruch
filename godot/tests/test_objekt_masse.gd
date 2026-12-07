@@ -10,9 +10,7 @@ var _main: Node
 var _ex: Node
 var _geprueft := 0
 
-const HOEHEN := {
-	"zeitung": "Z", "pflanze": "pflanze", "stuhl": "stuhl", "sessel": "sessel", "kasse": "kasse", "rundtisch": "rundtisch",
-}
+const HOEHEN := {"kasse": "kasse"}
 const WAND_CODES := ["W", "D", "F"]
 
 
@@ -45,12 +43,10 @@ func _sprites(n: Node, liste: Array) -> Array:
 
 
 func _art(pfad: String) -> String:
-	if pfad.get_file().begins_with("stuhl_"):
-		return "stuhl"
-	for bekannt in ["regal", "zeitungsstaender", "pflanze", "kasse_aufsatz", "tisch_rund"]:
-		if pfad.ends_with(bekannt + ".png"):
-			return {"regal": "regal", "zeitungsstaender": "zeitung", "pflanze": "pflanze",
-				"kasse_aufsatz": "kasse", "tisch_rund": "rundtisch"}[bekannt]
+	if "moebel_neu/" in pfad:
+		return pfad.get_file().get_slice("_", 0)
+	if pfad.ends_with("kasse_aufsatz.png"):
+		return "kasse"
 	return ""
 
 
@@ -69,8 +65,12 @@ func _pruefe() -> void:
 		var oben: float = sp.position.y + hoehe * 0.5
 		var unten: float = sp.position.y - hoehe * 0.5
 		var sub := Vector2i(floori(sp.position.x * sb), floori(sp.position.z * sb))
-		var ziel_hoehe: float = GameData.OBJEKT_HOEHE[HOEHEN[art]]
-		_check(absf(hoehe - ziel_hoehe) < 0.02, "%s: Höhe %.2f m (Soll %.2f m)" % [art, hoehe, ziel_hoehe])
+		if "moebel_neu/" in pfad:
+			# Möbelbilder der Blickrichtungen haben alle denselben Maßstab, nicht eine feste Höhe
+			_check(absf(sp.pixel_size - 1.0 / GameData.MOEBEL_PX_PRO_M) < 1e-6, "%s: Maßstab wie die übrigen Möbel" % art)
+		else:
+			var ziel_hoehe: float = GameData.OBJEKT_HOEHE[HOEHEN[art]]
+			_check(absf(hoehe - ziel_hoehe) < 0.02, "%s: Höhe %.2f m (Soll %.2f m)" % [art, hoehe, ziel_hoehe])
 		_check(unten >= 0.05, "%s: steht auf dem Boden oder auf der Theke (Fuß %.2f m)" % [art, unten])
 		_check(oben <= wand_hoch, "%s: unter der Wandhöhe (%.2f m von %.1f m)" % [art, oben, wand_hoch])
 		_check(not (sim.ftile(sub) in WAND_CODES), "%s: liegt nicht in einer Wand" % art)
@@ -87,7 +87,7 @@ func _pruefe() -> void:
 			_check(not eintrag.is_empty(), "stuhl: steht an einem Eintrag der Dekoration")
 			if not eintrag.is_empty():
 				var richtung := str(eintrag.get("blick", "west"))
-				_check(pfad == GameData.STUHL_BILD[richtung], "stuhl: Bild zeigt nach %s wie in der Liste" % richtung)
+				_check(pfad == GameData.MOEBEL_BILD["stuhl"][richtung], "stuhl: Bild zeigt nach %s wie in der Liste" % richtung)
 	_check(_geprueft > 0, "Einrichtungsbilder gefunden (%d), Prüfung ist nicht leer" % _geprueft)
 	print("Fehler: %d" % _fails)
 	quit(1 if _fails > 0 else 0)

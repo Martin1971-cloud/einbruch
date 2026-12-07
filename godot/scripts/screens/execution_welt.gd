@@ -4,7 +4,7 @@ extends ExecGrund
 ## Die Bausteine stehen in execution_grund.gd.
 
 ## Deko: Möbel und Bilder, rein zur Ansicht. Sie gehören nicht zur Beute und blockieren nichts.
-func _build_deko(liste: Array, stuhl_bild: Dictionary) -> void:
+func _build_deko(liste: Array) -> void:
 	var sb := float(Sim.SUB)
 	var holz := Color(0.42, 0.28, 0.17)
 	var holz_hell := Color(0.55, 0.4, 0.26)
@@ -22,11 +22,11 @@ func _build_deko(liste: Array, stuhl_bild: Dictionary) -> void:
 		match String(d.kind):
 			"tisch":
 				# Tisch als Bild wie der Stuhl: ohne Kollision, die Beute liegt darauf
-				_objekt_hoch(GameData.TISCH_BILD, Vector3(cx + v.x, 0, cz + v.y), GameData.OBJEKT_HOEHE.tisch)
+				_moebel_sprite("tisch", "sued", Vector3(cx + v.x, 0, cz + v.y))
 			"stuhl":
 				# Stuhl als Bild (Sitz und Lehne): ohne Kollision, Dekoration blockiert keine Wege.
 				# Die Vorderseite zeigt zum Tresen oder Schreibtisch, an dem er steht.
-				_objekt_hoch(stuhl_bild[str(d.get("blick", "west"))], Vector3(cx + v.x, 0, cz + v.y), GameData.OBJEKT_HOEHE.stuhl)
+				_moebel_sprite("stuhl", str(d.get("blick", "west")), Vector3(cx + v.x, 0, cz + v.y))
 			"regal":
 				_box(Vector3(w, 2.0, dp), Vector3(cx, 1.0, cz), holz, 0.8)
 				for hy in [0.6, 1.3]:
@@ -54,15 +54,15 @@ func _build_deko(liste: Array, stuhl_bild: Dictionary) -> void:
 				add_child(bild)
 			"sessel":
 				# Sessel als Bild wie der Stuhl: ohne Kollision, Blickrichtung nach den Bildern der Blickrichtung
-				_objekt_hoch(GameData.SESSEL_BILD[str(d.get("blick", "west"))], Vector3(cx + v.x, 0, cz + v.y), GameData.OBJEKT_HOEHE.sessel)
+				_moebel_sprite("sessel", str(d.get("blick", "west")), Vector3(cx + v.x, 0, cz + v.y))
 			"rundtisch":
 				# Runder Tisch: Bild steht auf einem unsichtbaren Körper, der die Wege sperrt
 				var tischbreite := minf(w, dp)
 				_kollisionskasten(Vector3(tischbreite, GameData.OBJEKT_HOEHE.rundtisch, tischbreite), Vector3(cx, GameData.OBJEKT_HOEHE.rundtisch * 0.5, cz)).layers = 0
-				_objekt_hoch(GameData.RUNDTISCH_BILD, Vector3(cx + v.x, 0, cz + v.y), GameData.OBJEKT_HOEHE.rundtisch)
+				_moebel_sprite("rundtisch", "sued", Vector3(cx + v.x, 0, cz + v.y))
 			"pflanze":
 				# Palme im Topf als Bild, wie die übrigen Einrichtungsstücke
-				_objekt_hoch(GameData.PFLANZE_BILD, Vector3(cx + v.x, 0.0, cz + v.y), GameData.OBJEKT_HOEHE.pflanze)
+				_moebel_sprite("pflanze", "sued", Vector3(cx + v.x, 0.0, cz + v.y))
 			"kiste":
 				_box(Vector3(w, 0.6, dp), Vector3(cx, 0.3, cz), holz, 0.8)
 	return
@@ -298,7 +298,7 @@ func _build_world() -> void:
 
 	if fine_on:
 		_build_fine(Sim.fine_spec(cfg.target))
-		_build_deko(GameData.DEKO.get(str(cfg.target.get("id", "")), []), cfg.target.get("stuhl_bilder", GameData.STUHL_BILD))
+		_build_deko(GameData.DEKO.get(str(cfg.target.get("id", "")), []))
 		_build_lichter(cfg.target.get("lichter", []))
 	_build_extras()
 	# Beute: mit feinem Grundriss ist die Vitrine selbst ein Rechteck, sonst ein Sockel mit Absperrung
@@ -642,18 +642,9 @@ func _build_fine(spec: Dictionary) -> void:
 				# Schwelle auf Bodenhöhe: schließt die Öffnung unten, sonst sieht man durch den Spalt unter dem Blatt den Boden
 				var schwelle := Vector3(dsz.x, 0.01, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, 0.01, dsz.z)
 				_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
-			"G":
-				# Glasschrank ohne Beute: Bild im Grundrissmaß, an der Wand, ohne Vitrinendeckel
-				_moebel_bild(r, _moebel_pfad(r, "G"))
-			"R":
-				# Regal ohne Beute: schräge Ansicht als Bild, an der Wand, die Raumseite zeigt in den Raum
-				_moebel_bild(r, _moebel_pfad(r, "R"))
-			"Z":
-				# Zeitungsständer: Körper in Grundrissmaß, an der Wand
-				_moebel_koerper(r, 0.0, GameData.OBJEKT_HOEHE.Z, HOLZ_HELL)
-			"P":
-				# Schreibtisch: schräge Ansicht als Bild, an der Wand, die Raumseite zeigt in den Raum
-				_moebel_bild(r, _moebel_pfad(r, "P"))
+			"G", "R", "P", "Z":
+				# Möbel ohne Beute wie die Vitrine: Bild in der Blickrichtung der Vorderseite, steht auf der Mitte des Grundrisses
+				_moebel_sprite(GameData.MOEBEL_TYP_FUER_CODE[code], blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
 			"H":
 				# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
 				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
@@ -695,7 +686,6 @@ func _build_fine(spec: Dictionary) -> void:
 				_safe_innen[anc_s] = innen
 
 ## Farben der Einrichtung (Holz dunkel und hell)
-const HOLZ_HELL := Color(0.55, 0.4, 0.26)
 
 ## Richtungen (Felder), in denen eine Wand an das Möbelstück grenzt. Außerhalb des Grundrisses zählt als Wand.
 static func moebel_wand_seiten(target: Dictionary, r: Array) -> Array:
@@ -715,7 +705,7 @@ static func moebel_wand_seiten(target: Dictionary, r: Array) -> Array:
 	return seiten
 
 ## Raumseite eines Möbelstücks: der Gegenseite der ersten Wand. Ohne Wand zeigt es nach Süden, zur Kamera.
-## Name der Blickrichtung zum Bildschlüssel (wie SESSEL_BILD): Süden = +y, Norden = -y.
+## Name der Blickrichtung zum Bildschlüssel (wie MOEBEL_BILD): Süden = +y, Norden = -y.
 static func blick_name(front: Vector2i) -> String:
 	if front.y != 0:
 		return "sued" if front.y > 0 else "nord"
@@ -730,14 +720,9 @@ static func moebel_front(target: Dictionary, r: Array) -> Vector2i:
 	for d in seiten:
 		if (d.y != 0) == lang_x:
 			return -d
-	return -seiten[0]
-
-## Körper eines Möbelstücks in Grundrissmaß (Felder → Meter), von "unten" bis "oben". Die Seiten an einer Wand
-## rücken um die halbe Wanddicke ein: die Wand ist 0,5 m dick und auf der Feldlinie zentriert, das Möbel steht an ihrer Fläche.
-func _moebel_koerper(r: Array, unten: float, oben: float, col: Color, rough := 0.8) -> AABB:
-	var kasten := _moebel_grund(r, unten, oben)
-	_box(kasten.size, kasten.get_center(), col, rough)
-	return kasten
+	# Nur an den kurzen Seiten eine Wand: ein längliches Möbel zeigt mit der langen Seite nach Süden in den Raum,
+	# ein quadratisches mit der Wand im Rücken (nach der Wand gerichtet)
+	return Vector2i(0, 1) if int(r[2]) - int(r[0]) > int(r[3]) - int(r[1]) else -seiten[0]
 
 ## Grundfläche eines Möbelstücks, von "unten" bis "oben", mit eingerückten Wandseiten (ohne Zeichnung).
 func _moebel_grund(r: Array, unten: float, oben: float) -> AABB:
@@ -765,9 +750,11 @@ func _kasse_ablage(r: Array) -> float:
 
 ## Bild eines Möbelstücks (schräge Ansicht von oben): Breite = Länge entlang der Wand, Höhe folgt dem
 ## Seitenverhältnis des Bildes, damit nichts gestreckt wird. Die Raumseite zeigt in den Raum.
-func _moebel_pfad(r: Array, code: String) -> String:
-	var laenge := int(maxf(float(r[2] - r[0]), float(r[3] - r[1])) / float(Sim.SUB))
-	return GameData.MOEBEL_BILD[code][laenge]
+## Möbel als Bild in einer Blickrichtung (wie die Vitrine). Breite und Höhe folgen aus dem Bild und dem Maßstab MOEBEL_PX_PRO_M.
+func _moebel_sprite(typ: String, blick: String, p: Vector3) -> void:
+	var pfad: String = GameData.MOEBEL_BILD[typ][blick]
+	var tex: Texture2D = load(pfad)
+	_objekt_bild(pfad, p, float(tex.get_width()) / GameData.MOEBEL_PX_PRO_M)
 
 ## Bild, das die Beute auf ihrer Vitrinenfläche zeigt (Zieldaten "bild_unter"); leer, wenn keins eingetragen ist.
 func _bild_unter_beute(r: Array) -> String:

@@ -278,43 +278,28 @@ const TREPPE_ABGANG_BILD := "res://assets/objekte/einrichtung/treppe_og_abgang_f
 const THEKE_BILD := "res://assets/objekte/einrichtung/theke_draufsicht.png"
 ## 3D-Bild der Frontseite der Theke (Schubladenfronten, drei Felder nebeneinander), liegt an der Raumseite.
 const THEKE_FRONT_BILD := "res://assets/objekte/einrichtung/theke_front.png"
-const SCHREIBTISCH_BILD := "res://assets/objekte/einrichtung/schreibtisch.png"
-## 3D-Bild des Zeitungsständers (freigestellt, aufrecht stehend) mit Breite zu Höhe.
-const ZEITUNG_BILD := "res://assets/objekte/einrichtung/zeitungsstaender.png"
-const PFLANZE_BILD := "res://assets/objekte/einrichtung/pflanze.png"
 const KASSE_AUFSATZ_BILD := "res://assets/objekte/einrichtung/kasse_aufsatz.png"
-const RUNDTISCH_BILD := "res://assets/objekte/einrichtung/tisch_rund.png"
-## Rechteckiger Tisch als stehendes Bild (Frontansicht, Schublade und Beine).
-const TISCH_BILD := "res://assets/objekte/einrichtung/moebel/tisch_2x1.png"
 ## Echte Höhe der Einrichtung in Metern (Oberkante des Bildes). Die Breite folgt aus dem Bild,
 ## damit kein Möbelstück gestreckt wird. Gleiche Größen wie in der Raumbeschreibung.
-const OBJEKT_HOEHE := {"H": 1.15, "Z": 1.2, "stuhl": 0.9, "sessel": 1.0, "pflanze": 1.2, "kasse": 0.5, "rundtisch": 0.75, "tisch": 0.75}
-## Sessel nach Blickrichtung (Sprites aus dem Blatt, transparent)
-const SESSEL_BILD := {
-	"west": "res://assets/objekte/einrichtung/sessel_west.png",
-	"ost": "res://assets/objekte/einrichtung/sessel_ost.png",
-	"nord": "res://assets/objekte/einrichtung/sessel_nord.png",
-	"sued": "res://assets/objekte/einrichtung/sessel_sued.png",
-}
-## Bilder der Möbel im 3D-Grundriss (schräge Ansicht von oben): je Code und Länge in Feldern entlang der Wand.
-## Die Höhe folgt aus dem Seitenverhältnis des Bildes, die Breite aus der Grundfläche.
+const OBJEKT_HOEHE := {"H": 1.15, "stuhl": 0.9, "sessel": 1.0, "pflanze": 1.2, "kasse": 0.5, "rundtisch": 0.75, "tisch": 0.75}
+## Möbel und Deko in vier Blickrichtungen (Sitz, Vorderseite und Front zeigen dorthin), gerendert im Stil der Vitrine A.
+## Alle Bilder haben denselben Maßstab (MOEBEL_PX_PRO_M Pixel je Meter), die Breite folgt aus dem Bild.
+const MOEBEL_PX_PRO_M := 512.0 / 3.4
 const MOEBEL_BILD := {
-	"R": {1: "res://assets/objekte/einrichtung/moebel/regal_1x1.png", 2: "res://assets/objekte/einrichtung/moebel/regal_2x1.png", 3: "res://assets/objekte/einrichtung/moebel/regal_3x1.png"},
-	"P": {2: "res://assets/objekte/einrichtung/moebel/schreibtisch_2x1.png"},
-	"G": {2: "res://assets/objekte/einrichtung/glasschrank.png"},
+	"regal": {"sued": "res://assets/objekte/einrichtung/moebel_neu/regal_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/regal_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/regal_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/regal_ost.png"},
+	"schreibtisch": {"sued": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_ost.png"},
+	"tisch": {"sued": "res://assets/objekte/einrichtung/moebel_neu/tisch_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/tisch_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/tisch_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/tisch_ost.png"},
+	"rundtisch": {"sued": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_ost.png"},
+	"stuhl": {"sued": "res://assets/objekte/einrichtung/moebel_neu/stuhl_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/stuhl_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/stuhl_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/stuhl_ost.png"},
+	"sessel": {"sued": "res://assets/objekte/einrichtung/moebel_neu/sessel_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/sessel_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/sessel_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/sessel_ost.png"},
+	"pflanze": {"sued": "res://assets/objekte/einrichtung/moebel_neu/pflanze_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/pflanze_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/pflanze_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/pflanze_ost.png"},
+	"zeitung": {"sued": "res://assets/objekte/einrichtung/moebel_neu/zeitung_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/zeitung_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/zeitung_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/zeitung_ost.png"},
 }
 ## 3D-Bild des Tresors im geschlossenen Zustand (freigestellt, aufrecht stehend, Tür im Bild).
 const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
 ## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
-const REGAL_BILD := "res://assets/objekte/einrichtung/regal.png"
-## Stuhl in vier Blickrichtungen. Der Name ist die Richtung, in die der Sitz zeigt.
-## Stuhl-Bilder nach Blickrichtung (Sitz zeigt dorthin). Ein Ziel kann eigene Bilder mit "stuhl_bilder" setzen, sonst gelten diese.
-const STUHL_BILD := {
-	"west": "res://assets/objekte/einrichtung/stuhl_west.png",
-	"ost": "res://assets/objekte/einrichtung/stuhl_ost.png",
-	"nord": "res://assets/objekte/einrichtung/stuhl_nord.png",
-	"sued": "res://assets/objekte/einrichtung/stuhl_sued.png",
-}
+## Grundriss-Code eines Möbelstücks ohne Beute und sein Typ im Bildschlüssel MOEBEL_BILD.
+const MOEBEL_TYP_FUER_CODE := {"R": "regal", "P": "schreibtisch", "Z": "zeitung"}
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
 const GEMAELDE_BILD := "res://assets/objekte/einrichtung/bild.png"
@@ -357,10 +342,9 @@ const ITEMS := {
 	"deko_regal_3": {"name": "deko.regal.name", "gewicht": 0, "groesse": "klein"},
 	"deko_zeitung": {"name": "deko.zeitung.name", "gewicht": 0, "groesse": "klein"},
 	"deko_vitrine": {"name": "deko.vitrine.name", "gewicht": 0, "groesse": "klein"},
-	"deko_schreibtisch": {"name": "deko.schreibtisch.name", "gewicht": 0, "groesse": "klein"},
 	"deko_schreibtisch_2": {"name": "deko.schreibtisch.name", "gewicht": 0, "groesse": "klein"},
 	"deko_tisch": {"name": "deko.tisch.name", "gewicht": 0, "groesse": "klein"},
-	"deko_glasschrank": {"name": "deko.glasschrank.name", "gewicht": 0, "groesse": "klein"},
+	"deko_regal_4": {"name": "deko.regal.name", "gewicht": 0, "groesse": "klein"},
 	"safe": {"name": "beute.safe.name", "gewicht": 2.5, "groesse": "mittel", "icon": "tresor"},
 	"gemaelde": {"name": "beute.gemaelde.name", "gewicht": 2, "groesse": "gross"},
 	"landschaft": {"name": "beute.landschaft.name", "gewicht": 2, "groesse": "gross"},
@@ -529,7 +513,6 @@ const ZIELE_ROH := {
 		"vorplatz_ab": 160,
 		# Gehweg westlich des Gebäudes (Felder x0, y0, x1, y1), mit dem Belag des Vorplatzes
 		"vorplatz_rechtecke": [[0, 0, 2, 20]],
-		"stuhl_bilder": {"west": "res://assets/objekte/einrichtung/stuhl_west_kurio.png", "ost": "res://assets/objekte/einrichtung/stuhl_ost_kurio.png", "nord": "res://assets/objekte/einrichtung/stuhl_nord_kurio.png", "sued": "res://assets/objekte/einrichtung/stuhl_sued_kurio.png"},
 		# Warme Lichtinseln im Erdgeschoss (Feld, Höhe über dem Boden in m, Helligkeit, Reichweite in m). Ohne Schatten.
 		"lichter": [
 			{"feld": [15, 5], "hoehe": 2.4, "energie": 1.6, "reichweite": 4.5},  # Lampe über der Kasse, aus der Ostseite durch die Mitteltür zu sehen
@@ -542,10 +525,10 @@ const ZIELE_ROH := {
 		# Grundriss nach dem Schema (Raster nach docs/RAUMREGELN.md). Erdgeschoss oben, Obergeschoss ab Zeile 12.
 		"map": [
 			"ooWWWWWWFWWWWWWWWWoo",
-			"ooWRR.....W...GG.Woo",
-			"ooW.......WRRR...Woo",
+			"ooWRR.....WRR.RR.Woo",
+			"ooW.......W......Woo",
 			"ooW.....C.W......Woo",
-			"ooWTC.C...WPP....Woo",
+			"ooWTC.C...W......Woo",
 			"ooWT......D....K.Foo",
 			"ooWT......W......Woo",
 			"ooWT......W......Woo",
@@ -568,7 +551,7 @@ const ZIELE_ROH := {
 				[80, 16, 160, 32, "."],
 				[256, 16, 272, 32, "."],
 				[48, 32, 160, 48, "."],
-				[176, 32, 208, 48, "R"],
+				[176, 32, 224, 48, "."],
 				[208, 32, 272, 48, "."],
 				[48, 48, 128, 64, "."],
 				[144, 48, 160, 64, "."],
@@ -607,7 +590,8 @@ const ZIELE_ROH := {
 				[48, 16, 80, 32, "R"],
 				[160, 16, 176, 32, "W"],
 				[176, 16, 224, 32, "."],
-				[224, 16, 256, 32, "G"],
+				[224, 16, 256, 32, "R"],
+				[176, 16, 208, 32, "R"],
 				[272, 16, 288, 32, "W"],
 				[32, 32, 48, 48, "W"],
 				[160, 32, 176, 48, "W"],
@@ -619,8 +603,8 @@ const ZIELE_ROH := {
 				[32, 64, 48, 80, "W"],
 				[64, 64, 80, 80, "C"],
 				[96, 64, 112, 80, "C"],
+				[176, 64, 208, 80, "."],
 				[160, 64, 176, 80, "W"],
-				[176, 64, 208, 80, "P"],
 				[272, 64, 288, 80, "W"],
 				[32, 80, 48, 96, "W"],
 				[48, 80, 64, 96, "T"],
@@ -694,10 +678,9 @@ const ZIELE_ROH := {
 		"loot": [
 			{"id": "kassette", "pos": [15, 5], "kat": "bargeld", "value": 20000},
 			{"id": "deko_regal", "pos": [4, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_regal_2", "pos": [12, 2], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_glasschrank", "pos": [15, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_regal_2", "pos": [12, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_regal_4", "pos": [15, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_vitrine", "pos": [8, 3], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_schreibtisch", "pos": [11, 4], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "uhren", "pos": [4, 4], "kat": "schmuck", "value": 3000},
 			{"id": "besteck", "pos": [6, 4], "kat": "metall", "value": 2000},
 			{"id": "landschaft", "pos": [3, 3], "kat": "kunst", "value": 10000, "wall": true},

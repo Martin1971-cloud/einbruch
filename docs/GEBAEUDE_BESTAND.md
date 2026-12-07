@@ -52,7 +52,7 @@ Hinweis: Regal und Zeitungsständer stehen als Beuteeinträge mit `leer`, nicht 
 | Typ | Feld | Grafik heute |
 |---|---|---|
 | Regal (`deko_regal`) | 4,1 | Bild `regal.png` (Plan), im Code offen |
-| Regal (`deko_regal_2`) | 12,2 | offen |
+| Regal (`deko_regal_2`) | 12,1 (an der Nordwand, 2 × 1) | offen |
 | Glasschrank (`deko_glasschrank`) | 15,1 | Bild `glasschrank.png` |
 | Vitrine (`deko_vitrine`) | 8,3 | Bild, Vitrine A (neu) |
 | Schreibtisch (`deko_schreibtisch`) | 11,4 | Bild `schreibtisch.png` |

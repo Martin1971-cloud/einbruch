@@ -36,7 +36,7 @@ func _run() -> void:
 		if not t.has("fine"):
 			continue
 		var liste: Array = GameData.DEKO.get(id, [])
-		var bilder: Dictionary = t.get("stuhl_bilder", GameData.STUHL_BILD)
+		var bilder: Dictionary = GameData.MOEBEL_BILD["stuhl"]
 		for d in liste:
 			if d.kind != "stuhl":
 				continue
