@@ -223,6 +223,13 @@ const OBERFLAECHEN := {
 	"boden_eiche": {"art": "boden", "datei": "boden_eiche"},
 	"boden_schachbrett": {"art": "boden", "datei": "boden_schachbrett"},
 	"boden_marmor": {"art": "boden", "datei": "boden_marmor"},
+	"boden_eiche_geoelt": {"art": "boden", "datei": "boden_eiche_geoelt"},
+	"boden_paket_eiche": {"art": "boden", "datei": "boden_paket_eiche"},
+	"vorplatz_granit": {"art": "boden", "datei": "vorplatz_granit"},
+	"vorplatz_klinker": {"art": "boden", "datei": "vorplatz_klinker"},
+	"vorplatz_kopfstein": {"art": "boden", "datei": "vorplatz_kopfstein"},
+	"vorplatz_gehweg": {"art": "boden", "datei": "vorplatz_gehweg"},
+	"vorplatz_sandstein": {"art": "boden", "datei": "vorplatz_sandstein"},
 	"wand_putz": {"art": "wand", "datei": "wand_putz"},
 	"schiffsboden": {"art": "boden", "datei": "schiffsboden"},
 	"fliese_quadrat_beige": {"art": "boden", "datei": "fliese_quadrat_beige"},
@@ -519,7 +526,10 @@ const ZIELE_ROH := {
 		"guard_rate": 10.0,   # keine Wache: die Polizei kommt nur über Streifen, wenn eine Tür oder ein Fenster zu lange offen steht (ein Dietrich-Einsatz allein löst nichts aus)
 		"escape_km": 10.0,
 		"max_volume": 200.0,
-		"oberflaeche": {"boden": "fliese_quadrat_beige", "wand": "vertaefelung", "aussen": "aussen_quader"},
+		"oberflaeche": {"boden": "boden_eiche_geoelt", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "aussen": "aussen_quader"},
+		"vorplatz_ab": 160,
+		# Gehweg westlich des Gebäudes (Felder x0, y0, x1, y1), mit dem Belag des Vorplatzes
+		"vorplatz_rechtecke": [[0, 0, 2, 20]],
 		"stuhl_bilder": {"west": "res://assets/objekte/einrichtung/stuhl_west_kurio.png", "ost": "res://assets/objekte/einrichtung/stuhl_ost_kurio.png", "nord": "res://assets/objekte/einrichtung/stuhl_nord_kurio.png", "sued": "res://assets/objekte/einrichtung/stuhl_sued_kurio.png"},
 		# Warme Lichtinseln im Erdgeschoss (Feld, Höhe über dem Boden in m, Helligkeit, Reichweite in m). Ohne Schatten.
 		"lichter": [

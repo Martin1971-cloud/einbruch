@@ -516,6 +516,7 @@ func _build_extras() -> void:
 
 func _build_fine(spec: Dictionary) -> void:
 	_build_walls(spec)
+	_build_gehwege(cfg.target.get("vorplatz_rechtecke", []))
 	var sb := float(Sim.SUB)
 	# Treppenfelder als Zellen: aufeinanderfolgende Felder sind eine einzige Treppe
 	var treppenfelder := {}
@@ -535,7 +536,7 @@ func _build_fine(spec: Dictionary) -> void:
 		# Sonst sieht man dort die dunkle Leere.
 		var code := String(r[4])
 		if code != "F":
-			_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _boden_mat(0.97), false)
+			_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _belag_fuer_feld(r, 0.97), false)
 		match code:
 			".":
 				_innenraeume.append([x0, y0, x1, y1])
@@ -1056,12 +1057,34 @@ func _L(v: Vector3) -> Vector3:
 	return v + _lift_for_floor(_floor_idx_z(v.z))
 
 ## Bodenkachel des Gebäudes als Material; die Helligkeit (tone) bleibt pro Feld erhalten.
+## Freie Flächen ab der Zeile "vorplatz_ab" (Vorplatz vor dem Gebäude) bekommen den Belag "vorplatz", alles andere den Innenboden.
+func _belag_fuer_feld(r: Array, tone: float) -> StandardMaterial3D:
+	var ab := int(cfg.target.get("vorplatz_ab", 1 << 30))
+	if String(r[4]) == "." and int(r[1]) >= ab:
+		return _belag_mat("vorplatz", tone)
+	return _boden_mat(tone)
+
+## Gehwege außerhalb des Grundrisses (Felder x0, y0, x1, y1) bekommen den Vorplatz-Belag. Sie liegen über dem Außenraum, deshalb leicht höher als die Bodenplatten.
+func _build_gehwege(rechtecke: Array) -> void:
+	for g in rechtecke:
+		var x0 := float(g[0])
+		var y0 := float(g[1])
+		var x1 := float(g[2])
+		var y1 := float(g[3])
+		var p := Vector3((x0 + x1) * 0.5, 0, (y0 + y1) * 0.5)
+		_box_m(Vector3(x1 - x0, 0.1, y1 - y0), p + Vector3(0, 0.06, 0), _belag_mat("vorplatz", 0.97), false)
+
 func _boden_mat(tone: float) -> StandardMaterial3D:
-	var key := "boden_%s_%.2f" % [GameData.oberflaeche(cfg.target, "boden", "parkett"), tone]
+	return _belag_mat("boden", tone)
+
+func _belag_mat(art: String, tone: float) -> StandardMaterial3D:
+	var bodenart := GameData.oberflaeche(cfg.target, "boden", "parkett")
+	var belag := GameData.oberflaeche(cfg.target, art, bodenart)
+	var key := "belag_%s_%.2f" % [belag, tone]
 	if _wand_cache.has(key):
 		return _wand_cache[key]
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = _kachel_bild(GameData.oberflaeche(cfg.target, "boden", "parkett"))
+	m.albedo_texture = _kachel_bild(belag)
 	# Nachtlicht ist kühl und entsättigt beiges Material. Der Ton wird deshalb leicht warm gehalten, damit der Boden beige wirkt.
 	m.albedo_color = Color(tone, tone * 0.96, tone * 0.84)
 	m.uv1_triplanar = true
