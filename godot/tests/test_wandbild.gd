@@ -27,5 +27,9 @@ func _init() -> void:
 				if f.x >= 0 and f.y >= 0 and f.x < int(t.fine.w) and f.y < int(t.fine.h) and Sim.plan_tile(t, f) == "W":
 					wand = true
 			_check(wand, "%s %s: Wandbild liegt neben einer Wand" % [tid, l.id])
+			_check(ResourceLoader.exists(str(l.get("bild", ""))), "%s %s: Gemälde hat eine vorhandene Bilddatei" % [tid, l.id])
+		for d in t.get("deko", []):
+			if str(d.get("kind", "")) == "bild":
+				_check(ResourceLoader.exists(str(d.get("bild", ""))), "%s: Wanddeko-Bild hat eine vorhandene Bilddatei" % tid)
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)

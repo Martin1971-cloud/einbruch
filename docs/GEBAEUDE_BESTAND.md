@@ -71,7 +71,7 @@ Hinweis: Regal und Zeitungsständer stehen als Beuteeinträge mit `leer`, nicht 
 | Pflanze | 11,8–12,9 (176,128,192,144) | – | Bild |
 | Pflanze OG | 16,18–17,19 (256,288,272,304) | – | Bild |
 | Sessel | 16,6–17,7 (256,96,272,112) | west | Bild |
-| Bild (Wand) | 16,3–17,4 (268,56,272,72) | – | Bild `bild.png` |
+| Bild (Wand) | 16,3–17,4 (268,56,272,72) | – | Bild `wandbild_landschaft.png` |
 
 Fehlt im Gebäude (laut Bestand): Stühle Nr. 10 und 11 sind in `DEKO` drin. Pflanze Nr. 14 und Bild Nr. 7 sind bereits eingetragen.
 

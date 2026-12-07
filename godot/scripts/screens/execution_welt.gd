@@ -38,15 +38,17 @@ func _build_deko(liste: Array) -> void:
 				var raum := _building_box(cfg.target).get_center()
 				var bild := MeshInstance3D.new()
 				var bild_quad := QuadMesh.new()
+				# Höhe aus dem Seitenverhältnis des Bildes: der Rahmen wird nicht verzerrt
+				var seite := _seitenverhaeltnis(d.get("bild", GameData.GEMAELDE_BILD))
 				if bw < bd:
 					var zum_raum := 1.0 if cx < raum.x else -1.0
-					bild_quad.size = Vector2(bd, 0.9)
+					bild_quad.size = Vector2(bd, bd / seite)
 					bild.rotation.y = zum_raum * PI * 0.5
 					# Bildfläche liegt an der Wand: vom Wandrand her um den halben Abstand zum Raum versetzt
 					bild.position = Vector3(cx - zum_raum * (bw * 0.5 - 0.004), 1.5, cz)
 				else:
 					var zum_raum_z := 1.0 if cz < raum.y else -1.0
-					bild_quad.size = Vector2(bw, 0.9)
+					bild_quad.size = Vector2(bw, bw / seite)
 					bild.rotation.y = 0.0 if zum_raum_z > 0.0 else PI
 					bild.position = Vector3(cx, 1.5, cz - zum_raum_z * (bd * 0.5 - 0.004))
 				bild.mesh = bild_quad
@@ -464,14 +466,29 @@ func _building_box(target: Dictionary) -> Rect2:
 	# Mit Rand um das Gebäude
 	return Rect2(mn - Vector2(1.5, 1.5), (mx - mn) + Vector2(3.0, 3.0))
 
+## Seitenverhältnis (Breite : Höhe) eines Bildes, damit Wandbilder nicht verzerrt werden.
+func _seitenverhaeltnis(pfad: String) -> float:
+	var tex := load(pfad) as Texture2D
+	return float(tex.get_width()) / float(tex.get_height())
+
 ## Stahltüren grau, Alarmpanel mit Lampe an der Wand des Raumes.
 func _build_extras() -> void:
-	# Gemälde an der Wand: verschwindet, sobald es abgenommen ist (siehe _sync)
+	# Gemälde an der Wand (3D-Rahmen als Bild): verschwindet, sobald es abgenommen ist (siehe execution_anzeige)
 	for l in cfg.target.loot:
 		if bool(l.get("wall", false)):
 			var pp := Vector3(l.pos[0] + 0.5, 0, l.pos[1] + 0.5)
-			_paint_nodes[l.id] = _box(Vector3(0.08, 0.8, 0.62), Vector3(pp.x - 0.46, 1.5, pp.z), Color(0.7, 0.55, 0.2), 0.3, 0.6)
-			_in_etage_heben(_paint_nodes[l.id])
+			var gemaelde := MeshInstance3D.new()
+			var quad := QuadMesh.new()
+			var breite := float(l.get("breite", 0.9))
+			quad.size = Vector2(breite, breite / _seitenverhaeltnis(str(l.bild)))
+			gemaelde.mesh = quad
+			gemaelde.material_override = _bild_mat(str(l.bild))
+			# Die Bildfläche steht an der Westwand und zeigt in den Raum (+X)
+			gemaelde.rotation.y = PI * 0.5
+			gemaelde.position = Vector3(pp.x - 0.46, 1.5, pp.z)
+			add_child(gemaelde)
+			_paint_nodes[l.id] = gemaelde
+			_in_etage_heben(gemaelde)
 	for cell in sim.doors:
 		if str(sim.doors[cell].get("kind", "")) == "stahl" and _door_nodes.has(cell):
 			var leaf := (_door_nodes[cell] as Node3D).get_child(0) as MeshInstance3D

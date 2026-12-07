@@ -318,7 +318,7 @@ const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
 const MOEBEL_TYP_FUER_CODE := {"R": "regal", "G": "kommode", "P": "schreibtisch", "Z": "zeitung"}
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
-const GEMAELDE_BILD := "res://assets/objekte/einrichtung/bild.png"
+const GEMAELDE_BILD := "res://assets/objekte/einrichtung/wandbild_landschaft.png"
 const TUER_ZUSTAND_2D := {
 	"eingangstuer": "tuer",
 	"stahltuer": "stahltuer",
@@ -708,9 +708,9 @@ const ZIELE_ROH := {
 			{"id": "deko_vitrine", "pos": [8, 3], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "uhren", "pos": [4, 4], "kat": "schmuck", "value": 3000},
 			{"id": "besteck", "pos": [6, 4], "kat": "metall", "value": 2000},
-			{"id": "landschaft", "pos": [3, 3], "kat": "kunst", "value": 10000, "wall": true},
+			{"id": "landschaft", "pos": [3, 3], "kat": "kunst", "value": 10000, "wall": true, "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png", "breite": 0.9},
 			{"id": "gemmen", "pos": [5, 13], "kat": "schmuck", "value": 7500},
-			{"id": "portraet", "pos": [3, 13], "kat": "kunst", "value": 12500, "wall": true},
+			{"id": "portraet", "pos": [3, 13], "kat": "kunst", "value": 12500, "wall": true, "bild": "res://assets/objekte/einrichtung/wandbild_portraet.png", "breite": 0.6},
 			{"id": "pergamente", "pos": [13, 16], "kat": "kunst", "value": 2500},
 			{"id": "deko_regal_3", "pos": [12, 13], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_zeitung_2", "pos": [7, 15], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
@@ -1149,6 +1149,6 @@ const DEKO := {
 		{"kind": "pflanze", "rect": [176, 128, 192, 144]},  # Ostraum, Südwestecke, Feld (11,8): Ecke an der Südwand, die Mitteltür (10,5) bleibt frei
 		{"kind": "pflanze", "rect": [256, 288, 272, 304]},              # Pflanze Nr. 14, Ecke Südost
 		{"kind": "sessel", "rect": [256, 96, 272, 112], "blick": "west"},  # Sessel an der Ostwand, Feld (16,6): Sitz zum Raum, neben der Lampe über der Kasse
-		{"kind": "bild", "rect": [268, 56, 272, 72], "bild": "res://assets/objekte/einrichtung/bild.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
+		{"kind": "bild", "rect": [268, 56, 272, 72], "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
 	],
 }

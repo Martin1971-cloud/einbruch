@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvc3c4f4ey163"
-path="res://.godot/imported/bild.png-1a225f78e107c3b1556ea5b7e4b3ab2a.ctex"
+uid="uid://db20htdmtokrh"
+path="res://.godot/imported/wandbild_portraet.png-c4a0acf4eb52d14e8dec9aa96629c62a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/einrichtung/bild.png"
-dest_files=["res://.godot/imported/bild.png-1a225f78e107c3b1556ea5b7e4b3ab2a.ctex"]
+source_file="res://assets/objekte/einrichtung/wandbild_portraet.png"
+dest_files=["res://.godot/imported/wandbild_portraet.png-c4a0acf4eb52d14e8dec9aa96629c62a.ctex"]
 
 [params]
 
