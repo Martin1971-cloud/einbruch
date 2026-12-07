@@ -522,7 +522,7 @@ const ZIELE_ROH := {
 		"name": "ziel.kuriositaet.name",
 		"info": "ziel.kuriositaet.info",
 		"desc": "ziel.kuriositaet.desc",
-		"bild_unter": {"pergamente": "res://assets/objekte/einrichtung/moebel/tisch_2x1.png"},
+		"bild_unter": {"pergamente": "tisch"},  # Möbeltyp aus MOEBEL_BILD, Vierrichtungs-Sprite wie bei den anderen Tischen
 		# Grundriss nach dem Schema (Raster nach docs/RAUMREGELN.md). Erdgeschoss oben, Obergeschoss ab Zeile 12.
 		"map": [
 			"ooWWWWWWFWWWWWWWWWoo",

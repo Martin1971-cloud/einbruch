@@ -660,7 +660,7 @@ func _build_fine(spec: Dictionary) -> void:
 				# Beute mit eigenem Bild (Tisch) bleibt in der Vitrinen-Logik: Sicherung und Alarm wie gehabt, sichtbar ist das Bild
 				var bild_unter := _bild_unter_beute(r)
 				if bild_unter != "":
-					_moebel_bild(r, bild_unter)
+					_moebel_sprite(bild_unter, blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
 					continue
 				# Die Vorderseite zeigt in den Raum, daher das Bild der Richtung, in die die Front schaut
 				var richtung := blick_name(moebel_front(cfg.target, r))
@@ -765,21 +765,6 @@ func _bild_unter_beute(r: Array) -> String:
 		if lage == feld and bilder.has(l.id):
 			return bilder[l.id]
 	return ""
-
-func _moebel_bild(r: Array, pfad: String) -> void:
-	var kasten := _moebel_grund(r, 0.0, 0.0)
-	var front := moebel_front(cfg.target, r)
-	var breite := kasten.size.x if front.y != 0 else kasten.size.z
-	var tex: Texture2D = load(pfad)
-	var hoehe := breite * float(tex.get_height()) / float(tex.get_width())
-	var quad := QuadMesh.new()
-	quad.size = Vector2(breite, hoehe)
-	var mi := MeshInstance3D.new()
-	mi.mesh = quad
-	mi.material_override = _bild_mat(pfad)
-	mi.position = Vector3(kasten.get_center().x, BODEN_OBEN + hoehe * 0.5, kasten.get_center().z)
-	mi.rotation.y = atan2(float(front.x), float(front.y))
-	add_child(mi)
 
 ## Unsichtbarer Kollisionskörper der Vitrine: ohne Umriss und ohne Zeichnung (layers 0). Die Sichtbarkeit
 ## wird jeden Frame gesetzt, deshalb steuert hier die Ebene und nicht das Flag "visible".

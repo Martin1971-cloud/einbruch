@@ -62,7 +62,7 @@ func _run() -> void:
 			for l in t.loot:
 				gefunden = gefunden or l.id == beute
 			_check(gefunden, "%s: Bild unter %s, aber die Beute fehlt" % [id, beute])
-			_check(ResourceLoader.exists(t.bild_unter[beute]), "%s: Bild unter %s fehlt" % [id, beute])
+			_check(GameData.MOEBEL_BILD.has(t.bild_unter[beute]), "%s: Möbeltyp unter %s fehlt" % [id, beute])
 			_geprueft += 1
 	print("Geprüft: %d Möbel" % _geprueft)
 	print("Ergebnis: %d Fehler" % _fails)
