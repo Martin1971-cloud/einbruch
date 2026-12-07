@@ -271,6 +271,21 @@ const VITRINE_DECKEL_BILD := {
 	"sued": "res://assets/objekte/einrichtung/vitrine_a/deckel_sued.png",
 }
 ## Stehende Treppenbilder: Erdgeschoss (steigt) und Obergeschoss (Abgang nach unten).
+# Lange Vitrine: fünf Felder, eine Fläche ohne Trennwände. Die Bilder sind mit PX_PRO_M skaliert, nicht auf Felder.
+const VITRINE_LANG_LAENGE := 5
+const VITRINE_LANG_PX_PRO_M := 1024.0 / 5.6
+const VITRINE_LANG_KORPUS_BILD := {
+	"sued": "res://assets/objekte/einrichtung/vitrine_lang/korpus_sued.png",
+	"west": "res://assets/objekte/einrichtung/vitrine_lang/korpus_west.png",
+	"nord": "res://assets/objekte/einrichtung/vitrine_lang/korpus_nord.png",
+	"ost": "res://assets/objekte/einrichtung/vitrine_lang/korpus_ost.png",
+}
+const VITRINE_LANG_DECKEL_BILD := {
+	"sued": "res://assets/objekte/einrichtung/vitrine_lang/deckel_sued.png",
+	"west": "res://assets/objekte/einrichtung/vitrine_lang/deckel_west.png",
+	"nord": "res://assets/objekte/einrichtung/vitrine_lang/deckel_nord.png",
+	"ost": "res://assets/objekte/einrichtung/vitrine_lang/deckel_ost.png",
+}
 const TREPPE_FREISTELLER_BILD := "res://assets/objekte/einrichtung/treppe_kurio_freisteller_5.png"
 const TREPPE_ABGANG_BILD := "res://assets/objekte/einrichtung/treppe_og_abgang_freisteller.png"
 ## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
@@ -309,6 +324,14 @@ const TUER_ZUSTAND_2D := {
 	"stahltuer": "stahltuer",
 }
 ## 3D-Bilder der Fenster, Schlüssel "fenster" im Ziel. Die Sprossen-, Milchglas- und Bleiglas-Fenster sind Vorrat für weitere Gebäude.
+# Fensterrahmen mit Sprossen und Fensterbank, in vier Richtungen gerendert. Das Glas ist eine eigene Fläche.
+const FENSTER_RAHMEN_PX_PRO_M := 512.0 / 3.4
+const FENSTER_RAHMEN_BILD := {
+	"sued": "res://assets/objekte/zustand/3d/fenster_rahmen_sued.png",
+	"west": "res://assets/objekte/zustand/3d/fenster_rahmen_west.png",
+	"nord": "res://assets/objekte/zustand/3d/fenster_rahmen_nord.png",
+	"ost": "res://assets/objekte/zustand/3d/fenster_rahmen_ost.png",
+}
 const FENSTER_BILD := {
 	"schaufenster": "res://assets/objekte/tueren/schaufenster.png",
 	"fenster_sprossen": "res://assets/objekte/zustand/3d/fenster_sprossen.png",
@@ -343,7 +366,7 @@ const ITEMS := {
 	"deko_regal_3": {"name": "deko.regal.name", "gewicht": 0, "groesse": "klein"},
 	"deko_zeitung": {"name": "deko.zeitung.name", "gewicht": 0, "groesse": "klein"},
 	"deko_vitrine": {"name": "deko.vitrine.name", "gewicht": 0, "groesse": "klein"},
-	"deko_schreibtisch_2": {"name": "deko.schreibtisch.name", "gewicht": 0, "groesse": "klein"},
+	"deko_zeitung_2": {"name": "deko.zeitung.name", "gewicht": 0, "groesse": "klein"},
 	"deko_tisch": {"name": "deko.tisch.name", "gewicht": 0, "groesse": "klein"},
 	"deko_regal_4": {"name": "deko.regal.name", "gewicht": 0, "groesse": "klein"},
 	"safe": {"name": "beute.safe.name", "gewicht": 2.5, "groesse": "mittel", "icon": "tresor"},
@@ -523,6 +546,7 @@ const ZIELE_ROH := {
 		"info": "ziel.kuriositaet.info",
 		"desc": "ziel.kuriositaet.desc",
 		"bild_unter": {"pergamente": "tisch"},  # Möbeltyp aus MOEBEL_BILD, Vierrichtungs-Sprite wie bei den anderen Tischen
+		"vitrinen_lang": [[80, 208, 160, 224]],  # Subfelder der langen Vitrine im Obergeschoss, eine Fläche statt fünf Kästen
 		# Grundriss nach dem Schema (Raster nach docs/RAUMREGELN.md). Erdgeschoss oben, Obergeschoss ab Zeile 12.
 		"map": [
 			"ooWWWWWWFWWWWWWWWWoo",
@@ -540,7 +564,7 @@ const ZIELE_ROH := {
 			"ooWWWWWWWWWWWWWWWWoo",
 			"ooW..CCCCC..RR...Woo",
 			"ooWT.............Foo",
-			"ooWT...PP.........Woo",
+			"ooWT...ZZ.........Woo",
 			"ooW..........CC..Woo",
 			"ooW..............Woo",
 			"ooW..............Woo",
@@ -635,7 +659,7 @@ const ZIELE_ROH := {
 				[272, 224, 288, 240, "F"],
 				[32, 240, 48, 256, "W"],
 				[48, 240, 64, 256, "T"],
-				[112, 240, 144, 256, "P"],
+				[112, 240, 144, 256, "Z"],
 				[272, 240, 288, 256, "W"],
 				[32, 256, 48, 272, "W"],
 				[48, 256, 64, 272, "T"],
@@ -689,7 +713,7 @@ const ZIELE_ROH := {
 			{"id": "portraet", "pos": [3, 13], "kat": "kunst", "value": 12500, "wall": true},
 			{"id": "pergamente", "pos": [13, 16], "kat": "kunst", "value": 2500},
 			{"id": "deko_regal_3", "pos": [12, 13], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_schreibtisch_2", "pos": [7, 15], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_zeitung_2", "pos": [7, 15], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 		],
 		"guards": [],
 		"facts": [

@@ -42,6 +42,10 @@ func _sichtbar(n: Node, name: String) -> bool:
 
 func _speichern(name: String) -> String:
 	var bild := root.get_texture().get_image()
+	# Im Headless-Modus wird nichts gerendert, dann gibt es kein Bild zum Speichern. Die Prüfungen laufen trotzdem.
+	if bild == null:
+		print("  (kein Bild im Headless-Modus, %s nicht gespeichert)" % name)
+		return ""
 	var pfad := ProjectSettings.globalize_path("user://" + name)
 	bild.save_png(pfad)
 	print("  Bild: " + pfad)

@@ -561,8 +561,9 @@ func _build_fine(spec: Dictionary) -> void:
 				var fsz := _wand_groesse(sz, anc_w)
 				# Der Fensterrahmen hat die Dicke der Wand (0,5 m) und liegt in der Öffnung
 				var fenster_entlang_x: bool = (int(r[2]) - int(r[0])) > (int(r[3]) - int(r[1]))
-				var fenster_groesse := Vector3(fsz.x, WALL_H, WAND_DICKE_3D) if fenster_entlang_x else Vector3(WAND_DICKE_3D, WALL_H, fsz.z)
-				_box(fenster_groesse, p + Vector3(0, WALL_H * 0.5, 0), Color(0.2, 0.24, 0.34), 0.9)
+				# Rahmen als Bild in Blickrichtung des Raums; unten auf der Fensterbank-Höhe
+				var rahmen: String = GameData.FENSTER_RAHMEN_BILD[_fenster_blick(anc_w, fenster_entlang_x)]
+				_objekt_bild(rahmen, p, float(load(rahmen).get_width()) / GameData.FENSTER_RAHMEN_PX_PRO_M, 0.45)
 				# Glasscheibe: zerbricht beim Öffnen (siehe _sync)
 				_window_nodes[anc_w] = _box_m(Vector3(fsz.x * 0.6, WALL_H - 0.9, fsz.z * 0.6), p + Vector3(0, 0.45 + (WALL_H - 0.9) * 0.5, 0), _bild_mat(GameData.FENSTER_BILD[str(cfg.target.get("fenster", "schaufenster"))]))
 			"D":
@@ -664,16 +665,19 @@ func _build_fine(spec: Dictionary) -> void:
 					continue
 				# Die Vorderseite zeigt in den Raum, daher das Bild der Richtung, in die die Front schaut
 				var richtung := blick_name(moebel_front(cfg.target, r))
-				for feld in _felder_je_bild(x0, y0, x1, y1):
-					_objekt_bild(GameData.VITRINE_KORPUS_BILD[richtung], feld, 1.0)
 				# Glasdeckel als Bild in derselben Schrägansicht wie der Korpus, auf dessen Oberkante. Beim Öffnen verschwindet er (siehe _sync).
 				var anc_c := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var deckel: Array = []
-				for feld in _felder_je_bild(x0, y0, x1, y1):
-					var dk := _objekt_bild(GameData.VITRINE_DECKEL_BILD[richtung], feld, 1.0)
-					# Glas ist halbdurchsichtig: mit Alpha-Schnitt würde es zu einer undurchsichtigen Platte
-					dk.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
-					deckel.append(dk)
+				if r.slice(0, 4) in cfg.target.get("vitrinen_lang", []):
+					# Lange Vitrine: ein Korpus- und ein Deckelbild über die ganze Länge
+					var mitte := Vector3((x0 + x1) * 0.5, 0.0, (y0 + y1) * 0.5)
+					_objekt_bild(GameData.VITRINE_LANG_KORPUS_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_KORPUS_BILD[richtung]))
+					deckel.append(_deckel_bild(GameData.VITRINE_LANG_DECKEL_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_DECKEL_BILD[richtung])))
+				else:
+					for feld in _felder_je_bild(x0, y0, x1, y1):
+						_objekt_bild(GameData.VITRINE_KORPUS_BILD[richtung], feld, 1.0)
+					for feld in _felder_je_bild(x0, y0, x1, y1):
+						deckel.append(_deckel_bild(GameData.VITRINE_DECKEL_BILD[richtung], feld, 1.0))
 				_case_lids[anc_c] = deckel
 			"S":
 				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56))
@@ -814,6 +818,28 @@ func _felder_je_bild(x0: float, y0: float, x1: float, y1: float) -> Array:
 		for fx in range(int(round(x0)), int(round(x1))):
 			mitten.append(Vector3(fx + 0.5, 0, fy + 0.5))
 	return mitten
+
+## Blickrichtung des Fensterrahmens: die Seite, auf der der Raum liegt. Ein Feld gilt als Raum, wenn es kein Außen-, Wand- oder Fensterfeld ist.
+func _fenster_blick(anc: Vector2i, entlang_x: bool) -> String:
+	if entlang_x:
+		return "sued" if _im_raum(anc + Vector2i(0, 1)) else "nord"
+	return "ost" if _im_raum(anc + Vector2i(1, 0)) else "west"
+
+func _im_raum(f: Vector2i) -> bool:
+	var karte: Array = cfg.target.map
+	if f.y < 0 or f.y >= karte.size() or f.x < 0 or f.x >= String(karte[f.y]).length():
+		return false
+	return not String(karte[f.y]).substr(f.x, 1) in ["o", "W", "F"]
+
+## Breite eines langen Vitrinenbildes in Metern: Pixel durch Maßstab, damit die Bilder gleich groß sind wie die übrigen Möbel.
+func _breite_lang(pfad: String) -> float:
+	return float(load(pfad).get_width()) / GameData.VITRINE_LANG_PX_PRO_M
+
+## Glasdeckel: halbdurchsichtig, deshalb ohne Alpha-Schnitt (sonst wird er zu einer undurchsichtigen Platte).
+func _deckel_bild(pfad: String, p: Vector3, breite: float) -> Sprite3D:
+	var dk := _objekt_bild(pfad, p, breite)
+	dk.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	return dk
 
 ## Frontseite der Theke am Südende, also der Seite, die von der Kamera gesehen wird: ein Schubladenfeld, aufrecht, Unterkante am Boden.
 func _theke_front(p: Vector3, sz: Vector3) -> void:
@@ -1029,10 +1055,12 @@ func _L(v: Vector3) -> Vector3:
 	return v + _lift_for_floor(_floor_idx_z(v.z))
 
 ## Bodenkachel des Gebäudes als Material; die Helligkeit (tone) bleibt pro Feld erhalten.
-## Freie Flächen ab der Zeile "vorplatz_ab" (Vorplatz vor dem Gebäude) bekommen den Belag "vorplatz", alles andere den Innenboden.
+## Freie Flächen im Erdgeschoss ab der Zeile "vorplatz_ab" (Vorplatz vor dem Gebäude) bekommen den Belag "vorplatz",
+## alles andere den Innenboden. Obergeschosse sind Innenräume: dort gilt der Innenboden auch für freie Felder,
+## sonst entstehen helle Flächen rund um die Möbel.
 func _belag_fuer_feld(r: Array, tone: float) -> StandardMaterial3D:
 	var ab := int(cfg.target.get("vorplatz_ab", 1 << 30))
-	if String(r[4]) == "." and int(r[1]) >= ab:
+	if String(r[4]) == "." and int(r[1]) >= ab and _floor_idx_z(float(r[1]) / Sim.SUB) == 0:
 		return _belag_mat("vorplatz", tone)
 	return _boden_mat(tone)
 

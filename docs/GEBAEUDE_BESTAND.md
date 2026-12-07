@@ -57,7 +57,7 @@ Hinweis: Regal und Zeitungsständer stehen als Beuteeinträge mit `leer`, nicht 
 | Vitrine (`deko_vitrine`) | 8,3 | Bild, Vitrine A (neu) |
 | Schreibtisch (`deko_schreibtisch`) | 11,4 | Bild `schreibtisch.png` |
 | Regal OG (`deko_regal_3`) | 12,13 | offen |
-| Schreibtisch OG (`deko_schreibtisch_2`) | 7,15 | offen |
+| Zeitungsständer OG (`deko_zeitung_2`) | 7,15 | offen |
 
 ### Deko-Bilder aus `DEKO` (ohne Beute)
 
