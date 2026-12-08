@@ -84,14 +84,15 @@ func _init() -> void:
 	welt.free()
 	var abgang = load("res://scripts/screens/execution_welt.gd").new()
 	abgang._treppe_abgang(Vector3(3.5, 0, z_mitte), breite, laenge)
-	var lagen := 0
-	var summe := 0.0
+	var netze := 0
+	var laenge_ab := 0.0
 	for ch in abgang.get_children():
-		if ch is MeshInstance3D and ch.mesh is BoxMesh:
-			lagen += 1
-			summe += ch.mesh.size.z
-	_check(lagen >= 2, "OG: der Abgang besteht aus mehreren Trittflächen")
-	_check(absf(summe - laenge) < 0.001, "OG: die Trittflächen füllen die Länge der Öffnung")
+		if ch is MeshInstance3D and ch.mesh is ArrayMesh:
+			netze += 1
+			for v in ch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				laenge_ab = maxf(laenge_ab, absf(v.z))
+	_check(netze == 1, "OG: der Abgang ist ein Netz mit dem Läufer der Treppe")
+	_check(absf(laenge_ab * 2.0 - laenge) < 0.001, "OG: der Läufer füllt die Länge der Öffnung")
 	abgang.free()
 
 	print("Ergebnis: %d Fehler" % _fails)

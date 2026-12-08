@@ -295,7 +295,6 @@ const TREPPE_TRITTTIEFE := 0.3
 const TREPPE_GELAENDER_HOEHE := 0.9
 const TREPPE_FARBE := Color(0.66, 0.46, 0.28)
 const TREPPE_LAEUFER := "res://assets/objekte/einrichtung/treppe_laeufer.png"
-const TREPPE_FARBE_DUNKEL := Color(0.55, 0.36, 0.2)
 ## Geländer: warmes Messing
 const TREPPE_GELAENDER_FARBE := Color(0.92, 0.66, 0.25)
 ## Warmer Farbton über dem Läuferbild. Werte über 1 hellen es auf.

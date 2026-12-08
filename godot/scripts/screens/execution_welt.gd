@@ -479,13 +479,14 @@ func _build_extras() -> void:
 	# Gemälde an der Wand (3D-Rahmen als Bild): verschwindet, sobald es abgenommen ist (siehe execution_anzeige)
 	for l in cfg.target.loot:
 		if bool(l.get("wall", false)):
+			var bild := str(l.get("bild", GameData.GEMAELDE_BILD))
 			var pp := Vector3(l.pos[0] + 0.5, 0, l.pos[1] + 0.5)
 			var gemaelde := MeshInstance3D.new()
 			var quad := QuadMesh.new()
 			var breite := float(l.get("breite", 0.9))
-			quad.size = Vector2(breite, breite / _seitenverhaeltnis(str(l.bild)))
+			quad.size = Vector2(breite, breite / _seitenverhaeltnis(bild))
 			gemaelde.mesh = quad
-			gemaelde.material_override = _bild_mat(str(l.bild))
+			gemaelde.material_override = _bild_mat(bild)
 			# Die Bildfläche liegt an der Wand, die an seinem Feld steht: Westwand (Fläche zeigt nach +X) oder Nordwand (nach +Z).
 			# Ohne Wand im Westen, aber mit freiem Feld im Norden, hängt es an der Nordwand.
 			var feld := Vector2i(int(l.pos[0]), int(l.pos[1]))
@@ -1146,15 +1147,28 @@ func _abgang_liegt_nordwaerts(treppenfelder: Dictionary, p: Vector3) -> bool:
 			anzahl += 1
 	return anzahl > 0 and summe / anzahl < p.z
 
-## Obergeschoss: der Abgang ist eine Öffnung im Boden. Ihre Trittflächen liegen von oben sichtbar nebeneinander,
-## abwechselnd hell und dunkel, damit man die Stufen als solche erkennt.
+## Obergeschoss: der Abgang ist eine Öffnung im Boden. Er trägt denselben Läufer wie die Treppe im Erdgeschoss,
+## ein Stück Läufer über die ganze Länge der Öffnung, damit beide Treppen gleich aussehen.
 func _treppe_abgang(p: Vector3, breite: float, laenge: float) -> void:
 	var stufen := roundi(laenge / GameData.TREPPE_TRITTTIEFE)
-	var tritt := laenge / float(stufen)
-	for i in stufen:
-		var farbe := GameData.TREPPE_FARBE if i % 2 == 0 else GameData.TREPPE_FARBE_DUNKEL
-		var z := p.z - laenge * 0.5 + (i + 0.5) * tritt
-		_box_m(Vector3(breite, 0.02, tritt), Vector3(p.x, BODEN_OBEN + 0.01, z), _mat(farbe, 0.8), false)
+	var bildlaenge := GameData.TREPPE_BILD_STUFEN * laenge / float(stufen)
+	var v_ende := laenge / bildlaenge
+	# Der Knoten sitzt auf der Mitte der Öffnung, damit er wie die übrigen Teile seiner Etage zugeordnet und angehoben wird.
+	var links := -breite * 0.5
+	var rechts := breite * 0.5
+	var unten := -laenge * 0.5
+	var oben := laenge * 0.5
+	var y := BODEN_OBEN + 0.01
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_material(_treppen_material())
+	_viereck(st, [Vector3(links, y, unten), Vector3(rechts, y, unten), Vector3(rechts, y, oben), Vector3(links, y, oben)], [Vector2(0, 0), Vector2(1, 0), Vector2(1, v_ende), Vector2(0, v_ende)], Vector3.UP)
+	var mesh := ArrayMesh.new()
+	st.commit(mesh)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = Vector3(p.x, 0.0, p.z)
+	add_child(mi)
 
 ## Etagen: nur die gewählte Etage zeigen. Die Zuordnung kommt aus der Höhe (Zeile der Karte).
 func _floor_idx_z(z: float) -> int:
