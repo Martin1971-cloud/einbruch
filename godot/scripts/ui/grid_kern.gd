@@ -170,21 +170,26 @@ func _base_origin(sc: float) -> Vector2:
 	var b := _bounds()
 	return Vector2(sc * 0.5, (size.y - float(b.size.y) * sc) * 0.5) - Vector2(b.position) * sc
 
-## Rechteck (in Feldern) um das Gebäude: alle Felder außer Freiflächen, dazu Wagen und Beute, mit Rand von 2 Feldern.
+## Rechteck (in Feldern) um das Gebäude: alle belegten Felder außer Freiflächen, dazu Wagen und Beute, mit Rand von 2 Feldern.
+## Mit gewählter Etage zählt nur deren Zeilenbereich. Feingrundrisse (Unterfelder) werden über ihre Zeichen gelesen.
 func _bounds() -> Rect2i:
 	if target.is_empty():
 		return Rect2i(0, 0, 20, 12)
 	var mn := Vector2i(999, 999)
 	var mx := Vector2i(-999, -999)
 	var rows: Array = target.map
-	for y in range(rows.size()):
-		var row: String = rows[y]
-		for x in range(row.length()):
-			if row.substr(x, 1) != "o":
-				mn = Vector2i(mini(mn.x, x), mini(mn.y, y))
-				mx = Vector2i(maxi(mx.x, x), maxi(mx.y, y))
+	var y0 := 0
+	var y1 := rows.size()
+	if view_floor >= 0 and target.has("floors"):
+		y0 = int(target.floors[view_floor].rows[0])
+		y1 = mini(int(target.floors[view_floor].rows[1]), rows.size())
+	for f in _belegte_felder(y0, y1):
+		mn = Vector2i(mini(mn.x, f.x), mini(mn.y, f.y))
+		mx = Vector2i(maxi(mx.x, f.x), maxi(mx.y, f.y))
 	for k in target.get("points", {}):
 		var v := Sim._v2i(target.points[k])
+		if view_floor >= 0 and (v.y < y0 or v.y >= y1):
+			continue
 		mn = Vector2i(mini(mn.x, v.x), mini(mn.y, v.y))
 		mx = Vector2i(maxi(mx.x, v.x), maxi(mx.y, v.y))
 	# Der Wagen steht außerhalb: sein Rechteck (4,2 m lang) gehört in den Ausschnitt
@@ -198,8 +203,43 @@ func _bounds() -> Rect2i:
 	mn -= Vector2i(1, 1)
 	mx += Vector2i(1, 1)
 	mn = Vector2i(maxi(mn.x, 0), maxi(mn.y, 0))
-	mx = Vector2i(mini(mx.x, 19), mini(mx.y, 11))
+	mx = Vector2i(mini(mx.x, String(rows[0]).length() - 1), mini(mx.y, rows.size() - 1))
 	return Rect2i(mn, mx - mn + Vector2i(1, 1))
+
+var _felder_cache := {}  # Schlüssel: Ziel und Zeilenbereich; das Feinraster ändert sich nicht
+
+## Felder (in Feldkoordinaten) mit einem Zeichen außer Freifläche, nur in den Zeilen y0 bis y1 (ohne Ende).
+func _belegte_felder(y0: int, y1: int) -> Array:
+	var schluessel := "%s:%d:%d" % [str(target.get("id", "?")), y0, y1]
+	if _felder_cache.has(schluessel):
+		return _felder_cache[schluessel]
+	var out: Array = _felder_aus_karte(y0, y1) if not target.has("fine") else _felder_aus_feinraster(y0, y1)
+	_felder_cache[schluessel] = out
+	return out
+
+func _felder_aus_karte(y0: int, y1: int) -> Array:
+	var out: Array = []
+	var rows: Array = target.map
+	for y in range(y0, y1):
+		var row: String = rows[y]
+		for x in range(row.length()):
+			if row.substr(x, 1) != "o":
+				out.append(Vector2i(x, y))
+	return out
+
+func _felder_aus_feinraster(y0: int, y1: int) -> Array:
+	var out: Array = []
+	var fein: Array = Sim.paint_rows(Sim.fine_spec(target))
+	var bg := str(target.fine.get("bg", "o"))
+	for fy in range(fein.size()):
+		var cy := floori(float(fy) / Sim.SUB)
+		if cy < y0 or cy >= y1:
+			continue
+		var zeile: PackedByteArray = fein[fy]
+		for fx in range(zeile.size()):
+			if char(zeile[fx]) != bg:
+				out.append(Vector2i(floori(float(fx) / Sim.SUB), cy))
+	return out
 
 func _c(cell) -> Vector2:
 	var v := Sim._v2i(cell)
