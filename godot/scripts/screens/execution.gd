@@ -22,7 +22,7 @@ func _build_ui() -> void:
 
 	# Während der Ausführung nur Pause und Beenden aus der Leiste; Etagen, Tempo und Funk darunter
 	_pause_btn = UI.button(Texte.t("ausf.pause"), _on_pause, 110)
-	root.add_child(Navigation.leiste(main, "ausfuehrung", [_pause_btn]))
+	root.add_child(Navigation.leiste(main, "ausfuehrung", [_pause_btn], -1, str(cfg.target.id)))
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 14)
 	root.add_child(top)
@@ -31,6 +31,9 @@ func _build_ui() -> void:
 	top.add_child(_clock)
 	_status = UI.label("", 18)
 	_status.autowrap_mode = TextServer.AUTOWRAP_OFF
+	# Langer Statustext wird abgeschnitten statt die Leiste über die Fensterbreite zu schieben (der Auswertungsknopf läge sonst außerhalb)
+	_status.clip_text = true
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_status)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL

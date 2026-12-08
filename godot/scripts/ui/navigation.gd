@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Die Leiste mit einer feinen Trennlinie darunter: trennt sie von jedem Fensterinhalt, überall gleich.
 ## team_zahl: Anzahl für die Kopfzeile. -1 nimmt das bestätigte Team (Game.team); der Organisationsbildschirm gibt die Live-Auswahl mit.
-static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = [], team_zahl: int = -1) -> PanelContainer:
+static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = [], team_zahl: int = -1, ziel_id: String = "") -> PanelContainer:
 	var panel := PanelContainer.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0, 0, 0, 0)
@@ -18,18 +18,17 @@ static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = [], tea
 	box.add_theme_constant_override("separation", 0)
 	box.add_child(_zeile(main, aktiv, ausfuehrung_extra))
 	if Game.target_id != "":
-		box.add_child(_vorhaben_zeile(team_zahl))
+		box.add_child(_vorhaben_zeile(team_zahl, ziel_id))
 	panel.add_child(box)
 	return panel
 
 
 ## Kopfzeile „Vorhaben“: Ziel, Team, Wagen und Status. Sie zeigt den Stand der Vorbereitung auf jedem Fenster.
-static func _vorhaben_zeile(team_zahl: int) -> HBoxContainer:
+static func _vorhaben_zeile(team_zahl: int, ziel_id: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	# Der Name kommt vom Gebäude der laufenden Ausführung; ohne Ausführung von der Zielwahl.
-	var ziel_id: String = str(Game.ausfuehrung_cfg.get("target", {}).get("id", Game.target_id))
-	var ziel: String = Texte.t(GameData.TARGETS[ziel_id].name)
+	# Die Ausführung nennt ihr eigenes Gebäude; sonst gilt die Zielwahl.
+	var ziel: String = Texte.t(GameData.TARGETS[ziel_id if ziel_id != "" else Game.target_id].name)
 	var wagen := Texte.t(GameData.CARS[Game.car_id].name) if Game.car_id != "" else Texte.t("vorhaben.kein_wagen")
 	var anzahl := Game.team.size() if team_zahl < 0 else team_zahl
 	row.add_child(UI.label(Texte.t("vorhaben.zeile") % [ziel, anzahl, wagen], 12, Color(0.8, 0.84, 0.9)))
