@@ -79,6 +79,7 @@ var _aussen_g := PackedByteArray()   # Außenerkennung des Grundrisses (1 = auß
 var _aussen_spec := {}               # feiner Grundriss, zu dem _aussen_g gehört
 
 var _window_nodes := {}   # Glasscheiben der Schaufenster (Zelle -> Knoten)
+var _auf_platte := {}     # Beute-Id -> flaches Blatt auf einer Möbelplatte; sichtbar, solange die Beute im Raum liegt
 
 var _broken := {}         # bereits zerbrochene Scheiben
 

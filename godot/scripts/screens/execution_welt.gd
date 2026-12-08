@@ -486,9 +486,14 @@ func _build_extras() -> void:
 			quad.size = Vector2(breite, breite / _seitenverhaeltnis(str(l.bild)))
 			gemaelde.mesh = quad
 			gemaelde.material_override = _bild_mat(str(l.bild))
-			# Die Bildfläche steht an der Westwand und zeigt in den Raum (+X)
-			gemaelde.rotation.y = PI * 0.5
-			gemaelde.position = Vector3(pp.x - 0.46, 1.5, pp.z)
+			# Die Bildfläche liegt an der Wand, die an seinem Feld steht: Westwand (Fläche zeigt nach +X) oder Nordwand (nach +Z).
+			# Ohne Wand im Westen, aber mit freiem Feld im Norden, hängt es an der Nordwand.
+			var feld := Vector2i(int(l.pos[0]), int(l.pos[1]))
+			if _ist_wand(feld + Vector2i(-1, 0)) or not _ist_wand(feld + Vector2i(0, -1)):
+				gemaelde.rotation.y = PI * 0.5
+				gemaelde.position = Vector3(pp.x - 0.46, 1.5, pp.z)
+			else:
+				gemaelde.position = Vector3(pp.x, 1.5, pp.z - 0.46)
 			add_child(gemaelde)
 			_paint_nodes[l.id] = gemaelde
 			_in_etage_heben(gemaelde)
@@ -540,6 +545,7 @@ func _build_fine(spec: Dictionary) -> void:
 	var sb := float(Sim.SUB)
 	# Treppenfelder als Zellen: aufeinanderfolgende Felder sind eine einzige Treppe
 	var treppenfelder := {}
+	var wandzellen := _wand_zellen(GameData.wand_bloecke(spec.paint))
 	for r in spec.paint:
 		if String(r[4]) == "T":
 			for fy in range(floori(float(r[1]) / sb), ceili(float(r[3]) / sb)):
@@ -570,32 +576,38 @@ func _build_fine(spec: Dictionary) -> void:
 				var laenge := 1
 				while treppenfelder.has(kopf + Vector2i(0, laenge)):
 					laenge += 1
-				var treppe_p := Vector3((x0 + x1) * 0.5, 0, y0 + laenge * 0.5)
+				# Liegt links eine Wand, reicht die Treppe bis an deren Fläche (die Wand steht innerhalb ihres Feldes).
+				var links := x0 - WALL_T if wandzellen.has(Vector2i(kopf.x - 1, kopf.y)) else x0
+				var treppe_p := Vector3((links + x1) * 0.5, 0, y0 + laenge * 0.5)
 				if _floor_idx_z(p.z) == 0:
-					_treppe_stehend(treppe_p, GameData.TREPPE_FREISTELLER_BILD)
+					_treppe_steigend(treppe_p, x1 - links, laenge, _abgang_liegt_nordwaerts(treppenfelder, treppe_p))
 				else:
-					_treppe_flach(treppe_p, x1 - x0, GameData.TREPPE_ABGANG_BILD)
+					_treppe_abgang(treppe_p, x1 - links, laenge)
 			"F":
 				var anc_w := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				var fsz := _wand_groesse(sz, anc_w)
-				# Der Fensterrahmen hat die Dicke der Wand (0,5 m) und liegt in der Öffnung. Die Richtung kommt aus der
-				# Wandlage (fsz), nicht aus der Form des Rechtecks: ein Fenster über einem Feld ist quadratisch.
+				# Dicke wie die Wand (WAND_DICKE_3D), nicht die sichtbare Wandstärke: sonst ist der Sturz dünner als die Wand
+				if fsz.x > fsz.z:
+					fsz.z = WAND_DICKE_3D
+				else:
+					fsz.x = WAND_DICKE_3D
+				# Die Richtung kommt aus der Wandlage (fsz), nicht aus der Form des Rechtecks: ein Fenster über einem Feld ist quadratisch.
 				var fenster_entlang_x: bool = fsz.x > fsz.z
-				# Rahmen als Bild in Blickrichtung des Raums; unten auf der Fensterbank-Höhe
-				var rahmen: String = GameData.FENSTER_RAHMEN_BILD[_fenster_blick(anc_w, fenster_entlang_x)]
-				_objekt_bild(rahmen, p, float(load(rahmen).get_width()) / GameData.FENSTER_RAHMEN_PX_PRO_M, GameData.FENSTER_BRUSTHOEHE)
-				# Wand unter der Fensterbank und über dem Rahmen, sonst sieht man durch die Öffnung bis zum Boden
-				var fenster_achse := 2 if fenster_entlang_x else 0
-				var fenster_aussen := _aussen_seite(anc_w, fenster_achse)
 				var brust := GameData.FENSTER_BRUSTHOEHE
 				var sturz := GameData.FENSTER_STURZHOEHE
+				var fenster_rahmen := _fenster_rahmen(p, fenster_entlang_x, fsz)
+				# Wand unter der Fensterbank und über dem Sturz, sonst sieht man durch die Öffnung bis zum Boden
+				var fenster_achse := 2 if fenster_entlang_x else 0
+				var fenster_aussen := _aussen_seite(anc_w, fenster_achse)
 				var fenster_vorn := _ist_vorderwand_zeile(anc_w.y)
 				var fenster_wand := _wand_stueck(Vector3(fsz.x, brust, fsz.z), p + Vector3(0, brust * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
 				fenster_wand += _wand_stueck(Vector3(fsz.x, WALL_H - sturz, fsz.z), p + Vector3(0, sturz + (WALL_H - sturz) * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
 				if fenster_vorn:
-					_zu_vorderwand(fenster_wand)
-				# Glasscheibe: zerbricht beim Öffnen (siehe _sync)
-				_window_nodes[anc_w] = _box_m(Vector3(fsz.x * 0.6, WALL_H - 0.9, fsz.z * 0.6), p + Vector3(0, 0.45 + (WALL_H - 0.9) * 0.5, 0), _bild_mat(GameData.FENSTER_BILD[str(cfg.target.get("fenster", "schaufenster"))]))
+					_zu_vorderwand(fenster_wand + fenster_rahmen)
+				# Glasscheibe zwischen den Leisten: zerbricht beim Öffnen (siehe _sync)
+				var glas_laenge := (fsz.x if fenster_entlang_x else fsz.z) - 2.0 * GameData.FENSTER_LEISTE
+				var glas_hoehe := sturz - brust - 2.0 * GameData.FENSTER_LEISTE
+				_window_nodes[anc_w] = _box_m(_fenster_vec(fenster_entlang_x, glas_laenge, glas_hoehe, GameData.FENSTER_GLAS_DICKE), p + Vector3(0, (brust + sturz) * 0.5, 0), _mat(GameData.FENSTER_GLAS_FARBE, 0.2))
 			"D":
 				# Schlüssel wie in der Simulation (door_key): die Mitte des Türrechtecks kann in der Nachbarzelle liegen
 				var anc := sim.door_key(Vector2i(floori((float(r[0]) + float(r[2])) * 0.5), floori((float(r[1]) + float(r[3])) * 0.5)))
@@ -690,9 +702,14 @@ func _build_fine(spec: Dictionary) -> void:
 				# Körper auf der Bodenoberkante, wie das Vitrinenbild (_objekt_bild, Fuß BODEN_OBEN)
 				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, BODEN_OBEN + 0.5, 0))
 				# Beute mit eigenem Bild (Tisch) bleibt in der Vitrinen-Logik: Sicherung und Alarm wie gehabt, sichtbar ist das Bild
-				var bild_unter := _bild_unter_beute(r)
-				if bild_unter != "":
-					_moebel_sprite(bild_unter, blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
+				var beute_auf := _bild_unter_beute(r)
+				if beute_auf != "":
+					var platte := _moebel_grund(r, 0.0, 0.0).get_center()
+					var typ: String = cfg.target.bild_unter[beute_auf]
+					var blick := blick_name(moebel_front(cfg.target, r))
+					_moebel_sprite(typ, blick, platte)
+					var bild: Texture2D = load(GameData.MOEBEL_BILD[typ][blick])
+					_beute_auf_platte(beute_auf, platte, float(bild.get_height()) / GameData.MOEBEL_PX_PRO_M)
 					continue
 				# Die Vorderseite zeigt in den Raum, daher das Bild der Richtung, in die die Front schaut
 				var richtung := blick_name(moebel_front(cfg.target, r))
@@ -791,15 +808,37 @@ func _moebel_sprite(typ: String, blick: String, p: Vector3) -> void:
 	var tex: Texture2D = load(pfad)
 	_objekt_bild(pfad, p, float(tex.get_width()) / GameData.MOEBEL_PX_PRO_M)
 
-## Bild, das die Beute auf ihrer Vitrinenfläche zeigt (Zieldaten "bild_unter"); leer, wenn keins eingetragen ist.
+## Id der Beute, die auf dieser Fläche liegt und ein eigenes Möbelbild hat (Zieldaten "bild_unter"); leer, wenn keine.
 func _bild_unter_beute(r: Array) -> String:
 	var feld := Vector2i(floori(float(r[0]) / Sim.SUB), floori(float(r[1]) / Sim.SUB))
 	var bilder: Dictionary = cfg.target.get("bild_unter", {})
 	for l in cfg.target.loot:
 		var lage := Vector2i(int(l.pos[0]), int(l.pos[1]))
 		if lage == feld and bilder.has(l.id):
-			return bilder[l.id]
+			return l.id
 	return ""
+
+## Beute, die flach auf der Möbelplatte liegt: ein Blatt mit zwei Rollen an den Schmalseiten. Das Blatt ist Kind
+## der Platte-Position; Anzeige blendet es aus, sobald die Beute entwendet ist (state != ROOM).
+func _beute_auf_platte(lid: String, p: Vector3, bild_hoehe: float) -> void:
+	# Das Möbelbild ist eine Fläche, die zur Kamera steht, und verdeckt ein Blatt in ihrer Mitte. Das Blatt rückt deshalb
+	# zur Kamera hin (Ansicht von Süden, +z) vor die Fläche. Seine Höhe folgt der Platte im Bild, nicht der Maßangabe des Möbels.
+	var vor_bild := Vector3(0, 0, GameData.FLACHE_BEUTE_VOR_BILD)
+	var hoehe := BODEN_OBEN + bild_hoehe * GameData.MOEBEL_PLATTE_ANTEIL + 0.005
+	var blatt := _box_m(Vector3(0.22, 0.01, 0.3), Vector3(p.x, hoehe, p.z) + vor_bild, _mat(GameData.FLACHE_BEUTE_FARBE, 0.8), false)
+	for dz in [-0.14, 0.14]:
+		var rolle := MeshInstance3D.new()
+		var zylinder := CylinderMesh.new()
+		zylinder.top_radius = 0.025
+		zylinder.bottom_radius = 0.025
+		zylinder.height = 0.22
+		rolle.mesh = zylinder
+		rolle.material_override = _mat(GameData.FLACHE_BEUTE_FARBE, 0.6)
+		rolle.rotation = Vector3(0, 0, PI * 0.5)
+		rolle.position = Vector3(0, 0.02, dz)
+		blatt.add_child(rolle)
+	# Keine eigene Anhebung: die Zuordnung der festen Teile hebt das Blatt mit seiner Etage (siehe _build_extras)
+	_auf_platte[lid] = blatt
 
 ## Unsichtbarer Kollisionskörper der Vitrine: ohne Umriss und ohne Zeichnung (layers 0). Die Sichtbarkeit
 ## wird jeden Frame gesetzt, deshalb steuert hier die Ebene und nicht das Flag "visible".
@@ -850,18 +889,6 @@ func _felder_je_bild(x0: float, y0: float, x1: float, y1: float) -> Array:
 			mitten.append(Vector3(fx + 0.5, 0, fy + 0.5))
 	return mitten
 
-## Blickrichtung des Fensterrahmens: die Seite, auf der der Raum liegt. Ein Feld gilt als Raum, wenn es kein Außen-, Wand- oder Fensterfeld ist.
-func _fenster_blick(anc: Vector2i, entlang_x: bool) -> String:
-	if entlang_x:
-		return "sued" if _im_raum(anc + Vector2i(0, 1)) else "nord"
-	return "ost" if _im_raum(anc + Vector2i(1, 0)) else "west"
-
-func _im_raum(f: Vector2i) -> bool:
-	var karte: Array = cfg.target.map
-	if f.y < 0 or f.y >= karte.size() or f.x < 0 or f.x >= String(karte[f.y]).length():
-		return false
-	return not String(karte[f.y]).substr(f.x, 1) in ["o", "W", "F"]
-
 ## Breite eines langen Vitrinenbildes in Metern: Pixel durch Maßstab, damit die Bilder gleich groß sind wie die übrigen Möbel.
 func _breite_lang(pfad: String) -> float:
 	return float(load(pfad).get_width()) / GameData.VITRINE_LANG_PX_PRO_M
@@ -908,6 +935,30 @@ func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sp)
 	return sp
+
+## Fensterrahmen aus vier Leisten in der Öffnung: Seiten, Sturz und Fensterbank. Die Leisten haben die Tiefe der Wand,
+## damit die Laibung sichtbar bleibt. Die Fensterbank springt etwas in den Raum vor.
+func _fenster_rahmen(p: Vector3, entlang_x: bool, fsz: Vector3) -> Array:
+	var laenge := fsz.x if entlang_x else fsz.z
+	var dicke := fsz.z if entlang_x else fsz.x
+	var brust := GameData.FENSTER_BRUSTHOEHE
+	var hoehe := GameData.FENSTER_STURZHOEHE - brust
+	var b := GameData.FENSTER_LEISTE
+	var mat := _mat(GameData.FENSTER_RAHMEN_FARBE, 0.6)
+	return [
+		_box_m(_fenster_vec(entlang_x, b, hoehe, dicke), p + _fenster_pos(entlang_x, -(laenge - b) * 0.5, brust + hoehe * 0.5), mat, false),
+		_box_m(_fenster_vec(entlang_x, b, hoehe, dicke), p + _fenster_pos(entlang_x, (laenge - b) * 0.5, brust + hoehe * 0.5), mat, false),
+		_box_m(_fenster_vec(entlang_x, laenge, b, dicke), p + Vector3(0, brust + hoehe - b * 0.5, 0), mat, false),
+		_box_m(_fenster_vec(entlang_x, laenge, b, dicke + GameData.FENSTER_BANK_TIEFE), p + Vector3(0, brust + b * 0.5, 0), mat, false),
+	]
+
+## Größe eines Bauteils in der Wand: Länge entlang der Wand, Höhe, Dicke quer dazu.
+func _fenster_vec(entlang_x: bool, laenge: float, hoehe: float, dicke: float) -> Vector3:
+	return Vector3(laenge, hoehe, dicke) if entlang_x else Vector3(dicke, hoehe, laenge)
+
+## Position eines Bauteils: Abstand entlang der Wand von der Mitte, Höhe.
+func _fenster_pos(entlang_x: bool, abstand: float, y: float) -> Vector3:
+	return Vector3(abstand, y, 0.0) if entlang_x else Vector3(0.0, y, abstand)
 
 ## Übrige Wände bekommen den Röntgen-Kreis: Wände zwischen Kamera und Figur werden in der Nähe der Figur durchlässig (siehe _sync_roentgen).
 func _zu_roentgen(teile: Array) -> void:
@@ -1018,27 +1069,92 @@ func _wand_arme(zellen: Array) -> Array:
 				arme.append({"r": [cx - h, cy - 0.5, cx + h, cy + (h if quer_x else 0.0)], "h": false})
 	return arme
 
-## Treppe im Feld als stehendes Bild: die Spitze liegt auf der Decke der Etage (LEVEL_H), der Fuß auf der Bodenplatte.
-## Im Erdgeschoss steigt die Treppe, im Obergeschoss führt der Abgang nach unten. Beides ist ein Bild je Etage.
-func _treppe_stehend(p: Vector3, pfad: String) -> void:
-	var bild: Texture2D = load(pfad)
-	var breite := (LEVEL_H - BODEN_OBEN) * float(bild.get_width()) / float(bild.get_height())
-	_objekt_bild(pfad, p, breite)
+## Erdgeschoss: die Treppe steigt von der Bodenoberkante bis zur Decke des Erdgeschosses (WALL_H) in Richtung des Obergeschosses.
+## Jede Stufe ist ein Block bis zu ihrer Trittkante, so bleibt die Treppe massiv und trägt sich selbst. Zwei Geländer folgen der Steigung.
+## Läufermaterial der Stufen: das Teppichmuster mit den Goldbändern, ein Stufenabstand zwischen zwei Messingstangen.
+func _treppen_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(GameData.TREPPE_LAEUFER)
+	m.albedo_color = GameData.TREPPE_LAEUFER_TOENUNG
+	m.roughness = 0.85
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
 
+## nordwaerts: das obere Ende liegt zum niedrigeren z hin (zum Abgang), sonst zum höheren.
+## Die Treppe ist eine Schräge. Die Stufen und ihre Tiefe kommen aus dem Läuferbild: Es zeigt Trittflächen mit
+## Schatten, wie die Vorlage von oben. Das Bild wiederholt sich alle TREPPE_BILD_STUFEN Stufen entlang der Treppe.
+func _treppe_steigend(p: Vector3, breite: float, laenge: float, nordwaerts: bool) -> void:
+	var hoehe := WALL_H - BODEN_OBEN
+	var stufen := roundi(hoehe / GameData.TREPPE_STUFENHOEHE)
+	var t := laenge / stufen
+	var d := -1.0 if nordwaerts else 1.0
+	var unten := p.z - d * laenge * 0.5
+	var oben := p.z + d * laenge * 0.5
+	var links := p.x - breite * 0.5
+	var rechts := p.x + breite * 0.5
+	var bildlaenge := GameData.TREPPE_BILD_STUFEN * t
+	var v_oben := laenge / bildlaenge
+	var laeufer := SurfaceTool.new()
+	laeufer.begin(Mesh.PRIMITIVE_TRIANGLES)
+	laeufer.set_material(_treppen_material())
+	_viereck(laeufer, [Vector3(links, BODEN_OBEN, unten), Vector3(rechts, BODEN_OBEN, unten), Vector3(rechts, WALL_H, oben), Vector3(links, WALL_H, oben)], [Vector2(0, 0), Vector2(1, 0), Vector2(1, v_oben), Vector2(0, v_oben)], Vector3(0, laenge, -d * hoehe).normalized())
+	# Holzverkleidung an beiden Seiten: eine Wand an der Innenkante, die knapp über die Schräge ragt. Von oben
+	# wären senkrechte Flächen unter der Schräge sonst nicht zu sehen.
+	var verkleidung := SurfaceTool.new()
+	verkleidung.begin(Mesh.PRIMITIVE_TRIANGLES)
+	verkleidung.set_material(_treppen_holz(GameData.TREPPE_FARBE))
+	var ueber := GameData.TREPPE_VERKLEIDUNG_UEBER
+	for x in [links, rechts]:
+		var zur_treppe := Vector3.LEFT if x > p.x else Vector3.RIGHT
+		var ecken := [Vector3(x, BODEN_OBEN, unten), Vector3(x, BODEN_OBEN, oben), Vector3(x, WALL_H, oben), Vector3(x, BODEN_OBEN + ueber, unten)]
+		_viereck(verkleidung, ecken, [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], zur_treppe)
+	var mesh := ArrayMesh.new()
+	laeufer.commit(mesh)
+	verkleidung.commit(mesh)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	add_child(mi)
+	# Geländer über die ganze Treppe, bis zum oberen Ende der Schräge.
+	var gelaender_laenge := Vector2(laenge, hoehe).length()
+	var neigung := -d * atan2(hoehe, laenge)
+	for seite in [-1.0, 1.0]:
+		var rail := _box_m(Vector3(0.05, 0.05, gelaender_laenge), Vector3(p.x + seite * (breite * 0.5 - 0.04), BODEN_OBEN + GameData.TREPPE_GELAENDER_HOEHE + hoehe * 0.5, p.z), _mat(GameData.TREPPE_GELAENDER_FARBE, 0.35, 0.6), false)
+		rail.rotation.x = neigung
 
-## Abgang im Obergeschoss: das Bild liegt flach auf dem Boden der Öffnung und zeigt die Treppe von oben.
-## Die Länge folgt aus dem Bildformat, damit nichts verzerrt wird.
-func _treppe_flach(p: Vector3, breite: float, pfad: String) -> void:
-	var bild: Texture2D = load(pfad)
-	var laenge := breite * float(bild.get_height()) / float(bild.get_width())
-	var flaeche := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(breite, laenge)
-	flaeche.mesh = qm
-	flaeche.material_override = _bild_mat(pfad)
-	flaeche.rotation_degrees.x = -90.0
-	flaeche.position = Vector3(p.x, BODEN_OBEN + 0.01, p.z)
-	add_child(flaeche)
+## Ein Viereck als zwei Dreiecke. Die Treppe wird ohne Rückseitenauslese gezeichnet, deshalb ist die Reihenfolge der Ecken egal.
+func _viereck(st: SurfaceTool, ecken: Array, uvs: Array, normale: Vector3) -> void:
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.set_normal(normale)
+		st.set_uv(uvs[i])
+		st.add_vertex(ecken[i])
+
+func _treppen_holz(farbe: Color) -> StandardMaterial3D:
+	var m := _mat(farbe, 0.8)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+## Das obere Ende einer Treppe liegt beim Abgang des Obergeschosses. Der Grundriss des Obergeschosses wird beim Stapeln
+## um die Höhe der Etage verschoben, deshalb vergleichen wir die Abgangsfelder nach dieser Verschiebung mit der Treppe.
+func _abgang_liegt_nordwaerts(treppenfelder: Dictionary, p: Vector3) -> bool:
+	var verschiebung := _lift_for_floor(1).z
+	var summe := 0.0
+	var anzahl := 0
+	for f in treppenfelder:
+		var fz: float = float(f.y) + 0.5
+		if _floor_idx_z(fz) == 1:
+			summe += fz + verschiebung
+			anzahl += 1
+	return anzahl > 0 and summe / anzahl < p.z
+
+## Obergeschoss: der Abgang ist eine Öffnung im Boden. Ihre Trittflächen liegen von oben sichtbar nebeneinander,
+## abwechselnd hell und dunkel, damit man die Stufen als solche erkennt.
+func _treppe_abgang(p: Vector3, breite: float, laenge: float) -> void:
+	var stufen := roundi(laenge / GameData.TREPPE_TRITTTIEFE)
+	var tritt := laenge / float(stufen)
+	for i in stufen:
+		var farbe := GameData.TREPPE_FARBE if i % 2 == 0 else GameData.TREPPE_FARBE_DUNKEL
+		var z := p.z - laenge * 0.5 + (i + 0.5) * tritt
+		_box_m(Vector3(breite, 0.02, tritt), Vector3(p.x, BODEN_OBEN + 0.01, z), _mat(farbe, 0.8), false)
 
 ## Etagen: nur die gewählte Etage zeigen. Die Zuordnung kommt aus der Höhe (Zeile der Karte).
 func _floor_idx_z(z: float) -> int:

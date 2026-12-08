@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cv1snfowi454t"
-path="res://.godot/imported/fenster_sprossen.png-bdd5d7f585ecd90900341451e9a94cb7.ctex"
+uid="uid://b3s7dy7244cce"
+path="res://.godot/imported/treppe_laeufer.png-0ba77cf432fe11d97ee38213a8557f68.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/zustand/3d/fenster_sprossen.png"
-dest_files=["res://.godot/imported/fenster_sprossen.png-bdd5d7f585ecd90900341451e9a94cb7.ctex"]
+source_file="res://assets/objekte/einrichtung/treppe_laeufer.png"
+dest_files=["res://.godot/imported/treppe_laeufer.png-0ba77cf432fe11d97ee38213a8557f68.ctex"]
 
 [params]
 

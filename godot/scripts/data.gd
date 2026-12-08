@@ -287,8 +287,21 @@ const VITRINE_LANG_DECKEL_BILD := {
 	"nord": "res://assets/objekte/einrichtung/vitrine_lang/deckel_nord.png",
 	"ost": "res://assets/objekte/einrichtung/vitrine_lang/deckel_ost.png",
 }
-const TREPPE_FREISTELLER_BILD := "res://assets/objekte/einrichtung/treppe_kurio_freisteller_5.png"
-const TREPPE_ABGANG_BILD := "res://assets/objekte/einrichtung/treppe_og_abgang_freisteller.png"
+# Treppe als Geometrie: Steigung je Stufe und Trittlänge in m, Höhe des Geländers über der Stufe, Holzfarben
+const TREPPE_STUFENHOEHE := 0.2
+## Das Läuferbild zeigt zwei Stufen, es wiederholt sich entlang der Treppe.
+const TREPPE_BILD_STUFEN := 2
+const TREPPE_TRITTTIEFE := 0.3
+const TREPPE_GELAENDER_HOEHE := 0.9
+const TREPPE_FARBE := Color(0.66, 0.46, 0.28)
+const TREPPE_LAEUFER := "res://assets/objekte/einrichtung/treppe_laeufer.png"
+const TREPPE_FARBE_DUNKEL := Color(0.55, 0.36, 0.2)
+## Geländer: warmes Messing
+const TREPPE_GELAENDER_FARBE := Color(0.92, 0.66, 0.25)
+## Warmer Farbton über dem Läuferbild. Werte über 1 hellen es auf.
+const TREPPE_LAEUFER_TOENUNG := Color(1.55, 1.3, 1.0)
+## Holzwand an den Seiten der Treppe: so hoch über der Schräge (Meter), damit sie von oben sichtbar bleibt.
+const TREPPE_VERKLEIDUNG_UEBER := 0.6
 ## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 ## 3D-Bild der Theke von oben (freigestellt, flach): liegt auf der Oberkante, Breite zu Länge wie der Grundriss 1 zu 3.
 const THEKE_BILD := "res://assets/objekte/einrichtung/theke_draufsicht.png"
@@ -301,6 +314,8 @@ const OBJEKT_HOEHE := {"H": 1.15, "stuhl": 0.9, "sessel": 1.0, "pflanze": 1.2, "
 ## Möbel und Deko in vier Blickrichtungen (Sitz, Vorderseite und Front zeigen dorthin), gerendert im Stil der Vitrine A.
 ## Alle Bilder haben denselben Maßstab (MOEBEL_PX_PRO_M Pixel je Meter), die Breite folgt aus dem Bild.
 const MOEBEL_PX_PRO_M := 512.0 / 3.4
+# Anteil der Bildhöhe, auf dem die Tischplatte im Möbelbild liegt (von unten): dort liegt Beute, die auf dem Möbel steht
+const MOEBEL_PLATTE_ANTEIL := 0.65
 const MOEBEL_BILD := {
 	"kommode": {"sued": "res://assets/objekte/einrichtung/moebel_neu/kommode_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/kommode_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/kommode_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/kommode_ost.png"},
 	"regal": {"sued": "res://assets/objekte/einrichtung/moebel_neu/regal_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/regal_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/regal_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/regal_ost.png"},
@@ -324,24 +339,20 @@ const TUER_ZUSTAND_2D := {
 	"eingangstuer": "tuer",
 	"stahltuer": "stahltuer",
 }
-## 3D-Bilder der Fenster, Schlüssel "fenster" im Ziel. Die Sprossen-, Milchglas- und Bleiglas-Fenster sind Vorrat für weitere Gebäude.
-# Fensterrahmen mit Sprossen und Fensterbank, in vier Richtungen gerendert. Das Glas ist eine eigene Fläche.
-const FENSTER_RAHMEN_PX_PRO_M := 512.0 / 3.4
+## Fenster in 3D: Öffnung, Rahmen und Glas werden aus diesen Maßen gebaut.
 # Fensteröffnung in Metern über dem Boden: Brüstung (Unterkante) und Sturz (Oberkante). Der Rahmen füllt sie, darüber und darunter ist Wand.
 const FENSTER_BRUSTHOEHE := 0.45
 const FENSTER_STURZHOEHE := 2.15
-const FENSTER_RAHMEN_BILD := {
-	"sued": "res://assets/objekte/zustand/3d/fenster_rahmen_sued.png",
-	"west": "res://assets/objekte/zustand/3d/fenster_rahmen_west.png",
-	"nord": "res://assets/objekte/zustand/3d/fenster_rahmen_nord.png",
-	"ost": "res://assets/objekte/zustand/3d/fenster_rahmen_ost.png",
-}
-const FENSTER_BILD := {
-	"schaufenster": "res://assets/objekte/tueren/schaufenster.png",
-	"fenster_sprossen": "res://assets/objekte/zustand/3d/fenster_sprossen.png",
-	"fenster_milchglas": "res://assets/objekte/zustand/3d/fenster_milchglas.png",
-	"fenster_bleiglas": "res://assets/objekte/zustand/3d/fenster_bleiglas.png",
-}
+# Fenster in 3D: Breite der Rahmenleisten, Vorsprung der Fensterbank in den Raum und Dicke der Glasscheibe (Meter)
+const FENSTER_LEISTE := 0.08
+const FENSTER_BANK_TIEFE := 0.08
+const FENSTER_GLAS_DICKE := 0.02
+const FENSTER_RAHMEN_FARBE := Color(0.42, 0.28, 0.16)
+const FENSTER_GLAS_FARBE := Color(0.55, 0.72, 0.88)
+# Beute, die flach auf einer Möbelplatte liegt (Zieldaten "bild_unter"): Pergament-Farbe des Blatts und der Rollen
+const FLACHE_BEUTE_FARBE := Color(0.9, 0.84, 0.66)
+# Abstand des Blatts vor dem Möbelbild, in Richtung Kamera (m): groß genug, dass die Fläche des Bildes es nicht verdeckt
+const FLACHE_BEUTE_VOR_BILD := 0.15
 ## Türblatt-Ausschnitt im Bild (Bruchteile [x0, y0, x1, y1]): Haus- und Mitteltür haben einen Rahmen im Bild, der nicht in die 1-Meter-Öffnung gehört.
 const TUER_AUSSCHNITT := {
 	"eingangstuer": [0.15, 0.09, 0.855, 0.985],
@@ -445,7 +456,6 @@ const ZIELE_ROH := {
 	"kiosk": {
 		"id": "kiosk",
 		"oberflaeche": {"boden": "schiffsboden", "wand": "kalkputz", "aussen": "aussen_backstein"},
-		"fenster": "schaufenster",
 		"sprecher": "karl_oster",
 		"hauptweg": ["eingangstuer"],  # Haupteingang und Schwachstelle: Schutz der Streife bis zum Schließen
 		# Original (TCBUILD.DAT, Nr. 10): Polizeizeit 600 s, Lautstärkegrenze 200, keine Wache
@@ -557,9 +567,9 @@ const ZIELE_ROH := {
 			"ooWRR.....WRR.RR.Woo",
 			"ooW.......W......Woo",
 			"ooW.....C.W......Woo",
-			"ooWTC.C...W......Woo",
+			"ooWT.C....W......Woo",
 			"ooWT......D....K.Foo",
-			"ooWT......W......Woo",
+			"ooWT...C..W......Woo",
 			"ooWT......W......Woo",
 			"ooWT......W......Woo",
 			"ooWWWWWDWWWWWWWWWWoo",
@@ -586,17 +596,25 @@ const ZIELE_ROH := {
 				[144, 48, 160, 64, "."],
 				[176, 48, 272, 64, "."],
 				[48, 64, 64, 80, "."],
+				[64, 64, 80, 80, "."],
 				[80, 64, 96, 80, "."],
 				[112, 64, 160, 80, "."],
 				[208, 64, 272, 80, "."],
 				[64, 80, 160, 96, "."],
-				[176, 80, 272, 96, "."],
-				[64, 96, 160, 112, "."],
-				[176, 96, 224, 112, "."],
+				[176, 80, 192, 96, "."],
+				[192, 80, 208, 96, "."],
+				[208, 80, 272, 96, "."],
+				[64, 96, 112, 112, "."],
+				[112, 96, 128, 112, "C"],
+				[128, 96, 160, 112, "."],
+				[176, 96, 192, 112, "."],
+				[208, 96, 224, 112, "."],
 				[224, 96, 240, 112, "."],
 				[240, 96, 272, 112, "."],
 				[48, 112, 160, 128, "."],
-				[176, 112, 272, 128, "."],
+				[176, 112, 192, 128, "."],
+				[208, 112, 272, 128, "."],
+				[192, 96, 208, 128, "H"],
 				[48, 128, 160, 144, "."],
 				[176, 128, 272, 144, "."],
 				[32, 160, 288, 176, "."],
@@ -630,8 +648,8 @@ const ZIELE_ROH := {
 				[160, 48, 176, 64, "W"],
 				[272, 48, 288, 64, "W"],
 				[32, 64, 48, 80, "W"],
-				[64, 64, 80, 80, "C"],
-				[96, 64, 112, 80, "C"],
+				[80, 64, 96, 80, "C"],
+				[96, 64, 112, 80, "."],
 				[176, 64, 208, 80, "."],
 				[160, 64, 176, 80, "W"],
 				[272, 64, 288, 80, "W"],
@@ -641,6 +659,9 @@ const ZIELE_ROH := {
 				[272, 80, 288, 96, "F"],
 				[32, 96, 48, 112, "W"],
 				[48, 96, 64, 112, "T"],
+				[48, 64, 64, 80, "T"],
+				[48, 112, 64, 128, "T"],
+				[48, 128, 64, 144, "T"],
 				[160, 96, 176, 112, "W"],
 				[240, 48, 256, 64, "."],
 				[240, 80, 256, 96, "K"],
@@ -711,8 +732,8 @@ const ZIELE_ROH := {
 			{"id": "deko_regal_4", "pos": [15, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_vitrine", "pos": [8, 3], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "uhren", "pos": [4, 4], "kat": "schmuck", "value": 3000},
-			{"id": "besteck", "pos": [6, 4], "kat": "metall", "value": 2000},
-			{"id": "landschaft", "pos": [3, 3], "kat": "kunst", "value": 10000, "wall": true, "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png", "breite": 0.9},
+			{"id": "besteck", "pos": [7, 6], "kat": "metall", "value": 2000},
+			{"id": "landschaft", "pos": [6, 1], "kat": "kunst", "value": 10000, "wall": true, "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png", "breite": 0.9},
 			{"id": "gemmen", "pos": [5, 13], "kat": "schmuck", "value": 7500},
 			{"id": "portraet", "pos": [3, 13], "kat": "kunst", "value": 12500, "wall": true, "bild": "res://assets/objekte/einrichtung/wandbild_portraet.png", "breite": 0.6},
 			{"id": "pergamente", "pos": [13, 16], "kat": "kunst", "value": 2500},
@@ -1146,8 +1167,7 @@ const DEKO := {
 	],
 	"kuriositaet": [
 		{"kind": "stuhl", "rect": [176, 96, 192, 112], "blick": "ost"},  # Stuhl Nr. 10, westlich des Tisches (12,6), Sitz nach Osten zum Tisch
-		{"kind": "stuhl", "rect": [192, 112, 208, 128], "blick": "nord"},  # Stuhl Nr. 11, unter dem Tisch (12,6) an der Südkante auf (12,7), Sitz nach Norden zum Tisch
-		{"kind": "tisch", "rect": [192, 96, 208, 112]},  # Tisch zwischen den Stühlen Nr. 10 und 11, Feld (12,6): beide Stühle stehen an seiner Kante
+		# Die Theke 1 x 2 steht auf (12,6)-(12,7) (Paint "H"); der Stuhl Nr. 10 steht davor, westlich an der Theke
 		{"kind": "tisch", "rect": [240, 80, 256, 96]},  # Tisch für die Geldkassette, Feld (15,5) auf Höhe der Mitteltür: von dort aus zu sehen
 		{"kind": "pflanze", "rect": [256, 128, 272, 144]},  # Ostraum, Südostecke, Feld (16,8): Blickfang am Ende der Sitzecke
 		{"kind": "pflanze", "rect": [176, 128, 192, 144]},  # Ostraum, Südwestecke, Feld (11,8): Ecke an der Südwand, die Mitteltür (10,5) bleibt frei

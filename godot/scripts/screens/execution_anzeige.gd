@@ -211,6 +211,8 @@ func _sync_body() -> void:
 		if l.get("leer", false):
 			continue  # Dekoobjekt: bleibt als Möbelstück stehen
 		var n: MeshInstance3D = _loot_nodes[lid]
+		if _auf_platte.has(lid):
+			_auf_platte[lid].visible = l.state == "ROOM"
 		if l.state == "ROOM":
 			# Wie im Original: Beute steckt im Objekt (Kasse, Wertschrank), es schwebt nichts im Raum
 			n.visible = false
