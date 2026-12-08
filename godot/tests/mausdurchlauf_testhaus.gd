@@ -21,7 +21,9 @@ var _klick_zelle := Vector2i.ZERO
 var _versuche := 0
 var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
 var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
-const MAX_WARTEN := 40000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
+const MAX_WARTEN := 4000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
+# Die Ausführung läuft in Echtzeit und braucht länger als eine Planungsphase; ohne eigene Grenze bricht der Wächter einen gesunden Lauf ab
+const MAX_AUSFUEHRUNG := 40000
 
 
 func _snap(name: String) -> void:
@@ -44,6 +46,26 @@ func _knopf(text: String, exakt := true, nr := 0) -> Button:
 	var alle: Array = []
 	_knoepfe(root, text, exakt, alle)
 	return alle[nr] if nr < alle.size() else null
+
+
+
+## Sichtbare Schaltfläche, deren Text mit dem Anfang beginnt (Auswahl im Fenster „Mit welchem Plan ausführen?“).
+func _klick_knopf_beginnt(anfang: String) -> bool:
+	var alle: Array = []
+	_knoepfe_beginnt(root, anfang, alle)
+	if alle.is_empty():
+		print("  NICHT GEFUNDEN: „%s…“" % anfang)
+		return false
+	(alle[0] as Button).pressed.emit()
+	print("  Auswahl: %s" % (alle[0] as Button).text)
+	return true
+
+
+func _knoepfe_beginnt(n: Node, anfang: String, out: Array) -> void:
+	if n is Button and (n as Button).is_visible_in_tree() and (n as Button).text.begins_with(anfang):
+		out.append(n)
+	for c in n.get_children():
+		_knoepfe_beginnt(c, anfang, out)
 
 
 func _knoepfe(n: Node, text: String, exakt: bool, out: Array) -> void:
@@ -111,11 +133,15 @@ func _start() -> void:
 		["Grundriss: Alles", func(): _klick_key("grid.alles")],
 		["Plan bauen", func(): _plan_einrichten()],
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
+		["Planung speichern", func(): _klick_key("plan.speichern")],
 		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("nav.ausfuehrung")],
+		["Auswahl abwarten", null],
+		["Gespeicherte Planung wählen", func(): _klick_knopf_beginnt(Texte.t("plan.planung_nr") % 1 + "  —")],
 		["Ausführung läuft", func(): _snap("15_ausfuehrung_start")],
 		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
 		["Ausführung abwarten", func(): _warten_ende()],
 		["Auswertung", func(): _snap("17_ausfuehrung_ende"); _klick_key("ausf.auswertung")],
+		["Auswertung: Rücksprung abwarten", null],
 		["Auswertung: zurück", func(): _snap("18_auswertung"); _klick_key("nav.stadt")],
 		["Ende", func(): _snap("19_ende")],
 	]
@@ -258,6 +284,12 @@ func _warten_ende() -> void:
 	pass
 
 
+func _grenze() -> int:
+	if _s < _schritte.size() and _schritte[_s][0] == "Ausführung abwarten":
+		return MAX_AUSFUEHRUNG
+	return MAX_WARTEN
+
+
 func _process(_d: float) -> bool:
 	_f += 1
 	if _f == 2:
@@ -269,7 +301,7 @@ func _process(_d: float) -> bool:
 	if _s != _letzter_s:
 		_letzter_s = _s
 		_letzter_f = _f
-	elif _f - _letzter_f > MAX_WARTEN:
+	elif _f - _letzter_f > _grenze():
 		var wo: String = str(_schritte[_s][0]) if _s < _schritte.size() else "Ende"
 		print("ZEITÜBERSCHREITUNG bei Schritt: %s (kein Fortschritt seit %d Bildern)" % [wo, MAX_WARTEN])
 		_G.delete_slot(3)
@@ -285,6 +317,22 @@ func _process(_d: float) -> bool:
 		quit(0)
 		return false
 	var name: String = _schritte[_s][0]
+	if name == "Auswahl abwarten":
+		# Warten, bis das Fenster „Mit welchem Plan ausführen?“ mit seinen Knöpfen da ist
+		var alle: Array = []
+		_knoepfe_beginnt(root, Texte.t("plan.planung_nr") % 1 + "  —", alle)
+		if alle.is_empty():
+			_next = _f + 30
+		else:
+			_s += 1
+		return false
+	if name == "Auswertung: Rücksprung abwarten":
+		# Warten, bis die Auswertung den Knopf „Stadt“ zeigt; ein Klick davor geht ins Leere
+		if _knopf(Texte.t("nav.stadt")) != null:
+			_s += 1
+		else:
+			_next = _f + 30
+		return false
 	if name == "Ausführung abwarten":
 		# Warten, bis der Knopf „Auswertung“ sichtbar ist (nach der Fluchtszene)
 		if _knopf(Texte.t("ausf.auswertung")) != null:
@@ -325,6 +373,10 @@ func _schliesse_dialoge(n: Node) -> void:
 
 func _plan_schritt() -> void:
 	if _klick_offen:
+		# Nach einem Etagenwechsel gleitet die Ansicht noch: erst die Ruhelage abwarten, sonst landet der Klick auf dem falschen Feld
+		if _in_planung() and _main.current._grid._tween != null and _main.current._grid._tween.is_running():
+			_next = _f + 5
+			return
 		_klick_offen = false
 		# Position erst jetzt bestimmen: die Ansicht hat sich nach der letzten Aktion verschoben
 		if _in_planung():
@@ -348,7 +400,9 @@ func _plan_schritt() -> void:
 		_snap("plan_%02d_%d_%d" % [_plan_n, schritt[0].x, schritt[0].y])
 		_plan_n += 1
 		# Nach jeder Aktion spielt der Planer den neuen Abschnitt ab und folgt der Person: anhalten, bevor der Grundriss angeklickt wird
-		_klick_text(Texte.t("plan.pause"))
+		# Nur anhalten, wenn der Planer gerade abspielt; sonst steht dort „Abspielen“
+		if _knopf(Texte.t("plan.pause")) != null:
+			_klick_text(Texte.t("plan.pause"))
 		# Ein noch offenes Menü würde den Klick auf das Feld nur schließen
 		if _in_planung() and _main.current._menu != null and _main.current._menu.visible:
 			_main.current._menu.hide()
