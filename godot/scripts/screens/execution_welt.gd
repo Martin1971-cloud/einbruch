@@ -345,6 +345,9 @@ func _build_world() -> void:
 			continue
 		var fi := -1
 		var cp: Vector3 = (ch as Node3D).position
+		# Netze mit absoluten Koordinaten (Treppen) liegen im Ursprung. Ihre Etage kommt aus der Mitte des Netzes.
+		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh != null:
+			cp = (ch as Node3D).transform * (ch as MeshInstance3D).get_aabb().get_center()
 		if cfg.target.get("floors", []).size() > 0 and cp.x >= _bx0 and cp.x <= _bx1 and not (ch is MeshInstance3D and _is_ground(ch)):
 			fi = _floor_idx_z(cp.z)
 		_static_floor[ch] = fi
