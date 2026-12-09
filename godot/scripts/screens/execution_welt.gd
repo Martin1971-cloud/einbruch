@@ -22,7 +22,7 @@ func _build_deko(liste: Array) -> void:
 		match String(d.kind):
 			"tisch":
 				# Tisch als Bild wie der Stuhl: ohne Kollision, die Beute liegt darauf
-				_moebel_sprite("tisch", "sued", Vector3(cx + v.x, 0, cz + v.y))
+				_moebel_sprite(str(d.get("typ", "tisch")), "sued", Vector3(cx + v.x, 0, cz + v.y))
 			"stuhl":
 				# Stuhl als Bild (Sitz und Lehne): ohne Kollision, Dekoration blockiert keine Wege.
 				# Die Vorderseite zeigt zum Tresen oder Schreibtisch, an dem er steht.
