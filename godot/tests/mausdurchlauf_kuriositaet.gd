@@ -21,7 +21,8 @@ var _klick_zelle := Vector2i.ZERO
 var _versuche := 0
 var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
 var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
-var _geld_vor := 0         # Geld bei Beginn der Ausführung: der Lauf zählt nur mit Beute als Erfolg
+const KURIO_BEUTE_ERWARTET := 12000  # 60 % der Beute von 20.000 € (Allround-Hehler, Regel bleibt so)
+var _geld_vor := 0        # Geld bei Beginn der Ausführung: der Lauf zählt nur mit Beute als Erfolg
 const MAX_WARTEN := 4000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
 # Die Ausführung läuft in Echtzeit und braucht länger als eine Planungsphase; ohne eigene Grenze bricht der Wächter einen gesunden Lauf ab
 const MAX_AUSFUEHRUNG := 40000
@@ -302,12 +303,14 @@ func _process(_d: float) -> bool:
 	if _s >= _schritte.size():
 		print("Ende des Mausdurchlaufs. Geld: %d (vor der Ausführung: %d)" % [_G.money, _geld_vor])
 		_G.delete_slot(3)   # Teststand wieder entfernen
-		# Erfolg heißt: der Einbruch hat Geld gebracht. Ein Lauf ohne Beute ist kein Erfolg
-		if _G.money <= _geld_vor:
-			print("FEHLER: keine Beute erbeutet")
+		# Erfolg heißt: der Einbruch bringt genau die erwartete Beute (60 % der Beute, Allround-Hehler).
+		# Ein Lauf ohne Beute oder mit abweichendem Betrag ist kein Erfolg.
+		var beute: int = _G.money - _geld_vor
+		if beute != KURIO_BEUTE_ERWARTET:
+			print("FEHLER: Beute %d statt erwartet %d" % [beute, KURIO_BEUTE_ERWARTET])
 			quit(1)
 			return false
-		print("ERFOLG: Beute %d" % (_G.money - _geld_vor))
+		print("ERFOLG: Beute %d" % beute)
 		quit(0)
 		return false
 	var name: String = _schritte[_s][0]

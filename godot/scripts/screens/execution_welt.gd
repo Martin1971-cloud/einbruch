@@ -1128,25 +1128,19 @@ func _treppe_steigend(p: Vector3, breite: float, laenge: float, nordwaerts: bool
 	laeufer.begin(Mesh.PRIMITIVE_TRIANGLES)
 	laeufer.set_material(_treppen_material())
 	_viereck(laeufer, [Vector3(links, BODEN_OBEN, unten), Vector3(rechts, BODEN_OBEN, unten), Vector3(rechts, WALL_H, oben), Vector3(links, WALL_H, oben)], [Vector2(0, 0), Vector2(1, 0), Vector2(1, v_oben), Vector2(0, v_oben)], Vector3(0, laenge, -d * hoehe).normalized())
-	# Verkleidung an beiden Seiten mit dem Läuferwerkstoff, damit die EG-Treppe die Farbe der OG-Treppe hat. Eine Wand an der Innenkante, die knapp über die Schräge ragt. Von oben
-	# wären senkrechte Flächen unter der Schräge sonst nicht zu sehen.
-	var verkleidung := SurfaceTool.new()
-	verkleidung.begin(Mesh.PRIMITIVE_TRIANGLES)
-	verkleidung.set_material(_treppen_material())
-	# Die Seite mit dem größeren x ist die rechte Seite: sie bekommt Holz statt Läufer
-	var holzseite := SurfaceTool.new()
-	holzseite.begin(Mesh.PRIMITIVE_TRIANGLES)
-	holzseite.set_material(_holz_mat("ambient_holz_treppe", GameData.TREPPE_HOLZ_TOENUNG))
+	# Beide Seiten sind Holzwände an der Innenkante, die knapp über die Schräge ragen. Von oben wären
+	# senkrechte Flächen unter der Schräge sonst nicht zu sehen.
+	var holz := SurfaceTool.new()
+	holz.begin(Mesh.PRIMITIVE_TRIANGLES)
+	holz.set_material(_holz_mat("ambient_holz_treppe", GameData.TREPPE_HOLZ_TOENUNG))
 	var ueber := GameData.TREPPE_VERKLEIDUNG_UEBER
 	for x in [links, rechts]:
 		var zur_treppe := Vector3.LEFT if x > p.x else Vector3.RIGHT
 		var ecken := [Vector3(x, BODEN_OBEN, unten), Vector3(x, BODEN_OBEN, oben), Vector3(x, WALL_H, oben), Vector3(x, BODEN_OBEN + ueber, unten)]
-		var seite := holzseite if x > p.x else verkleidung
-		_viereck(seite, ecken, [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], zur_treppe)
+		_viereck(holz, ecken, [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], zur_treppe)
 	var mesh := ArrayMesh.new()
 	laeufer.commit(mesh)
-	verkleidung.commit(mesh)
-	holzseite.commit(mesh)
+	holz.commit(mesh)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	add_child(mi)

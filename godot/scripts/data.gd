@@ -259,9 +259,9 @@ const TUER_BLATT_FARBE := Color(0.42, 0.28, 0.16)
 const TUER_RAHMEN_FARBE := Color(0.36, 0.24, 0.14)
 ## Haustür (Tür mit stil "haus"): schweres dunkles Holz, Eisenbänder und eine Steinzarge
 ## Tönung über der Holztextur des Blatts: dunkler als die Vorlage, damit es wie eine schwere Haustür wirkt
-const HAUSTUER_HOLZ_TOENUNG := Color(0.8, 0.62, 0.46)
+const HAUSTUER_HOLZ_TOENUNG := Color(1.0, 0.8, 0.56)
 const HAUSTUER_BAND_FARBE := Color(0.12, 0.12, 0.13)
-const HAUSTUER_STEIN_FARBE := Color(0.46, 0.44, 0.41)
+const HAUSTUER_STEIN_FARBE := Color(0.52, 0.47, 0.40)
 ## Höhe der Eisenbänder als Anteil der Blatthöhe
 const HAUSTUER_BAENDER := [0.2, 0.5, 0.8]
 ## Breite der Steinpfosten neben der Öffnung, in m
