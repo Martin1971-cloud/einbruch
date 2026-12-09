@@ -35,7 +35,7 @@ func _process(_delta: float) -> bool:
 	get_root().add_child(welt)
 
 	# Waagerechte Wand (Fenster entlang x): ein Feld breit
-	var glas: Node3D = welt._fenster_modell(Vector3.ZERO, true, Vector3(1.0, 0.1, 0.25), false)
+	var glas: Node3D = welt._fenster_modell(Vector3.ZERO, true, Vector3(1.0, 0.1, 0.25))
 	_check(glas.get_child_count() == 2, "waagerecht: Glasknoten enthält beide Scheiben")
 	var g: Array = _grenzen(glas.get_parent())
 	var lo: Vector3 = g[0]
@@ -46,7 +46,7 @@ func _process(_delta: float) -> bool:
 	glas.get_parent().free()
 
 	# Senkrechte Wand (Fenster entlang z): dieselbe Höhe, Ausdehnung entlang z
-	glas = welt._fenster_modell(Vector3.ZERO, false, Vector3(0.25, 0.1, 1.0), false)
+	glas = welt._fenster_modell(Vector3.ZERO, false, Vector3(0.25, 0.1, 1.0))
 	g = _grenzen(glas.get_parent())
 	lo = g[0]
 	hi = g[1]
