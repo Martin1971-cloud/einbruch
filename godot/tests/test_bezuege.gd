@@ -37,7 +37,7 @@ func _init() -> void:
 		for y in range(h):
 			for x in range(w):
 				var c := sim.ftile(Vector2i(x, y))
-				if not KACHELN.has(c):
+				if not KACHELN.has(c) and not GameData.MOEBEL_NEU_CODES.has(c):
 					_check(false, "%s: unbekannter Grundrisscode '%s' bei %d,%d" % [tid, c, x, y])
 					break
 
