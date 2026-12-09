@@ -21,6 +21,7 @@ var _klick_zelle := Vector2i.ZERO
 var _versuche := 0
 var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
 var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
+var _geld_vor := 0         # Geld bei Beginn der Ausführung: der Lauf zählt nur mit Beute als Erfolg
 const MAX_WARTEN := 4000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
 # Die Ausführung läuft in Echtzeit und braucht länger als eine Planungsphase; ohne eigene Grenze bricht der Wächter einen gesunden Lauf ab
 const MAX_AUSFUEHRUNG := 40000
@@ -136,7 +137,7 @@ func _start() -> void:
 		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("nav.ausfuehrung")],
 		["Auswahl abwarten", null],
 		["Gespeicherte Planung wählen", func(): _klick_knopf_beginnt(Texte.t("plan.planung_nr") % 1 + "  —")],
-		["Ausführung läuft", func(): _snap("15_ausfuehrung_start")],
+		["Ausführung läuft", func(): _geld_vor = _G.money; _snap("15_ausfuehrung_start")],
 		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
 		["Ausführung abwarten", func(): _warten_ende()],
 		["Auswertung", func(): _snap("17_ausfuehrung_ende"); _klick_key("ausf.auswertung")],
@@ -202,13 +203,16 @@ func _pin_klick(id: String) -> void:
 ## Planung: Schritte mit Feld und Auswahl. Steht die Person zu weit weg, geht sie zuerst daneben.
 func _plan_einrichten() -> void:
 	_plan_laeuft = true
-	# Kuriositätenladen: Eingangstür mit Lockpick, Kasse mit Lockpick, Kassette nehmen, zum Fluchtwagen
+	# Kuriositätenladen: Eingangstür, Mitteltür (versperrt den Weg ins Innere), Kasse mit Lockpick, Kassette nehmen, zum Fluchtwagen
 	var tuer := func(a): return a.t == "TOOL" and a.get("on", "") == "eingangstuer"
+	var mitte := func(a): return a.t == "TOOL" and a.get("on", "") == "mitteltuer"
 	var kasse := func(a): return a.t == "TOOL" and a.get("on", "") == "kasse"
 	_plan = [
 		[Vector2i(7, 10), func(a): return a.t == "MOVE", false],
 		[Vector2i(7, 9), tuer, true],
 		[Vector2i(7, 9), func(a): return a.t == "OPEN", true],
+		[Vector2i(10, 5), mitte, true],
+		[Vector2i(10, 5), func(a): return a.t == "OPEN", true],
 		[Vector2i(13, 6), func(a): return a.t == "MOVE", false],
 		[Vector2i(15, 5), kasse, true],
 		[Vector2i(15, 5), func(a): return a.t == "OPEN", true],
@@ -296,8 +300,14 @@ func _process(_d: float) -> bool:
 		_plan_schritt()
 		return false
 	if _s >= _schritte.size():
-		print("Ende des Mausdurchlaufs. Geld: %d" % _G.money)
+		print("Ende des Mausdurchlaufs. Geld: %d (vor der Ausführung: %d)" % [_G.money, _geld_vor])
 		_G.delete_slot(3)   # Teststand wieder entfernen
+		# Erfolg heißt: der Einbruch hat Geld gebracht. Ein Lauf ohne Beute ist kein Erfolg
+		if _G.money <= _geld_vor:
+			print("FEHLER: keine Beute erbeutet")
+			quit(1)
+			return false
+		print("ERFOLG: Beute %d" % (_G.money - _geld_vor))
 		quit(0)
 		return false
 	var name: String = _schritte[_s][0]
