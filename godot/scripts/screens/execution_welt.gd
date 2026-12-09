@@ -581,7 +581,7 @@ func _build_fine(spec: Dictionary) -> void:
 				var links := x0 - WALL_T if wandzellen.has(Vector2i(kopf.x - 1, kopf.y)) else x0
 				var treppe_p := Vector3((links + x1) * 0.5, 0, y0 + laenge * 0.5)
 				if _floor_idx_z(p.z) == 0:
-					_treppe_steigend(treppe_p, x1 - links, laenge, _abgang_liegt_nordwaerts(treppenfelder, treppe_p))
+					_treppe_steigend(treppe_p, x1 - links, laenge, _abgang_liegt_nordwaerts(treppenfelder, treppe_p), int(r[5]) if r.size() > 5 else 0)
 				else:
 					_treppe_abgang(treppe_p, x1 - links, laenge)
 			"F":
@@ -1084,9 +1084,10 @@ func _treppen_material() -> StandardMaterial3D:
 ## nordwaerts: das obere Ende liegt zum niedrigeren z hin (zum Abgang), sonst zum höheren.
 ## Die Treppe ist eine Schräge. Die Stufen und ihre Tiefe kommen aus dem Läuferbild: Es zeigt Trittflächen mit
 ## Schatten, wie die Vorlage von oben. Das Bild wiederholt sich alle TREPPE_BILD_STUFEN Stufen entlang der Treppe.
-func _treppe_steigend(p: Vector3, breite: float, laenge: float, nordwaerts: bool) -> void:
+func _treppe_steigend(p: Vector3, breite: float, laenge: float, nordwaerts: bool, stufen_vorgabe: int = 0) -> void:
 	var hoehe := WALL_H - BODEN_OBEN
-	var stufen := roundi(hoehe / GameData.TREPPE_STUFENHOEHE)
+	# Stufenzahl aus den Daten, sonst aus der Höhe und dem festen Stufenmaß
+	var stufen := stufen_vorgabe if stufen_vorgabe > 0 else roundi(hoehe / GameData.TREPPE_STUFENHOEHE)
 	var t := laenge / stufen
 	var d := -1.0 if nordwaerts else 1.0
 	var unten := p.z - d * laenge * 0.5
