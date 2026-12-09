@@ -475,29 +475,29 @@ const ZIELE_ROH := {
 		# Grundriss aus den Originaldaten (tools/make_kiosk_grundriss.py, TOBAETA0.DAT / TCBUILD.DAT).
 		# Pixel des Originals = Unterfelder (SUB 16). Ein Feld = 16 Pixel.
 		"map": [
-				"oooooWWWWWWWWooooooo",
-				"oooooW..S...Wooooooo",
-				"oooooW.....KWooooooo",
-				"oooooW.....CWooooooo",
-				"oooooW...U.CWooooooo",
-				"oooooW......Wooooooo",
-				"oooooWWWDWWWWooooooo",
-				"oooooooooooooooooooo",
-				"oooooooooooooooooooo",
-				"oooooooooooooooooooo",
-				"oooooooooooooooooooo",
-				"oooooooooooooooooooo",
+			"oooooWWWWWWWWWWooooo",
+			"oooooW..S.....Wooooo",
+			"oooooW.....K..Wooooo",
+			"oooooW.....C..Wooooo",
+			"oooooW...U.C..Wooooo",
+			"oooooW........Wooooo",
+			"oooooWWWDWWWWWWooooo",
+			"oooooooooooooooooooo",
+			"oooooooooooooooooooo",
+			"oooooooooooooooooooo",
+			"oooooooooooooooooooo",
+			"oooooooooooooooooooo",
 			],
 		"fine": {
 			"sub": 16, "w": 320, "h": 192, "bg": "o",
 			"paint": [
-					# Raster: 1 Feld = 16 Unterfelder, Wand = 1 Feld, Innenraum 6 x 5 Felder (Feldkarte oben)
-					[96, 16, 192, 96, "."],     # Innenraum
-					[80, 0, 208, 16, "W"],      # Nordwand
+					# Raster: 1 Feld = 16 Unterfelder, Wand = 1 Feld, Innenraum 8 x 5 Felder (Feldkarte oben)
+					[96, 16, 224, 96, "."],     # Innenraum
+					[80, 0, 240, 16, "W"],      # Nordwand
 					[80, 0, 96, 112, "W"],      # Westwand (Schaufenster in Zeile 3)
-					[192, 0, 208, 112, "W"],    # Ostwand
+					[224, 0, 240, 112, "W"],    # Ostwand
 					[80, 96, 128, 112, "W"],    # Südwand links der Tür
-					[144, 96, 208, 112, "W"],   # Südwand rechts der Tür
+					[144, 96, 240, 112, "W"],   # Südwand rechts der Tür
 					[128, 96, 144, 112, "D"],   # Eingangstür: 1 Feld, Südwand, Mitte
 					[80, 48, 96, 64, "F"],      # Schaufenster (Glas): ein Feld in der Westwand, von außen mit dem Glasschneider öffnen
 					[128, 16, 144, 32, "S"],    # Wertschrank: 1 x 1 Feld an der Nordwand, Vorderseite nach Süden
