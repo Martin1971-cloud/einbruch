@@ -371,9 +371,9 @@ var _case_cells := {}  # Vitrinen mit Kollision (Original: lsTurnObject ... LS_C
 
 func passable_f(f: Vector2i) -> bool:
 	## Begehbarkeit eines Unterfeldes (Original: lsIsCollision). Wand, Fenster und Vitrine blockieren,
-	## eine Tür nur, solange sie zu ist.
+	## eine Tür nur, solange sie zu ist. Möbel blockieren immer.
 	var t := ftile(f)
-	if t == "W" or t == "C" or t == "H" or t == "S" or t == "K" or t == "R" or t == "Z" or t == "P" or t == "G":
+	if t == "W" or t == "C" or t == "H" or t == "S" or t == "K" or t == "R" or t == "Z" or t == "P" or t == "G" or GameData.MOEBEL_NEU_CODES.has(t):
 		return false
 	if t == "D" or t == "F":  # Tür oder Schaufenster: begehbar, sobald offen
 		return open_cells.has(door_key(f))
@@ -799,7 +799,7 @@ func _loot_names(taken: bool) -> Array:
 
 func blocks_sight_f(f: Vector2i) -> bool:
 	var t := ftile(f)
-	if t == "W":
+	if t == "W" or GameData.MOEBEL_NEU_CODES.has(t):
 		return true
 	if t == "D" or t == "F":
 		return not open_cells.has(door_key(f))

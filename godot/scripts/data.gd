@@ -330,7 +330,10 @@ const MOEBEL_BILD := {
 const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
 ## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
 ## Grundriss-Code eines Möbelstücks ohne Beute und sein Typ im Bildschlüssel MOEBEL_BILD.
-const MOEBEL_TYP_FUER_CODE := {"R": "regal", "G": "kommode", "P": "schreibtisch", "Z": "zeitung"}
+const MOEBEL_TYP_FUER_CODE := {"R": "regal", "G": "kommode", "P": "schreibtisch", "Z": "zeitung", "E": "sessel", "U": "stuhl", "L": "tisch", "M": "rundtisch", "N": "pflanze"}
+## Grundriss-Codes der Möbel, die der Planer neu einsetzen kann (Sessel, Stuhl, Tisch, Rundtisch, Pflanze).
+## Sie blockieren Laufwege und Sicht. Entspricht den neuen Zeichen in tools/openplan_karte.py (MOEBEL_AUS).
+const MOEBEL_NEU_CODES := ["E", "U", "L", "M", "N"]
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
 const GEMAELDE_BILD := "res://assets/objekte/einrichtung/wandbild_landschaft.png"

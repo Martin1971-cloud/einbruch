@@ -269,6 +269,28 @@ func _draw_fine(spec: Dictionary) -> void:
 				draw_rect(rect, Color(0.55, 0.4, 0.26))
 				draw_rect(rect.grow(-rect.size.x * 0.12), Color(0.62, 0.46, 0.3))
 				draw_rect(rect, GOLD, false, 1.0)
+			"E":
+				# Sessel: rotbraunes Polster mit hellerer Sitzfläche
+				draw_rect(rect, Color(0.55, 0.22, 0.22))
+				draw_rect(rect.grow(-rect.size.x * 0.2), Color(0.7, 0.35, 0.35))
+				draw_rect(rect, GOLD, false, 1.0)
+			"U":
+				# Stuhl: kleiner Holzsitz, damit er nicht wie ein Tisch wirkt
+				draw_rect(rect.grow(-rect.size.x * 0.25), Color(0.5, 0.35, 0.22))
+				draw_rect(rect.grow(-rect.size.x * 0.25), GOLD, false, 1.0)
+			"L":
+				# Tisch: helle Holzplatte
+				draw_rect(rect, Color(0.55, 0.4, 0.26))
+				draw_rect(rect.grow(-rect.size.x * 0.12), Color(0.62, 0.46, 0.3))
+				draw_rect(rect, GOLD, false, 1.0)
+			"M":
+				# Rundtisch: runde Platte
+				draw_circle(rect.get_center(), rect.size.x * 0.45, Color(0.55, 0.4, 0.26))
+				draw_arc(rect.get_center(), rect.size.x * 0.45, 0.0, TAU, 32, GOLD, 1.0)
+			"N":
+				# Pflanze: grüner Busch in der Feldmitte
+				draw_circle(rect.get_center(), rect.size.x * 0.32, Color(0.25, 0.5, 0.25))
+				draw_arc(rect.get_center(), rect.size.x * 0.32, 0.0, TAU, 32, GOLD, 1.0)
 			"S":
 				# Safe: Tür zu oder offen
 				var anc_s := _anker(r)
