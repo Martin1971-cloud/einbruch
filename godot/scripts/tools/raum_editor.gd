@@ -10,13 +10,9 @@ extends Control
 const ZIEL := "kuriositaet"
 const DATEI := "res://scripts/data.gd"
 const SEITE_BREITE := 300.0
-const KIND_NAMEN := {
-	"tisch": "Tisch", "stuhl": "Stuhl", "sessel": "Sessel", "pflanze": "Pflanze", "rundtisch": "Rundtisch",
-	"regal": "Regal", "bild": "Wandbild", "kommode": "Kommode", "theke": "Theke", "zeitung": "Zeitungsständer",
-	"vitrine": "Vitrine", "safe": "Safe", "kasse": "Kasse", "schreibtisch": "Schreibtisch",
-}
-const BLICK_NAMEN := {"sued": "Süd", "west": "West", "nord": "Nord", "ost": "Ost"}
-const HINWEIS := "Ziehen: verschieben · R: Blick · Pfeile: Schritt · Strg+Z / Strg+Y: zurück / vor · Esc: abwählen · Strg+S: speichern"
+## Anzeigename einer Art (Texte.t mit Schlüssel "editor.art.<art>")
+func _art_name(kind: String) -> String:
+	return Texte.t("editor.art." + kind)
 
 var _text := ""
 var _objekte: Array = []  # alles, was der Editor zeigt oder mitführt: deko, moebel, beute
@@ -57,7 +53,7 @@ func _lade(text: String, meldung: String) -> void:
 	_auswahl = -1
 	_geaendert = false
 	_in_zug = false
-	_status = meldung % ("%d Stücke" % _sichtbar_anzahl())
+	_status = meldung % (Texte.t("editor.stuecke") % _sichtbar_anzahl())
 	_leinwand.einrichten(_grid, _objekte)
 	_aktualisiere()
 
@@ -103,7 +99,7 @@ func _baue_oberflaeche() -> void:
 	_blick_zeile.add_child(_schrift("Blick", 14))
 	_blick = OptionButton.new()
 	for b in RaumDaten.BLICKE:
-		_blick.add_item(String(BLICK_NAMEN[b]))
+		_blick.add_item(Texte.t("editor.blick." + b))
 	_blick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_blick.item_selected.connect(func(nr: int) -> void: _blick_gewaehlt(nr))
 	_blick_zeile.add_child(_blick)
@@ -117,11 +113,11 @@ func _baue_oberflaeche() -> void:
 	seite.add_child(HSeparator.new())
 	var knoepfe := HBoxContainer.new()
 	_rueck_knopf = Button.new()
-	_rueck_knopf.text = "Rückgängig"
+	_rueck_knopf.text = Texte.t("editor.rueckgaengig")
 	_rueck_knopf.pressed.connect(_rueckgaengig)
 	knoepfe.add_child(_rueck_knopf)
 	_vor_knopf = Button.new()
-	_vor_knopf.text = "Wiederholen"
+	_vor_knopf.text = Texte.t("editor.wiederholen")
 	_vor_knopf.pressed.connect(_wiederherstellen)
 	knoepfe.add_child(_vor_knopf)
 	seite.add_child(knoepfe)
@@ -133,7 +129,7 @@ func _baue_oberflaeche() -> void:
 
 	_status_anzeige = _schrift("", 12, true)
 	seite.add_child(_status_anzeige)
-	seite.add_child(_schrift(HINWEIS, 11, true))
+	seite.add_child(_schrift(Texte.t("editor.hinweis"), 11, true))
 
 
 func _schrift(text: String, groesse: int, umbrechen := false) -> Label:
@@ -178,7 +174,7 @@ func _aktualisiere() -> void:
 			continue
 		var r: Array = o.rect
 		_sichtbar.append(i)
-		_liste.add_item("%s  (%d, %d)" % [KIND_NAMEN.get(str(o.kind), str(o.kind)), r[0], r[1]])
+		_liste.add_item("%s  (%d, %d)" % [_art_name(str(o.kind)), r[0], r[1]])
 	_leinwand.objekte = _objekte
 	_waehle(_auswahl if _auswahl < _objekte.size() else -1)
 	var ungueltig := 0
@@ -186,7 +182,7 @@ func _aktualisiere() -> void:
 		if _objekte[i].art != "beute" and not RaumDaten.konflikte(_grid, _objekte, i).is_empty():
 			ungueltig += 1
 	_status_anzeige.text = _status + (" · ungespeichert" if _geaendert else "") + (
-		" · %d an ungültiger Stelle (rot)" % ungueltig if ungueltig > 0 else "")
+		Texte.t("editor.status.ungueltig") % ungueltig if ungueltig > 0 else "")
 	_rueck_knopf.disabled = _rueckverlauf.is_empty()
 	_vor_knopf.disabled = _vorverlauf.is_empty()
 	_leinwand.queue_redraw()
@@ -198,12 +194,12 @@ func _aktualisiere_eigenschaften() -> void:
 	_y.editable = gewaehlt
 	_blick.disabled = not gewaehlt
 	if not gewaehlt:
-		_art.text = "Nichts gewählt"
+		_art.text = Texte.t("editor.nichts_gewaehlt")
 		_blick_zeile.visible = false
 		return
 	var o: Dictionary = _objekte[_auswahl]
 	var r: Array = o.rect
-	_art.text = KIND_NAMEN.get(str(o.kind), str(o.kind))
+	_art.text = _art_name(str(o.kind))
 	_blick_zeile.visible = o.art == "deko" and RaumDaten.KINDS_MIT_BLICK.has(str(o.kind))
 	_blick.select(RaumDaten.BLICKE.find(str(o.get("blick", RaumDaten.BLICK_STANDARD))))
 	_x.max_value = _leinwand.fw() - (int(r[2]) - int(r[0]))
@@ -355,12 +351,12 @@ func _speichern() -> void:
 		if _objekte[i].art != "beute" and not RaumDaten.konflikte(_grid, _objekte, i).is_empty():
 			ungueltig += 1
 	if ungueltig > 0:
-		_status = "Speichern abgebrochen: %d Stück(e) stehen an einer ungültigen Stelle (rot)" % ungueltig
+		_status = Texte.t("editor.speichern.ungueltig") % ungueltig
 		_aktualisiere()
 		return
 	var text := FileAccess.get_file_as_string(DATEI)
 	if text != _text:
-		_status = "Speichern abgebrochen: data.gd wurde seit dem Laden geändert"
+		_status = Texte.t("editor.speichern.geaendert")
 		_aktualisiere()
 		return
 	var neu := RaumDaten.schreibe(text, ZIEL, _objekte)

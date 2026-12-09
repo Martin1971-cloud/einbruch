@@ -233,7 +233,7 @@ static func konflikte(grid: Dictionary, objekte: Array, i: int) -> Array:
 	var r: Array = o.rect
 	var gruende := []
 	if int(r[0]) < 0 or int(r[1]) < 0 or int(r[2]) > int(grid.w) or int(r[3]) > int(grid.h):
-		gruende.append("außerhalb")
+		gruende.append(Texte.t("editor.grund.ausserhalb"))
 	if o.art == "beute":
 		return gruende
 	if o.kind != KIND_BILD:
@@ -253,7 +253,7 @@ static func konflikte(grid: Dictionary, objekte: Array, i: int) -> Array:
 			continue
 		if o.art == "deko" and andere.art == "moebel" and innen(andere.rect, r):
 			continue
-		gruende.append("überschneidet")
+		gruende.append(Texte.t("editor.grund.ueberschneidet"))
 		break
 	if o.kind != KIND_BILD:
 		for b in objekte:
