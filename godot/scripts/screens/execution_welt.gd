@@ -605,7 +605,7 @@ func _build_fine(spec: Dictionary) -> void:
 				if fenster_vorn:
 					_zu_vorderwand(fenster_wand)
 				# Fensterflügel mit Glas aus dem Modell; das Glas verschwindet beim Aufbrechen (siehe execution_anzeige)
-				_window_nodes[anc_w] = _fenster_modell(p, fenster_entlang_x, fsz, fenster_vorn)
+				_window_nodes[anc_w] = _fenster_modell(p, fenster_entlang_x, fsz)
 			"D":
 				# Schlüssel wie in der Simulation (door_key): die Mitte des Türrechtecks kann in der Nachbarzelle liegen
 				var anc := sim.door_key(Vector2i(floori((float(r[0]) + float(r[2])) * 0.5), floori((float(r[1]) + float(r[3])) * 0.5)))
@@ -912,7 +912,7 @@ func _lade_modell(pfad: String) -> Node3D:
 
 ## Fensterflügel aus dem Modell, auf die Öffnung gestreckt: Feldbreite entlang der Wand, Brüstung bis Sturz.
 ## Das Glas ist ein eigener Knoten, damit beim Aufbrechen nur die Scheiben verschwinden und der Rahmen bleibt.
-func _fenster_modell(p: Vector3, entlang_x: bool, fsz: Vector3, vorn: bool) -> Node3D:
+func _fenster_modell(p: Vector3, entlang_x: bool, fsz: Vector3) -> Node3D:
 	var halter := _modell_halter(p, entlang_x)
 	var laenge := fsz.x if entlang_x else fsz.z
 	var hoehe := GameData.FENSTER_STURZHOEHE - GameData.FENSTER_BRUSTHOEHE
@@ -936,10 +936,7 @@ func _fenster_modell(p: Vector3, entlang_x: bool, fsz: Vector3, vorn: bool) -> N
 	for scheibe: Node in modell.find_children("*_glass", "MeshInstance3D", true, false):
 		scheibe.reparent(glas, true)
 		scheibe.material_override = glas_mat
-	# Der Röntgen-Shader gilt nur für den Rahmen. Die Scheiben behalten ihr Glas, sonst wird es milchig.
-	if vorn:
-		var rahmen: Array = halter.find_children("*", "MeshInstance3D", true, false).filter(func(mi): return not String(mi.name).ends_with("_glass"))
-		_zu_vorderwand(rahmen)
+	# Fensterrahmen und Glas bleiben ohne Röntgen-Shader: der Rahmen behält seinen Holzton, das Glas bleibt klar.
 	return glas
 
 ## Tür: Zarge und Blatt aus dem Modell. Die Zarge steht fest und reicht bis zur Sturzunterkante.
