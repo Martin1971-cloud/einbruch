@@ -945,6 +945,7 @@ func _tuer_scharnier(p: Vector3, entlang_x: bool) -> Node3D:
 	halter.add_child(scharnier)
 	blatt.reparent(scharnier, true)
 	blatt.material_override = _mat(GameData.TUER_BLATT_FARBE, 0.6)
+	modell.find_child("door_body", true, false).material_override = _mat(GameData.TUER_RAHMEN_FARBE, 0.6)
 	return scharnier
 
 ## Übrige Wände bekommen den Röntgen-Kreis: Wände zwischen Kamera und Figur werden in der Nähe der Figur durchlässig (siehe _sync_roentgen).

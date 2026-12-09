@@ -252,6 +252,8 @@ const OBERFLAECHEN := {
 const TUER_MODELL := {"pfad": "res://assets/objekte/tueren/tuer.glb", "hoehe": 2.073}
 # Holzfarbe des Blatts: die Blatt-Textur des Modells ist violett (Platzhalter im Download), das Blatt bekommt deshalb diese Farbe
 const TUER_BLATT_FARBE := Color(0.42, 0.28, 0.16)
+# Holzfarbe der Zarge: auch die Zargen-Textur des Modells ist nur eine Platzhalter-Vorlage (creme-weißes UV-Layout)
+const TUER_RAHMEN_FARBE := Color(0.36, 0.24, 0.14)
 ## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
 ## 3D-Bilder der Vitrine: Körper ohne Deckel (aufrecht) und Deckel (flach, schwenkt an der Rückkante).
 ## Vitrine nach Blickrichtung (Blender-Rendering, Variante A). Gleiche Box je Richtung, damit der Maßstab überall passt.
