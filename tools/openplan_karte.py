@@ -10,7 +10,8 @@ Aufruf:
 
 Zeichen je Feld (wie in data.gd):
   o Außen, . Boden, W Wand, D Tür, F Fenster,
-  R Regal, C Vitrine/Ständer, P Schreibtisch, G Kommode, K Kasse, H Theke, Z Zeitungsständer, T Treppe
+  R Regal, C Vitrine/Ständer, P Schreibtisch, G Kommode, K Kasse, H Theke, Z Zeitungsständer, T Treppe,
+  E Sessel, U Stuhl, L Tisch, M Rundtisch, N Pflanze (blockieren Laufwege und Sicht im Spiel)
 
 Beim Import bricht das Werkzeug ab, sobald etwas nicht übernommen werden kann (unbekanntes Möbel,
 Raum, Säule, Anmerkung, Messung, schräge Wand, Treppe ohne gerade Form). Die Liste steht auf
@@ -41,6 +42,11 @@ MOEBEL_AUS = {
     "K": ("table", 60, 85),
     "H": ("counter", 60, 85),
     "Z": ("side_table", 50, 55),
+    "E": ("chair", 80, 90),
+    "U": ("dining_chair", 45, 90),
+    "L": ("dining_table", 80, 75),
+    "M": ("coffee_table", 60, 45),  # OpenPlan3D hat keinen runden Tisch; der Grundriss zeigt trotzdem einen Rundtisch
+    "N": ("floor_plant", 50, 120),
 }
 # Jeder Katalogeintrag gehört zu genau einem Feldzeichen, sonst geht beim Zurücklesen etwas verloren.
 MOEBEL_ZURUECK = {cat: code for code, (cat, _, _) in MOEBEL_AUS.items()}
@@ -53,6 +59,11 @@ SPRITE_FUER_CODE = {
     "K": "objekte/einrichtung/kasse_aufsatz.png",
     "H": "objekte/einrichtung/theke_draufsicht.png",
     "Z": "objekte/einrichtung/moebel_neu/zeitung_sued.png",
+    "E": "objekte/einrichtung/moebel_neu/sessel_sued.png",
+    "U": "objekte/einrichtung/moebel_neu/stuhl_sued.png",
+    "L": "objekte/einrichtung/moebel_neu/tisch_sued.png",
+    "M": "objekte/einrichtung/moebel_neu/rundtisch_sued.png",
+    "N": "objekte/einrichtung/moebel_neu/pflanze_sued.png",
 }
 # OpenPlan3D-Listen, die der Konverter nicht in die Karte übernimmt
 NICHT_UEBERNOMMEN = ("rooms", "columns", "textAnnotations", "annotations", "measurements")
@@ -313,9 +324,10 @@ def openplan_zu_karte(projekt: dict) -> list[str]:
                     and rows[ny][nx] not in "WDF" and (nx, ny) not in sperre):
                 von[ny][nx] = True
                 stapel.append((nx, ny))
+    # Nur Bodenfelder werden Außen. Möbel, Treppen und Öffnungen am Rand bleiben erhalten.
     for y in range(GROESSE):
         for x in range(GROESSE):
-            if von[y][x]:
+            if von[y][x] and rows[y][x] == ".":
                 rows[y][x] = "o"
     return ["".join(r) for r in rows]
 
@@ -376,6 +388,11 @@ def main(argv: list[str]) -> int:
     probe["floors"][0]["rooms"].append({"id": "probe_raum"})
     if len(finde_verluste(probe)) != 2:
         fehler.append("Verlustprüfung meldet unbekanntes Möbel oder Raum nicht")
+    # Möbel am Kartenrand dürfen beim Zurücklesen nicht zu Außen werden
+    randzeilen = [list(z) for z in original]
+    randzeilen[0][1] = "U"
+    if openplan_zu_karte(karte_zu_openplan(["".join(z) for z in randzeilen]))[0][1] != "U":
+        fehler.append("Möbel am Kartenrand geht beim Zurücklesen verloren")
     if fehler:
         for f in fehler:
             print("FEHLER:", f)
