@@ -1268,7 +1268,7 @@ func _belag_fuer_feld(r: Array, tone: float) -> StandardMaterial3D:
 	var ab := int(cfg.target.get("vorplatz_ab", 1 << 30))
 	if String(r[4]) == "." and int(r[1]) >= ab and _floor_idx_z(float(r[1]) / Sim.SUB) == 0:
 		return _belag_mat("vorplatz", tone)
-	return _boden_mat(tone)
+	return _boden_mat(float(cfg.target.get("boden_helligkeit", tone)))
 
 ## Gehwege außerhalb des Grundrisses (Felder x0, y0, x1, y1) bekommen den Vorplatz-Belag. Sie liegen über dem Außenraum, deshalb leicht höher als die Bodenplatten.
 func _build_gehwege(rechtecke: Array) -> void:

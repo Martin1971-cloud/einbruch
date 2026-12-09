@@ -259,7 +259,7 @@ const TUER_BLATT_FARBE := Color(0.42, 0.28, 0.16)
 const TUER_RAHMEN_FARBE := Color(0.36, 0.24, 0.14)
 ## Haustür (Tür mit stil "haus"): schweres dunkles Holz, Eisenbänder und eine Steinzarge
 ## Tönung über der Holztextur des Blatts: dunkler als die Vorlage, damit es wie eine schwere Haustür wirkt
-const HAUSTUER_HOLZ_TOENUNG := Color(0.55, 0.42, 0.32)
+const HAUSTUER_HOLZ_TOENUNG := Color(0.8, 0.62, 0.46)
 const HAUSTUER_BAND_FARBE := Color(0.12, 0.12, 0.13)
 const HAUSTUER_STEIN_FARBE := Color(0.46, 0.44, 0.41)
 ## Höhe der Eisenbänder als Anteil der Blatthöhe
@@ -312,7 +312,7 @@ const TREPPE_GELAENDER_FARBE := Color(0.92, 0.66, 0.25)
 ## Warmer Farbton über dem Läuferbild. Werte über 1 hellen es auf.
 const TREPPE_LAEUFER_TOENUNG := Color(1.55, 1.3, 1.0)
 ## Tönung über der Holzkachel der rechten Treppenseite
-const TREPPE_HOLZ_TOENUNG := Color(0.85, 0.7, 0.55)
+const TREPPE_HOLZ_TOENUNG := Color(1.9, 1.55, 1.2)
 ## Holzwand an den Seiten der Treppe: so hoch über der Schräge (Meter), damit sie von oben sichtbar bleibt.
 const TREPPE_VERKLEIDUNG_UEBER := 0.6
 ## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
@@ -569,6 +569,8 @@ const ZIELE_ROH := {
 		"max_volume": 200.0,
 		"oberflaeche": {"boden": "ambient_dielen", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "wand_vorn": "wand_quader", "aussen": "aussen_quader"},
 		"vorplatz_ab": 160,
+		# Helligkeit des Innenbodens (1 = Standard 0,97). Holzdielen brauchen mehr Licht als die dunkle Kachel.
+		"boden_helligkeit": 1.3,
 		# Gehweg westlich des Gebäudes (Felder x0, y0, x1, y1), mit dem Belag des Vorplatzes
 		"vorplatz_rechtecke": [[0, 0, 2, 20]],
 		# Warme Lichtinseln im Erdgeschoss (Feld, Höhe über dem Boden in m, Helligkeit, Reichweite in m). Ohne Schatten.
