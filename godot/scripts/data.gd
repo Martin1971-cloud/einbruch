@@ -327,7 +327,12 @@ const MOEBEL_BILD := {
 	"sessel_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/sessel_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/sessel_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/sessel_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/sessel_ost.png"},
 	"stuhl_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/stuhl_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/stuhl_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/stuhl_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/stuhl_ost.png"},
 	"tisch_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/tisch_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/tisch_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/tisch_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/tisch_ost.png"},
-	"tisch_kn": {"sued": "res://assets/objekte/einrichtung/kenney/tisch_sued.png", "west": "res://assets/objekte/einrichtung/kenney/tisch_west.png", "nord": "res://assets/objekte/einrichtung/kenney/tisch_nord.png", "ost": "res://assets/objekte/einrichtung/kenney/tisch_ost.png"},
+	"regal_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/regal_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/regal_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/regal_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/regal_ost.png"},
+	"sessel_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/sessel_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/sessel_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/sessel_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/sessel_ost.png"},
+	"stuhl_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/stuhl_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/stuhl_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/stuhl_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/stuhl_ost.png"},
+	"tisch_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/tisch_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/tisch_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/tisch_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/tisch_ost.png"},
+	"schrank_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/schrank_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/schrank_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/schrank_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/schrank_ost.png"},
+	"pflanze_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/pflanze_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/pflanze_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/pflanze_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/pflanze_ost.png"},
 	"schrank_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/schrank_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/schrank_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/schrank_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/schrank_ost.png"},
 	"zeitung": {"sued": "res://assets/objekte/einrichtung/moebel_neu/zeitung_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/zeitung_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/zeitung_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/zeitung_ost.png"},
 }
@@ -568,7 +573,9 @@ const ZIELE_ROH := {
 		"name": "ziel.kuriositaet.name",
 		"info": "ziel.kuriositaet.info",
 		"desc": "ziel.kuriositaet.desc",
-		"bild_unter": {"pergamente": "tisch_kn"},  # Möbeltyp aus MOEBEL_BILD, Vierrichtungs-Sprite wie bei den anderen Tischen
+		# Möbelbilder dieses Gebäudes: alte Möbelcodes zeigen auf die realistischen Bilder (Poly Haven, Cycles)
+		"typ_fuer_code": {"E": "sessel_echt", "V": "sessel_echt", "U": "stuhl_echt", "X": "stuhl_echt", "L": "tisch_echt", "Y": "tisch_echt", "N": "pflanze_echt", "R": "regal_echt", "G": "schrank_echt", "A": "schrank_echt"},
+		"bild_unter": {"pergamente": "tisch_echt"},  # Möbeltyp aus MOEBEL_BILD, Vierrichtungs-Sprite wie bei den anderen Tischen
 		"vitrinen_lang": [[80, 208, 160, 224]],  # Subfelder der langen Vitrine im Obergeschoss, eine Fläche statt fünf Kästen
 		# Grundriss nach dem Schema (Raster nach docs/RAUMREGELN.md). Erdgeschoss oben, Obergeschoss ab Zeile 12.
 		"map": [
@@ -1186,11 +1193,11 @@ const DEKO := {
 		{"kind": "pflanze", "rect": [112, 80, 128, 96]},  # Südwestecke, Feld (7,5): frei zu den Nachbarn (Zeitungsständer liegt diagonal auf (6,4))
 	],
 	"kuriositaet": [
-		{"kind": "tisch", "typ": "tisch_kn", "rect": [240, 80, 256, 96]},  # Tisch für die Geldkassette (OpenPlan3D-Tisch, Pilot), Feld (15,5) auf Höhe der Mitteltür: von dort aus zu sehen
-		{"kind": "pflanze", "rect": [256, 128, 272, 144]},  # Ostraum, Südostecke, Feld (16,8): Blickfang am Ende der Sitzecke
-		{"kind": "pflanze", "rect": [176, 128, 192, 144]},  # Ostraum, Südwestecke, Feld (11,8): Ecke an der Südwand, die Mitteltür (10,5) bleibt frei
-		{"kind": "pflanze", "rect": [256, 288, 272, 304]},              # Pflanze Nr. 14, Ecke Südost
-		{"kind": "sessel", "rect": [256, 96, 272, 112], "blick": "west"},  # Sessel an der Ostwand, Feld (16,6): Sitz zum Raum, neben der Lampe über der Kasse
+		{"kind": "tisch", "typ": "tisch_echt", "rect": [240, 80, 256, 96]},  # Tisch für die Geldkassette, Feld (15,5) auf Höhe der Mitteltür: von dort aus zu sehen
+		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [256, 128, 272, 144]},  # Ostraum, Südostecke, Feld (16,8): Blickfang am Ende der Sitzecke
+		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [176, 128, 192, 144]},  # Ostraum, Südwestecke, Feld (11,8): Ecke an der Südwand, die Mitteltür (10,5) bleibt frei
+		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [256, 288, 272, 304]},              # Pflanze Nr. 14, Ecke Südost
+		{"kind": "sessel", "typ": "sessel_echt", "rect": [256, 96, 272, 112], "blick": "west"},  # Sessel an der Ostwand, Feld (16,6): Sitz zum Raum, neben der Lampe über der Kasse
 		{"kind": "bild", "rect": [268, 56, 272, 72], "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
 	],
 }

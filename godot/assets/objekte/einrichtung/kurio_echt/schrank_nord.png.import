@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oax2hi6xrtfk"
-path="res://.godot/imported/tisch_ost.png-bc606464a96e56c9b4e867b9866f85c2.ctex"
+uid="uid://c71qi1j4ownb"
+path="res://.godot/imported/schrank_nord.png-31786a8139be7886164c55c4e9581d46.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/einrichtung/kenney/tisch_ost.png"
-dest_files=["res://.godot/imported/tisch_ost.png-bc606464a96e56c9b4e867b9866f85c2.ctex"]
+source_file="res://assets/objekte/einrichtung/kurio_echt/schrank_nord.png"
+dest_files=["res://.godot/imported/schrank_nord.png-31786a8139be7886164c55c4e9581d46.ctex"]
 
 [params]
 

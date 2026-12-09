@@ -56,7 +56,7 @@ func _build_deko(liste: Array) -> void:
 				add_child(bild)
 			"sessel":
 				# Sessel als Bild wie der Stuhl: ohne Kollision, Blickrichtung nach den Bildern der Blickrichtung
-				_moebel_sprite("sessel", str(d.get("blick", "west")), Vector3(cx + v.x, 0, cz + v.y))
+				_moebel_sprite(str(d.get("typ", "sessel")), str(d.get("blick", "west")), Vector3(cx + v.x, 0, cz + v.y))
 			"rundtisch":
 				# Runder Tisch: Bild steht auf einem unsichtbaren Körper, der die Wege sperrt
 				var tischbreite := minf(w, dp)
@@ -64,7 +64,7 @@ func _build_deko(liste: Array) -> void:
 				_moebel_sprite("rundtisch", "sued", Vector3(cx + v.x, 0, cz + v.y))
 			"pflanze":
 				# Palme im Topf als Bild, wie die übrigen Einrichtungsstücke
-				_moebel_sprite("pflanze", "sued", Vector3(cx + v.x, 0.0, cz + v.y))
+				_moebel_sprite(str(d.get("typ", "pflanze")), "sued", Vector3(cx + v.x, 0.0, cz + v.y))
 			"kiste":
 				_box(Vector3(w, 0.6, dp), Vector3(cx, 0.3, cz), holz, 0.8)
 	return
@@ -692,7 +692,7 @@ func _build_fine(spec: Dictionary) -> void:
 				_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
 			"G", "R", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A":
 				# Möbel ohne Beute wie die Vitrine: Bild in der Blickrichtung der Vorderseite, steht auf der Mitte des Grundrisses
-				_moebel_sprite(GameData.MOEBEL_TYP_FUER_CODE[code], blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
+				_moebel_sprite(_typ_fuer_code(code), blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
 			"H":
 				# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
 				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
@@ -807,6 +807,10 @@ func _kasse_ablage(r: Array) -> float:
 ## Bild eines Möbelstücks (schräge Ansicht von oben): Breite = Länge entlang der Wand, Höhe folgt dem
 ## Seitenverhältnis des Bildes, damit nichts gestreckt wird. Die Raumseite zeigt in den Raum.
 ## Möbel als Bild in einer Blickrichtung (wie die Vitrine). Breite und Höhe folgen aus dem Bild und dem Maßstab MOEBEL_PX_PRO_M.
+## Möbeltyp eines Grundrisscodes: je Gebäude überschreibbar ("typ_fuer_code"), sonst der allgemeine Typ.
+func _typ_fuer_code(code: String) -> String:
+	return str(cfg.target.get("typ_fuer_code", {}).get(code, GameData.MOEBEL_TYP_FUER_CODE[code]))
+
 func _moebel_sprite(typ: String, blick: String, p: Vector3) -> void:
 	var pfad: String = GameData.MOEBEL_BILD[typ][blick]
 	var tex: Texture2D = load(pfad)

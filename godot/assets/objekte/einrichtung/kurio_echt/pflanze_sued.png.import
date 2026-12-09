@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://eaxv4l14malu"
-path="res://.godot/imported/tisch_west.png-9cdd273c9bdef910c20c9ee3a054e29c.ctex"
+uid="uid://dumwh8ov0w48o"
+path="res://.godot/imported/pflanze_sued.png-93e50e2f7dea9a01500485b417e0925e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/einrichtung/kenney/tisch_west.png"
-dest_files=["res://.godot/imported/tisch_west.png-9cdd273c9bdef910c20c9ee3a054e29c.ctex"]
+source_file="res://assets/objekte/einrichtung/kurio_echt/pflanze_sued.png"
+dest_files=["res://.godot/imported/pflanze_sued.png-93e50e2f7dea9a01500485b417e0925e.ctex"]
 
 [params]
 

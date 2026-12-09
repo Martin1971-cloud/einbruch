@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buf0i72mxtp6p"
-path="res://.godot/imported/tisch_sued.png-0c65550c735e9771d6246c045c790ab7.ctex"
+uid="uid://b5uhfb0tytols"
+path="res://.godot/imported/sessel_nord.png-8f9af50a68118a70d89d1a8c350c7e37.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/einrichtung/kenney/tisch_sued.png"
-dest_files=["res://.godot/imported/tisch_sued.png-0c65550c735e9771d6246c045c790ab7.ctex"]
+source_file="res://assets/objekte/einrichtung/kurio_echt/sessel_nord.png"
+dest_files=["res://.godot/imported/sessel_nord.png-8f9af50a68118a70d89d1a8c350c7e37.ctex"]
 
 [params]
 
