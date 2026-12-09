@@ -659,11 +659,11 @@ const ZIELE_ROH := {
 				[144, 0, 160, 16, "W"],
 				[160, 0, 288, 16, "W"],
 				[32, 16, 48, 32, "W"],
-				[48, 16, 80, 32, "."],
+				[48, 16, 80, 32, "R"],
 				[160, 16, 176, 32, "W"],
 				[176, 16, 224, 32, "."],
-				[224, 16, 256, 32, "."],
-				[176, 16, 208, 32, "."],
+				[224, 16, 256, 32, "R"],
+				[176, 16, 208, 32, "G"],
 				[272, 16, 288, 32, "W"],
 				[32, 32, 48, 48, "W"],
 				[160, 32, 176, 48, "W"],
@@ -703,7 +703,7 @@ const ZIELE_ROH := {
 				[32, 192, 288, 208, "W"],
 				[32, 208, 48, 224, "W"],
 				[80, 208, 160, 224, "C"],
-				[192, 208, 224, 224, "."],
+				[192, 208, 224, 224, "R"],
 				[272, 208, 288, 224, "W"],
 				[32, 224, 48, 240, "W"],
 				[272, 224, 288, 240, "F"],
@@ -724,10 +724,6 @@ const ZIELE_ROH := {
 				[192, 304, 208, 320, "W"],
 				[208, 304, 288, 320, "W"],
 				[144, 16, 160, 32, "N"],
-				[64, 16, 96, 32, "R"],
-				[240, 16, 272, 32, "R"],
-				[192, 16, 224, 32, "G"],
-				[208, 208, 240, 224, "R"],
 				[128, 256, 160, 272, "Z"],
 			],
 		},
@@ -758,9 +754,9 @@ const ZIELE_ROH := {
 		"sensors": [],
 		"loot": [
 			{"id": "kassette", "pos": [15, 5], "kat": "bargeld", "value": 20000},
-			{"id": "deko_regal", "pos": [5, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_kommode_2", "pos": [13, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_regal_4", "pos": [16, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_regal", "pos": [4, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_kommode_2", "pos": [12, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
+			{"id": "deko_regal_4", "pos": [15, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "deko_vitrine", "pos": [8, 3], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
 			{"id": "uhren", "pos": [4, 4], "kat": "schmuck", "value": 3000},
 			{"id": "besteck", "pos": [7, 6], "kat": "metall", "value": 2000},
@@ -1204,7 +1200,7 @@ const DEKO := {
 		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [256, 128, 272, 144]},  # Ostraum, Südostecke, Feld (16,8): Blickfang am Ende der Sitzecke
 		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [176, 48, 192, 64]},  # Ostraum, Südwestecke, Feld (11,8): Ecke an der Südwand, die Mitteltür (10,5) bleibt frei
 		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [256, 240, 272, 256]},              # Pflanze Nr. 14, Ecke Südost
-		{"kind": "sessel", "typ": "sessel_echt", "rect": [240, 96, 256, 112], "blick": "ost"},  # Sessel an der Ostwand, Feld (16,6): Sitz zum Raum, neben der Lampe über der Kasse
+		{"kind": "sessel", "typ": "sessel_echt", "rect": [256, 96, 272, 112], "blick": "ost"},  # Sessel an der Ostwand, Feld (16,6): Sitz zum Raum, neben der Lampe über der Kasse
 		{"kind": "bild", "rect": [268, 56, 272, 72], "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
 		{"kind": "bild", "rect": [100, 16, 124, 19], "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png"},  # Nordwand des Westraums, zwischen Regal (48, 16) und Fenster (128, 16), hängt an der Wand
 	],
