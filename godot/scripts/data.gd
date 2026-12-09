@@ -224,6 +224,9 @@ const OBERFLAECHEN := {
 	"boden_schachbrett": {"art": "boden", "datei": "boden_schachbrett"},
 	"boden_marmor": {"art": "boden", "datei": "boden_marmor"},
 	"boden_paket_eiche": {"art": "boden", "datei": "boden_paket_eiche"},
+	"ambient_dielen": {"art": "boden", "datei": "ambient_dielen"},
+	"ambient_holz_tuer": {"art": "holz", "datei": "ambient_holz_tuer"},
+	"ambient_holz_treppe": {"art": "holz", "datei": "ambient_holz_treppe"},
 	"vorplatz_granit": {"art": "boden", "datei": "vorplatz_granit"},
 	"vorplatz_klinker": {"art": "boden", "datei": "vorplatz_klinker"},
 	"vorplatz_kopfstein": {"art": "boden", "datei": "vorplatz_kopfstein"},
@@ -255,7 +258,8 @@ const TUER_BLATT_FARBE := Color(0.42, 0.28, 0.16)
 # Holzfarbe der Zarge: auch die Zargen-Textur des Modells ist nur eine Platzhalter-Vorlage (creme-weißes UV-Layout)
 const TUER_RAHMEN_FARBE := Color(0.36, 0.24, 0.14)
 ## Haustür (Tür mit stil "haus"): schweres dunkles Holz, Eisenbänder und eine Steinzarge
-const HAUSTUER_BLATT_FARBE := Color(0.22, 0.14, 0.08)
+## Tönung über der Holztextur des Blatts: dunkler als die Vorlage, damit es wie eine schwere Haustür wirkt
+const HAUSTUER_HOLZ_TOENUNG := Color(0.55, 0.42, 0.32)
 const HAUSTUER_BAND_FARBE := Color(0.12, 0.12, 0.13)
 const HAUSTUER_STEIN_FARBE := Color(0.46, 0.44, 0.41)
 ## Höhe der Eisenbänder als Anteil der Blatthöhe
@@ -307,6 +311,8 @@ const TREPPE_LAEUFER := "res://assets/objekte/einrichtung/treppe_laeufer.png"
 const TREPPE_GELAENDER_FARBE := Color(0.92, 0.66, 0.25)
 ## Warmer Farbton über dem Läuferbild. Werte über 1 hellen es auf.
 const TREPPE_LAEUFER_TOENUNG := Color(1.55, 1.3, 1.0)
+## Tönung über der Holzkachel der rechten Treppenseite
+const TREPPE_HOLZ_TOENUNG := Color(0.85, 0.7, 0.55)
 ## Holzwand an den Seiten der Treppe: so hoch über der Schräge (Meter), damit sie von oben sichtbar bleibt.
 const TREPPE_VERKLEIDUNG_UEBER := 0.6
 ## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
@@ -561,7 +567,7 @@ const ZIELE_ROH := {
 		"guard_rate": 10.0,   # keine Wache: die Polizei kommt nur über Streifen, wenn eine Tür oder ein Fenster zu lange offen steht (ein Dietrich-Einsatz allein löst nichts aus)
 		"escape_km": 10.0,
 		"max_volume": 200.0,
-		"oberflaeche": {"boden": "boden_paket_eiche", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "wand_vorn": "wand_quader", "aussen": "aussen_quader"},
+		"oberflaeche": {"boden": "ambient_dielen", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "wand_vorn": "wand_quader", "aussen": "aussen_quader"},
 		"vorplatz_ab": 160,
 		# Gehweg westlich des Gebäudes (Felder x0, y0, x1, y1), mit dem Belag des Vorplatzes
 		"vorplatz_rechtecke": [[0, 0, 2, 20]],

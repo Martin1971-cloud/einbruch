@@ -967,7 +967,7 @@ func _tuer_stil(anc: Vector2i) -> String:
 
 ## Haustür: dunkles Blatt mit Eisenbändern (am Blatt, schwingen mit) und Steinpfosten neben der Öffnung.
 func _haustuer_ausstatten(halter: Node3D, scharnier: Node3D, blatt: MeshInstance3D, sturz_unten: float) -> void:
-	blatt.material_override = _mat(GameData.HAUSTUER_BLATT_FARBE, 0.7)
+	blatt.material_override = _holz_mat("ambient_holz_tuer", GameData.HAUSTUER_HOLZ_TOENUNG)
 	# Maße des Blatts im Scharnier-Koordinatensystem, damit die Bänder auf dem Blatt liegen
 	var box: AABB = blatt.get_aabb()
 	var mitte: Vector3 = blatt.position + box.get_center()
@@ -1133,14 +1133,20 @@ func _treppe_steigend(p: Vector3, breite: float, laenge: float, nordwaerts: bool
 	var verkleidung := SurfaceTool.new()
 	verkleidung.begin(Mesh.PRIMITIVE_TRIANGLES)
 	verkleidung.set_material(_treppen_material())
+	# Die Seite mit dem größeren x ist die rechte Seite: sie bekommt Holz statt Läufer
+	var holzseite := SurfaceTool.new()
+	holzseite.begin(Mesh.PRIMITIVE_TRIANGLES)
+	holzseite.set_material(_holz_mat("ambient_holz_treppe", GameData.TREPPE_HOLZ_TOENUNG))
 	var ueber := GameData.TREPPE_VERKLEIDUNG_UEBER
 	for x in [links, rechts]:
 		var zur_treppe := Vector3.LEFT if x > p.x else Vector3.RIGHT
 		var ecken := [Vector3(x, BODEN_OBEN, unten), Vector3(x, BODEN_OBEN, oben), Vector3(x, WALL_H, oben), Vector3(x, BODEN_OBEN + ueber, unten)]
-		_viereck(verkleidung, ecken, [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], zur_treppe)
+		var seite := holzseite if x > p.x else verkleidung
+		_viereck(seite, ecken, [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], zur_treppe)
 	var mesh := ArrayMesh.new()
 	laeufer.commit(mesh)
 	verkleidung.commit(mesh)
+	holzseite.commit(mesh)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	add_child(mi)
@@ -1273,6 +1279,23 @@ func _build_gehwege(rechtecke: Array) -> void:
 		var y1 := float(g[3])
 		var p := Vector3((x0 + x1) * 0.5, 0, (y0 + y1) * 0.5)
 		_box_m(Vector3(x1 - x0, 0.1, y1 - y0), p + Vector3(0, 0.06, 0), _belag_mat("vorplatz", 0.97), false)
+
+## Holz mit Holzkachel aus ambientCG (CC0). Triplanar: die Maserung läuft ohne Naht über Blatt und Stufen.
+func _holz_mat(art: String, tonung: Color) -> StandardMaterial3D:
+	var key := "holz_%s_%s" % [art, tonung.to_html()]
+	if _wand_cache.has(key):
+		return _wand_cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _kachel_bild(art)
+	m.albedo_color = tonung
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(0.6, 0.6, 0.6)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.roughness = 0.7
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_wand_cache[key] = m
+	return m
 
 func _boden_mat(tone: float) -> StandardMaterial3D:
 	return _belag_mat("boden", tone)

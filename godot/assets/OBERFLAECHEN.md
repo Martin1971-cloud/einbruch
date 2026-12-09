@@ -9,7 +9,10 @@ Gebäude verweisen nur auf diese IDs (`oberflaeche` je Ziel). Der Test `tests/te
 | teppich | boden | teppich.png | im Spiel (Museum) |
 | laeufer | boden | laeufer.png | vorhanden, noch nicht genutzt |
 | boden_dielen | boden | boden_dielen.png | im Spiel (Kiosk) |
-| boden_eiche | boden | boden_eiche.png | im Spiel (Kuriositätenladen) |
+| boden_eiche | boden | boden_eiche.png | Kuriositätenladen bis zur Umstellung auf Dielen |
+| ambient_dielen | boden | ambient_dielen.png | im Spiel (Kuriositätenladen), Holzdielen von ambientCG (CC0) |
+| ambient_holz_tuer | holz | ambient_holz_tuer.png | Blatt der Haustür, ambientCG (CC0), triplanar mit Tönung |
+| ambient_holz_treppe | holz | ambient_holz_treppe.png | rechte Treppenseite, ambientCG (CC0), triplanar mit Tönung |
 | boden_schachbrett | boden | boden_schachbrett.png | im Spiel (Juwelier) |
 | boden_marmor | boden | boden_marmor.png | vorhanden, noch nicht genutzt |
 | wand_putz | wand | wand_putz.png | im Spiel (Innenwände) |
@@ -26,5 +29,7 @@ Gebäude verweisen nur auf diese IDs (`oberflaeche` je Ziel). Der Test `tests/te
 | aussen_quader | aussen | aussen_quader.png | im Spiel (Juwelier) |
 | aussen_putz | aussen | aussen_putz.png | im Spiel (Kuriositätenladen) |
 | aussen_naturstein | aussen | aussen_naturstein.png | im Spiel (Museum) |
+
+Lizenz der ambientCG-Kacheln: `assets/tiles/LIZENZ_ambientcg.txt` (CC0).
 
 Hinweis: Der Kuriositätenladen hat keine Kopfstein-Kachel; dort steht bis dahin Außenputz.
