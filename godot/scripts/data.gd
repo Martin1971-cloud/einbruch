@@ -254,6 +254,14 @@ const TUER_MODELL := {"pfad": "res://assets/objekte/tueren/tuer.glb", "hoehe": 2
 const TUER_BLATT_FARBE := Color(0.42, 0.28, 0.16)
 # Holzfarbe der Zarge: auch die Zargen-Textur des Modells ist nur eine Platzhalter-Vorlage (creme-weißes UV-Layout)
 const TUER_RAHMEN_FARBE := Color(0.36, 0.24, 0.14)
+## Haustür (Tür mit stil "haus"): schweres dunkles Holz, Eisenbänder und eine Steinzarge
+const HAUSTUER_BLATT_FARBE := Color(0.22, 0.14, 0.08)
+const HAUSTUER_BAND_FARBE := Color(0.12, 0.12, 0.13)
+const HAUSTUER_STEIN_FARBE := Color(0.46, 0.44, 0.41)
+## Höhe der Eisenbänder als Anteil der Blatthöhe
+const HAUSTUER_BAENDER := [0.2, 0.5, 0.8]
+## Breite der Steinpfosten neben der Öffnung, in m
+const HAUSTUER_PFOSTEN_BREITE := 0.24
 ## Fenster: Holzrahmen und Flügel, Glas leicht blau und durchsichtig
 const FENSTER_RAHMEN_FARBE := Color(0.36, 0.24, 0.14)
 const FENSTER_GLAS_FARBE := Color(0.62, 0.74, 0.86, 0.35)
@@ -710,7 +718,7 @@ const ZIELE_ROH := {
 			],
 		},
 		"doors": [
-			{"pos": [7, 9], "id": "eingangstuer", "res": 30, "cplx": 35, "locked": true},
+			{"pos": [7, 9], "id": "eingangstuer", "res": 30, "cplx": 35, "locked": true, "stil": "haus"},
 			{"pos": [10, 5], "id": "mitteltuer", "res": 20, "cplx": 25, "locked": true},
 			{"pos": [8, 0], "id": "schaufenster", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
 			{"pos": [17, 5], "id": "fenster_ost_1", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},

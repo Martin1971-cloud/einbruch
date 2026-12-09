@@ -617,7 +617,7 @@ func _build_fine(spec: Dictionary) -> void:
 					dsz.z = 1.0
 				var along_x: bool = dsz.x > dsz.z
 				# Zarge und Blatt kommen aus dem Modell; das Blatt schwingt am Scharnier (siehe _tuer_scharnier)
-				_door_nodes[anc] = _tuer_scharnier(p, along_x)
+				_door_nodes[anc] = _tuer_scharnier(p, along_x, _tuer_stil(anc))
 				# Wand über der Tür bis zur Decke: ohne sie sähe man in den Hohlraum über dem Blatt
 				var sturz_h := WALL_H - (0.1 + DOOR_H + 0.09)
 				# Der Sturz ist so tief wie die Wand, sonst bleibt die Oberkante über der Tür offen
@@ -941,20 +941,53 @@ func _fenster_modell(p: Vector3, entlang_x: bool, fsz: Vector3, vorn: bool) -> N
 
 ## Tür: Zarge und Blatt aus dem Modell. Die Zarge steht fest und reicht bis zur Sturzunterkante.
 ## Das Blatt wird an seiner Angelkante in ein Scharnier gehängt, das beim Öffnen schwingt.
-func _tuer_scharnier(p: Vector3, entlang_x: bool) -> Node3D:
+func _tuer_scharnier(p: Vector3, entlang_x: bool, stil: String) -> Node3D:
 	var halter := _modell_halter(p, entlang_x)
 	var sturz_unten := 0.1 + DOOR_H + 0.09
 	var modell := _lade_modell(GameData.TUER_MODELL.pfad)
 	modell.scale = Vector3(1.0, sturz_unten / GameData.TUER_MODELL.hoehe, 1.0)
 	halter.add_child(modell)
-	var blatt := modell.find_child("door_leaf", true, false) as Node3D
+	var blatt := modell.find_child("door_leaf", true, false) as MeshInstance3D
 	var scharnier := Node3D.new()
 	scharnier.position = Vector3(blatt.position.x + blatt.get_aabb().position.x, 0.0, 0.0)
 	halter.add_child(scharnier)
 	blatt.reparent(scharnier, true)
 	blatt.material_override = _mat(GameData.TUER_BLATT_FARBE, 0.6)
 	modell.find_child("door_body", true, false).material_override = _mat(GameData.TUER_RAHMEN_FARBE, 0.6)
+	if stil == "haus":
+		_haustuer_ausstatten(halter, scharnier, blatt, sturz_unten)
 	return scharnier
+
+## Ordnet einer Tür ihren Stil zu. Der Stil steht im Türeintrag der Daten, sonst gilt die Innentür.
+func _tuer_stil(anc: Vector2i) -> String:
+	for d in cfg.target.get("doors", []):
+		if Vector2i(int(d.pos[0]), int(d.pos[1])) == anc:
+			return str(d.get("stil", "innen"))
+	return "innen"
+
+## Haustür: dunkles Blatt mit Eisenbändern (am Blatt, schwingen mit) und Steinpfosten neben der Öffnung.
+func _haustuer_ausstatten(halter: Node3D, scharnier: Node3D, blatt: MeshInstance3D, sturz_unten: float) -> void:
+	blatt.material_override = _mat(GameData.HAUSTUER_BLATT_FARBE, 0.7)
+	# Maße des Blatts im Scharnier-Koordinatensystem, damit die Bänder auf dem Blatt liegen
+	var box: AABB = blatt.get_aabb()
+	var mitte: Vector3 = blatt.position + box.get_center()
+	var band_mat := _mat(GameData.HAUSTUER_BAND_FARBE, 0.5)
+	for anteil in GameData.HAUSTUER_BAENDER:
+		var hoehe_band: float = box.position.y + box.size.y * anteil
+		_kasten_an(scharnier, Vector3(box.size.x * 0.9, 0.06, box.size.z + 0.02), Vector3(mitte.x, blatt.position.y + hoehe_band, mitte.z), band_mat)
+	var stein_mat := _mat(GameData.HAUSTUER_STEIN_FARBE, 0.9)
+	var pfosten := GameData.HAUSTUER_PFOSTEN_BREITE
+	for seite in [-1.0, 1.0]:
+		_kasten_an(halter, Vector3(pfosten, sturz_unten, WAND_DICKE_3D + 0.06), Vector3(seite * (0.5 + pfosten * 0.5), sturz_unten * 0.5, 0.0), stein_mat)
+
+func _kasten_an(eltern: Node3D, groesse: Vector3, pos: Vector3, mat: Material) -> void:
+	var box := BoxMesh.new()
+	box.size = groesse
+	var mi := MeshInstance3D.new()
+	mi.mesh = box
+	mi.material_override = mat
+	mi.position = pos
+	eltern.add_child(mi)
 
 ## Übrige Wände bekommen den Röntgen-Kreis: Wände zwischen Kamera und Figur werden in der Nähe der Figur durchlässig (siehe _sync_roentgen).
 func _zu_roentgen(teile: Array) -> void:
