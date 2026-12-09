@@ -44,7 +44,7 @@ func _init() -> void:
 	for o in objekte:
 		anzahl[o.art] = int(anzahl.get(o.art, 0)) + 1
 	print("== Lesen ==")
-	_check(int(anzahl.get("deko", 0)) == 6, "sechs Einrichtungsstücke aus der Dekoliste")
+	_check(int(anzahl.get("deko", 0)) == 7, "sieben Einrichtungsstücke aus der Dekoliste")
 	_check(int(anzahl.get("moebel", 0)) == 13, "dreizehn Möbel aus dem Grundrisscode")
 	_check(int(anzahl.get("beute", 0)) == 13, "dreizehn Beutestücke, ohne Türen und Fenster")
 	var grid := RaumDaten.grundriss(text, ZIEL)
@@ -113,7 +113,7 @@ func _init() -> void:
 	# In _init läuft der Szenenbaum noch nicht, _ready käme erst mit dem ersten Bild. Der Aufbau wird deshalb direkt gerufen.
 	editor.call("_ready")
 	var liste: Array = editor.get("_objekte")
-	_check(liste.size() == 32, "Editor lädt alle Stücke und Beute aus der Datei")
+	_check(liste.size() == 33, "Editor lädt alle Stücke und Beute aus der Datei")
 	var leinwand: Control = editor.get("_leinwand")
 	_check(leinwand.call("fw") == 320 and leinwand.call("fh") == 320, "Editor baut den Grundriss aus der Datei")
 	var t := _index(liste, "deko", "tisch", [240, 80, 256, 96])
