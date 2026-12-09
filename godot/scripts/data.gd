@@ -577,7 +577,7 @@ const ZIELE_ROH := {
 			"ooWWWWWWWWWWWWWWWWoo",
 			"ooW..CCCCC..RR...Woo",
 			"ooWT.............Foo",
-			"ooWT...ZZ.........Woo",
+			"ooWT...ZZ........Woo",
 			"ooW..........CC..Woo",
 			"ooW..............Woo",
 			"ooW..............Woo",
