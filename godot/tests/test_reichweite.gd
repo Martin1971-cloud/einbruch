@@ -31,7 +31,7 @@ func _process(_d: float) -> bool:
 	elif _frames == 6:
 		var p = _main.current
 		p._active = "teo"
-		var kasse := Vector2i(10, 2)
+		var kasse := Vector2i(11, 2)
 		var entries: Array = p._object_entries(kasse)
 		# Aus der Ferne: die Aktion wird angeboten, aber nur mit Schritt dorthin (approach)
 		var ohne_anlauf := false

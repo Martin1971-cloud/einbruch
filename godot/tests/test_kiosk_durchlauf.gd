@@ -38,8 +38,8 @@ func _init() -> void:
 		{"t": "MOVE", "to": "aussen_eingang"},
 		{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 		{"t": "OPEN", "on": "eingangstuer"},
-		# Theke: Kasse steht auf (10,2), Zugang von Westen über (9,2)
-		{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 2]},
+		# Theke: Kasse steht auf (11,2), Zugang von Westen über (10,2)
+		{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [10, 2]},
 		{"t": "TOOL", "tool": "lockpick", "on": "kasse"},
 		{"t": "OPEN", "on": "kasse"},
 		{"t": "TAKE", "loot": "kasse"},

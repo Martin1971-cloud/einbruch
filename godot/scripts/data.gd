@@ -501,8 +501,8 @@ const ZIELE_ROH := {
 					[128, 96, 144, 112, "D"],   # Eingangstür: 1 Feld, Südwand, Mitte
 					[80, 48, 96, 64, "F"],      # Schaufenster (Glas): ein Feld in der Westwand, von außen mit dem Glasschneider öffnen
 					[128, 16, 144, 32, "S"],    # Wertschrank: 1 x 1 Feld an der Nordwand, Vorderseite nach Süden
-					[160, 32, 176, 80, "H"],    # Theke: 1 x 3 Felder, Mitte des Raums an der Ostseite (Kasse vorn, Verkäufer dahinter)
-					[160, 48, 176, 64, "K"],    # Kasse auf der Mitte der Theke
+					[176, 32, 192, 80, "H"],    # Theke: 1 x 3 Felder, Mitte des Raums an der Ostseite (Kasse vorn, Verkäufer dahinter)
+					[176, 48, 192, 64, "K"],    # Kasse auf der Mitte der Theke
 					[96, 64, 112, 80, "Z"],     # Zeitungsständer an der Westwand, Feld (6,4): in der Südreihe würde die Vorderwand die Figur und das Stück verdecken
 					[96, 16, 112, 32, "R"],     # Regal in der Nordwestecke (Dekoration, Kollision wie Vitrine)
 				[144, 64, 160, 80, "U"],
@@ -516,7 +516,7 @@ const ZIELE_ROH := {
 			"aussen_eingang": [8, 7],
 			"eingangstuer": [8, 6],
 			"verkaufsraum": [7, 3],
-			"kasse": [10, 2],
+			"kasse": [11, 2],
 			"safe": [8, 1],
 			"fluchtwagen": [4, 7],
 		},
@@ -525,7 +525,7 @@ const ZIELE_ROH := {
 		],
 		"sensors": [],
 		"loot": [
-			{"id": "kasse", "pos": [10, 2], "kat": "bargeld", "value": 6000},
+			{"id": "kasse", "pos": [11, 2], "kat": "bargeld", "value": 6000},
 			# Wertschrank (Original: Geld 500 g und eine Zigarrenkiste 2 kg, im selben Behälter)
 			# Aufteilung: Geld 16.000 € (500 g), Zigarrenkiste 6.000 € (2 kg). Im Spiel ein Beutestück.
 			{"id": "deko_regal", "pos": [6, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
@@ -1177,8 +1177,8 @@ static func target_now(stufe: int, id: String) -> Dictionary:
 ## rect in Unterfeldern (1 Feld = 16), kind: tisch, stuhl, regal, bild, pflanze, kiste.
 const DEKO := {
 	"kiosk": [
-		{"kind": "pflanze", "rect": [176, 16, 192, 32]},  # Nordostecke, 1 Feld (Vorderwand verdeckt die Südreihe)
-		{"kind": "stuhl", "rect": [176, 48, 192, 64], "blick": "west"},  # Stuhl hinter der Theke, Lehne zur Wand, Sitz zur Theke
+		{"kind": "pflanze", "rect": [208, 16, 224, 32]},  # Nordostecke, 1 Feld (Vorderwand verdeckt die Südreihe)
+		{"kind": "stuhl", "rect": [192, 48, 208, 64], "blick": "west"},  # Stuhl hinter der Theke, Lehne zur Wand, Sitz zur Theke
 		{"kind": "rundtisch", "rect": [112, 32, 128, 48]},               # runder Tisch in der Raummitte (Plan)
 		{"kind": "stuhl", "rect": [96, 32, 112, 48], "blick": "ost"},   # Stuhl westlich des Tisches, Sitz nach Osten zum Tisch
 		{"kind": "stuhl", "rect": [112, 48, 128, 64], "blick": "nord"}, # Stuhl südlich des Tisches, Sitz nach Norden zum Tisch
