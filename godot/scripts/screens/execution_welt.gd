@@ -697,8 +697,12 @@ func _build_fine(spec: Dictionary) -> void:
 				# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
 				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
 				theke.layers = 1
-				_theke_deckflaeche(p, sz)
-				_theke_front(p, sz)
+				# Gebäude mit eigenem Theke-Bild zeigen ein stehendes Möbelbild, sonst Deckfläche und Front
+				if cfg.target.get("typ_fuer_code", {}).has("H"):
+					_moebel_sprite(_typ_fuer_code("H"), blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
+				else:
+					_theke_deckflaeche(p, sz)
+					_theke_front(p, sz)
 			"K":
 				# Kasse als Aufsatz auf der Theke: steht auf der Oberkante der Theke
 				_objekt_hoch(GameData.KASSE_AUFSATZ_BILD, p, GameData.OBJEKT_HOEHE.kasse, _kasse_ablage(r))
@@ -809,7 +813,10 @@ func _kasse_ablage(r: Array) -> float:
 ## Möbel als Bild in einer Blickrichtung (wie die Vitrine). Breite und Höhe folgen aus dem Bild und dem Maßstab MOEBEL_PX_PRO_M.
 ## Möbeltyp eines Grundrisscodes: je Gebäude überschreibbar ("typ_fuer_code"), sonst der allgemeine Typ.
 func _typ_fuer_code(code: String) -> String:
-	return str(cfg.target.get("typ_fuer_code", {}).get(code, GameData.MOEBEL_TYP_FUER_CODE[code]))
+	var eigene: Dictionary = cfg.target.get("typ_fuer_code", {})
+	if eigene.has(code):
+		return str(eigene[code])
+	return GameData.MOEBEL_TYP_FUER_CODE[code]
 
 func _moebel_sprite(typ: String, blick: String, p: Vector3) -> void:
 	var pfad: String = GameData.MOEBEL_BILD[typ][blick]

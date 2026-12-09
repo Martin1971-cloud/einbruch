@@ -330,6 +330,7 @@ const MOEBEL_BILD := {
 	"regal_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/regal_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/regal_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/regal_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/regal_ost.png"},
 	"sessel_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/sessel_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/sessel_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/sessel_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/sessel_ost.png"},
 	"stuhl_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/stuhl_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/stuhl_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/stuhl_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/stuhl_ost.png"},
+	"theke_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/theke_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/theke_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/theke_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/theke_ost.png"},
 	"tisch_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/tisch_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/tisch_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/tisch_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/tisch_ost.png"},
 	"schrank_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/schrank_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/schrank_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/schrank_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/schrank_ost.png"},
 	"pflanze_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/pflanze_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/pflanze_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/pflanze_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/pflanze_ost.png"},
@@ -574,7 +575,7 @@ const ZIELE_ROH := {
 		"info": "ziel.kuriositaet.info",
 		"desc": "ziel.kuriositaet.desc",
 		# Möbelbilder dieses Gebäudes: alte Möbelcodes zeigen auf die realistischen Bilder (Poly Haven, Cycles)
-		"typ_fuer_code": {"E": "sessel_echt", "V": "sessel_echt", "U": "stuhl_echt", "X": "stuhl_echt", "L": "tisch_echt", "Y": "tisch_echt", "N": "pflanze_echt", "R": "regal_echt", "G": "schrank_echt", "A": "schrank_echt"},
+		"typ_fuer_code": {"E": "sessel_echt", "V": "sessel_echt", "U": "stuhl_echt", "X": "stuhl_echt", "L": "tisch_echt", "Y": "tisch_echt", "N": "pflanze_echt", "R": "regal_echt", "G": "schrank_echt", "A": "schrank_echt", "H": "theke_echt"},
 		"bild_unter": {"pergamente": "tisch_echt"},  # Möbeltyp aus MOEBEL_BILD, Vierrichtungs-Sprite wie bei den anderen Tischen
 		"vitrinen_lang": [[80, 208, 160, 224]],  # Subfelder der langen Vitrine im Obergeschoss, eine Fläche statt fünf Kästen
 		# Grundriss nach dem Schema (Raster nach docs/RAUMREGELN.md). Erdgeschoss oben, Obergeschoss ab Zeile 12.
