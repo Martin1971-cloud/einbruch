@@ -575,14 +575,14 @@ const ZIELE_ROH := {
 		"info": "ziel.kuriositaet.info",
 		"desc": "ziel.kuriositaet.desc",
 		# Möbelbilder dieses Gebäudes: alte Möbelcodes zeigen auf die realistischen Bilder (Poly Haven, Cycles)
-		"typ_fuer_code": {"E": "sessel_echt", "N": "pflanze_echt", "R": "regal_echt", "G": "schrank_echt", "H": "theke_echt"},
+		"typ_fuer_code": {"N": "pflanze_echt", "R": "regal_echt", "G": "schrank_echt", "H": "theke_echt"},
 		"bild_unter": {"pergamente": "tisch_echt"},  # Möbeltyp aus MOEBEL_BILD, Vierrichtungs-Sprite wie bei den anderen Tischen
 		"vitrinen_lang": [[80, 208, 160, 224]],  # Subfelder der langen Vitrine im Obergeschoss, eine Fläche statt fünf Kästen
 		# Grundriss nach dem Schema (Raster nach docs/RAUMREGELN.md). Erdgeschoss oben, Obergeschoss ab Zeile 12.
 		"map": [
 			"ooWWWWWWFWWWWWWWWWoo",
 			"ooWRR.....WRR.RR.Woo",
-			"ooW.......W....E.Woo",
+			"ooW.......W......Woo",
 			"ooW...N.C.W......Woo",
 			"ooWT.C....W......Woo",
 			"ooWT......D....K.Foo",
@@ -607,7 +607,6 @@ const ZIELE_ROH := {
 				[80, 16, 160, 32, "."],
 				[256, 16, 272, 32, "."],
 				[48, 32, 160, 48, "."],
-				[240, 32, 256, 48, "E"],
 				[96, 48, 112, 64, "N"],
 				[176, 32, 224, 48, "."],
 				[208, 32, 272, 48, "."],
@@ -1192,7 +1191,7 @@ const DEKO := {
 		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [256, 128, 272, 144]},  # Ostraum, Südostecke, Feld (16,8): Blickfang am Ende der Sitzecke
 		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [176, 128, 192, 144]},  # Ostraum, Südwestecke, Feld (11,8): Ecke an der Südwand, die Mitteltür (10,5) bleibt frei
 		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [256, 288, 272, 304]},              # Pflanze Nr. 14, Ecke Südost
-		{"kind": "sessel", "typ": "sessel_echt", "rect": [256, 96, 272, 112], "blick": "west"},  # Sessel an der Ostwand, Feld (16,6): Sitz zum Raum, neben der Lampe über der Kasse
+		{"kind": "sessel", "typ": "sessel_echt", "rect": [256, 96, 272, 112], "blick": "ost"},  # Sessel an der Ostwand, Feld (16,6): Sitz zum Raum, neben der Lampe über der Kasse
 		{"kind": "bild", "rect": [268, 56, 272, 72], "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
 	],
 }

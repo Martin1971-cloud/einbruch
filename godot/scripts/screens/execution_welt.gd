@@ -696,11 +696,11 @@ func _build_fine(spec: Dictionary) -> void:
 			"H":
 				# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
 				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
-				theke.layers = 1
-				# Gebäude mit eigenem Theke-Bild zeigen ein stehendes Möbelbild, sonst Deckfläche und Front
+				# Gebäude mit eigenem Theke-Bild zeigen ein stehendes Möbelbild, der Körper bleibt dann unsichtbar (nur Kollision)
 				if cfg.target.get("typ_fuer_code", {}).has("H"):
 					_moebel_sprite(_typ_fuer_code("H"), blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
 				else:
+					theke.layers = 1
 					_theke_deckflaeche(p, sz)
 					_theke_front(p, sz)
 			"K":
@@ -800,12 +800,14 @@ func _moebel_grund(r: Array, unten: float, oben: float) -> AABB:
 	return AABB(Vector3(x0, unten, z0), Vector3(x1 - x0, oben - unten, z1 - z0))
 
 ## Höhe der Fläche, auf der die Kasse steht: ein Tisch an derselben Stelle, sonst die Theke.
+## Die Tischplatte ist Teil des Möbelbildes; ihre Höhe folgt demselben Maß wie die Beute auf der Platte (_beute_auf_platte).
 func _kasse_ablage(r: Array) -> float:
 	for e in GameData.DEKO.get(str(cfg.target.get("id", "")), []):
 		var t: Array = e.rect
 		var ueberlappt := int(r[0]) < int(t[2]) and int(t[0]) < int(r[2]) and int(r[1]) < int(t[3]) and int(t[1]) < int(r[3])
 		if e.kind == "tisch" and ueberlappt:
-			return GameData.OBJEKT_HOEHE.tisch
+			var tex: Texture2D = load(GameData.MOEBEL_BILD[str(e.get("typ", "tisch"))]["sued"])
+			return BODEN_OBEN + float(tex.get_height()) / GameData.MOEBEL_PX_PRO_M * GameData.MOEBEL_PLATTE_ANTEIL
 	return GameData.OBJEKT_HOEHE.H
 
 ## Bild eines Möbelstücks (schräge Ansicht von oben): Breite = Länge entlang der Wand, Höhe folgt dem
