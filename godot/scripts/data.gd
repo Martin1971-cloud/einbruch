@@ -1185,8 +1185,6 @@ const DEKO := {
 		{"kind": "pflanze", "rect": [112, 80, 128, 96]},  # Südwestecke, Feld (7,5): frei zu den Nachbarn (Zeitungsständer liegt diagonal auf (6,4))
 	],
 	"kuriositaet": [
-		{"kind": "stuhl", "rect": [176, 96, 192, 112], "blick": "ost"},  # Stuhl Nr. 10, westlich des Tisches (12,6), Sitz nach Osten zum Tisch
-		# Die Theke 1 x 2 steht auf (12,6)-(12,7) (Paint "H"); der Stuhl Nr. 10 steht davor, westlich an der Theke
 		{"kind": "tisch", "rect": [240, 80, 256, 96]},  # Tisch für die Geldkassette, Feld (15,5) auf Höhe der Mitteltür: von dort aus zu sehen
 		{"kind": "pflanze", "rect": [256, 128, 272, 144]},  # Ostraum, Südostecke, Feld (16,8): Blickfang am Ende der Sitzecke
 		{"kind": "pflanze", "rect": [176, 128, 192, 144]},  # Ostraum, Südwestecke, Feld (11,8): Ecke an der Südwand, die Mitteltür (10,5) bleibt frei
