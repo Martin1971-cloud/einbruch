@@ -324,16 +324,21 @@ const MOEBEL_BILD := {
 	"stuhl": {"sued": "res://assets/objekte/einrichtung/moebel_neu/stuhl_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/stuhl_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/stuhl_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/stuhl_ost.png"},
 	"sessel": {"sued": "res://assets/objekte/einrichtung/moebel_neu/sessel_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/sessel_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/sessel_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/sessel_ost.png"},
 	"pflanze": {"sued": "res://assets/objekte/einrichtung/moebel_neu/pflanze_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/pflanze_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/pflanze_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/pflanze_ost.png"},
+	"sessel_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/sessel_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/sessel_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/sessel_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/sessel_ost.png"},
+	"stuhl_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/stuhl_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/stuhl_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/stuhl_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/stuhl_ost.png"},
+	"tisch_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/tisch_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/tisch_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/tisch_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/tisch_ost.png"},
+	"schrank_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/schrank_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/schrank_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/schrank_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/schrank_ost.png"},
 	"zeitung": {"sued": "res://assets/objekte/einrichtung/moebel_neu/zeitung_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/zeitung_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/zeitung_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/zeitung_ost.png"},
 }
 ## 3D-Bild des Tresors im geschlossenen Zustand (freigestellt, aufrecht stehend, Tür im Bild).
 const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
 ## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
 ## Grundriss-Code eines Möbelstücks ohne Beute und sein Typ im Bildschlüssel MOEBEL_BILD.
-const MOEBEL_TYP_FUER_CODE := {"R": "regal", "G": "kommode", "P": "schreibtisch", "Z": "zeitung", "E": "sessel", "U": "stuhl", "L": "tisch", "M": "rundtisch", "N": "pflanze"}
+const MOEBEL_TYP_FUER_CODE := {"R": "regal", "G": "kommode", "P": "schreibtisch", "Z": "zeitung", "E": "sessel", "U": "stuhl", "L": "tisch", "M": "rundtisch", "N": "pflanze", "V": "sessel_ph", "X": "stuhl_ph", "Y": "tisch_ph", "A": "schrank_ph"}
 ## Grundriss-Codes der Möbel, die der Planer neu einsetzen kann (Sessel, Stuhl, Tisch, Rundtisch, Pflanze).
+## V, X, Y, A sind die Poly-Haven-Varianten von Sessel, Stuhl, Tisch und Schrank.
 ## Sie blockieren Laufwege und Sicht. Entspricht den neuen Zeichen in tools/openplan_karte.py (MOEBEL_AUS).
-const MOEBEL_NEU_CODES := ["E", "U", "L", "M", "N"]
+const MOEBEL_NEU_CODES := ["E", "U", "L", "M", "N", "V", "X", "Y", "A"]
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
 const GEMAELDE_BILD := "res://assets/objekte/einrichtung/wandbild_landschaft.png"

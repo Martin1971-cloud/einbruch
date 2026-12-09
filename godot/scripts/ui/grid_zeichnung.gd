@@ -291,6 +291,10 @@ func _draw_fine(spec: Dictionary) -> void:
 				# Pflanze: grüner Busch in der Feldmitte
 				draw_circle(rect.get_center(), rect.size.x * 0.32, Color(0.25, 0.5, 0.25))
 				draw_arc(rect.get_center(), rect.size.x * 0.32, 0.0, TAU, 32, GOLD, 1.0)
+			"V", "X", "Y", "A":
+				# Poly-Haven-Varianten: wie die Möbel daneben, aber mit hellem Rand, damit man sie unterscheidet
+				draw_rect(rect.grow(-rect.size.x * 0.1), Color(0.5, 0.5, 0.55))
+				draw_rect(rect.grow(-rect.size.x * 0.1), Color(0.9, 0.9, 0.95), false, 2.0)
 			"S":
 				# Safe: Tür zu oder offen
 				var anc_s := _anker(r)

@@ -687,7 +687,7 @@ func _build_fine(spec: Dictionary) -> void:
 				# Schwelle auf Bodenhöhe: schließt die Öffnung unten, sonst sieht man durch den Spalt unter dem Blatt den Boden
 				var schwelle := Vector3(dsz.x, 0.01, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, 0.01, dsz.z)
 				_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
-			"G", "R", "P", "Z", "E", "U", "L", "M", "N":
+			"G", "R", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A":
 				# Möbel ohne Beute wie die Vitrine: Bild in der Blickrichtung der Vorderseite, steht auf der Mitte des Grundrisses
 				_moebel_sprite(GameData.MOEBEL_TYP_FUER_CODE[code], blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
 			"H":
