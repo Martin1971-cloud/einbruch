@@ -1200,5 +1200,6 @@ const DEKO := {
 		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [256, 288, 272, 304]},              # Pflanze Nr. 14, Ecke Südost
 		{"kind": "sessel", "typ": "sessel_echt", "rect": [256, 96, 272, 112], "blick": "ost"},  # Sessel an der Ostwand, Feld (16,6): Sitz zum Raum, neben der Lampe über der Kasse
 		{"kind": "bild", "rect": [268, 56, 272, 72], "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
+		{"kind": "bild", "rect": [100, 16, 124, 19], "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png"},  # Nordwand des Westraums, zwischen Regal (48, 16) und Fenster (128, 16), hängt an der Wand
 	],
 }
