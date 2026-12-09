@@ -3,8 +3,7 @@
 
 Aufruf:
   python3 tools/openplan_karte.py export  [data.gd] [ausgabe.json]   Karte -> OpenPlan3D-Projekt
-  python3 tools/openplan_karte.py import  eingabe.json [ziel-data.gd] [--verluste-ok]
-                                                                      Projekt -> Karte (als Text)
+  python3 tools/openplan_karte.py import  eingabe.json [ziel-data.gd]  Projekt -> Karte (als Text)
   python3 tools/openplan_karte.py katalog                              Erlaubte Möbel zum Planen
   python3 tools/openplan_karte.py selbsttest [data.gd]                 Hin-und-zurück prüfen
 
@@ -13,9 +12,9 @@ Zeichen je Feld (wie in data.gd):
   R Regal, C Vitrine/Ständer, P Schreibtisch, G Kommode, K Kasse, H Theke, Z Zeitungsständer, T Treppe,
   E Sessel, U Stuhl, L Tisch, M Rundtisch, N Pflanze (blockieren Laufwege und Sicht im Spiel)
 
-Beim Import bricht das Werkzeug ab, sobald etwas nicht übernommen werden kann (unbekanntes Möbel,
-Raum, Säule, Anmerkung, Messung, schräge Wand, Treppe ohne gerade Form). Die Liste steht auf
-stderr. Mit --verluste-ok wird trotzdem übernommen, die Verluste bleiben dann sichtbar.
+Beim Import läuft das Werkzeug durch, auch wenn etwas nicht übernommen werden kann (unbekanntes Möbel,
+Raum, Säule, Anmerkung, Messung, schräge Wand, Treppe ohne gerade Form). Die Liste steht in
+<eingabe>.verluste.txt, eine Warnung auf stderr.
 
 Bekannte Verluste beim Hin-und-zurück (in OpenPlan3D nicht abbildbar oder mehrdeutig):
   o/. Außen/Innen: Außen wird aus den Wänden bestimmt. Felder ohne Wandabschluss gelten als außen.
@@ -358,12 +357,10 @@ def main(argv: list[str]) -> int:
     if befehl == "import":
         projekt = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
         verluste = finde_verluste(projekt)
-        for v in verluste:
-            print("Verlust:", v, file=sys.stderr)
-        if verluste and "--verluste-ok" not in argv:
-            print(f"Abbruch: {len(verluste)} Verlust(e), nichts übernommen. Mit --verluste-ok trotzdem übernehmen.",
-                  file=sys.stderr)
-            return 1
+        if verluste:
+            protokoll = Path(argv[1]).with_suffix(".verluste.txt")
+            protokoll.write_text("\n".join(verluste) + "\n", encoding="utf-8")
+            print(f"Warnung: {len(verluste)} Element(e) nicht übernommen, Liste in {protokoll}", file=sys.stderr)
         for z in openplan_zu_karte(projekt):
             print(f'\t\t"{z}",')
         return 0
