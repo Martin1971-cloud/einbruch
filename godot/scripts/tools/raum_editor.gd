@@ -1,26 +1,33 @@
 class_name RaumEditor
 extends Control
-## Raumeditor für die Einrichtung ohne Beute (DEKO-Liste eines Ziels). Entwurfswerkzeug, nicht Teil des Spiels.
+## Raumeditor für die Einrichtung eines Ziels. Entwurfswerkzeug, nicht Teil des Spiels.
 ## Starten: godot --path godot res://scenes/tools/raum_editor.tscn
-## Links der Grundriss: Ziehen verschiebt ein Stück und rastet ein. Rechts die Liste, das Eigenschaftenfeld
-## (Blick, Lage) und Rückgängig/Wiederholen. Strg+S schreibt die Lage in scripts/data.gd.
+##
+## Links der Grundriss. Ziehen verschiebt ein Stück und alles, was darauf oder darin liegt (Kasse auf dem Tisch,
+## Beute im Regal). Rechts die Liste, das Eigenschaftenfeld (Blick, Lage) und Rückgängig/Wiederholen.
+## Speichern (Strg+S) schreibt in scripts/data.gd, nur wenn kein Stück an einer ungültigen Stelle steht.
 
 const ZIEL := "kuriositaet"
 const DATEI := "res://scripts/data.gd"
 const SEITE_BREITE := 300.0
 const KIND_NAMEN := {
-	"tisch": "Tisch", "stuhl": "Stuhl", "sessel": "Sessel", "pflanze": "Pflanze",
-	"rundtisch": "Rundtisch", "regal": "Regal", "bild": "Wandbild",
+	"tisch": "Tisch", "stuhl": "Stuhl", "sessel": "Sessel", "pflanze": "Pflanze", "rundtisch": "Rundtisch",
+	"regal": "Regal", "bild": "Wandbild", "kommode": "Kommode", "theke": "Theke", "zeitung": "Zeitungsständer",
+	"vitrine": "Vitrine", "safe": "Safe", "kasse": "Kasse", "schreibtisch": "Schreibtisch",
 }
+const BLICK_NAMEN := {"sued": "Süd", "west": "West", "nord": "Nord", "ost": "Ost"}
 const HINWEIS := "Ziehen: verschieben · R: Blick · Pfeile: Schritt · Strg+Z / Strg+Y: zurück / vor · Esc: abwählen · Strg+S: speichern"
 
-var _target: Dictionary = {}
-var _eintraege: Array = []  # Arbeitskopie der DEKO-Liste; nur rect und blick werden geändert
+var _text := ""
+var _objekte: Array = []  # alles, was der Editor zeigt oder mitführt: deko, moebel, beute
+var _grid: Dictionary = {}
 var _rueckverlauf: Array = []  # Zustände vor jeder Änderung, für Rückgängig
 var _vorverlauf: Array = []  # zurückgenommene Zustände, für Wiederholen
-var _auswahl := -1
+var _auswahl := -1  # Index in _objekte
+var _sichtbar: Array = []  # Indizes der Stücke in der Liste (ohne Beute)
 var _geaendert := false
-var _in_zug := false  # ein Ziehen mit der Maus läuft: alle Schritte des Zugs ergeben einen Rückgängig-Schritt
+var _in_zug := false  # ein Ziehen mit der Maus läuft: alle Schritte gehören zu einem Rückgängig-Schritt
+var _zug_gruppe: Array = []  # [[index, rect_am_Zugbeginn], ...]: das gezogene Stück und seine Inhalte
 var _status := ""
 
 var _leinwand: RaumLeinwand
@@ -36,12 +43,31 @@ var _status_anzeige: Label
 
 
 func _ready() -> void:
-	_target = GameData.TARGETS[ZIEL]
-	_eintraege = (GameData.DEKO.get(ZIEL, []) as Array).duplicate(true)
 	_baue_oberflaeche()
-	_leinwand.einrichten(_target, _eintraege)
-	_status = "%d Einrichtungsstücke geladen" % _eintraege.size()
+	_lade(FileAccess.get_file_as_string(DATEI), "%s geladen")
+
+
+## Stand aus dem Text der Datei übernehmen (beim Start und nach dem Speichern).
+func _lade(text: String, meldung: String) -> void:
+	_text = text
+	_objekte = RaumDaten.lies(text, ZIEL)
+	_grid = RaumDaten.grundriss(text, ZIEL)
+	_rueckverlauf.clear()
+	_vorverlauf.clear()
+	_auswahl = -1
+	_geaendert = false
+	_in_zug = false
+	_status = meldung % ("%d Stücke" % _sichtbar_anzahl())
+	_leinwand.einrichten(_grid, _objekte)
 	_aktualisiere()
+
+
+func _sichtbar_anzahl() -> int:
+	var n := 0
+	for o in _objekte:
+		if o.art != "beute":
+			n += 1
+	return n
 
 
 func _baue_oberflaeche() -> void:
@@ -54,7 +80,7 @@ func _baue_oberflaeche() -> void:
 	_leinwand.mouse_filter = Control.MOUSE_FILTER_STOP
 	haupt.add_child(_leinwand)
 	_leinwand.auswahl_gewaehlt.connect(_waehle)
-	_leinwand.verschoben.connect(_lage_setzen_zug)
+	_leinwand.verschoben.connect(_verschieben_maus)
 	_leinwand.verschieben_beendet.connect(func() -> void: _in_zug = false)
 
 	var seite := VBoxContainer.new()
@@ -66,7 +92,7 @@ func _baue_oberflaeche() -> void:
 	_liste.custom_minimum_size.y = 180
 	_liste.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	seite.add_child(_liste)
-	_liste.item_selected.connect(_waehle)
+	_liste.item_selected.connect(func(zeile: int) -> void: _waehle(_sichtbar[zeile]))
 
 	seite.add_child(HSeparator.new())
 	seite.add_child(_schrift("Auswahl", 16))
@@ -77,9 +103,9 @@ func _baue_oberflaeche() -> void:
 	_blick_zeile.add_child(_schrift("Blick", 14))
 	_blick = OptionButton.new()
 	for b in RaumDaten.BLICKE:
-		_blick.add_item(_blick_name(b))
+		_blick.add_item(String(BLICK_NAMEN[b]))
 	_blick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_blick.item_selected.connect(_blick_gewaehlt)
+	_blick.item_selected.connect(func(nr: int) -> void: _blick_gewaehlt(nr))
 	_blick_zeile.add_child(_blick)
 	seite.add_child(_blick_zeile)
 
@@ -110,7 +136,6 @@ func _baue_oberflaeche() -> void:
 	seite.add_child(_schrift(HINWEIS, 11, true))
 
 
-## Beschriftung. Nur lange Texte (Status, Hinweis) brechen um; kurze bleiben in einer Zeile.
 func _schrift(text: String, groesse: int, umbrechen := false) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -132,30 +157,36 @@ func _zahlenfeld(beschriftung: String, seite: VBoxContainer) -> SpinBox:
 	return feld
 
 
-func _blick_name(b: String) -> String:
-	var namen: Dictionary = {"sued": "Süd", "west": "West", "nord": "Nord", "ost": "Ost"}
-	return String(namen[b])
-
-
 ## Auswahl setzen (-1 = keine). Liste, Grundriss und Eigenschaften folgen.
 func _waehle(i: int) -> void:
 	_auswahl = i
 	_leinwand.auswahl = i
 	_liste.deselect_all()
-	if i >= 0:
-		_liste.select(i)
+	var zeile := _sichtbar.find(i)
+	if zeile >= 0:
+		_liste.select(zeile)
 	_aktualisiere_eigenschaften()
 	_leinwand.queue_redraw()
 
 
 func _aktualisiere() -> void:
+	_sichtbar.clear()
 	_liste.clear()
-	for e in _eintraege:
-		var kind := str(e.kind)
-		_liste.add_item("%s  (%d, %d)" % [KIND_NAMEN.get(kind, kind), e.rect[0], e.rect[1]])
-	_waehle(_auswahl if _auswahl < _eintraege.size() else -1)
-	_leinwand.eintraege = _eintraege
-	_status_anzeige.text = _status + (" · ungespeichert" if _geaendert else "")
+	for i in range(_objekte.size()):
+		var o: Dictionary = _objekte[i]
+		if o.art == "beute":
+			continue
+		var r: Array = o.rect
+		_sichtbar.append(i)
+		_liste.add_item("%s  (%d, %d)" % [KIND_NAMEN.get(str(o.kind), str(o.kind)), r[0], r[1]])
+	_leinwand.objekte = _objekte
+	_waehle(_auswahl if _auswahl < _objekte.size() else -1)
+	var ungueltig := 0
+	for i in range(_objekte.size()):
+		if _objekte[i].art != "beute" and not RaumDaten.konflikte(_grid, _objekte, i).is_empty():
+			ungueltig += 1
+	_status_anzeige.text = _status + (" · ungespeichert" if _geaendert else "") + (
+		" · %d an ungültiger Stelle (rot)" % ungueltig if ungueltig > 0 else "")
 	_rueck_knopf.disabled = _rueckverlauf.is_empty()
 	_vor_knopf.disabled = _vorverlauf.is_empty()
 	_leinwand.queue_redraw()
@@ -170,60 +201,71 @@ func _aktualisiere_eigenschaften() -> void:
 		_art.text = "Nichts gewählt"
 		_blick_zeile.visible = false
 		return
-	var e: Dictionary = _eintraege[_auswahl]
-	var r: Array = e.rect
-	_art.text = KIND_NAMEN.get(str(e.kind), str(e.kind))
-	_blick_zeile.visible = RaumDaten.KINDS_MIT_BLICK.has(str(e.kind))
-	_blick.select(RaumDaten.BLICKE.find(str(e.get("blick", RaumDaten.BLICK_STANDARD))))
-	var breite := int(r[2]) - int(r[0])
-	var hoehe := int(r[3]) - int(r[1])
-	_x.max_value = _leinwand.fw() - breite
-	_y.max_value = _leinwand.fh() - hoehe
+	var o: Dictionary = _objekte[_auswahl]
+	var r: Array = o.rect
+	_art.text = KIND_NAMEN.get(str(o.kind), str(o.kind))
+	_blick_zeile.visible = o.art == "deko" and RaumDaten.KINDS_MIT_BLICK.has(str(o.kind))
+	_blick.select(RaumDaten.BLICKE.find(str(o.get("blick", RaumDaten.BLICK_STANDARD))))
+	_x.max_value = _leinwand.fw() - (int(r[2]) - int(r[0]))
+	_y.max_value = _leinwand.fh() - (int(r[3]) - int(r[1]))
 	_x.set_value_no_signal(r[0])
 	_y.set_value_no_signal(r[1])
 
 
 ## Änderung vorbereiten: bisherigen Zustand für Rückgängig merken, Wiederholen verwerfen.
 func _vor_aenderung() -> void:
-	_rueckverlauf.append(_eintraege.duplicate(true))
+	_rueckverlauf.append(_objekte.duplicate(true))
 	_vorverlauf.clear()
 	_geaendert = true
 
 
-## Lage des Eintrags auf (x0, y0), am Grundriss begrenzt. Ohne Zug: ein Rückgängig-Schritt.
-func _lage_setzen(i: int, x0: int, y0: int) -> void:
-	if i < 0:
-		return
-	var r: Array = _eintraege[i].rect
-	var breite := int(r[2]) - int(r[0])
-	var hoehe := int(r[3]) - int(r[1])
-	var neu := [clampi(x0, 0, _leinwand.fw() - breite), clampi(y0, 0, _leinwand.fh() - hoehe)]
-	if neu[0] == int(r[0]) and neu[1] == int(r[1]):
-		return
-	_vor_aenderung()
-	_schreibe_lage(i, neu[0], neu[1], breite, hoehe)
-	_aktualisiere()
+## Stück und alles, was in seiner Lage liegt, mit ihren Lagen am Beginn des Zugs.
+func _gruppe(i: int) -> Array:
+	var rahmen: Array = _objekte[i].rect
+	var gruppe := [[i, (rahmen as Array).duplicate()]]
+	for k in range(_objekte.size()):
+		if k != i and RaumDaten.innen(_objekte[k].rect, rahmen):
+			gruppe.append([k, (_objekte[k].rect as Array).duplicate()])
+	return gruppe
 
 
-## Lage beim Ziehen mit der Maus: der erste Schritt legt den Rückgängig-Schritt an, die weiteren gehören dazu.
-func _lage_setzen_zug(i: int, x0: int, y0: int) -> void:
+## Gruppe um d verschieben. d wird so begrenzt, dass das gezogene Stück im Grundriss bleibt.
+func _verschiebe_gruppe(gruppe: Array, d: Vector2i) -> void:
+	var start: Array = gruppe[0][1]
+	var breite := int(start[2]) - int(start[0])
+	var hoehe := int(start[3]) - int(start[1])
+	var dx := clampi(d.x, -int(start[0]), _leinwand.fw() - breite - int(start[0]))
+	var dy := clampi(d.y, -int(start[1]), _leinwand.fh() - hoehe - int(start[1]))
+	for eintrag in gruppe:
+		var r: Array = eintrag[1]
+		_objekte[eintrag[0]].rect = [int(r[0]) + dx, int(r[1]) + dy, int(r[2]) + dx, int(r[3]) + dy]
+	_geaendert = true
+
+
+## Verschieben mit der Maus. Der erste Schritt legt den Rückgängig-Schritt an, die weiteren gehören dazu.
+func _verschieben_maus(i: int, x0: int, y0: int) -> void:
 	if i < 0:
-		return
-	var r: Array = _eintraege[i].rect
-	var breite := int(r[2]) - int(r[0])
-	var hoehe := int(r[3]) - int(r[1])
-	var neu := [clampi(x0, 0, _leinwand.fw() - breite), clampi(y0, 0, _leinwand.fh() - hoehe)]
-	if neu[0] == int(r[0]) and neu[1] == int(r[1]):
 		return
 	if not _in_zug:
 		_vor_aenderung()
 		_in_zug = true
-	_schreibe_lage(i, neu[0], neu[1], breite, hoehe)
+		_zug_gruppe = _gruppe(i)
+	var start: Array = _zug_gruppe[0][1]
+	_verschiebe_gruppe(_zug_gruppe, Vector2i(x0 - int(start[0]), y0 - int(start[1])))
 	_aktualisiere()
 
 
-func _schreibe_lage(i: int, x0: int, y0: int, breite: int, hoehe: int) -> void:
-	_eintraege[i].rect = [x0, y0, x0 + breite, y0 + hoehe]
+## Lage des Stücks auf (x0, y0) setzen, mit allem, was darin liegt. Ein Rückgängig-Schritt.
+func _lage_setzen(i: int, x0: int, y0: int) -> void:
+	if i < 0:
+		return
+	var r: Array = _objekte[i].rect
+	var d := Vector2i(x0 - int(r[0]), y0 - int(r[1]))
+	if d == Vector2i.ZERO:
+		return
+	_vor_aenderung()
+	_verschiebe_gruppe(_gruppe(i), d)
+	_aktualisiere()
 
 
 func _lage_aus_feldern() -> void:
@@ -232,14 +274,14 @@ func _lage_aus_feldern() -> void:
 	_lage_setzen(_auswahl, int(_x.value), int(_y.value))
 
 
-func _blick_gewaehlt(index: int) -> void:
-	if _auswahl < 0:
+func _blick_gewaehlt(nr: int) -> void:
+	if _auswahl < 0 or _objekte[_auswahl].art != "deko":
 		return
-	var neu: String = RaumDaten.BLICKE[index]
-	if str(_eintraege[_auswahl].get("blick", RaumDaten.BLICK_STANDARD)) == neu:
+	var neu: String = RaumDaten.BLICKE[nr]
+	if str(_objekte[_auswahl].get("blick", RaumDaten.BLICK_STANDARD)) == neu:
 		return
 	_vor_aenderung()
-	_eintraege[_auswahl]["blick"] = neu
+	_objekte[_auswahl]["blick"] = neu
 	_aktualisiere()
 
 
@@ -269,16 +311,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _dreh_blick() -> void:
-	var e: Dictionary = _eintraege[_auswahl]
-	if not RaumDaten.KINDS_MIT_BLICK.has(str(e.kind)):
+	var o: Dictionary = _objekte[_auswahl]
+	if o.art != "deko" or not RaumDaten.KINDS_MIT_BLICK.has(str(o.kind)):
 		return
-	var neu := RaumDaten.blick_weiter(str(e.get("blick", RaumDaten.BLICK_STANDARD)))
+	var neu := RaumDaten.blick_weiter(str(o.get("blick", RaumDaten.BLICK_STANDARD)))
 	_blick_gewaehlt(RaumDaten.BLICKE.find(neu))
 
 
 func _schiebe(taste: int) -> void:
-	var r: Array = _eintraege[_auswahl].rect
-	var s := RaumDaten.schritt_fuer(r)
+	var r: Array = _objekte[_auswahl].rect
+	var s := RaumDaten.schritt_fuer(str(_objekte[_auswahl].kind))
 	var richtungen: Dictionary = {KEY_LEFT: Vector2i(-1, 0), KEY_RIGHT: Vector2i(1, 0), KEY_UP: Vector2i(0, -1), KEY_DOWN: Vector2i(0, 1)}
 	var richtung: Vector2i = richtungen[taste]
 	_lage_setzen(_auswahl, int(r[0]) + richtung.x * s, int(r[1]) + richtung.y * s)
@@ -287,37 +329,42 @@ func _schiebe(taste: int) -> void:
 func _rueckgaengig() -> void:
 	if _rueckverlauf.is_empty():
 		return
-	_vorverlauf.append(_eintraege.duplicate(true))
-	_eintraege = _rueckverlauf.pop_back()
+	_vorverlauf.append(_objekte.duplicate(true))
+	_objekte = _rueckverlauf.pop_back()
 	_stand_geaendert()
 
 
 func _wiederherstellen() -> void:
 	if _vorverlauf.is_empty():
 		return
-	_rueckverlauf.append(_eintraege.duplicate(true))
-	_eintraege = _vorverlauf.pop_back()
+	_rueckverlauf.append(_objekte.duplicate(true))
+	_objekte = _vorverlauf.pop_back()
 	_stand_geaendert()
 
 
-## Nach Rückgängig oder Wiederholen: Auswahl prüfen und Anzeige neu aufbauen.
+## Nach Rückgängig oder Wiederholen: Zug beenden, Anzeige neu aufbauen.
 func _stand_geaendert() -> void:
 	_geaendert = true
 	_in_zug = false
-	_leinwand.eintraege = _eintraege
 	_aktualisiere()
 
 
 func _speichern() -> void:
-	var text := FileAccess.get_file_as_string(DATEI)
-	if RaumDaten.eintrags_anzahl(text, ZIEL) != _eintraege.size():
-		_status = "Speichern abgebrochen: Listenblock in data.gd nicht gefunden"
+	var ungueltig := 0
+	for i in range(_objekte.size()):
+		if _objekte[i].art != "beute" and not RaumDaten.konflikte(_grid, _objekte, i).is_empty():
+			ungueltig += 1
+	if ungueltig > 0:
+		_status = "Speichern abgebrochen: %d Stück(e) stehen an einer ungültigen Stelle (rot)" % ungueltig
 		_aktualisiere()
 		return
-	var neu := RaumDaten.schreibe_deko(text, ZIEL, _eintraege)
+	var text := FileAccess.get_file_as_string(DATEI)
+	if text != _text:
+		_status = "Speichern abgebrochen: data.gd wurde seit dem Laden geändert"
+		_aktualisiere()
+		return
+	var neu := RaumDaten.schreibe(text, ZIEL, _objekte)
 	var datei := FileAccess.open(DATEI, FileAccess.WRITE)
 	datei.store_string(neu)
 	datei.close()
-	_geaendert = false
-	_status = "gespeichert in data.gd · Spiel neu starten, damit die Anordnung erscheint"
-	_aktualisiere()
+	_lade(neu, "gespeichert in data.gd (%s) · Spiel neu starten, damit die Anordnung erscheint")

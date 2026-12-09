@@ -1,7 +1,7 @@
 class_name RaumLeinwand
 extends Control
-## Grundriss des Raumeditors: zeichnet Felder und Einrichtung, nimmt die Maus an. Ändert keine Daten selbst,
-## sondern meldet Auswahl und Verschieben an den Editor (raum_editor.gd), der Rückgängig führt.
+## Grundriss des Raumeditors: zeichnet Felder und alle Einrichtungsstücke, nimmt die Maus an. Ändert keine Daten
+## selbst, sondern meldet Auswahl und Verschieben an den Editor (raum_editor.gd), der Rückgängig führt.
 
 signal auswahl_gewaehlt(index: int)
 signal verschoben(index: int, x0: int, y0: int)
@@ -24,42 +24,38 @@ const DEKO_FARBE := {
 }
 const FARBE_UNBEKANNT := Color(0.5, 0.5, 0.5)
 
-var eintraege: Array = []  # gehört dem Editor; hier nur gelesen
-var auswahl := -1
-var _target: Dictionary = {}
-var _fw := 0
-var _fh := 0
+var objekte: Array = []  # gehört dem Editor; hier nur gelesen
+var auswahl := -1  # Index in objekte
+var _grid: Dictionary = {}
 var _tex: ImageTexture
 var _ziehen := false
 var _zieh_zeiger := Vector2.ZERO  # Zeiger beim Ziehen, in Unterfeldern
-var _zieh_rect: Array = []  # Lage vor dem Ziehen
+var _zieh_rect: Array = []  # Lage des gezogenen Stücks vor dem Ziehen
 
 
-## Grundriss und Einrichtung übernehmen; einmal beim Start.
-func einrichten(ziel: Dictionary, liste: Array) -> void:
-	_target = ziel
-	eintraege = liste
-	var fein := Sim.fine_spec(_target)
-	_fw = int(fein.w)
-	_fh = int(fein.h)
-	var bild := Image.create(_fw, _fh, false, Image.FORMAT_RGBA8)
-	for y in range(_fh):
-		for x in range(_fw):
-			bild.set_pixel(x, y, FARBEN.get(Sim.plan_tile(_target, Vector2i(x, y)), FARBE_SONST))
+## Grundriss und Einrichtung übernehmen.
+func einrichten(grid: Dictionary, liste: Array) -> void:
+	_grid = grid
+	objekte = liste
+	var bild := Image.create(int(grid.w), int(grid.h), false, Image.FORMAT_RGBA8)
+	for y in range(int(grid.h)):
+		for x in range(int(grid.w)):
+			var zeichen := char((grid.zellen as PackedByteArray)[y * int(grid.w) + x])
+			bild.set_pixel(x, y, FARBEN.get(zeichen, FARBE_SONST))
 	_tex = ImageTexture.create_from_image(bild)
 	queue_redraw()
 
 
 func fw() -> int:
-	return _fw
+	return int(_grid.w)
 
 
 func fh() -> int:
-	return _fh
+	return int(_grid.h)
 
 
 func _skala() -> float:
-	return minf((size.x - 2.0 * RAND) / _fw, (size.y - 2.0 * RAND) / _fh)
+	return minf((size.x - 2.0 * RAND) / fw(), (size.y - 2.0 * RAND) / fh())
 
 
 func _schirm(u: Vector2) -> Vector2:
@@ -76,30 +72,49 @@ func _rect_schirm(r: Array) -> Rect2:
 	return Rect2(a, b - a)
 
 
-func _eintrag_bei(p: Vector2) -> int:
+## Oberstes anklickbares Stück am Bildschirmpunkt (Beute ist nicht anklickbar), -1 wenn keins.
+func _objekt_bei(p: Vector2) -> int:
 	var u := _einheiten(p)
-	for i in range(eintraege.size() - 1, -1, -1):
-		var r: Array = eintraege[i].rect
+	for i in range(objekte.size() - 1, -1, -1):
+		var o: Dictionary = objekte[i]
+		if o.art == "beute":
+			continue
+		var r: Array = o.rect
 		if u.x >= r[0] and u.x < r[2] and u.y >= r[1] and u.y < r[3]:
 			return i
 	return -1
+
+
+func _farbe(o: Dictionary) -> Color:
+	if o.art == "moebel":
+		return FARBEN.get(o.code, FARBE_SONST)
+	return DEKO_FARBE.get(str(o.kind), FARBE_UNBEKANNT)
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), HINTERGRUND)
 	if _tex == null:
 		return
-	draw_texture_rect(_tex, Rect2(Vector2(RAND, RAND), Vector2(_fw, _fh) * _skala()), false)
+	draw_texture_rect(_tex, Rect2(Vector2(RAND, RAND), Vector2(fw(), fh()) * _skala()), false)
+	# Verschobenes Möbel hinterlässt Boden an seiner alten Stelle; der Grundriss zeigt noch das alte Bild
+	for o in objekte:
+		if o.art == "moebel" and o.rect != o.orig:
+			draw_rect(_rect_schirm(o.orig), FARBEN["."])
 	var schrift := ThemeDB.fallback_font
-	for i in range(eintraege.size()):
-		var e: Dictionary = eintraege[i]
-		var rect := _rect_schirm(e.rect)
-		draw_rect(rect.grow(-rect.size.x * 0.12), DEKO_FARBE.get(str(e.kind), FARBE_UNBEKANNT))
-		if not RaumDaten.konflikte(_target, eintraege, i).is_empty():
+	for i in range(objekte.size()):
+		var o: Dictionary = objekte[i]
+		if o.art == "beute":
+			continue
+		var rect := _rect_schirm(o.rect)
+		if o.art == "moebel":
+			draw_rect(rect.grow(-rect.size.x * 0.08), _farbe(o))
+		else:
+			draw_rect(rect.grow(-rect.size.x * 0.12), _farbe(o))
+		if not RaumDaten.konflikte(_grid, objekte, i).is_empty():
 			draw_rect(rect, Color(1.0, 0.2, 0.2), false, 2.0)
 		if i == auswahl:
 			draw_rect(rect.grow(3.0), Color(1.0, 1.0, 0.3), false, 2.0)
-		draw_string(schrift, rect.position + Vector2(2, 11), str(e.kind), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+		draw_string(schrift, rect.position + Vector2(2, 11), str(o.kind), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -119,19 +134,20 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _druecken(p: Vector2) -> void:
-	var i := _eintrag_bei(p)
+	var i := _objekt_bei(p)
 	auswahl_gewaehlt.emit(i)
 	if i < 0:
 		return
 	_ziehen = true
 	_zieh_zeiger = _einheiten(p)
-	_zieh_rect = (eintraege[i].rect as Array).duplicate()
+	_zieh_rect = (objekte[i].rect as Array).duplicate()
 
 
 ## Die Lage folgt dem Zeiger in Schritten des Rasters; der Editor entscheidet, ob sie gilt.
 func _ziehe(p: Vector2) -> void:
+	var o: Dictionary = objekte[auswahl]
 	var d := _einheiten(p) - _zieh_zeiger
-	var schritt := RaumDaten.schritt_fuer(_zieh_rect)
+	var schritt := RaumDaten.schritt_fuer(o.kind)
 	var dx := RaumDaten.einrasten(d.x, schritt)
 	var dy := RaumDaten.einrasten(d.y, schritt)
 	verschoben.emit(auswahl, _zieh_rect[0] + dx, _zieh_rect[1] + dy)
