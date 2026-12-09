@@ -49,6 +49,17 @@ MOEBEL_AUS = {
 }
 # Jeder Katalogeintrag gehört zu genau einem Feldzeichen, sonst geht beim Zurücklesen etwas verloren.
 MOEBEL_ZURUECK = {cat: code for code, (cat, _, _) in MOEBEL_AUS.items()}
+# OpenPlan3D hat für Kasse und Tisch denselben Katalogeintrag "table". Eine Kasse erkennt man an der
+# Kennung in der ID (beim Export "<etage>_kasse_<n>"), ein Tisch ohne Kennung ist kein erlaubtes Möbel.
+KASSEN_KENNUNG = "_kasse_"
+
+
+def zeichen_fuer(m: dict) -> str | None:
+    """Feldzeichen eines OpenPlan3D-Möbels, None wenn es nicht erlaubt ist."""
+    code = MOEBEL_ZURUECK.get(m["catalogId"])
+    if code == "K" and KASSEN_KENNUNG not in m["id"]:
+        return None
+    return code
 # Jedes Feldzeichen mit Möbel braucht ein Bild im Spiel (relativ zu godot/assets). Ohne Bild kein neues Zeichen.
 SPRITE_FUER_CODE = {
     "R": "objekte/einrichtung/moebel_neu/regal_sued.png",
@@ -210,7 +221,7 @@ def karte_zu_openplan(rows: list[str]) -> dict:
                     gesehen.add((xx, y))
                 nfelder = x1 - x + 1
                 cat, tiefe, hoehe = MOEBEL_AUS[ch]
-                furniture.append({"id": neu("moebel"), "catalogId": cat,
+                furniture.append({"id": neu("kasse" if ch == "K" else "moebel"), "catalogId": cat,
                                   "position": {"x": x * FELD + nfelder * FELD / 2, "y": y * FELD + FELD / 2},
                                   "rotation": 0, "width": nfelder * FELD - 10, "depth": tiefe, "height": hoehe})
         return {"id": fid, "name": name, "level": level, "elevation": elev, "walls": walls,
@@ -230,7 +241,7 @@ def finde_verluste(projekt: dict) -> list[str]:
     for f in projekt["floors"]:
         fid = f["id"]
         for m in f["furniture"]:
-            if m["catalogId"] not in MOEBEL_ZURUECK:
+            if zeichen_fuer(m) is None:
                 verluste.append(f"{fid}: Möbel '{m.get('id', '?')}' mit Katalog '{m['catalogId']}' ist nicht erlaubt")
         for w in f["walls"]:
             if w["id"].startswith(ABSCHLUSS_PRAEFIX):
@@ -288,7 +299,7 @@ def openplan_zu_karte(projekt: dict) -> list[str]:
                 if y0 <= cy < y1:
                     rows[cy][cx] = zeichen
         for m in f["furniture"]:
-            code = MOEBEL_ZURUECK.get(m["catalogId"])
+            code = zeichen_fuer(m)
             if code is None:
                 continue
             links = m["position"]["x"] - m.get("width", FELD) / 2
@@ -378,13 +389,18 @@ def main(argv: list[str]) -> int:
             fehler.append(f"Bild fehlt für {code}: {SPRITE_FUER_CODE[code]}")
     export = karte_zu_openplan(original)
     fehler += [f"Export verliert: {v}" for v in finde_verluste(export)]
-    # Prüft, dass die Verlustliste wirklich greift: ein unbekanntes Möbel und ein Raum müssen gemeldet werden
+    # Prüft, dass die Verlustliste wirklich greift: ein unbekanntes Möbel, ein Tisch ohne Kasse-Kennung
+    # und ein Raum müssen gemeldet werden. Eine Kasse mit Kennung dagegen nicht.
     probe = karte_zu_openplan(original)
     probe["floors"][0]["furniture"].append({"id": "probe_sofa", "catalogId": "sofa", "position": {"x": 0, "y": 0},
                                             "width": FELD, "depth": 50, "height": 50})
+    probe["floors"][0]["furniture"].append({"id": "probe_tisch", "catalogId": "table", "position": {"x": 0, "y": 0},
+                                            "width": FELD, "depth": 50, "height": 50})
     probe["floors"][0]["rooms"].append({"id": "probe_raum"})
-    if len(finde_verluste(probe)) != 2:
-        fehler.append("Verlustprüfung meldet unbekanntes Möbel oder Raum nicht")
+    if len(finde_verluste(probe)) != 3:
+        fehler.append("Verlustprüfung meldet unbekanntes Möbel, Tisch ohne Kennung oder Raum nicht")
+    if zeichen_fuer({"id": "eg_kasse_1", "catalogId": "table"}) != "K":
+        fehler.append("Kasse mit Kennung wird nicht als K erkannt")
     # Möbel am Kartenrand dürfen beim Zurücklesen nicht zu Außen werden
     randzeilen = [list(z) for z in original]
     randzeilen[0][1] = "U"
