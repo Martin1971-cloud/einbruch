@@ -4,7 +4,7 @@
 - Bei jedem neuen Gebäude (und bei Änderungen an Grundrissen) Dekoobjekte ohne Beute so setzen, dass sie Platz haben:
   - Die Anlaufseite jedes Dekoobjekts ist frei und vom Eingang aus erreichbar.
   - Das Objekt ist nicht eingeschlossen (mindestens zwei freie Nachbarfelder).
-  - Kein anderes Objekt (Beute, Tür, Alarmpanel) liegt auf einem der vier Nachbarfelder. Diagonal ist erlaubt, Wände dürfen sein.
+  - Bei Objekten mit Beute liegt kein anderes Objekt (Beute, Tür, Alarmpanel) auf einem der vier Nachbarfelder. Bei Dekoobjekten ohne Beute gilt das nicht. Diagonal ist erlaubt, Wände dürfen sein.
 - `tests/test_deko_abstand.gd` prüft das für alle Ziele mit Dekoobjekten. Vor dem Commit laufen lassen.
 - Abstände im Grundriss (2D): `tests/test_ueberlappung_2d.gd` prüft, dass sich Einrichtung, Vitrinen, Treppen und Türen nicht überschneiden und nicht in Wände ragen. Ausnahmen: Türen und Fenster liegen absichtlich in der Wandlinie, die Kasse darf auf dem Tresen oder auf einem Tisch liegen.
 - Geometrie in 2D: Die Prüfung gilt auch für die Zeichnung im Grundriss, nicht nur für die Daten. `tests/test_geometrie_2d.gd` prüft jede Tür und jedes Fenster (Codes D und F) so, wie die Ansicht sie zeichnet: genau so dick wie die Mauer, auf der Mittelachse einer Mauer, innerhalb der Mauerenden. Ändert man Zeichnung, Grundriss oder Mauern, muss diese Prüfung grün sein. Eine Öffnung, die die volle Feldfläche füllt, ragt sonst über die Außenwand.
