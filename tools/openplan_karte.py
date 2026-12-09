@@ -11,6 +11,7 @@ Zeichen je Feld (wie in data.gd):
   o Außen, . Boden, W Wand, D Tür, F Fenster,
   R Regal, C Vitrine/Ständer, P Schreibtisch, G Kommode, K Kasse, H Theke, Z Zeitungsständer, T Treppe,
   E Sessel, U Stuhl, L Tisch, M Rundtisch, N Pflanze (blockieren Laufwege und Sicht im Spiel)
+  V Sessel, X Stuhl, Y Tisch, A Schrank: Poly-Haven-Varianten (Bilder in godot/assets/objekte/einrichtung/poly_haven)
 
 Beim Import läuft das Werkzeug durch, auch wenn etwas nicht übernommen werden kann (unbekanntes Möbel,
 Raum, Säule, Anmerkung, Messung, schräge Wand, Treppe ohne gerade Form). Die Liste steht in
@@ -32,34 +33,42 @@ OG_HOEHE = 260      # cm, Höhe des Obergeschosses über dem Boden
 GROESSE = 20        # Kartenbreite und -höhe in Feldern
 ETAGE_GRENZE = 12   # Zeilen 0-11 Erdgeschoss, 12-19 Obergeschoss
 
-# Feldzeichen -> OpenPlan3D-Katalog (Export) und zurück (Import)
+# Feldzeichen -> (OpenPlan3D-Katalog, Tiefe cm, Höhe cm, Kennung in der ID).
+# OpenPlan3D hat manche Einträge doppelt belegt (Kasse und Tisch: "table", Poly-Haven-Sessel und Sessel: "chair").
+# Dann unterscheidet die Kennung in der ID: beim Export "<etage>_<kennung>_<n>". Ohne Kennung gilt der Eintrag ohne Kennung.
 MOEBEL_AUS = {
-    "R": ("bookshelf", 30, 190),
-    "C": ("storage", 50, 120),
-    "P": ("desk", 70, 75),
-    "G": ("dresser", 50, 80),
-    "K": ("table", 60, 85),
-    "H": ("counter", 60, 85),
-    "Z": ("side_table", 50, 55),
-    "E": ("chair", 80, 90),
-    "U": ("dining_chair", 45, 90),
-    "L": ("dining_table", 80, 75),
-    "M": ("coffee_table", 60, 45),  # OpenPlan3D hat keinen runden Tisch; der Grundriss zeigt trotzdem einen Rundtisch
-    "N": ("floor_plant", 50, 120),
+    "R": ("bookshelf", 30, 190, ""),
+    "C": ("storage", 50, 120, ""),
+    "P": ("desk", 70, 75, ""),
+    "G": ("dresser", 50, 80, ""),
+    "K": ("table", 60, 85, "kasse"),
+    "H": ("counter", 60, 85, ""),
+    "Z": ("side_table", 50, 55, ""),
+    "E": ("chair", 80, 90, ""),
+    "U": ("dining_chair", 45, 90, ""),
+    "L": ("dining_table", 80, 75, ""),
+    "M": ("coffee_table", 60, 45, ""),  # OpenPlan3D hat keinen runden Tisch; der Grundriss zeigt trotzdem einen Rundtisch
+    "N": ("floor_plant", 50, 120, ""),
+    "V": ("chair", 80, 90, "ph"),  # Poly-Haven-Sessel
+    "X": ("dining_chair", 45, 90, "ph"),  # Poly-Haven-Stuhl
+    "Y": ("coffee_table", 60, 45, "ph"),  # Poly-Haven-Anrichte als Tisch
+    "A": ("wardrobe", 60, 200, "ph"),  # Poly-Haven-Schrank als Kommode
 }
-# Jeder Katalogeintrag gehört zu genau einem Feldzeichen, sonst geht beim Zurücklesen etwas verloren.
-MOEBEL_ZURUECK = {cat: code for code, (cat, _, _) in MOEBEL_AUS.items()}
-# OpenPlan3D hat für Kasse und Tisch denselben Katalogeintrag "table". Eine Kasse erkennt man an der
-# Kennung in der ID (beim Export "<etage>_kasse_<n>"), ein Tisch ohne Kennung ist kein erlaubtes Möbel.
-KASSEN_KENNUNG = "_kasse_"
 
 
 def zeichen_fuer(m: dict) -> str | None:
     """Feldzeichen eines OpenPlan3D-Möbels, None wenn es nicht erlaubt ist."""
-    code = MOEBEL_ZURUECK.get(m["catalogId"])
-    if code == "K" and KASSEN_KENNUNG not in m["id"]:
-        return None
-    return code
+    kandidaten = [code for code, eintrag in MOEBEL_AUS.items() if eintrag[0] == m["catalogId"]]
+    for code in kandidaten:
+        kennung = MOEBEL_AUS[code][3]
+        if kennung and f"_{kennung}_" in m["id"]:
+            return code
+    for code in kandidaten:
+        if not MOEBEL_AUS[code][3]:
+            return code
+    return None
+
+
 # Jedes Feldzeichen mit Möbel braucht ein Bild im Spiel (relativ zu godot/assets). Ohne Bild kein neues Zeichen.
 SPRITE_FUER_CODE = {
     "R": "objekte/einrichtung/moebel_neu/regal_sued.png",
@@ -74,6 +83,10 @@ SPRITE_FUER_CODE = {
     "L": "objekte/einrichtung/moebel_neu/tisch_sued.png",
     "M": "objekte/einrichtung/moebel_neu/rundtisch_sued.png",
     "N": "objekte/einrichtung/moebel_neu/pflanze_sued.png",
+    "V": "objekte/einrichtung/poly_haven/sessel_sued.png",
+    "X": "objekte/einrichtung/poly_haven/stuhl_sued.png",
+    "Y": "objekte/einrichtung/poly_haven/tisch_sued.png",
+    "A": "objekte/einrichtung/poly_haven/schrank_sued.png",
 }
 # OpenPlan3D-Listen, die der Konverter nicht in die Karte übernimmt
 NICHT_UEBERNOMMEN = ("rooms", "columns", "textAnnotations", "annotations", "measurements")
@@ -220,8 +233,8 @@ def karte_zu_openplan(rows: list[str]) -> dict:
                 for xx in range(x, x1 + 1):
                     gesehen.add((xx, y))
                 nfelder = x1 - x + 1
-                cat, tiefe, hoehe = MOEBEL_AUS[ch]
-                furniture.append({"id": neu("kasse" if ch == "K" else "moebel"), "catalogId": cat,
+                cat, tiefe, hoehe, kennung = MOEBEL_AUS[ch]
+                furniture.append({"id": neu(kennung or "moebel"), "catalogId": cat,
                                   "position": {"x": x * FELD + nfelder * FELD / 2, "y": y * FELD + FELD / 2},
                                   "rotation": 0, "width": nfelder * FELD - 10, "depth": tiefe, "height": hoehe})
         return {"id": fid, "name": name, "level": level, "elevation": elev, "walls": walls,
@@ -362,7 +375,7 @@ def main(argv: list[str]) -> int:
         return 0
     if befehl == "katalog":
         print("Erlaubt zum Planen (catalogId, Zeichen, Tiefe x Höhe in cm, Bild im Spiel):")
-        for code, (cat, tiefe, hoehe) in MOEBEL_AUS.items():
+        for code, (cat, tiefe, hoehe, _) in MOEBEL_AUS.items():
             print(f"  {cat:<12} {code}  {tiefe} x {hoehe}  {SPRITE_FUER_CODE[code]}")
         return 0
     if befehl == "import":
@@ -380,7 +393,7 @@ def main(argv: list[str]) -> int:
     for h in hinweise:
         print("Hinweis:", h)
     fehler = []
-    if len(MOEBEL_ZURUECK) != len(MOEBEL_AUS):
+    if len({(e[0], e[3]) for e in MOEBEL_AUS.values()}) != len(MOEBEL_AUS):
         fehler.append("Zwei Feldzeichen teilen sich einen Katalogeintrag, Zurücklesen wäre mehrdeutig")
     for code in MOEBEL_AUS:
         if code not in SPRITE_FUER_CODE:
@@ -401,6 +414,8 @@ def main(argv: list[str]) -> int:
         fehler.append("Verlustprüfung meldet unbekanntes Möbel, Tisch ohne Kennung oder Raum nicht")
     if zeichen_fuer({"id": "eg_kasse_1", "catalogId": "table"}) != "K":
         fehler.append("Kasse mit Kennung wird nicht als K erkannt")
+    if (zeichen_fuer({"id": "eg_ph_1", "catalogId": "chair"}), zeichen_fuer({"id": "eg_moebel_1", "catalogId": "chair"})) != ("V", "E"):
+        fehler.append("Poly-Haven-Sessel und Sessel werden nicht unterschieden")
     # Möbel am Kartenrand dürfen beim Zurücklesen nicht zu Außen werden
     randzeilen = [list(z) for z in original]
     randzeilen[0][1] = "U"
