@@ -254,6 +254,9 @@ const TUER_MODELL := {"pfad": "res://assets/objekte/tueren/tuer.glb", "hoehe": 2
 const TUER_BLATT_FARBE := Color(0.42, 0.28, 0.16)
 # Holzfarbe der Zarge: auch die Zargen-Textur des Modells ist nur eine Platzhalter-Vorlage (creme-weißes UV-Layout)
 const TUER_RAHMEN_FARBE := Color(0.36, 0.24, 0.14)
+## Fenster: Holzrahmen und Flügel, Glas leicht blau und durchsichtig
+const FENSTER_RAHMEN_FARBE := Color(0.36, 0.24, 0.14)
+const FENSTER_GLAS_FARBE := Color(0.62, 0.74, 0.86, 0.35)
 ## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
 ## 3D-Bilder der Vitrine: Körper ohne Deckel (aufrecht) und Deckel (flach, schwenkt an der Rückkante).
 ## Vitrine nach Blickrichtung (Blender-Rendering, Variante A). Gleiche Box je Richtung, damit der Maßstab überall passt.
@@ -285,13 +288,12 @@ const VITRINE_LANG_DECKEL_BILD := {
 	"nord": "res://assets/objekte/einrichtung/vitrine_lang/deckel_nord.png",
 	"ost": "res://assets/objekte/einrichtung/vitrine_lang/deckel_ost.png",
 }
-# Treppe als Geometrie: Steigung je Stufe und Trittlänge in m, Höhe des Geländers über der Stufe, Holzfarben
+# Treppe als Geometrie: Steigung je Stufe und Trittlänge in m, Höhe des Geländers über der Stufe
 const TREPPE_STUFENHOEHE := 0.2
 ## Das Läuferbild zeigt zwei Stufen, es wiederholt sich entlang der Treppe.
 const TREPPE_BILD_STUFEN := 2
 const TREPPE_TRITTTIEFE := 0.3
 const TREPPE_GELAENDER_HOEHE := 0.9
-const TREPPE_FARBE := Color(0.66, 0.46, 0.28)
 const TREPPE_LAEUFER := "res://assets/objekte/einrichtung/treppe_laeufer.png"
 ## Geländer: warmes Messing
 const TREPPE_GELAENDER_FARBE := Color(0.92, 0.66, 0.25)

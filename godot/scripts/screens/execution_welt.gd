@@ -922,11 +922,19 @@ func _fenster_modell(p: Vector3, entlang_x: bool, fsz: Vector3, vorn: bool) -> N
 	halter.add_child(modell)
 	# Der Glasknoten sitzt in Fenstermitte: dort entstehen die Splitter. Erst setzen, dann die Scheiben umhängen,
 	# sonst würden sie mit dem Knoten wandern.
+	# Feste Farben statt der Modelltexturen: die Grab3D-Texturen liegen auf den Flächen nicht sauber.
+	for rahmen in modell.find_children("*", "MeshInstance3D", true, false):
+		rahmen.material_override = _mat(GameData.FENSTER_RAHMEN_FARBE, 0.6)
 	var glas := Node3D.new()
 	glas.position = Vector3(0.0, (GameData.FENSTER_BRUSTHOEHE + GameData.FENSTER_STURZHOEHE) * 0.5, 0.0)
 	halter.add_child(glas)
+	var glas_mat := StandardMaterial3D.new()
+	glas_mat.albedo_color = GameData.FENSTER_GLAS_FARBE
+	glas_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glas_mat.roughness = 0.1
 	for scheibe: Node in modell.find_children("*_glass", "MeshInstance3D", true, false):
 		scheibe.reparent(glas, true)
+		scheibe.material_override = glas_mat
 	if vorn:
 		_zu_vorderwand(halter.find_children("*", "MeshInstance3D", true, false))
 	return glas
@@ -1087,11 +1095,11 @@ func _treppe_steigend(p: Vector3, breite: float, laenge: float, nordwaerts: bool
 	laeufer.begin(Mesh.PRIMITIVE_TRIANGLES)
 	laeufer.set_material(_treppen_material())
 	_viereck(laeufer, [Vector3(links, BODEN_OBEN, unten), Vector3(rechts, BODEN_OBEN, unten), Vector3(rechts, WALL_H, oben), Vector3(links, WALL_H, oben)], [Vector2(0, 0), Vector2(1, 0), Vector2(1, v_oben), Vector2(0, v_oben)], Vector3(0, laenge, -d * hoehe).normalized())
-	# Holzverkleidung an beiden Seiten: eine Wand an der Innenkante, die knapp über die Schräge ragt. Von oben
+	# Verkleidung an beiden Seiten mit dem Läuferwerkstoff, damit die EG-Treppe die Farbe der OG-Treppe hat. Eine Wand an der Innenkante, die knapp über die Schräge ragt. Von oben
 	# wären senkrechte Flächen unter der Schräge sonst nicht zu sehen.
 	var verkleidung := SurfaceTool.new()
 	verkleidung.begin(Mesh.PRIMITIVE_TRIANGLES)
-	verkleidung.set_material(_treppen_holz(GameData.TREPPE_FARBE))
+	verkleidung.set_material(_treppen_material())
 	var ueber := GameData.TREPPE_VERKLEIDUNG_UEBER
 	for x in [links, rechts]:
 		var zur_treppe := Vector3.LEFT if x > p.x else Vector3.RIGHT
@@ -1116,11 +1124,6 @@ func _viereck(st: SurfaceTool, ecken: Array, uvs: Array, normale: Vector3) -> vo
 		st.set_normal(normale)
 		st.set_uv(uvs[i])
 		st.add_vertex(ecken[i])
-
-func _treppen_holz(farbe: Color) -> StandardMaterial3D:
-	var m := _mat(farbe, 0.8)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
 
 ## Das obere Ende einer Treppe liegt beim Abgang des Obergeschosses. Der Grundriss des Obergeschosses wird beim Stapeln
 ## um die Höhe der Etage verschoben, deshalb vergleichen wir die Abgangsfelder nach dieser Verschiebung mit der Treppe.
