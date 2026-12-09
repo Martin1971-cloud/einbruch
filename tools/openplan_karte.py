@@ -3,15 +3,20 @@
 
 Aufruf:
   python3 tools/openplan_karte.py export  [data.gd] [ausgabe.json]   Karte -> OpenPlan3D-Projekt
-  python3 tools/openplan_karte.py import  eingabe.json [ziel-data.gd] Projekt -> Karte (als Text)
+  python3 tools/openplan_karte.py import  eingabe.json [ziel-data.gd] [--verluste-ok]
+                                                                      Projekt -> Karte (als Text)
+  python3 tools/openplan_karte.py katalog                              Erlaubte Möbel zum Planen
   python3 tools/openplan_karte.py selbsttest [data.gd]                 Hin-und-zurück prüfen
 
 Zeichen je Feld (wie in data.gd):
   o Außen, . Boden, W Wand, D Tür, F Fenster,
   R Regal, C Vitrine/Ständer, P Schreibtisch, G Kommode, K Kasse, H Theke, Z Zeitungsständer, T Treppe
 
+Beim Import bricht das Werkzeug ab, sobald etwas nicht übernommen werden kann (unbekanntes Möbel,
+Raum, Säule, Anmerkung, Messung, schräge Wand, Treppe ohne gerade Form). Die Liste steht auf
+stderr. Mit --verluste-ok wird trotzdem übernommen, die Verluste bleiben dann sichtbar.
+
 Bekannte Verluste beim Hin-und-zurück (in OpenPlan3D nicht abbildbar oder mehrdeutig):
-  H  Theke (derzeit nicht in der Karte): würde beim Zurückschreiben zu K, beide sind "counter".
   o/. Außen/Innen: Außen wird aus den Wänden bestimmt. Felder ohne Wandabschluss gelten als außen.
 Treppen (T) werden als gerade Treppen in Richtung Ebene exportiert. Eine zusammenhängende Reihe T ist eine Treppe.
 """
@@ -33,12 +38,24 @@ MOEBEL_AUS = {
     "C": ("storage", 50, 120),
     "P": ("desk", 70, 75),
     "G": ("dresser", 50, 80),
-    "K": ("counter", 60, 85),
+    "K": ("table", 60, 85),
     "H": ("counter", 60, 85),
     "Z": ("side_table", 50, 55),
 }
-MOEBEL_ZURUECK = {"bookshelf": "R", "storage": "C", "desk": "P", "dresser": "G",
-                  "counter": "K", "side_table": "Z"}
+# Jeder Katalogeintrag gehört zu genau einem Feldzeichen, sonst geht beim Zurücklesen etwas verloren.
+MOEBEL_ZURUECK = {cat: code for code, (cat, _, _) in MOEBEL_AUS.items()}
+# Jedes Feldzeichen mit Möbel braucht ein Bild im Spiel (relativ zu godot/assets). Ohne Bild kein neues Zeichen.
+SPRITE_FUER_CODE = {
+    "R": "objekte/einrichtung/moebel_neu/regal_sued.png",
+    "C": "objekte/einrichtung/vitrine_lang/korpus_sued.png",
+    "P": "objekte/einrichtung/moebel_neu/schreibtisch_sued.png",
+    "G": "objekte/einrichtung/moebel_neu/kommode_sued.png",
+    "K": "objekte/einrichtung/kasse_aufsatz.png",
+    "H": "objekte/einrichtung/theke_draufsicht.png",
+    "Z": "objekte/einrichtung/moebel_neu/zeitung_sued.png",
+}
+# OpenPlan3D-Listen, die der Konverter nicht in die Karte übernimmt
+NICHT_UEBERNOMMEN = ("rooms", "columns", "textAnnotations", "annotations", "measurements")
 BEKANNTE_VERLUSTE: set[tuple[str, str]] = set()
 TREPPE_STUFEN = 14  # Stufen je Treppe, Standardwert von OpenPlan3D
 ABSCHLUSS_PRAEFIX = "abschluss_"
@@ -197,6 +214,29 @@ def karte_zu_openplan(rows: list[str]) -> dict:
             "activeFloorId": "eg"}
 
 
+def finde_verluste(projekt: dict) -> list[str]:
+    """Alles, was der Import nicht in die Karte übernehmen kann. Leere Liste heißt: nichts geht verloren."""
+    verluste = []
+    for f in projekt["floors"]:
+        fid = f["id"]
+        for m in f["furniture"]:
+            if m["catalogId"] not in MOEBEL_ZURUECK:
+                verluste.append(f"{fid}: Möbel '{m.get('id', '?')}' mit Katalog '{m['catalogId']}' ist nicht erlaubt")
+        for w in f["walls"]:
+            if w["id"].startswith(ABSCHLUSS_PRAEFIX):
+                continue
+            s, e = w["start"], w["end"]
+            if abs(s["x"] - e["x"]) > 1e-6 and abs(s["y"] - e["y"]) > 1e-6:
+                verluste.append(f"{fid}: Wand '{w['id']}' ist nicht achsparallel")
+        for t in f.get("stairs", []):
+            if t.get("stairType") != "straight":
+                verluste.append(f"{fid}: Treppe '{t['id']}' hat die Form '{t.get('stairType')}', übernommen wird nur gerade")
+        for liste in NICHT_UEBERNOMMEN:
+            if f.get(liste):
+                verluste.append(f"{fid}: {len(f[liste])} Eintrag/Einträge in '{liste}' werden nicht übernommen")
+    return verluste
+
+
 def openplan_zu_karte(projekt: dict) -> list[str]:
     """Liest Wände, Öffnungen und Möbel aus einem OpenPlan3D-Projekt zurück in die Karte."""
     rows = [["."] * GROESSE for _ in range(GROESSE)]
@@ -285,7 +325,7 @@ def vergleiche(alt: list[str], neu: list[str]) -> list[tuple[int, int, str, str]
 
 
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("export", "import", "selbsttest"):
+    if not argv or argv[0] not in ("export", "import", "katalog", "selbsttest"):
         print(__doc__)
         return 2
     befehl = argv[0]
@@ -298,8 +338,20 @@ def main(argv: list[str]) -> int:
         ziel.write_text(json.dumps(karte_zu_openplan(rows), ensure_ascii=False, indent=1), encoding="utf-8")
         print("geschrieben:", ziel)
         return 0
+    if befehl == "katalog":
+        print("Erlaubt zum Planen (catalogId, Zeichen, Tiefe x Höhe in cm, Bild im Spiel):")
+        for code, (cat, tiefe, hoehe) in MOEBEL_AUS.items():
+            print(f"  {cat:<12} {code}  {tiefe} x {hoehe}  {SPRITE_FUER_CODE[code]}")
+        return 0
     if befehl == "import":
         projekt = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
+        verluste = finde_verluste(projekt)
+        for v in verluste:
+            print("Verlust:", v, file=sys.stderr)
+        if verluste and "--verluste-ok" not in argv:
+            print(f"Abbruch: {len(verluste)} Verlust(e), nichts übernommen. Mit --verluste-ok trotzdem übernehmen.",
+                  file=sys.stderr)
+            return 1
         for z in openplan_zu_karte(projekt):
             print(f'\t\t"{z}",')
         return 0
@@ -307,7 +359,29 @@ def main(argv: list[str]) -> int:
     original, hinweise = korrigiere_zeilen(lies_karte(data))
     for h in hinweise:
         print("Hinweis:", h)
-    zurueck = openplan_zu_karte(karte_zu_openplan(original))
+    fehler = []
+    if len(MOEBEL_ZURUECK) != len(MOEBEL_AUS):
+        fehler.append("Zwei Feldzeichen teilen sich einen Katalogeintrag, Zurücklesen wäre mehrdeutig")
+    for code in MOEBEL_AUS:
+        if code not in SPRITE_FUER_CODE:
+            fehler.append(f"Möbelzeichen {code} hat kein Bild in SPRITE_FUER_CODE")
+        elif not (data.parent.parent / "assets" / SPRITE_FUER_CODE[code]).is_file():
+            fehler.append(f"Bild fehlt für {code}: {SPRITE_FUER_CODE[code]}")
+    export = karte_zu_openplan(original)
+    fehler += [f"Export verliert: {v}" for v in finde_verluste(export)]
+    # Prüft, dass die Verlustliste wirklich greift: ein unbekanntes Möbel und ein Raum müssen gemeldet werden
+    probe = karte_zu_openplan(original)
+    probe["floors"][0]["furniture"].append({"id": "probe_sofa", "catalogId": "sofa", "position": {"x": 0, "y": 0},
+                                            "width": FELD, "depth": 50, "height": 50})
+    probe["floors"][0]["rooms"].append({"id": "probe_raum"})
+    if len(finde_verluste(probe)) != 2:
+        fehler.append("Verlustprüfung meldet unbekanntes Möbel oder Raum nicht")
+    if fehler:
+        for f in fehler:
+            print("FEHLER:", f)
+        print("Selbsttest FEHLGESCHLAGEN.")
+        return 1
+    zurueck = openplan_zu_karte(export)
     unerwartet = []
     for y, x, alt, neu in vergleiche(original, zurueck):
         if (alt, neu) in BEKANNTE_VERLUSTE:
