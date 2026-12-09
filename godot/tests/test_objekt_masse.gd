@@ -74,8 +74,9 @@ func _pruefe() -> void:
 		_check(unten >= 0.05, "%s: steht auf dem Boden oder auf der Theke (Fuß %.2f m)" % [art, unten])
 		_check(oben <= wand_hoch, "%s: unter der Wandhöhe (%.2f m von %.1f m)" % [art, oben, wand_hoch])
 		_check(not (sim.ftile(sub) in WAND_CODES), "%s: liegt nicht in einer Wand" % art)
-		if art == "stuhl":
+		if art == "stuhl" and not GameData.MOEBEL_NEU_CODES.has(sim.ftile(sub)):
 			# Richtung kommt aus der Liste der Dekoration: der Stuhl steht am Eintrag mit gleicher Mitte
+			# (Möbel aus dem Grundriss, Kachel U, haben keinen Dekoeintrag und zeigen nach ihrem Bild)
 			var eintrag := {}
 			for d in GameData.DEKO.get("kiosk", []):
 				if d.kind != "stuhl":
