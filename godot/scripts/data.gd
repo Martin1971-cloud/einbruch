@@ -268,7 +268,7 @@ const HAUSTUER_BAENDER := [0.2, 0.5, 0.8]
 const HAUSTUER_PFOSTEN_BREITE := 0.24
 ## Fenster: Holzrahmen und Flügel, Glas leicht blau und durchsichtig
 const FENSTER_RAHMEN_FARBE := Color(0.6, 0.42, 0.26)
-const FENSTER_GLAS_FARBE := Color(0.9, 0.94, 0.98, 0.2)
+const FENSTER_GLAS_FARBE := Color(0.25, 0.33, 0.38, 0.12)
 ## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
 ## 3D-Bilder der Vitrine: Körper ohne Deckel (aufrecht) und Deckel (flach, schwenkt an der Rückkante).
 ## Vitrine nach Blickrichtung (Blender-Rendering, Variante A). Gleiche Box je Richtung, damit der Maßstab überall passt.

@@ -6,6 +6,7 @@ render_mode diffuse_toon, specular_disabled, cull_disabled;   // wie die übrige
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float ausblend = 0.0;   // Anteil der verworfenen Pixel (0 = normal, 1 = ganz durchlässig)
 uniform float skala = 0.6;
+uniform vec4 tint : source_color = vec4(1.0);   // Farbe für Teile ohne Textur (z. B. Fensterrahmen aus Holz)
 
 varying vec3 welt;
 varying vec3 normale_welt;
@@ -28,6 +29,6 @@ void fragment() {
 	}
 	vec3 w = abs(normale_welt);
 	vec3 c = texture(tex, welt.zy * skala).rgb * w.x + texture(tex, welt.xz * skala).rgb * w.y + texture(tex, welt.xy * skala).rgb * w.z;
-	ALBEDO = c;
+	ALBEDO = c * tint.rgb;
 	ROUGHNESS = 0.92;
 }

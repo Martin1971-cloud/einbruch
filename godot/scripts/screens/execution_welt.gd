@@ -931,12 +931,15 @@ func _fenster_modell(p: Vector3, entlang_x: bool, fsz: Vector3, vorn: bool) -> N
 	var glas_mat := StandardMaterial3D.new()
 	glas_mat.albedo_color = GameData.FENSTER_GLAS_FARBE
 	glas_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glas_mat.roughness = 0.1
+	glas_mat.roughness = 0.02
+	glas_mat.metallic_specular = 0.8
 	for scheibe: Node in modell.find_children("*_glass", "MeshInstance3D", true, false):
 		scheibe.reparent(glas, true)
 		scheibe.material_override = glas_mat
+	# Der Röntgen-Shader gilt nur für den Rahmen. Die Scheiben behalten ihr Glas, sonst wird es milchig.
 	if vorn:
-		_zu_vorderwand(halter.find_children("*", "MeshInstance3D", true, false))
+		var rahmen: Array = halter.find_children("*", "MeshInstance3D", true, false).filter(func(mi): return not String(mi.name).ends_with("_glass"))
+		_zu_vorderwand(rahmen)
 	return glas
 
 ## Tür: Zarge und Blatt aus dem Modell. Die Zarge steht fest und reicht bis zur Sturzunterkante.
@@ -996,6 +999,8 @@ func _zu_roentgen(teile: Array) -> void:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/roentgen_kreis.gdshader")
 		m.set_shader_parameter("tex", alt.albedo_texture)
+		# Teile ohne Textur behalten ihre Farbe, etwa der Holzrahmen eines Fensters
+		m.set_shader_parameter("tint", alt.albedo_color if alt.albedo_texture == null else Color.WHITE)
 		mi.material_override = m
 		_roentgen_mats.append(m)
 
