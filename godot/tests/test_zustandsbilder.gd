@@ -24,16 +24,9 @@ func _initialize() -> void:
 		_check(ResourceLoader.exists(p) and load(p) is Texture2D, "3D-Bild ladbar: %s" % n)
 	_check(ResourceLoader.exists(GameData.SAFE_OFFEN_BILD), "Safe-Innenansicht vorhanden")
 
-	# Türbilder: alle Tür-IDs der Ziele haben ein Bild, und jede Datei existiert
-	for id in GameData.TUER_BILD:
-		_check(ResourceLoader.exists(GameData.TUER_BILD[id]), "Türbild vorhanden: %s" % id)
-	for t in GameData.TARGETS.values():
-		var tid := str(t.get("id", ""))
-		for d in t.get("doors", []):
-			# Schaufenster (kind "glas") sind Fenster im Grundriss und bekommen das Fensterbild
-			if str(d.get("kind", "")) == "glas":
-				continue
-			_check(GameData.TUER_BILD.has(str(d.id)), "%s: Tür %s hat ein Bild" % [tid, d.id])
+	# 3D-Modelle für Tür und Fenster (Grab3D) sind vorhanden
+	for p in [GameData.TUER_MODELL.pfad, GameData.FENSTER_MODELL.pfad]:
+		_check(ResourceLoader.exists(p), "3D-Modell vorhanden: %s" % p.get_file())
 
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(1 if _fails > 0 else 0)

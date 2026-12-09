@@ -61,10 +61,10 @@ Status: ✔ vorhanden und im Spiel, ◐ vorhanden, aber nicht passend oder nicht
 ## 4. Türen und Fenster
 | Element | Gebäude | 3D | 2D | Status |
 |---|---|---|---|---|
-| Eingangstür (Holz) | Kiosk, Testgebäude | `haustuer` ✔ | `tuer_zu/offen` ✔ | |
-| Stahltür | Testgebäude | `stahltuer` ✔ | `zustand/2d/stahltuer_zu` ✔ und `stahltuer_offen` ✔ | ✔ im Spiel (Draufsicht über `TUER_ZUSTAND_2D`) |
-| Schaufenster | Kiosk | `schaufenster` ✔ | `fenster_intakt/zerbrochen` ✔ | |
-| Tresortür | Safe | `tresortuer` ✔ | – | |
+| Eingangstür (Holz) | Kiosk, Testgebäude | `tuer.glb` (Grab3D) ✔ | `tuer_zu/offen` ✔ | |
+| Stahltür | Testgebäude | `tuer.glb` (Stahlfarbe) ✔ | `zustand/2d/stahltuer_zu` ✔ und `stahltuer_offen` ✔ | ✔ im Spiel (Draufsicht über `TUER_ZUSTAND_2D`) |
+| Schaufenster | Kiosk | `fenster.glb` (Grab3D) ✔ | `fenster_intakt/zerbrochen` ✔ | |
+| Tresortür | Safe | `tuer.glb` ✔ | – | |
 
 ## 5. Werkzeuge (Auswahl im Spiel)
 Dietrich-Set, Brecheisen, Glasschneider, Stethoskop, Schneidbrenner, Kernbohrer, Dynamit, Lockpick. Grafiken: Werkzeug-Icons vorhanden (13 Werkzeuge im Bestand) ✔.

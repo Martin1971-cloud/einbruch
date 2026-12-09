@@ -506,9 +506,6 @@ func _build_extras() -> void:
 			var leaf := (_door_nodes[cell] as Node3D).get_child(0) as MeshInstance3D
 			var stahl := _mat(Color(0.5, 0.52, 0.56), 0.35, 0.8)
 			leaf.material_override = stahl
-			# Bildplatten auf dem Blatt: sonst zeigt eine Stahltür dort noch ihr Bild
-			for platte in leaf.get_children():
-				(platte as MeshInstance3D).material_override = stahl
 	if sim.panel.has("pos"):
 		var pc: Vector2i = sim.panel.pos
 		var pp := Vector3(pc.x + 0.5, 0, pc.y + 0.5)
@@ -599,7 +596,6 @@ func _build_fine(spec: Dictionary) -> void:
 				var fenster_entlang_x: bool = fsz.x > fsz.z
 				var brust := GameData.FENSTER_BRUSTHOEHE
 				var sturz := GameData.FENSTER_STURZHOEHE
-				var fenster_rahmen := _fenster_rahmen(p, fenster_entlang_x, fsz)
 				# Wand unter der Fensterbank und über dem Sturz, sonst sieht man durch die Öffnung bis zum Boden
 				var fenster_achse := 2 if fenster_entlang_x else 0
 				var fenster_aussen := _aussen_seite(anc_w, fenster_achse)
@@ -607,11 +603,9 @@ func _build_fine(spec: Dictionary) -> void:
 				var fenster_wand := _wand_stueck(Vector3(fsz.x, brust, fsz.z), p + Vector3(0, brust * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
 				fenster_wand += _wand_stueck(Vector3(fsz.x, WALL_H - sturz, fsz.z), p + Vector3(0, sturz + (WALL_H - sturz) * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
 				if fenster_vorn:
-					_zu_vorderwand(fenster_wand + fenster_rahmen)
-				# Glasscheibe zwischen den Leisten: zerbricht beim Öffnen (siehe _sync)
-				var glas_laenge := (fsz.x if fenster_entlang_x else fsz.z) - 2.0 * GameData.FENSTER_LEISTE
-				var glas_hoehe := sturz - brust - 2.0 * GameData.FENSTER_LEISTE
-				_window_nodes[anc_w] = _box_m(_fenster_vec(fenster_entlang_x, glas_laenge, glas_hoehe, GameData.FENSTER_GLAS_DICKE), p + Vector3(0, (brust + sturz) * 0.5, 0), _mat(GameData.FENSTER_GLAS_FARBE, 0.2))
+					_zu_vorderwand(fenster_wand)
+				# Fensterflügel mit Glas aus dem Modell; das Glas verschwindet beim Aufbrechen (siehe execution_anzeige)
+				_window_nodes[anc_w] = _fenster_modell(p, fenster_entlang_x, fsz, fenster_vorn)
 			"D":
 				# Schlüssel wie in der Simulation (door_key): die Mitte des Türrechtecks kann in der Nachbarzelle liegen
 				var anc := sim.door_key(Vector2i(floori((float(r[0]) + float(r[2])) * 0.5), floori((float(r[1]) + float(r[3])) * 0.5)))
@@ -621,46 +615,9 @@ func _build_fine(spec: Dictionary) -> void:
 					dsz.x = 1.0
 				else:
 					dsz.z = 1.0
-				# Türblatt ohne Umriss und etwas dünner als die Öffnung: sonst flimmert es gestrichelt (Z-Fighting mit der Wand)
-				var leaf_t := minf(dsz.x, dsz.z) if minf(dsz.x, dsz.z) < 0.5 else 0.12
-				# 90 % der Öffnung: zu jeder Seite bleibt ein kleiner Spalt, damit die Kanten nicht fast in der Ebene der Wand liegen (Flimmern)
-				# 80 % der Öffnung: die Umrisse der Wände ragen 5 cm in die Öffnung, das Blatt darf nicht in deren Ebene liegen
-				# Blatt 0,96 m breit (kleiner Spalt zur Zarge), 2,08 m hoch: Standardmaß einer Innentür
-				var leaf_size := Vector3(dsz.x * 0.96, DOOR_H, dsz.z * 0.96)
-				if dsz.x > dsz.z:
-					leaf_size.z = leaf_t
-				else:
-					leaf_size.x = leaf_t
-				# Drehpunkt an der Angel: das Blatt schwingt beim Öffnen um 90° auf (wie im Original)
-				var hinge := Node3D.new()
 				var along_x: bool = dsz.x > dsz.z
-				hinge.position = p + Vector3(-0.5 if along_x else 0.0, 0.0, 0.0 if along_x else -0.5)
-				add_child(hinge)
-				var leaf := MeshInstance3D.new()
-				var lbm := BoxMesh.new()
-				lbm.size = leaf_size
-				leaf.mesh = lbm
-				# Holzkörper; das Bild liegt als dünne Platte auf den beiden großen Seiten. Sonst zeigen die schmalen Kanten
-				# einen Ausschnitt des Bildes (blaue Streifen), weil eine Box nur eine Fläche hat.
-				var tuer_id := str(sim.doors.get(anc, {}).get("id", ""))
-				leaf.material_override = _mat(Color(0.42, 0.28, 0.16), 0.6)
-				var bild := _bild_mat(GameData.TUER_BILD.get(tuer_id, GameData.TUER_BILD["eingangstuer"]), GameData.TUER_AUSSCHNITT.get(tuer_id, [0.0, 0.0, 1.0, 1.0]))
-				var dicke := leaf_size.z if along_x else leaf_size.x
-				for sgn in [1.0, -1.0]:
-					var platte: MeshInstance3D = MeshInstance3D.new()
-					var qm: QuadMesh = QuadMesh.new()
-					qm.size = Vector2(leaf_size.x, leaf_size.y) if along_x else Vector2(leaf_size.z, leaf_size.y)
-					platte.mesh = qm
-					platte.material_override = bild
-					var nach: float = sgn * (dicke * 0.5 + 0.003)
-					platte.position = Vector3(0.0, 0.0, nach) if along_x else Vector3(nach, 0.0, 0.0)
-					platte.rotation.y = (0.0 if along_x else PI * 0.5) + (PI if sgn < 0.0 else 0.0)
-					leaf.add_child(platte)
-				leaf.position = Vector3((0.5 if along_x else 0.0), 1.05, (0.0 if along_x else 0.5))
-				hinge.add_child(leaf)
-				_door_nodes[anc] = hinge
-				# Fester dunkler Türrahmen in den Spalten neben dem Blatt: sonst sieht man dort den Boden und es flimmert (Z-Fighting)
-				var jamb_col := Color(0.12, 0.1, 0.09)
+				# Zarge und Blatt kommen aus dem Modell; das Blatt schwingt am Scharnier (siehe _tuer_scharnier)
+				_door_nodes[anc] = _tuer_scharnier(p, along_x)
 				# Wand über der Tür bis zur Decke: ohne sie sähe man in den Hohlraum über dem Blatt
 				var sturz_h := WALL_H - (0.1 + DOOR_H + 0.09)
 				# Der Sturz ist so tief wie die Wand, sonst bleibt die Oberkante über der Tür offen
@@ -675,19 +632,8 @@ func _build_fine(spec: Dictionary) -> void:
 					# Krone über dem Sturz, damit die Oberkante auf gleicher Höhe wie die übrige Wand endet
 					var krone_sturz := _box_m(Vector3(sturz_size.x, 0.08, sturz_size.z), p + Vector3(0, WALL_H + 0.04, 0), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
 					_zu_vorderwand([krone_sturz])
-				# Zarge: zwei Seitenteile und ein Sturz um die Öffnung (6 cm dick). Sie reicht bis zum Boden und ist so tief
-				# wie die Wand, damit der Rahmen die Öffnung ganz füllt und nicht in der Luft hängt.
-				var zarge_h := 0.1 + DOOR_H + 0.03
-				for sgn in [-1.0, 1.0]:
-					if along_x:
-						_box(Vector3(0.06, zarge_h, WAND_DICKE_3D), p + Vector3(sgn * 0.47, zarge_h * 0.5, 0), jamb_col, 0.8)
-					else:
-						_box(Vector3(WAND_DICKE_3D, zarge_h, 0.06), p + Vector3(0, zarge_h * 0.5, sgn * 0.47), jamb_col, 0.8)
-				if along_x:
-					_box(Vector3(dsz.x, 0.06, WAND_DICKE_3D), p + Vector3(0, zarge_h, 0), jamb_col, 0.8)
-				else:
-					_box(Vector3(WAND_DICKE_3D, 0.06, dsz.z), p + Vector3(0, zarge_h, 0), jamb_col, 0.8)
 				# Schwelle auf Bodenhöhe: schließt die Öffnung unten, sonst sieht man durch den Spalt unter dem Blatt den Boden
+				var jamb_col := Color(0.12, 0.1, 0.09)
 				var schwelle := Vector3(dsz.x, 0.01, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, 0.01, dsz.z)
 				_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
 			"G", "R", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A":
@@ -953,34 +899,58 @@ func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -
 	add_child(sp)
 	return sp
 
-## Fensterrahmen aus vier Leisten in der Öffnung: Seiten, Sturz und Fensterbank. Die Leisten haben die Tiefe der Wand,
-## damit die Laibung sichtbar bleibt. Die Fensterbank springt etwas in den Raum vor.
-func _fenster_rahmen(p: Vector3, entlang_x: bool, fsz: Vector3) -> Array:
+## Halter für ein Bauteil in der Wand: Ursprung auf dem Feld, bei senkrechter Wand um 90 Grad gedreht.
+func _modell_halter(p: Vector3, entlang_x: bool) -> Node3D:
+	var halter := Node3D.new()
+	halter.position = p
+	halter.rotation.y = 0.0 if entlang_x else -PI * 0.5
+	add_child(halter)
+	return halter
+
+func _lade_modell(pfad: String) -> Node3D:
+	return (load(pfad) as PackedScene).instantiate() as Node3D
+
+## Fensterflügel aus dem Modell, auf die Öffnung gestreckt: Feldbreite entlang der Wand, Brüstung bis Sturz.
+## Das Glas ist ein eigener Knoten, damit beim Aufbrechen nur die Scheiben verschwinden und der Rahmen bleibt.
+func _fenster_modell(p: Vector3, entlang_x: bool, fsz: Vector3, vorn: bool) -> Node3D:
+	var halter := _modell_halter(p, entlang_x)
 	var laenge := fsz.x if entlang_x else fsz.z
-	var dicke := fsz.z if entlang_x else fsz.x
-	var brust := GameData.FENSTER_BRUSTHOEHE
-	var hoehe := GameData.FENSTER_STURZHOEHE - brust
-	var b := GameData.FENSTER_LEISTE
-	var mat := _mat(GameData.FENSTER_RAHMEN_FARBE, 0.6)
-	return [
-		_box_m(_fenster_vec(entlang_x, b, hoehe, dicke), p + _fenster_pos(entlang_x, -(laenge - b) * 0.5, brust + hoehe * 0.5), mat, false),
-		_box_m(_fenster_vec(entlang_x, b, hoehe, dicke), p + _fenster_pos(entlang_x, (laenge - b) * 0.5, brust + hoehe * 0.5), mat, false),
-		_box_m(_fenster_vec(entlang_x, laenge, b, dicke), p + Vector3(0, brust + hoehe - b * 0.5, 0), mat, false),
-		_box_m(_fenster_vec(entlang_x, laenge, b, dicke + GameData.FENSTER_BANK_TIEFE), p + Vector3(0, brust + b * 0.5, 0), mat, false),
-	]
+	var hoehe := GameData.FENSTER_STURZHOEHE - GameData.FENSTER_BRUSTHOEHE
+	var modell := _lade_modell(GameData.FENSTER_MODELL.pfad)
+	modell.position = Vector3(0.0, GameData.FENSTER_BRUSTHOEHE, 0.0)
+	modell.scale = Vector3(laenge / GameData.FENSTER_MODELL.breite, hoehe / GameData.FENSTER_MODELL.hoehe, 1.0)
+	halter.add_child(modell)
+	# Der Glasknoten sitzt in Fenstermitte: dort entstehen die Splitter. Erst setzen, dann die Scheiben umhängen,
+	# sonst würden sie mit dem Knoten wandern.
+	var glas := Node3D.new()
+	glas.position = Vector3(0.0, (GameData.FENSTER_BRUSTHOEHE + GameData.FENSTER_STURZHOEHE) * 0.5, 0.0)
+	halter.add_child(glas)
+	for scheibe: Node in modell.find_children("*_glass", "MeshInstance3D", true, false):
+		scheibe.reparent(glas, true)
+	if vorn:
+		_zu_vorderwand(halter.find_children("*", "MeshInstance3D", true, false))
+	return glas
 
-## Größe eines Bauteils in der Wand: Länge entlang der Wand, Höhe, Dicke quer dazu.
-func _fenster_vec(entlang_x: bool, laenge: float, hoehe: float, dicke: float) -> Vector3:
-	return Vector3(laenge, hoehe, dicke) if entlang_x else Vector3(dicke, hoehe, laenge)
-
-## Position eines Bauteils: Abstand entlang der Wand von der Mitte, Höhe.
-func _fenster_pos(entlang_x: bool, abstand: float, y: float) -> Vector3:
-	return Vector3(abstand, y, 0.0) if entlang_x else Vector3(0.0, y, abstand)
+## Tür: Zarge und Blatt aus dem Modell. Die Zarge steht fest und reicht bis zur Sturzunterkante.
+## Das Blatt wird an seiner Angelkante in ein Scharnier gehängt, das beim Öffnen schwingt.
+func _tuer_scharnier(p: Vector3, entlang_x: bool) -> Node3D:
+	var halter := _modell_halter(p, entlang_x)
+	var sturz_unten := 0.1 + DOOR_H + 0.09
+	var modell := _lade_modell(GameData.TUER_MODELL.pfad)
+	modell.scale = Vector3(1.0, sturz_unten / GameData.TUER_MODELL.hoehe, 1.0)
+	halter.add_child(modell)
+	var blatt := modell.find_child("door_leaf", true, false) as Node3D
+	var scharnier := Node3D.new()
+	scharnier.position = Vector3(blatt.position.x + blatt.get_aabb().position.x, 0.0, 0.0)
+	halter.add_child(scharnier)
+	blatt.reparent(scharnier, true)
+	blatt.material_override = _mat(GameData.TUER_BLATT_FARBE, 0.6)
+	return scharnier
 
 ## Übrige Wände bekommen den Röntgen-Kreis: Wände zwischen Kamera und Figur werden in der Nähe der Figur durchlässig (siehe _sync_roentgen).
 func _zu_roentgen(teile: Array) -> void:
 	for mi in teile:
-		var alt: StandardMaterial3D = mi.material_override
+		var alt: StandardMaterial3D = mi.get_active_material(0)
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/roentgen_kreis.gdshader")
 		m.set_shader_parameter("tex", alt.albedo_texture)
@@ -990,7 +960,7 @@ func _zu_roentgen(teile: Array) -> void:
 ## Teile einer Vorderwand (zur Straße) bekommen das Ausschnitt-Material, das Figuren verdeckt und im Gebäude ausblendet.
 func _zu_vorderwand(teile: Array) -> void:
 	for mi in teile:
-		var alt: StandardMaterial3D = mi.material_override
+		var alt: StandardMaterial3D = mi.get_active_material(0)
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/vordere_wand.gdshader")
 		m.set_shader_parameter("tex", alt.albedo_texture)

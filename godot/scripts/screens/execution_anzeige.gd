@@ -224,7 +224,7 @@ func _sync_body() -> void:
 	# Schaufenster geöffnet: die Scheibe zerbricht, Splitter fallen herab
 	var dt := get_process_delta_time()
 	for wcell in _window_nodes:
-		var pane: MeshInstance3D = _window_nodes[wcell]
+		var pane: Node3D = _window_nodes[wcell]
 		if sim.open_cells.has(wcell) and not _broken.has(wcell):
 			_broken[wcell] = true
 			pane.visible = false

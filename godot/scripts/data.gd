@@ -248,14 +248,10 @@ const OBERFLAECHEN := {
 }
 
 ## Kachel für Boden oder Wand eines Gebäudes; ohne Angabe bleibt es beim Standard (parkett, mauer).
-## 3D-Bilder aus assets/objekte: Türblätter nach Tür-ID (Frontansicht, Blatt 207).
-const TUER_BILD := {
-	"eingangstuer": "res://assets/objekte/tueren/haustuer.png",
-	"hintertuer": "res://assets/objekte/tueren/hintertuer.png",
-	"mitteltuer": "res://assets/objekte/tueren/mitteltuer.png",
-	"stahltuer": "res://assets/objekte/tueren/stahltuer.png",
-	"tresortuer": "res://assets/objekte/tueren/tresortuer.png",
-}
+## Türmodell (Grab3D, CC0): Zarge "door_body" und Blatt "door_leaf". Die Höhe ist die Modellhöhe in Metern; die Zarge wird auf die Öffnung gestreckt.
+const TUER_MODELL := {"pfad": "res://assets/objekte/tueren/tuer.glb", "hoehe": 2.073}
+# Holzfarbe des Blatts: die Blatt-Textur des Modells ist violett (Platzhalter im Download), das Blatt bekommt deshalb diese Farbe
+const TUER_BLATT_FARBE := Color(0.42, 0.28, 0.16)
 ## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
 ## 3D-Bilder der Vitrine: Körper ohne Deckel (aufrecht) und Deckel (flach, schwenkt an der Rückkante).
 ## Vitrine nach Blickrichtung (Blender-Rendering, Variante A). Gleiche Box je Richtung, damit der Maßstab überall passt.
@@ -353,25 +349,16 @@ const TUER_ZUSTAND_2D := {
 	"eingangstuer": "tuer",
 	"stahltuer": "stahltuer",
 }
-## Fenster in 3D: Öffnung, Rahmen und Glas werden aus diesen Maßen gebaut.
-# Fensteröffnung in Metern über dem Boden: Brüstung (Unterkante) und Sturz (Oberkante). Der Rahmen füllt sie, darüber und darunter ist Wand.
+## Fenster in 3D: Öffnung und Fenstermodell (Grab3D, CC0, Flügel mit Glas).
+# Fensteröffnung in Metern über dem Boden: Brüstung (Unterkante) und Sturz (Oberkante). Das Modell füllt sie, darüber und darunter ist Wand.
 const FENSTER_BRUSTHOEHE := 0.45
 const FENSTER_STURZHOEHE := 2.15
-# Fenster in 3D: Breite der Rahmenleisten, Vorsprung der Fensterbank in den Raum und Dicke der Glasscheibe (Meter)
-const FENSTER_LEISTE := 0.08
-const FENSTER_BANK_TIEFE := 0.08
-const FENSTER_GLAS_DICKE := 0.02
-const FENSTER_RAHMEN_FARBE := Color(0.42, 0.28, 0.16)
-const FENSTER_GLAS_FARBE := Color(0.55, 0.72, 0.88)
+# Modellmaße in Metern (Breite und Höhe des unverzerrten Modells); es wird auf die Öffnung gestreckt
+const FENSTER_MODELL := {"pfad": "res://assets/objekte/tueren/fenster.glb", "breite": 1.1, "hoehe": 1.23}
 # Beute, die flach auf einer Möbelplatte liegt (Zieldaten "bild_unter"): Pergament-Farbe des Blatts und der Rollen
 const FLACHE_BEUTE_FARBE := Color(0.9, 0.84, 0.66)
 # Abstand des Blatts vor dem Möbelbild, in Richtung Kamera (m): groß genug, dass die Fläche des Bildes es nicht verdeckt
 const FLACHE_BEUTE_VOR_BILD := 0.15
-## Türblatt-Ausschnitt im Bild (Bruchteile [x0, y0, x1, y1]): Haus- und Mitteltür haben einen Rahmen im Bild, der nicht in die 1-Meter-Öffnung gehört.
-const TUER_AUSSCHNITT := {
-	"eingangstuer": [0.15, 0.09, 0.855, 0.985],
-	"mitteltuer": [0.2, 0.1, 0.85, 0.92],
-}
 ## Innenansicht des offenen Safes (3D), erscheint bei geöffneter Tresortür.
 const SAFE_OFFEN_BILD := "res://assets/objekte/zustand/3d/safe_offen.png"
 
