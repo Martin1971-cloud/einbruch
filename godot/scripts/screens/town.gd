@@ -119,9 +119,11 @@ func _map_card() -> PanelContainer:
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map.picked.connect(_select)
 	col.add_child(_map)
-	var pins: Array = [
-		{"id": "kiosk", "name": Texte.t(GameData.TARGETS.kiosk.name), "pos": Vector2(0.3, 0.62), "active": true, "info": _info_text(GameData.TARGETS.kiosk)},
-	]
+	# Gebäude der Reihenfolge: auf dem Plan, wählbar sobald freigeschaltet
+	var pins: Array = []
+	for id in GameData.ORDER:
+		var z: Dictionary = GameData.TARGETS[id]
+		pins.append({"id": id, "name": Texte.t(z.name), "pos": Vector2(z.karte[0], z.karte[1]), "active": Game.unlocked.get(id, false), "info": _info_text(z)})
 	# Einkaufsorte: anklickbar wie ein Ziel, öffnen den Laden oder das Autohaus
 	pins.append({"id": "laden", "name": Texte.t("ort.laden"), "pos": Vector2(0.27, 0.70), "active": true, "info": Texte.t("ort.laden_info")})
 	pins.append({"id": "autohaus", "name": Texte.t("ort.autohaus"), "pos": Vector2(0.60, 0.16), "active": true, "info": Texte.t("ort.autohaus_info")})

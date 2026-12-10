@@ -202,6 +202,7 @@ func _apply_save(parsed: Dictionary) -> void:
 	stufe = parsed.get("stufe", {"kiosk": 0})
 	target_id = str(parsed.get("target_id", "kiosk"))
 	unlocked = parsed.get("unlocked", {"kiosk": true})
+	_schalte_naechste_frei()
 	game_over = bool(parsed.get("game_over", false))
 	saved_plans = parsed.get("saved_plans", {})
 	hints_seen = parsed.get("hints_seen", {})
@@ -302,6 +303,13 @@ func hints_reset() -> void:
 
 func stufe_of(target_id: String) -> int:
 	return int(stufe.get(target_id, 0))
+
+
+## Jedes gelungene Gebäude schaltet das nächste der Reihenfolge frei (auch in älteren Ständen nachgeholt).
+func _schalte_naechste_frei() -> void:
+	for i in range(GameData.ORDER.size() - 1):
+		if stufe_of(GameData.ORDER[i]) > 0:
+			unlocked[GameData.ORDER[i + 1]] = true
 
 
 ## Das nächste Gebäude nach einem Erfolg: das erste freigeschaltete, das noch nicht gelungen ist.
@@ -430,6 +438,7 @@ func apply_result(res: Dictionary) -> void:
 		driver = {}
 	if str(res.get("status", "")).begins_with("ENTKOMMEN"):
 		stufe[target_id] = stufe_of(target_id) + 1
+		_schalte_naechste_frei()
 		var used: Dictionary = res.get("used", {})
 		for c in team:
 			_grow(c.id, used.get(c.id, {}))

@@ -83,7 +83,7 @@ const HINTS := {
 ## Testhilfen (Beispielteam, Beispielplan) im Spiel anzeigen. Im Spiel ausgeblendet; zum Testen auf true setzen.
 const TESTHILFEN := false
 
-const ORDER := ["kiosk"]  # auswählbare Gebäude in Reihenfolge
+const ORDER := ["kiosk", "kuriositaet"]  # auswählbare Gebäude in Reihenfolge; jeder Erfolg schaltet das nächste frei
 ## Gebäude für die Sicherungsstufen: das Testgebäude zählt mit, ist aber nicht auf der Karte wählbar.
 const STUFEN_GEBAEUDE := ["kiosk", "testhaus"]
 
@@ -474,6 +474,7 @@ static var TARGETS := _mit_beute(ZIELE_ROH)
 const ZIELE_ROH := {
 	"kiosk": {
 		"id": "kiosk",
+		"karte": [0.3, 0.62],  # Ort auf dem Stadtplan (Anteil Breite, Anteil Höhe)
 		"oberflaeche": {"boden": "schiffsboden", "wand": "kalkputz", "aussen": "aussen_backstein"},
 		"sprecher": "karl_oster",
 		"hauptweg": ["eingangstuer"],  # Haupteingang und Schwachstelle: Schutz der Streife bis zum Schließen
@@ -563,6 +564,7 @@ const ZIELE_ROH := {
 	},
 	"kuriositaet": {
 		"id": "kuriositaet",
+		"karte": [0.45, 0.66],  # Ort auf dem Stadtplan (Anteil Breite, Anteil Höhe)
 		"sprecher": "paul_renner",
 		"guard_rate": 10.0,   # keine Wache: die Polizei kommt nur über Streifen, wenn eine Tür oder ein Fenster zu lange offen steht (ein Dietrich-Einsatz allein löst nichts aus)
 		"escape_km": 10.0,

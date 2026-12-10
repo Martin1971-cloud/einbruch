@@ -57,7 +57,7 @@ func _run() -> void:
 	G.reset()
 	G.target_id = "kiosk"
 	G.apply_result({"status": "ENTKOMMEN", "payout": 0, "heat": 0, "time": 60, "used": {}})
-	_check(G.unlocked.keys() == ["kiosk"], "Nach dem Kiosk ist kein weiteres Gebäude offen")
+	_check(G.unlocked.keys().has("kuriositaet") and G.unlocked.size() == 2, "Nach dem Kiosk ist der Kuriositätenladen als nächstes offen")
 	_check(G.stufe_of("kiosk") == 1, "Sicherungsstufe des Kiosk steigt")
 
 	print("Ergebnis: %d Fehler" % _fails)
