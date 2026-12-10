@@ -144,7 +144,7 @@ func _draw() -> void:
 
 ## Beschriftung der Marke: Orte mit erfolgreicher Ausführung tragen ein Euro-Zeichen
 func _pin_label(p: Dictionary) -> String:
-	return ("€ " + p.name) if p.get("done", false) else p.name
+	return ("€ %s · %s" % [p.name, Texte.t("stadt.erledigt")]) if p.get("done", false) else p.name
 
 
 ## Feld unter der Marke, in dem der Name steht (zugleich Klickfläche)
