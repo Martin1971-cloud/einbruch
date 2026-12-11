@@ -18,6 +18,8 @@ var _off := Vector2.ZERO   # Verschiebung des Bildes gegenüber dem eingepassten
 var _drag_from := Vector2.ZERO
 var _dragging := false
 const MAX_ZOOM := 4.0
+const PIN_R := 9.0          # Radius der Ortsmarke
+const PIN_TREFFER := 24.0   # Klickradius um die Marke; der Name darunter ist ebenfalls anklickbar
 
 
 func _init() -> void:
@@ -111,14 +113,14 @@ func _draw() -> void:
 		var col := Color(0.97, 0.8, 0.35) if p.active else Color(0.6, 0.6, 0.65)
 		if done:
 			col = Color(0.55, 0.92, 0.55)
-		var label: String = ("€ " + p.name) if done else p.name
+		var label := _pin_label(p)
 		if is_sel:
-			draw_circle(c, 14, Color(1, 0.9, 0.5, 0.35))
-		draw_circle(c, 7, col)
-		draw_circle(c, 7, Color(0.1, 0.08, 0.05), false, 1.5)
-		var sz := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
-		draw_rect(Rect2(c + Vector2(-sz.x * 0.5 - 4, 10), Vector2(sz.x + 8, 17)), Color(0.05, 0.06, 0.09, 0.85))
-		draw_string(font, c + Vector2(-sz.x * 0.5, 23), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+			draw_circle(c, PIN_R + 6, Color(1, 0.9, 0.5, 0.35))
+		draw_circle(c, PIN_R, col)
+		draw_circle(c, PIN_R, Color(0.1, 0.08, 0.05), false, 1.5)
+		var box := _name_rect(p, c)
+		draw_rect(box, Color(0.05, 0.06, 0.09, 0.85))
+		draw_string(font, box.position + Vector2(4, 13), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
 	# Hinweis beim Darüberfahren: Name, und ob der Ort auswählbar ist
 	for p in pins:
 		if p.id != _hover:
@@ -140,9 +142,26 @@ func _draw() -> void:
 		break
 
 
+## Beschriftung der Marke: Orte mit erfolgreicher Ausführung tragen ein Euro-Zeichen
+func _pin_label(p: Dictionary) -> String:
+	return ("€ %s · %s" % [p.name, Texte.t("stadt.erledigt")]) if p.get("done", false) else p.name
+
+
+## Feld unter der Marke, in dem der Name steht (zugleich Klickfläche)
+func _name_rect(p: Dictionary, c: Vector2) -> Rect2:
+	var sz := ThemeDB.fallback_font.get_string_size(_pin_label(p), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+	return Rect2(c + Vector2(-sz.x * 0.5 - 4, 10), Vector2(sz.x + 8, 17))
+
+
+## Trifft ein Klick den Ort? Punkt mit Umkreis oder der Name darunter
+func _pin_trifft(p: Dictionary, at: Vector2) -> bool:
+	var c := _px(p.pos)
+	return c.distance_to(at) < PIN_TREFFER or _name_rect(p, c).has_point(at)
+
+
 func _get_tooltip(at_position: Vector2) -> String:
 	for p in pins:
-		if _px(p.pos).distance_to(at_position) < 18:
+		if _pin_trifft(p, at_position):
 			var info: String = p.get("info", "")
 			return p.name + ("" if p.active else Texte.t("stadt.nicht_spielbar")) + ("\n" + info if info != "" else "")
 	return ""
@@ -156,7 +175,7 @@ func _notification(what: int) -> void:
 
 func _pin_at(pos: Vector2) -> String:
 	for p in pins:
-		if _px(p.pos).distance_to(pos) < 18:
+		if _pin_trifft(p, pos):
 			return p.id
 	return ""
 
@@ -184,7 +203,7 @@ func _gui_input(event: InputEvent) -> void:
 				_dragging = false
 				return
 			for p in pins:
-				if _px(p.pos).distance_to(event.position) < 18:
+				if _pin_trifft(p, event.position):
 					if p.active:
 						picked.emit(p.id)
 					return

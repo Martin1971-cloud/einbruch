@@ -23,12 +23,12 @@ func _init() -> void:
 		{"t": "MOVE", "to": "aussen_eingang"},
 		{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 		{"t": "OPEN", "on": "eingangstuer"},
-		{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]},
+		{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [10, 2]},
 		{"t": "TOOL", "tool": "lockpick", "on": "kasse"},
 		{"t": "OPEN", "on": "kasse"},
 		{"t": "TAKE", "loot": "kasse"},
 		{"t": "MOVE", "cell": [8, 4]},
-		{"t": "MOVE", "to": "fluchtwagen"},
+		{"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]
 	var s := Sim.create(k, team, {"teo": seq.duplicate(true), "ilja": seq.duplicate(true)}, GameData.car_now("limo", 85.0))
 	var bad := 0

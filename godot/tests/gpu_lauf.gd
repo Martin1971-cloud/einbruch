@@ -56,13 +56,13 @@ func _process(d: float) -> bool:
 		var pl = _main.current
 		pl.plans["teo"] = [
 			{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
-			{"t": "OPEN", "on": "eingangstuer"}, {"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]},
+			{"t": "OPEN", "on": "eingangstuer"}, {"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [10, 2]},
 			{"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"},
-			{"t": "TAKE", "loot": "kasse"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen"}]
+			{"t": "TAKE", "loot": "kasse"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}]
 		if pl.plans.has("otto"):
-			pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen"}]
+			pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 		pl._on_changed()
-		pl._on_execute()
+		pl.ausfuehren()
 		_step = 2
 		print("GPU-LAUF Start: Ausführung läuft in Echtzeit")
 		return false

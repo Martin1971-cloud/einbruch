@@ -4,6 +4,10 @@ extends Control
 var current: Node = null
 
 
+func _exit_tree() -> void:
+	UI.dialoge_leeren()
+
+
 func _ready() -> void:
 	_fit_viewport()
 	get_viewport().size_changed.connect(_fit_viewport)
@@ -41,10 +45,9 @@ func show_error(meldung: String, was_tun: String, details := "") -> void:
 	dlg.title = "Hinweis"
 	dlg.dialog_text = "%s\n\nWas du tun kannst: %s" % [meldung, was_tun]
 	dlg.ok_button_text = Texte.t("hint.verstanden")
-	add_child(dlg)
-	dlg.confirmed.connect(dlg.queue_free)
-	dlg.canceled.connect(dlg.queue_free)
-	dlg.popup_centered(Vector2i(480, 0))
+	dlg.dialog_autowrap = true
+	dlg.get_label().add_theme_font_size_override("font_size", 14)
+	UI.dialog_zeigen(self, dlg, 480)
 
 
 func open_journal() -> void:
@@ -54,6 +57,24 @@ func open_journal() -> void:
 		return
 	_journal = Journal.new()
 	add_child(_journal)
+
+
+## Laden/Speichern (Spielstände) als Überlagerung über dem aktuellen Fenster.
+var _slots: Control = null
+
+
+func open_slots() -> void:
+	if _slots != null and is_instance_valid(_slots):
+		_slots.queue_free()
+		_slots = null
+		return
+	_slots = preload("res://scripts/screens/slots.gd").new()
+	_slots.main = self
+	_slots.args = {"overlay": true}
+	add_child(_slots)
+	# Unter der Navigationsleiste: die Leiste bleibt sichtbar und klickbar
+	_slots.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_slots.offset_top = 80
 
 
 func open_optionen() -> void:
@@ -88,9 +109,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _fit_viewport() -> void:
-	## Der Hauptknoten liegt direkt unter dem Fenster, daher Größe manuell setzen.
+	## Der Hauptknoten liegt mit vollen Ankern direkt unter dem Fenster und folgt der Größe von selbst.
+	## Eine feste Größe mit ungleichen Ankern würde Godot bei jedem Start als Warnung melden.
 	position = Vector2.ZERO
-	size = get_viewport_rect().size
 
 
 func go(screen: String, args: Dictionary = {}) -> void:
@@ -102,6 +123,9 @@ func go(screen: String, args: Dictionary = {}) -> void:
 	# Stand sichern, wenn man in der Stadt ankommt (zwischen den Einbrüchen)
 	if screen == "town":
 		Game.save_game()
+	if _slots != null and is_instance_valid(_slots):
+		_slots.queue_free()
+		_slots = null
 	if current:
 		current.queue_free()
 		current = null

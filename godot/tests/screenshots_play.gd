@@ -23,7 +23,7 @@ func _process(_delta: float) -> bool:
 		G.reset()
 		G.tools_owned["lockpick"] = true
 		G.tools_owned["crowbar"] = true
-		G.intel["museum"] = 2
+		G.intel["testhaus"] = 2
 		G.team = []
 		for c in GameData.CREW:
 			if c.id in ["teo", "ilja", "rosa"]:
@@ -44,10 +44,10 @@ func _process(_delta: float) -> bool:
 			{"t": "MOVE", "to": "gemaelde"},
 			{"t": "TAKE", "loot": "gemaelde"},
 			{"t": "CALL_CAR"},
-			{"t": "MOVE", "to": "fluchtwagen"},
+			{"t": "MOVE", "to": "fluchtwagen", "board": true},
 		]
-		p.plans["ilja"] = [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen"}]
-		p.plans["rosa"] = [{"t": "MOVE", "to": "fluchtwagen"}]
+		p.plans["ilja"] = [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}]
+		p.plans["rosa"] = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
 		p._on_changed()
 		_stage = 1
 		_frames = 0

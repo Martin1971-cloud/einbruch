@@ -33,6 +33,7 @@ func _ready() -> void:
 	root.add_theme_constant_override("separation", 8)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(UI.margin(root, 14))
+	root.add_child(Navigation.leiste(main, "stadt"))
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
 	var title := Texte.t("shop.titel_laden") if kind == "laden" else (Texte.t("shop.titel_verleih") if kind == "verleih" else Texte.t("shop.titel_autohaus"))
@@ -42,7 +43,6 @@ func _ready() -> void:
 	head.add_child(sp)
 	_money = UI.label("", 15, Color(0.85, 0.9, 0.95))
 	head.add_child(_money)
-	head.add_child(UI.button(Texte.t("shop.zurueck"), func() -> void: main.go("town"), 160))
 	root.add_child(head)
 	# Bild des Ortes: ganz zu sehen, Seitenverhältnis bleibt
 	_msg = UI.label("", 14, Color(1, 0.8, 0.5))
@@ -116,7 +116,7 @@ func _build_laden() -> void:
 		var owned: bool = Game.tools_owned.has(tid)
 		var locked: bool = (not owned) and int(t.get("stufe", 0)) > Game.stage()
 		var col := Color(0.92, 0.9, 0.85) if not locked else Color(0.55, 0.58, 0.64)
-		var lock_txt := Texte.t("shop.gesperrt_zeile") % GameData.stufe_hint(int(t.get("stufe", 0))) if locked else "–"
+		var lock_txt := _sperr_text(int(t.get("stufe", 0))) if locked else "–"
 		grid.add_child(_zelle(Texte.t("shop.haken_an") if owned else Texte.t("shop.haken_aus"), 13, col))
 		# Der Name ist ebenfalls ein Knopf: Klick auf den Namen kauft bzw. gibt zurück (wie der Knopf rechts)
 		var nk := Button.new()
@@ -192,45 +192,80 @@ func _build_autohaus() -> void:
 	for cid in GameData.CARS:
 		if cid == "limo":
 			continue  # der Leihwagen wird im Autoverleih gemietet
-		var c: Dictionary = GameData.CARS[cid]
-		var chosen: bool = Game.car_id == cid
-		var owned: bool = cid == "limo" or Game.cars_owned.has(cid)
-		var price_txt := Texte.t("shop.miete") % _fmt(int(c.rent)) if cid == "limo" else Texte.t("shop.kaufpreis") % _fmt(int(c.price))
-		var status := Texte.t("shop.gewaehlt_status") if chosen else ""
-		var car_locked: bool = (not owned) and int(c.get("stufe", 0)) > Game.stage()
-		if car_locked:
-			status = Texte.t("shop.gesperrt_zeile") % GameData.stufe_hint(int(c.get("stufe", 0)))
-		if c.has("bild") and ResourceLoader.exists(str(c.bild)):
-			var tr := TextureRect.new()
-			tr.texture = load(str(c.bild))
-			tr.custom_minimum_size = Vector2(0, 150)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_body.add_child(tr)
-		_body.add_child(UI.label("%s  ·  %s%s" % [Texte.t(c.name), price_txt, status], 14, Color(0.92, 0.9, 0.85)))
-		_body.add_child(UI.label(Texte.t(str(c.info)), 12, Color(0.75, 0.8, 0.88), true))
-		if owned:
-			var b := UI.button(Texte.t("shop.nehmen") if not chosen else Texte.t("shop.gewaehlt"), func() -> void: choose_car(cid), 0)
-			b.disabled = chosen
-			b.custom_minimum_size = Vector2(0, 34)
-			_body.add_child(b)
-			if cid != "limo":
-				var bv := UI.button(Texte.t("shop.verkaufen") % _fmt(int(c.price) / 2), func() -> void: sell_car(cid), 0)
-				bv.custom_minimum_size = Vector2(0, 34)
-				_body.add_child(bv)
-		else:
-			var b2 := UI.button(Texte.t("shop.kaufen") % _fmt(int(c.price)), func() -> void: buy_car(cid), 0)
-			b2.disabled = car_locked or Game.money < int(c.price)
-			b2.custom_minimum_size = Vector2(0, 34)
-			_body.add_child(b2)
+		_body.add_child(_fahrzeug_karte(cid))
+
+
+## Ein Fahrzeug als Karte: Bild links, Name, Preis, Status, Beschreibung und Knöpfe rechts. Die Karte trennt die Fahrzeuge.
+func _fahrzeug_karte(cid: String) -> Control:
+	var c: Dictionary = GameData.CARS[cid]
+	var chosen: bool = Game.car_id == cid
+	var owned: bool = Game.cars_owned.has(cid)
+	var car_locked: bool = (not owned) and int(c.get("stufe", 0)) > Game.stage()
+	var status := Texte.t("shop.gewaehlt_status") if chosen else ""
+	if car_locked:
+		status = _sperr_text(int(c.get("stufe", 0)))
+	var karte := PanelContainer.new()
+	karte.add_theme_stylebox_override("panel", UI.card_style(Color(0.05, 0.07, 0.12, 0.82)))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 18)
+	karte.add_child(h)
+	if c.has("bild") and ResourceLoader.exists(str(c.bild)):
+		var tr := TextureRect.new()
+		tr.texture = load(str(c.bild))
+		tr.custom_minimum_size = Vector2(260, 150)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(tr)
+	var txt := VBoxContainer.new()
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt.add_theme_constant_override("separation", 6)
+	h.add_child(txt)
+	txt.add_child(UI.label(Texte.t(c.name), 18, Color(0.97, 0.95, 0.9)))
+	var price_txt := Texte.t("shop.kaufpreis") % _fmt(int(c.price))
+	txt.add_child(UI.label(price_txt, 15, Color(0.92, 0.85, 0.6)))
+	if status != "":
+		# Der Statustext beginnt mit einem Trennzeichen; das braucht die Zeile hier nicht
+		var status_zeile := status.strip_edges().trim_prefix("·").strip_edges()
+		txt.add_child(UI.label(status_zeile, 13, Color(1, 0.6, 0.45) if car_locked else Color(0.6, 0.85, 0.6), true))
+	txt.add_child(UI.label(Texte.t(str(c.info)), 12, Color(0.75, 0.8, 0.88), true))
+	var knoepfe := HBoxContainer.new()
+	knoepfe.add_theme_constant_override("separation", 10)
+	txt.add_child(knoepfe)
+	if owned:
+		var b := UI.button(Texte.t("shop.nehmen") if not chosen else Texte.t("shop.gewaehlt"), func() -> void: choose_car(cid), 0)
+		b.disabled = chosen
+		b.custom_minimum_size = Vector2(170, 36)
+		knoepfe.add_child(b)
+		var bv := UI.button(Texte.t("shop.verkaufen") % _fmt(int(c.price) / 2), func() -> void: sell_car(cid), 0)
+		bv.custom_minimum_size = Vector2(170, 36)
+		knoepfe.add_child(bv)
+	else:
+		var b2 := UI.button(Texte.t("shop.kaufen") % _fmt(int(c.price)), func() -> void: buy_car(cid), 0)
+		b2.disabled = car_locked or Game.money < int(c.price)
+		b2.custom_minimum_size = Vector2(170, 36)
+		knoepfe.add_child(b2)
+	return karte
 
 
 ## Werkzeug kaufen; nochmal klicken gibt es zurück (voller Preis).
+## Sperrtext eines Werkzeugs oder Wagens. Ohne Hinweis (kein auswählbares Gebäude für die Stufe) nur „gesperrt“.
+func _sperr_text(stufe: int) -> String:
+	var hinweis := GameData.stufe_hint(stufe)
+	return Texte.t("shop.gesperrt_zeile") % hinweis if hinweis != "" else Texte.t("shop.gesperrt")
+
+
+func _nicht_zu_haben(name_key: String, stufe: int) -> String:
+	var hinweis := GameData.stufe_hint(stufe)
+	if hinweis == "":
+		return Texte.t("shop.nicht_zu_haben") % Texte.t(name_key)
+	return Texte.t("shop.nicht_zu_haben_hinweis") % [Texte.t(name_key), hinweis]
+
+
 func buy_tool(tid: String) -> void:
 	var t: Dictionary = GameData.TOOLS[tid]
 	if not Game.tools_owned.has(tid) and int(t.get("stufe", 0)) > Game.stage():
-		_msg.text = "%s ist noch nicht zu haben (%s)." % [Texte.t(t.name), GameData.stufe_hint(int(t.get("stufe", 0)))]
+		_msg.text = _nicht_zu_haben(t.name, int(t.get("stufe", 0)))
 		return
 	if Game.tools_owned.has(tid):
 		Game.tools_owned.erase(tid)
@@ -267,7 +302,7 @@ func buy_gear(gid: String) -> void:
 func buy_car(cid: String) -> void:
 	var c: Dictionary = GameData.CARS[cid]
 	if not Game.cars_owned.has(cid) and int(c.get("stufe", 0)) > Game.stage():
-		_msg.text = "%s ist noch nicht zu haben (%s)." % [Texte.t(c.name), GameData.stufe_hint(int(c.get("stufe", 0)))]
+		_msg.text = _nicht_zu_haben(c.name, int(c.get("stufe", 0)))
 		return
 	if Game.cars_owned.has(cid):
 		choose_car(cid)

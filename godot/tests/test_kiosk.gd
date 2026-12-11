@@ -1,5 +1,5 @@
 extends SceneTree
-## Prüft den Einstiegs-Kiosk: keine Wache, kein Alarm, Tür und Kasse mit Dietrich lösbar, Museum bleibt bis zum Erfolg gesperrt.
+## Prüft den Einstiegs-Kiosk: keine Wache, kein Alarm, Tür und Kasse mit Dietrich lösbar, Ohne weiteres Gebäude bleibt nach dem Kiosk nichts freigeschaltet.
 ## Aufruf: godot --headless --path godot --script res://tests/test_kiosk.gd
 var _fails := 0
 
@@ -29,19 +29,23 @@ func _run() -> void:
 	_check(k.guards.is_empty(), "keine Wachen")
 	_check(k.sensors.is_empty(), "keine Sensoren")
 	_check(not k.has("panel"), "kein Alarmpanel")
-	_check(k.loot.size() == 2, "zwei Beutestücke: Kasse und Wertschrank (Original)")
+	var echte_beute := 0
+	for l in k.loot:
+		if not l.get("leer", false):
+			echte_beute += 1
+	_check(echte_beute == 2, "zwei Beutestücke: Kasse und Wertschrank (Original), Dekoration nicht mitgezählt")
 
 	print("Einbruch mit Dietrich:")
 	var plans := {"teo": [
 		{"t": "MOVE", "to": "aussen_eingang"},
 		{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 		{"t": "OPEN", "on": "eingangstuer"},
-		{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]},
+		{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [10, 2]},  # Kasse steht auf der Theke (11,2), Zugang von Westen
 		{"t": "TOOL", "tool": "lockpick", "on": "kasse"},
 		{"t": "OPEN", "on": "kasse"},
 		{"t": "TAKE", "loot": "kasse"},
 		{"t": "CALL_CAR"},
-		{"t": "MOVE", "to": "fluchtwagen"},
+		{"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]}
 	var res := Sim.preview(k, team_of("teo"), plans, GameData.car_now("limo", 85.0))
 	_check(str(res.status).begins_with("ENTKOMMEN"), "Kiosk gelingt mit Dietrich (%s)" % res.status)
@@ -51,11 +55,9 @@ func _run() -> void:
 	print("Fortschritt:")
 	var G = root.get_node("/root/Game")
 	G.reset()
-	_check(not G.unlocked.museum, "Museum ist zu Beginn gesperrt")
 	G.target_id = "kiosk"
 	G.apply_result({"status": "ENTKOMMEN", "payout": 0, "heat": 0, "time": 60, "used": {}})
-	_check(G.unlocked.get("curiosity", false), "Nach dem Kiosk ist der Kuriositätenladen offen")
-	_check(not G.unlocked.museum, "Das Museum bleibt bis nach dem Juwelier gesperrt")
+	_check(G.unlocked.keys().has("kuriositaet") and G.unlocked.size() == 2, "Nach dem Kiosk ist der Kuriositätenladen als nächstes offen")
 	_check(G.stufe_of("kiosk") == 1, "Sicherungsstufe des Kiosk steigt")
 
 	print("Ergebnis: %d Fehler" % _fails)

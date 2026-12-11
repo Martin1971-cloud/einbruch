@@ -5,7 +5,7 @@ var _frames := 0
 var _step := 0
 var _main: Node
 var _wait := 0
-var _ziel := "curiosity"
+var _ziel := "kiosk"
 var _out := "/tmp"
 var _shots := [[3.0, "a_vor"], [12.0, "b_mitte"], [30.0, "c_spaet"]]
 var _next := 0
@@ -60,12 +60,12 @@ func _process(_d: float) -> bool:
 				{"t": "MOVE", "to": "aussen_eingang"},
 				{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 				{"t": "OPEN", "on": "eingangstuer"},
-				{"t": "MOVE", "to": "fluchtwagen"},
+				{"t": "MOVE", "to": "fluchtwagen", "board": true},
 			]
 			pl._on_changed()
 			_step = 3
 		3:
-			_main.current._on_execute()
+			_main.current.ausfuehren()
 			_step = 4
 		4:
 			_wait += 1

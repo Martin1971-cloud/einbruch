@@ -12,7 +12,7 @@ Auszahlung = 60 % der mitgenommenen Beute (sim.gd). Kosten: Honorare, Wagenmiete
 | Gebäude | Beute gesamt | Polizeizeit | Schlösser (Komplexität) | Sicherung |
 |---|---|---|---|---|
 | 1 Kiosk „Zum Anker“ | 20.000 € | 600 s (Original) | Eingang 20 | keine |
-| 2 Kuriositätenladen „Alte Gasse 7“ | 115.000 € | 880 s (Original) | Eingang 35, Hintertür 25, Vitrinen 40 | keine Alarm, keine Wache |
+| 2 Kuriositätenladen „Alte Gasse 7“ | 57.500 € (halbiert, vorher 115.000 €) | 880 s (Original) | Eingang 35, Innentür (Mitteltür) 25, Vitrinen 40 | keine Alarm, keine Wache |
 | 3 Juwelier „Silberstern“ | 180.000 € | 600 s (kürzer als Original 900: Alarm wird direkt aufgeschaltet) | Eingang 40, Stahltür 60, Alarmpanel 45 | Alarmpanel, Mikrofon, Glasbruchmelder am Schaufenster |
 
 Realistische Sicherungen, die eingebaut wurden:
