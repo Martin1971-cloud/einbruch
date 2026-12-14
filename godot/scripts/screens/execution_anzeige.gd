@@ -2,21 +2,39 @@ class_name ExecAnzeige
 extends ExecWelt
 ## Ausführung, Anzeige: Figuren bewegen und animieren, Etagen, Sicht- und Wachkegel, Stand der Anzeige.
 
+## Aktionen, bei denen die Person an einem Objekt arbeitet und dafür ein Arbeitsbild zeigt.
+const ARBEITS_AKTIONEN := ["TOOL", "OPEN", "CLOSE"]
+
 ## Schrittanimation: wechselt die Gehstellung, solange sich die Figur bewegt.
-func _animate_figure(node: Node3D, moving: bool) -> void:
-	## Ansicht nach Blickrichtung: links/rechts Seite, nach oben Rücken, nach unten Vorderseite.
-	## Im Stehen bleibt die zuletzt eingenommene Blickrichtung.
+func _animate_figure(node: Node3D, moving: bool, act := "") -> void:
+	## Ansicht nach Blickrichtung. Gibt es acht Richtungen für die Figur, gilt die. Sonst:
+	## links/rechts Seite, nach oben Rücken, nach unten Vorderseite. Im Stehen bleibt die zuletzt eingenommene Blickrichtung.
 	var spr: Sprite3D = node.get_node("Sprite")
 	var key: String = node.get_meta("key")
 	var dir: Vector2 = node.get_meta("dir", Vector2(0, 1))
-	var pose := "idle"
 	var t := Time.get_ticks_msec() / 1000.0
-	if moving:
+	var pose := "idle"
+	if not moving and act in ARBEITS_AKTIONEN:
+		pose = "arbeit"
+		spr.position.y = FIG_H * 0.5
+	elif moving:
 		pose = ["walk1", "walk2", "walk3", "walk4"][int(t * 8.0) % 4]
 		# Auf und ab beim Gehen, leichtes Atmen im Stehen
 		spr.position.y = FIG_H * 0.5 + 0.05 * absf(sin(t * 11.0))
 	else:
 		spr.position.y = FIG_H * 0.5 + 0.012 * sin(t * 2.0 + float(node.get_instance_id() % 7))
+	var acht := FigurRichtung.bild_pfad(key, FigurRichtung.pose_name(pose), dir)
+	if acht != "":
+		spr.texture = load(acht)
+		spr.flip_h = false
+		return
+	# Arbeitsbild nur für die Seitenansicht, sonst wie im Stehen
+	if pose == "arbeit":
+		if absf(dir.x) >= absf(dir.y) and ResourceLoader.exists("res://assets/sprites/%s_side_arbeit.png" % key):
+			spr.texture = _tex_for(key + "_side", "arbeit")
+			spr.flip_h = dir.x < 0.0
+			return
+		pose = "idle"
 	if absf(dir.x) >= absf(dir.y):
 		spr.texture = _tex_for(key + "_side", pose)
 		spr.flip_h = dir.x < 0.0
@@ -163,7 +181,7 @@ func _sync_body() -> void:
 		var fac: Vector2 = c.get("facing", Vector2.ZERO)
 		if not moved and fac.length() > 0.001:
 			node.set_meta("dir", fac.normalized())
-		_animate_figure(node, moved)
+		_animate_figure(node, moved, _current_act(c))
 		_animate_action(node, _current_act(c))
 		var kopf := String(c.name).split(" ")[0]
 		node.get_node("Name").text = kopf
