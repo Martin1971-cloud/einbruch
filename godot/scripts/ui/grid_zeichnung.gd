@@ -626,7 +626,7 @@ func _draw() -> void:
 		var pc := _c(c.start)
 		if c.id == selected_id:
 			draw_arc(pc, _cell * 0.6, 0, TAU, 24, Color(0.98, 0.85, 0.35), 3.0)
-		_draw_sprite(pc, "crew2d_%s" % c.id, false, Vector2(0, 1))
+		_draw_sprite(pc, "crew_%s" % c.id, false, Vector2(0, 1))
 		_number_badge(pc, i + 1, COLORS.get(c.id, Color.WHITE))
 	if not _frame.is_empty():
 		_draw_dynamic()
@@ -722,34 +722,28 @@ func _number_badge(cp: Vector2, n: int, col: Color) -> void:
 	draw_arc(p, _cell * 0.24, 0, TAU, 16, col, 2.0)
 	_text_center(p, str(n), Color(0.98, 0.96, 0.9), _cell * 0.3)
 
-func _sprite(key: String, pose: String) -> Texture2D:
-	var k := "%s_%s" % [key, pose]
-	if not _sprite_cache.has(k):
-		_sprite_cache[k] = load("res://assets/sprites/%s.png" % k) if ResourceLoader.exists("res://assets/sprites/%s.png" % k) else null
-	return _sprite_cache[k]
+## Bild der Person für die Blickrichtung: acht Richtungen wie in 3D (figur_richtung.gd).
+func _sprite(key: String, pose: String, dir: Vector2) -> Texture2D:
+	var pfad := FigurRichtung.bild_pfad(key, pose, dir)
+	if pfad == "":
+		return null
+	if not _sprite_cache.has(pfad):
+		_sprite_cache[pfad] = load(pfad)
+	return _sprite_cache[pfad]
 
 func _draw_sprite(cp: Vector2, key: String, moving: bool, dir: Vector2) -> void:
-	var view := ""
-	var flip := false
-	if absf(dir.x) >= absf(dir.y) and dir.length() > 0.001:
-		view = "_side"
-		flip = dir.x < 0.0
-	elif dir.y < 0.0:
-		view = "_back"
-	var pose := "idle"
+	var richtung := dir if dir.length() > 0.001 else Vector2(0, 1)
+	var pose := "stehen"
 	if moving:
 		var t := float(_frame.get("t", 0.0))
-		pose = ["walk1", "walk2", "walk3", "walk4"][int(t * 8.0) % 4]
-	var tex := _sprite(key + view, pose)
+		pose = FigurRichtung.pose_name("walk%d" % (int(t * 8.0) % 4 + 1))
+	var tex := _sprite(key, pose, richtung)
 	if tex == null:
 		return
 	# Im Grundriss nur ein Feld hoch, damit die Figur im Feld bleibt (in 3D 1,8 m)
 	var h := SPRITE_CELLS * _ch
 	var w := h * float(tex.get_width()) / float(tex.get_height())
 	var r := Rect2(cp.x - w * 0.5, cp.y + _ch * 0.4 - h, w, h)
-	if flip:
-		r.position.x += w
-		r.size.x = -w
 	draw_texture_rect(tex, r, false)
 	# Blickrichtung: kleines Dreieck am Fuß, zeigt wohin die Person schaut
 	var d := dir.normalized() if dir.length() > 0.001 else Vector2(0, 1)
@@ -831,7 +825,7 @@ func _draw_dynamic() -> void:
 			draw_arc(cp, _cell * 0.6, 0, TAU, 24, Color(0.98, 0.85, 0.35), 3.0)
 		if seen:
 			draw_arc(cp, _cell * 0.66, 0, TAU, 24, Color(1.0, 0.3, 0.3), 2.5)
-		_draw_walker(cp, col2, String(c.name).substr(0, 1), cdata, "crew2d_%s" % c.id)
+		_draw_walker(cp, col2, String(c.name).substr(0, 1), cdata, "crew_%s" % c.id)
 		if cdata.size() > 8 and str(cdata[8]) != "":
 			_text_center(cp + Vector2(0, -_cell * 1.3), Texte.t("sim.wartet_schild") % String(c.name).split(" ")[0], col2, _cell * 0.3)
 		_number_badge(cp, i + 1, col2)
