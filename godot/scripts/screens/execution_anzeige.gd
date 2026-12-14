@@ -137,10 +137,25 @@ func _apply_floor_view() -> void:
 		elif hidden:
 			(n as Node3D).visible = false
 
+## Ort einer Person in der 3D-Ansicht. Auf der Treppe geht sie auf dem Grundriss vom unteren zum oberen
+## Treppenende und steigt dabei von Etage zu Etage. Die Simulation zählt die Felder zwischen den Etagen
+## nicht als Weg, deshalb wird der Weg hier aus den beiden Enden berechnet.
+func _figur_position(c: Dictionary) -> Vector3:
+	if _current_act(c) == "TREPPE" and c.has("treppe_ziel"):
+		var fortschritt := clampf(1.0 - c.timer / Sim.STAIRS_TIME, 0.0, 1.0)
+		var von := _L(_sim_punkt(c.treppe_von))
+		var nach := _L(_sim_punkt(Sim.center(c.treppe_ziel)))
+		return von.lerp(nach, fortschritt)
+	return _L(_sim_punkt(c.pos))
+
+func _sim_punkt(v: Vector2) -> Vector3:
+	var f := Sim.cu(v)
+	return Vector3(f.x + 0.5, 0, f.y + 0.5)
+
 func _sync_body() -> void:
 	for c in sim.crew:
 		var node: Node3D = _crew_nodes[c.id]
-		node.position = _L(Vector3(Sim.cu(c.pos).x + 0.5, 0, Sim.cu(c.pos).y + 0.5))
+		node.position = _figur_position(c)
 		# Eingestiegen: die Person ist im Auto und verschwindet aus dem Bild
 		node.visible = not c.get("im_auto", false)
 		var moved := _figure_moved(node)
