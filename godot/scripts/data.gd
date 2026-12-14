@@ -891,7 +891,7 @@ const ZIELE_ROH := {
 			{"id": "gemaelde", "pos": [3, 6], "kat": "kunst", "value": 60000, "open": true, "wall": true},
 		],
 		"guards": [
-			{"id": "g_tres", "name": "ziel.testhaus.wache.g_tres.name", "kampf": 50, "type": "INDOOR", "start": [11, 8], "route": [[11, 8], [13, 8], [13, 4], [11, 4]], "vision": 6.0, "hearing": 15.0, "reaction": 4.0, "effizienz": 1.0, "dwell": 2.0},
+			{"id": "g_tres", "name": "ziel.testhaus.wache.g_tres.name", "kampf": 50, "type": "INDOOR", "bild": "guard_indoor", "start": [11, 8], "route": [[11, 8], [13, 8], [13, 4], [11, 4]], "vision": 6.0, "hearing": 15.0, "reaction": 4.0, "effizienz": 1.0, "dwell": 2.0},
 		],
 		"facts": [
 			["Lage", "ziel.testhaus.fakt.Lage"],

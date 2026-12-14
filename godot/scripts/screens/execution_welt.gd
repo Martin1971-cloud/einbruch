@@ -375,7 +375,7 @@ func _build_world() -> void:
 		add_child(node)
 		_crew_nodes[c.id] = node
 	for g in sim.guards:
-		var key := "guard_street" if g.type == "STREET" else "guard_indoor"
+		var key: String = g.bild
 		var gnode := _figure(key)
 		gnode.visible = false
 		add_child(gnode)

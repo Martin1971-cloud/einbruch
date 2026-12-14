@@ -57,7 +57,7 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 		for r in g.route:
 			route.append(_v2i(r))
 		guards.append({
-			"id": g.id, "name": Texte.t(g.name), "type": g.type, "kampf": float(g.get("kampf", 0)),
+			"id": g.id, "name": Texte.t(g.name), "type": g.type, "bild": g.bild, "kampf": float(g.get("kampf", 0)),
 			"pos": center(st), "route": route, "wp": 0, "path": [], "dwell": 0.0,
 			"dwell_sec": float(g.dwell), "state": "PATROL", "suspicion": 0.0,
 			"vision": float(g.vision), "hearing": float(g.hearing), "reaction": float(g.reaction), "effizienz": float(g.effizienz),
