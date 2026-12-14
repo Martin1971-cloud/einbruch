@@ -1,5 +1,5 @@
 extends SceneTree
-## Jede Wache hat ein Bild (Schlüssel für die Pixelfigur), und zu dem Schlüssel gibt es das Standbild.
+## Jede Wache hat ein Bild (Schlüssel für die Pixelfigur), und zu dem Schlüssel gibt es das Standbild in allen acht Richtungen.
 ## Aufruf: godot --headless --path . --script res://tests/test_wache_bild.gd
 var _fails := 0
 
@@ -10,8 +10,9 @@ func _init() -> void:
 			var ok_feld: bool = g.has("bild")
 			_check(ok_feld, "%s/%s hat ein Feld bild" % [ziel_id, g.id])
 			if ok_feld:
-				var pfad := "res://assets/sprites/%s_idle.png" % g.bild
-				_check(ResourceLoader.exists(pfad) or ResourceLoader.exists("res://assets/sprites/%s.png" % g.bild), "%s/%s: Standbild %s vorhanden" % [ziel_id, g.id, g.bild])
+				for richtung in FigurRichtung.RICHTUNGEN_8:
+					var pfad := "res://assets/sprites/%s_%s_stehen.png" % [g.bild, richtung]
+					_check(ResourceLoader.exists(pfad), "%s/%s: Standbild %s vorhanden" % [ziel_id, g.id, pfad.get_file()])
 	print("Fehler: %d" % _fails)
 	quit(1 if _fails > 0 else 0)
 
