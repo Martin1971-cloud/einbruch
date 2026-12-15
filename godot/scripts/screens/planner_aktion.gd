@@ -501,7 +501,7 @@ func _on_preview() -> void:
 	msgs.append("[color=%s][b]%s[/b][/color] – %s" % [color, _status_text(res.status), res.reason])
 	msgs.append(Texte.t("plan.wagen_laderaum") % Texte.t("size." + str(res.get("car_laderaum", "mittel"))))
 	if not Game.team.is_empty():
-		msgs.append(Texte.t("plan.traglast_zeile") % [_traglast_team(), _beute_gewicht()])
+		msgs.append(Texte.t("plan.traglast_zeile") % [_traglast_team(), _beute_gewicht()] if _beute_bekannt() else Texte.t("plan.traglast_zeile_ohne_beute") % _traglast_team())
 	msgs.append_array(_duration_lines(res))
 	# Lautstärke: lauteste Aktion gegen die Grenze des Gebäudes (Original: Lärm löst den Alarm aus)
 	var peak: float = float(res.get("peak_loud", 0.0))

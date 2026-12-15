@@ -466,11 +466,15 @@ func _aktionen_nahe(cell: Vector2i, st: Dictionary, nm: String, what: String) ->
 		for l in target.loot:
 			if l.id == nm:
 				lid = l.id
-		var kg := 0
+		var kg := 0.0
 		for l in target.loot:
 			if l.id == nm:
-				kg = int(l.weight)
-		out.append([Texte.t("plan.beute_nehmen_kg") % [Texte.t(GameData.name_von(nm)), kg] if st.open else Texte.t("plan.beute_erst_oeffnen") % Texte.t(GameData.name_von(nm)), {"t": "TAKE", "loot": lid}, bool(st.open)])
+				kg = float(l.weight)
+		var anzeige := Texte.t(GameData.name_von(nm))
+		var beschriftung := Texte.t("plan.beute_erst_oeffnen") % anzeige
+		if st.open:
+			beschriftung = Texte.t("plan.beute_nehmen_kg") % [anzeige, kg] if _beute_bekannt() else Texte.t("plan.beute_nehmen_ohne_kg") % anzeige
+		out.append([beschriftung, {"t": "TAKE", "loot": lid}, bool(st.open)])
 	return out
 
 ## Symbol zu einer Aktion im Menü.
@@ -557,9 +561,13 @@ func _zweite_person_reicht() -> bool:
 			beste = maxf(beste, GameData.tragkraft_kg(c.get("skills", {})))
 	return _traglast_team() + beste >= _beute_gewicht()
 
-## Positiv: so viel kg Beute bleibt liegen, weil das Team nicht alles tragen kann. Null, wenn es passt oder kein Team gewählt ist.
+## Ohne Umsehen kennt die Planung das Gewicht der Beute nicht. Erst mit Umsehen gibt es Gewicht und Warnung.
+func _beute_bekannt() -> bool:
+	return int(Game.intel.get(target.id, 0)) >= 1
+
+## Positiv: so viel kg Beute bleibt liegen, weil das Team nicht alles tragen kann. Null, wenn es passt, kein Team gewählt ist oder das Gewicht unbekannt ist.
 func _traglast_luecke() -> float:
-	if Game.team.is_empty():
+	if Game.team.is_empty() or not _beute_bekannt():
 		return 0.0
 	return maxf(0.0, _beute_gewicht() - _traglast_team())
 
