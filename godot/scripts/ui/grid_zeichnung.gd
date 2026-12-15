@@ -379,7 +379,7 @@ func _tile(r: Rect2, name: String, x: int, y: int) -> void:
 	var oy := floorf(_hash(y, x) * (n - 64.0))
 	draw_texture_rect_region(tex, r, Rect2(ox, oy, 64, 64))
 
-## Andere Etagen werden abgedunkelt, die Etage der ausgewählten Person bleibt hell.
+## Andere Etagen werden verdeckt: jede Etage hat ihren eigenen Grundriss, die übrigen sind nicht zu sehen.
 func _draw_dim_floors() -> void:
 	var act := _active_floor_idx()
 	if act < 0:
@@ -391,7 +391,41 @@ func _draw_dim_floors() -> void:
 		var rows: Array = target.floors[i].rows
 		var y0: float = _origin.y + float(rows[0]) * _ch
 		var h: float = float(int(rows[1]) - int(rows[0])) * _ch
-		draw_rect(Rect2(_origin.x, y0, w, h), Color(0.03, 0.05, 0.09, 0.5))
+		draw_rect(Rect2(_origin.x, y0, w, h), Color(0.03, 0.05, 0.09, 1.0))
+
+## Treppenhinweis: an jeder Treppe der gezeigten Etage steht, auf welche Etage sie führt.
+func _draw_treppen_hinweis() -> void:
+	var act := _active_floor_idx()
+	if act < 0:
+		return
+	for h in GridZeichnung.treppen_hinweise(target, act):
+		var cp := _pos_of(h.cell.x, h.cell.y)
+		_text_center(cp + Vector2(0, -_cell * 0.9), h.text, Color(0.6, 0.85, 1.0), _cell * 0.32)
+
+## Die Treppenfelder einer Etage mit dem Ziel: [{cell, text}]. Ohne Etagen oder Treppen leer.
+static func treppen_hinweise(ziel: Dictionary, etage: int) -> Array:
+	var out: Array = []
+	if not ziel.has("floors") or not ziel.has("treppen"):
+		return out
+	for paar in ziel.treppen:
+		var a := Vector2i(int(paar[0]), int(paar[1]))
+		var b := Vector2i(int(paar[2]), int(paar[3]))
+		for paarteil in [[a, b], [b, a]]:
+			if _etage_zeile(ziel, paarteil[0].y) != etage:
+				continue
+			var ziel_etage: int = _etage_zeile(ziel, paarteil[1].y)
+			if ziel_etage < 0:
+				continue
+			out.append({"cell": paarteil[0], "text": Texte.t("grid.treppe_nach") % str(ziel.floors[ziel_etage].name)})
+	return out
+
+## Index der Etage zu einer Kartenzeile (-1, wenn keine passt).
+static func _etage_zeile(ziel: Dictionary, zeile: int) -> int:
+	for i in range(ziel.floors.size()):
+		var rows: Array = ziel.floors[i].rows
+		if zeile >= int(rows[0]) and zeile < int(rows[1]):
+			return i
+	return -1
 
 ## Etagen: Trennlinie und Name am Anfang jeder Etage (nur wenn das Ziel Etagen hat).
 func _draw_floors() -> void:
@@ -831,6 +865,7 @@ func _draw_dynamic() -> void:
 		_number_badge(cp, i + 1, col2)
 	_draw_floors()
 	_draw_dim_floors()
+	_draw_treppen_hinweis()
 	# Alarmzustand: roter Rahmen und Countdown
 	if _frame.get("alarm", false):
 		var frame := Rect2(_origin, Vector2(String(target.map[0]).length() * _cw, target.map.size() * _ch))

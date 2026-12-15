@@ -67,6 +67,9 @@ func _gui_input(event: InputEvent) -> void:
 ## Ein Klick auf das Feld an Position pos (Bildschirm): Limousine, Feld, Person.
 func _click(pos: Vector2) -> void:
 	_layout()
+	# Ein Klick auf die verdeckte Etage zählt nicht: dort ist nichts zu sehen, also auch nichts zu wählen
+	if not _zeile_gezeigt(int(floor((pos.y - _origin.y) / _ch))):
+		return
 	# Klick auf eine Aktionsmarke wählt ihren Schritt; der Klick geht danach weiter an das Feld,
 	# sonst öffnet ein Objekt mit Marken (Kasse, Safe) kein Menü mehr.
 	var s := _schritt_bei(pos)
