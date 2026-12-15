@@ -18,7 +18,7 @@ func _process(_d: float) -> bool:
 	if _frames == 2:
 		var G = root.get_node("/root/Game")
 		G.reset()
-		G.apply_result({"status": "ENTKOMMEN", "payout": 12000, "time": 71.0, "loot_taken": ["Kassenlade", "Wertschrank"], "log": [], "segments": {"teo": [{"fail": ""}]}})
+		G.apply_result({"status": "ENTKOMMEN", "schaetzung": 12000, "time": 71.0, "loot_taken": ["Kassenlade", "Wertschrank"], "log": [], "segments": {"teo": [{"fail": ""}]}})
 		G.apply_result({"status": "GEFASST", "payout": 0, "time": 300.0, "loot_taken": [], "log": ["[02:10] ALARM durch Mikrofon Verkauf. Polizei in 600 s."], "segments": {"teo": [{"fail": "Tür zu"}]}})
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)

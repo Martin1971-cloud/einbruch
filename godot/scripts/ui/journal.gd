@@ -53,15 +53,15 @@ func _summary() -> String:
 	var n := Game.journal.size()
 	var ok := 0
 	var caught := 0
-	var pay := 0
 	var gain := 0
 	for e in Game.journal:
 		if str(e.status).begins_with("ENTKOMMEN"):
 			ok += 1
 		if str(e.status) == "GEFASST":
 			caught += 1
-		pay += int(e.auszahlung)
 		gain += int(e.gewinn)
+	# Summe und Rang zählen nur das Geld aus Verkäufen, nicht die Schätzung
+	var pay := Game.erloes
 	return Texte.t("journal.summary") % [n, ok, caught, _fmt(pay), ("+" if gain >= 0 else "") + _fmt(gain), Texte.t(GameData.rang_key(pay))]
 
 

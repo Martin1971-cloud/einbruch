@@ -13,6 +13,7 @@ var intel := {}          # target_id -> Stufe 0..2
 # target_id -> true: Beutegewichte sind nach einem Durchlauf bekannt. Gespeichert; alte Stände ohne Eintrag bleiben leer.
 var gelernt := {}
 var beute := []  # Beute in der Tasche, noch nicht verkauft: je {"id", "value", "kat"}
+var erloes := 0  # Summe aller Verkäufe beim Hehler: nur echtes Geld zählt für den Rang
 ## Woher die Informationen stammen: target_id -> {"look": 0..2 (Umsehen), "inf": bool (Informant)}
 var ermittlung_quelle := {}
 var haft := {}  # Person-ID -> Tag, ab dem sie wieder frei ist (Sitzung, nicht gespeichert)
@@ -75,7 +76,7 @@ var saved_plans := {}
 func save_game() -> void:
 	var data := {
 		"money": money, "day": day, "hour": hour, "heat": heat,
-		"intel": intel, "gelernt": gelernt, "beute": beute, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
+		"intel": intel, "gelernt": gelernt, "beute": beute, "erloes": erloes, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
 		"cars_owned": cars_owned, "car_id": car_id,
 		"team": team, "driver": driver, "roster": roster, "stufe": stufe,
 		"target_id": target_id, "unlocked": unlocked, "game_over": game_over,
@@ -195,6 +196,7 @@ func _apply_save(parsed: Dictionary) -> void:
 	intel = parsed.get("intel", intel)
 	gelernt = parsed.get("gelernt", {})
 	beute = parsed.get("beute", [])
+	erloes = int(parsed.get("erloes", 0))
 	ermittlung_quelle = parsed.get("ermittlung_quelle", {})
 	tools_owned = parsed.get("tools_owned", {})
 	gear_owned = parsed.get("gear_owned", {"none": true})
@@ -230,6 +232,7 @@ func reset() -> void:
 	intel = {}
 	gelernt = {}
 	beute = []
+	erloes = 0
 	ermittlung_quelle = {}
 	for t in GameData.TARGETS:
 		intel[t] = 0
@@ -414,7 +417,8 @@ func journal_add(res: Dictionary) -> void:
 		driver_extra = int(driver.get("fee", 0))
 	var rent := int(GameData.car_now(car_id, 85.0).get("rent", 0))
 	var cost := team_fee_total() + driver_extra + rent
-	var payout_v := int(res.get("payout", 0))
+	# Erlös des Einbruchs als Schätzung: das Geld kommt erst beim Verkauf der Beute, der Eintrag soll den Job trotzdem bewerten
+	var payout_v := int(res.get("schaetzung", 0))
 	journal.append({
 		"tag": day, "stunde": hour, "ziel": Texte.t(GameData.TARGETS[target_id].name),
 		"status": str(res.get("status", "")), "auszahlung": payout_v, "kosten": cost, "gewinn": payout_v - cost,
@@ -466,6 +470,7 @@ func verkaufe(index: int, hehler: String) -> int:
 	beute.remove_at(index)
 	var betrag := GameData.auszahlung([[int(stueck.value), str(stueck.kat)]], hehler)
 	money += betrag
+	erloes += betrag
 	return betrag
 
 
