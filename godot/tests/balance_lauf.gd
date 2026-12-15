@@ -49,6 +49,14 @@ func _run(target_id: String, team_ids: Array, plan: Array, car: String) -> Dicti
 	return _lauf(target_id, team, plans, car)
 
 
+## Bester Erlös an einem Hehler: der Spieler geht mit der ganzen Beute zu einem Hehler.
+func _erloes(beute: Array) -> int:
+	var best := 0
+	for id in GameData.HEHLER_ORDER:
+		best = maxi(best, GameData.auszahlung(beute, id))
+	return best
+
+
 func _lauf(target_id: String, team: Array, plans: Dictionary, car: String) -> Dictionary:
 	var s := Sim.create(GameData.TARGETS[target_id], team, plans, GameData.car_now(car, 85.0))
 	var n := 0
@@ -58,7 +66,11 @@ func _lauf(target_id: String, team: Array, plans: Dictionary, car: String) -> Di
 	var fees := 0
 	for c in team:
 		fees += int(c.fee)
-	return {"status": s.status, "payout": int(s.result().schaetzung), "fees": fees, "time": s.time, "alarm": s.alarm_active,
+	# Erlös: die Beute aus der Tasche, verkauft an einem Hehler (bester Satz für die ganze Beute)
+	var beute: Array = []
+	for b in s.beute_mitgenommen:
+		beute.append([int(b.value), str(b.kat)])
+	return {"status": s.status, "payout": _erloes(beute), "fees": fees, "time": s.time, "alarm": s.alarm_active,
 		"crew": team.size(), "werkzeug": _werkzeug_kosten(plans), "car": car, "heat": s.fence_heat()}
 
 
@@ -380,7 +392,7 @@ func _zeile(r: Dictionary) -> String:
 	var net: int = int(r.payout) - int(r.fees) - car_rent
 	var ausr: int = int(r.werkzeug) + _kleidung_kosten(int(r.crew)) + car_kauf
 	var kontostand: int = Game.START_MONEY - ausr + net
-	return "  %-10s %d Pers.: %-16s Auszahlung %6d  Laufkosten %6d  Ergebnis %+8d  Erstausstattung %6d  Kontostand %+8d  Zeit %4.0f s  Alarm %-5s Hitze %5.1f" % [
+	return "  %-10s %d Pers.: %-16s Erlös %6d  Laufkosten %6d  Ergebnis %+8d  Erstausstattung %6d  Kontostand %+8d  Zeit %4.0f s  Alarm %-5s Hitze %5.1f" % [
 		r.car, int(r.crew), str(r.status), int(r.payout), int(r.fees) + car_rent, net, ausr, kontostand, float(r.time), str(r.alarm), float(r.heat)]
 
 

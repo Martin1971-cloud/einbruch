@@ -7,7 +7,7 @@
 - Testdurchläufe mit Teams unterschiedlicher Größe, bevor die Werte festgelegt werden.
 
 ## Stand: Balancing der ersten drei Gebäude
-Auszahlung = 60 % der mitgenommenen Beute (sim.gd). Kosten: Honorare, Wagenmiete, Ermittlung, Werkzeug.
+Erlös = Beute aus der Tasche, verkauft an einem Hehler, der für die ganze Beute am meisten zahlt (GameData.HEHLER). Kosten: Honorare, Wagenmiete, Ermittlung, Werkzeug.
 
 | Gebäude | Beute gesamt | Polizeizeit | Schlösser (Komplexität) | Sicherung |
 |---|---|---|---|---|
@@ -24,22 +24,23 @@ Realistische Sicherungen, die eingebaut wurden:
 Offen: Werte im Testdurchlauf mit verschiedenen Teamgrößen prüfen (siehe oben), Museum ist noch nicht bewertet.
 
 ## Testdurchläufe (tests/balance_lauf.gd, ohne Grafik)
-Stand: Plan wird aus den Gebäudedaten erzeugt (Türen, Beute, Treppen). Auto Limousine bzw. Kombi wie angegeben. Kontostand = Startgeld − Erstausstattung + Auszahlung − Honorare − Wagenmiete. Alle Läufe ohne Alarm.
+Stand: Plan wird aus den Gebäudedaten erzeugt (Türen, Beute, Treppen). Auto Limousine bzw. Kombi wie angegeben. Kontostand = Startgeld − Erstausstattung + Erlös − Honorare − Wagenmiete. Alle Läufe ohne Alarm. Erlös = echter Verkauf der Tasche an einem Hehler (bester Satz), nicht mehr die Schätzung.
 
-| Gebäude | Team | Kontostand |
-|---|---|---|
-| Kiosk (Teodor führt aus, Limousine) | 2 Personen | +20.600 € |
-| Kiosk | 3 Personen | +14.500 € |
-| Kiosk | 4 Personen | +10.900 € |
-| Kuriositätenladen (Teodor allein, Kombi) | 2 Personen | +5.300 € |
-| Kuriositätenladen | 3 Personen | −800 € |
-| Kuriositätenladen | 4 Personen | −4.400 € |
-| Kuriositätenladen (Teodor und Otto je eigener Teil, Kombi) | 2 Personen | +24.800 € |
+| Gebäude | Team | Erlös | Kontostand |
+|---|---|---|---|
+| Kiosk (Teodor führt aus, Limousine) | 2 Personen | 25.200 € | +29.000 € |
+| Kiosk | 3 Personen | 25.200 € | +22.900 € |
+| Kiosk | 4 Personen | 25.200 € | +19.300 € |
+| Kuriositätenladen (Teodor allein, Kombi) | 2 Personen | 15.000 € | +5.300 € |
+| Kuriositätenladen | 3 Personen | 15.000 € | −800 € |
+| Kuriositätenladen | 4 Personen | 15.000 € | −4.400 € |
+| Kuriositätenladen (Teodor und Otto je eigener Teil, Kombi) | 2 Personen | 33.000 € | +23.300 € |
 | Juwelier (`testhaus`) | – | nicht neu gemessen, alte Werte: +100.300 € (2 Personen) |
 
 Befunde:
-- Der Kiosk ist mit mehr Personen weniger lohnend und mit vier Personen knapp am Rand. Die Honorare entscheiden, ob es sich lohnt. Offene Entscheidung: Honorar für kleine Orte senken, oder Warnung im Planer, dass ein großes Team sich nicht lohnt.
-- Der Kuriositätenladen braucht zwei Personen für die volle Beute. Teodor allein nimmt nur 15.000 € mit (die 5-kg-Kassette passt nicht in seine Tragkraft). Mit zwei Personen (Teodor und Otto, je eigener Teil) sind es 57.500 € Beute, 34.500 € Auszahlung.
+- Der Kiosk bleibt mit allen Teamgrößen im Plus. Mehr Personen kosten nur Honorar. Die Warnung im Planer greift erst, wenn der Erlös die Kosten nicht mehr deckt.
+- Kleinwagen und Sportwagen bringen beim Kiosk nichts: Der Lauf bricht ab, weil die Beute nicht hineinpasst (`ABBRUCH`, Erlös 0). Das ist bisher nicht geprüft.
+- Der Kuriositätenladen braucht zwei Personen für die volle Beute. Teodor allein nimmt nur 15.000 € mit (die 5-kg-Kassette passt nicht in seine Tragkraft). Mit zwei Personen (Teodor und Otto, je eigener Teil) sind es 57.500 € Beute, 33.000 € Erlös.
 - Fahrzeug-Größe zählt: Mit der Limousine passen die großen Gemälde nicht, deshalb nur 21.000 € bei zwei Personen. Kleinwagen und Sportwagen brechen ab.
 - Das Skript deckt den Juwelier noch nicht ab (der Eintrag `testhaus` mit Stahltür braucht eigene Werkzeuge).
 
