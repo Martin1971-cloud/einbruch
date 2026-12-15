@@ -471,6 +471,8 @@ func _on_preview() -> void:
 			text += Texte.t("plan.fahrzeug_vielleicht") % Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum)) + "\n\n"
 		if luecke > 0.0:
 			text += Texte.t("plan.traglast_passt_nicht") % [_traglast_team(), _beute_gewicht(), luecke] + "\n\n"
+			if _zweite_person_reicht():
+				text += Texte.t("plan.traglast_zweite_person") + "\n\n"
 		if not _problems.is_empty():
 			text += Texte.t("plan.n_aktionen_kaputt_plain") % _problems.size() + "\n" + "\n".join(_problems)
 		UI.hinweis(self, Texte.t("hint.achtung"), text)
@@ -479,6 +481,8 @@ func _on_preview() -> void:
 		msgs.append("[color=salmon]%s[/color]" % (Texte.t("plan.fahrzeug_passt_nicht") % [", ".join(zu_gross), Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))]))
 	if luecke > 0.0:
 		msgs.append("[color=salmon]%s[/color]" % (Texte.t("plan.traglast_passt_nicht") % [_traglast_team(), _beute_gewicht(), luecke]))
+		if _zweite_person_reicht():
+			msgs.append("[color=orange]%s[/color]" % Texte.t("plan.traglast_zweite_person"))
 	# Unfertige Planung: nur ein Hinweis in der Vorschau, kein Popup (der Plan ist ja noch nicht fertig)
 	for hinweis in _nicht_am_wagen():
 		msgs.append("[color=orange]%s[/color]" % hinweis)

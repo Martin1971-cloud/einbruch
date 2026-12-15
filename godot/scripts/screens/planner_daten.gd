@@ -543,6 +543,20 @@ func _beute_gewicht() -> float:
 			summe += float(l.weight)
 	return summe
 
+## Würde die stärkste nicht eingesetzte Einbrecherin oder der Einbrecher die Lücke schließen?
+func _zweite_person_reicht() -> bool:
+	var beste := 0.0
+	for c in GameData.CREW:
+		if c.get("driver", false):
+			continue
+		var im_team := false
+		for m in Game.team:
+			if m.id == c.id:
+				im_team = true
+		if not im_team:
+			beste = maxf(beste, GameData.tragkraft_kg(c.get("skills", {})))
+	return _traglast_team() + beste >= _beute_gewicht()
+
 ## Positiv: so viel kg Beute bleibt liegen, weil das Team nicht alles tragen kann. Null, wenn es passt oder kein Team gewählt ist.
 func _traglast_luecke() -> float:
 	if Game.team.is_empty():

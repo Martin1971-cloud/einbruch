@@ -36,7 +36,7 @@ const BUDGET := 150
 const SKILL_CAP := 100
 ## Tragkraft einer Person in kg: Grundlast ohne Stärke plus Zuschlag je Stärkepunkt.
 const TRAGLAST_GRUND_KG := 5.0
-const TRAGLAST_JE_STAERKE_KG := 0.15
+const TRAGLAST_JE_STAERKE_KG := 0.13
 
 ## Tragkraft einer Person aus ihren Fertigkeiten (kg).
 static func tragkraft_kg(skills: Dictionary) -> float:
