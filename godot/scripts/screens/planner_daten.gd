@@ -526,6 +526,29 @@ func _zu_grosse_beute() -> Array:
 			out.append(Texte.t(str(l.name)))
 	return out
 
+## Traglast des Teams: die Fahrer tragen keine Beute.
+func _traglast_team() -> float:
+	var summe := 0.0
+	for c in Game.team:
+		if not Game.driver.is_empty() and c.id == Game.driver.get("id", ""):
+			continue
+		summe += GameData.tragkraft_kg(c.skills)
+	return summe
+
+## Gesamtgewicht der Beute ohne Dekoobjekte.
+func _beute_gewicht() -> float:
+	var summe := 0.0
+	for l in target.loot:
+		if not l.get("leer", false):
+			summe += float(l.weight)
+	return summe
+
+## Positiv: so viel kg Beute bleibt liegen, weil das Team nicht alles tragen kann. Null, wenn es passt oder kein Team gewählt ist.
+func _traglast_luecke() -> float:
+	if Game.team.is_empty():
+		return 0.0
+	return maxf(0.0, _beute_gewicht() - _traglast_team())
+
 ## Ohne Informationen: kann eine Beute des Ziels zu groß für den Fluchtwagen sein?
 func _koennte_zu_gross() -> bool:
 	if Game.car_id == "" or int(Game.intel.get(target.id, 0)) >= 1:

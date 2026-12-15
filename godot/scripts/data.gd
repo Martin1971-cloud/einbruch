@@ -34,6 +34,13 @@ const GEAR := {
 ## Erfolgreiche Einbrüche steigern die genutzten Fähigkeiten (siehe Game.apply_result).
 const BUDGET := 150
 const SKILL_CAP := 100
+## Tragkraft einer Person in kg: Grundlast ohne Stärke plus Zuschlag je Stärkepunkt.
+const TRAGLAST_GRUND_KG := 5.0
+const TRAGLAST_JE_STAERKE_KG := 0.15
+
+## Tragkraft einer Person aus ihren Fertigkeiten (kg).
+static func tragkraft_kg(skills: Dictionary) -> float:
+	return TRAGLAST_GRUND_KG + float(skills.get("FORCE", 0)) * TRAGLAST_JE_STAERKE_KG
 const CREW := [
 	{"id": "mira", "name": "Mira Calder", "role": "rolle.mira.role", "skills": {"TECH": 60, "FORCE": 35, "ELECTRONICS": 55}, "fee": 4000, "start": [0, 4]},
 	{"id": "ilja", "name": "Ilja Brandt", "role": "rolle.ilja.role", "skills": {"TECH": 30, "FORCE": 20, "ELECTRONICS": 100}, "fee": 6000, "start": [0, 6]},

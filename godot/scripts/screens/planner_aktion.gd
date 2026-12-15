@@ -454,6 +454,7 @@ func _on_preview() -> void:
 	var msgs: Array = []
 	var zu_gross := _zu_grosse_beute()
 	var koennte := _koennte_zu_gross()
+	var luecke := _traglast_luecke()
 	# Ausführung ist nur bereit, wenn die Planung ohne Fehler ist und Team und Fahrzeug stimmen
 	# Die Kopfzeile wird bereit, sobald eine gespeicherte Planung alle im Auto zeigt (die Auswahl fragt dann nach)
 	Game.ausfuehrung_cfg = cfg if _gespeichert_bereit() and not Game.team.is_empty() and Game.car_id != "" else {}
@@ -461,19 +462,23 @@ func _on_preview() -> void:
 	if koennte and zu_gross.is_empty():
 		msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.fahrzeug_vielleicht") % Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))))
 	# Auffällige Fehler und Fahrzeugprobleme im Planungsfenster: ein Hinweis, den man wegklicken muss (nur bei Änderung)
-	var sig := "%s||%s||%s" % [str(zu_gross), str(koennte), "|".join(_problems)]
-	if sig != _gezeigt and (not zu_gross.is_empty() or koennte or not _problems.is_empty()):
+	var sig := "%s||%s||%s||%s" % [str(zu_gross), str(koennte), str(luecke), "|".join(_problems)]
+	if sig != _gezeigt and (not zu_gross.is_empty() or koennte or luecke > 0.0 or not _problems.is_empty()):
 		var text := ""
 		if not zu_gross.is_empty():
 			text += Texte.t("plan.fahrzeug_passt_nicht") % [", ".join(zu_gross), Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))] + "\n\n"
 		elif koennte:
 			text += Texte.t("plan.fahrzeug_vielleicht") % Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum)) + "\n\n"
+		if luecke > 0.0:
+			text += Texte.t("plan.traglast_passt_nicht") % [_traglast_team(), _beute_gewicht(), luecke] + "\n\n"
 		if not _problems.is_empty():
 			text += Texte.t("plan.n_aktionen_kaputt_plain") % _problems.size() + "\n" + "\n".join(_problems)
 		UI.hinweis(self, Texte.t("hint.achtung"), text)
 	_gezeigt = sig
 	if not zu_gross.is_empty():
 		msgs.append("[color=salmon]%s[/color]" % (Texte.t("plan.fahrzeug_passt_nicht") % [", ".join(zu_gross), Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))]))
+	if luecke > 0.0:
+		msgs.append("[color=salmon]%s[/color]" % (Texte.t("plan.traglast_passt_nicht") % [_traglast_team(), _beute_gewicht(), luecke]))
 	# Unfertige Planung: nur ein Hinweis in der Vorschau, kein Popup (der Plan ist ja noch nicht fertig)
 	for hinweis in _nicht_am_wagen():
 		msgs.append("[color=orange]%s[/color]" % hinweis)
@@ -491,6 +496,8 @@ func _on_preview() -> void:
 			color = "yellow"
 	msgs.append("[color=%s][b]%s[/b][/color] – %s" % [color, _status_text(res.status), res.reason])
 	msgs.append(Texte.t("plan.wagen_laderaum") % Texte.t("size." + str(res.get("car_laderaum", "mittel"))))
+	if not Game.team.is_empty():
+		msgs.append(Texte.t("plan.traglast_zeile") % [_traglast_team(), _beute_gewicht()])
 	msgs.append_array(_duration_lines(res))
 	# Lautstärke: lauteste Aktion gegen die Grenze des Gebäudes (Original: Lärm löst den Alarm aus)
 	var peak: float = float(res.get("peak_loud", 0.0))
