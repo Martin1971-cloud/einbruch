@@ -113,7 +113,7 @@ var seen_sec := 0.0
 
 var escape_cell := Vector2i.ZERO
 
-var payout := 0
+var beute_mitgenommen: Array = []  # Beute in der Tasche am Ende: je {"id", "name", "value", "kat"}
 
 var target_name := ""
 
@@ -150,7 +150,6 @@ var rng := RandomNumberGenerator.new()
 var posten_zeiten: Array = []  # Zeiträume [Beginn, Ende], in denen eine Schmiere Posten hält
 var vorwarnung_bis := -1.0  # Zeitpunkt, ab dem nach einer Vorwarnung nochmals geprüft wird (-1: keine Vorwarnung)
 var pending_alarms: Array = []  # verzögerte Melder: {"at": Zeit, "sensor": Index} (Verzögerung nach dem Auslösen)
-var hehler := "allround"  # gewählter Hehler für den Verkauf der Beute (siehe GameData.HEHLER)
 
 var _last_snap := -1.0
 
@@ -775,7 +774,8 @@ func result() -> Dictionary:
 	"gefangen": _gefangene_ids(),
 		"status": status,
 		"reason": ended_reason,
-		"payout": payout,
+		"beute_mitgenommen": beute_mitgenommen,
+		"schaetzung": GameData.schaetzung(_beute_werte()),
 		"heat": fence_heat(),
 		"time": time,
 		"peak_loud": peak_loud,
@@ -816,6 +816,14 @@ func _crew_info() -> Array:
 	for c in crew:
 		out.append({"id": c.id, "name": c.name})
 	return out
+
+## Wert und Kategorie der Beute in der Tasche, als Liste für GameData.auszahlung
+func _beute_werte() -> Array:
+	var out: Array = []
+	for b in beute_mitgenommen:
+		out.append([int(b.value), str(b.kat)])
+	return out
+
 
 func _loot_names(taken: bool) -> Array:
 	var out: Array = []

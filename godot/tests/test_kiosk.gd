@@ -49,7 +49,7 @@ func _run() -> void:
 	]}
 	var res := Sim.preview(k, team_of("teo"), plans, GameData.car_now("limo", 85.0))
 	_check(str(res.status).begins_with("ENTKOMMEN"), "Kiosk gelingt mit Dietrich (%s)" % res.status)
-	_check(int(res.get("payout", 0)) > 0, "Beute wird ausgezahlt")
+	_check(not res.get("beute_mitgenommen", []).is_empty(), "Beute kommt in die Tasche")
 	_check(float(res.get("alarm_time", -1.0)) < 0.0, "kein Alarm")
 
 	print("Fortschritt:")

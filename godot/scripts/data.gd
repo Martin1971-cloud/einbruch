@@ -1078,13 +1078,16 @@ const PATROL_GRACE_S := 30.0
 
 ## Mittlerer Streifenabstand nach Gesamtbeute: wenig Beute seltener, viel Beute öfter.
 ## Hehler: Anteil des Beutewerts, der beim Verkauf als Geld zurückkommt. "satz" gilt für alle Kategorien,
-## "kat" überschreibt ihn für einzelne Beutearten. Der Allround-Hehler entspricht dem bisherigen Verkauf (60 %).
-const HEHLER_ORDER := ["allround", "kunst", "gold"]
+## "kat" überschreibt ihn für einzelne Beutearten. Drei Hehler mit je einem Schwerpunkt; alle kaufen alles.
+const HEHLER_ORDER := ["bar", "kunst", "gold"]
+## "karte": Lage auf dem Stadtplan (Anteil Breite, Anteil Höhe), wie bei den Orten.
 const HEHLER := {
-	"allround": {"satz": 0.6, "kat": {}},
-	"kunst": {"satz": 0.4, "kat": {"kunst": 0.8}},
-	"gold": {"satz": 0.4, "kat": {"schmuck": 0.8, "metall": 0.75}},
+	"kunst": {"satz": 0.4, "kat": {"kunst": 0.8}, "karte": [0.72, 0.70]},
+	"gold": {"satz": 0.4, "kat": {"schmuck": 0.8, "metall": 0.75}, "karte": [0.44, 0.36]},
+	"bar": {"satz": 0.4, "kat": {"bargeld": 0.9}, "karte": [0.58, 0.52]},
 }
+## Zeit für einen Besuch beim Hehler (Stunden)
+const HEHLER_BESUCH_H := 0.5
 const POSTEN_VORWARNUNG_S := 20.0  # Vorwarnzeit, die eine postierte Schmiere der Streife verschafft (Sekunden)
 const POSTEN_DAUER_S := 20.0  # Dauer einer Postenwache (Sekunden)
 const HAFT_TAGE := 2  # Tage Haft nach einer Festnahme (Spieltage)
@@ -1092,11 +1095,19 @@ const KATEGORIEN := ["kunst", "schmuck", "metall", "bargeld", "deko"]
 
 ## Auszahlung für eine Liste aus [Wert, Kategorie]-Paaren beim gewählten Hehler (ganze Euro).
 static func auszahlung(beute: Array, hehler_id: String) -> int:
-	var h: Dictionary = HEHLER.get(hehler_id, HEHLER["allround"])
+	var h: Dictionary = HEHLER.get(hehler_id, HEHLER[HEHLER_ORDER[0]])
 	var summe := 0.0
 	for b in beute:
 		summe += float(b[0]) * float(h.kat.get(str(b[1]), h.satz))
 	return int(round(summe))
+
+
+## Schätzung für die Planung, bevor man weiß, zu welchem Hehler man geht: Mittelwert über alle Hehler.
+static func schaetzung(beute: Array) -> int:
+	var summe := 0
+	for id in HEHLER_ORDER:
+		summe += auszahlung(beute, id)
+	return int(round(float(summe) / HEHLER_ORDER.size()))
 
 ## Rang nach der Gesamtauszahlung aller Einbrüche: [Schwelle in €, Textschlüssel], aufsteigend.
 const RANG := [[0, "rang.anfaenger"], [50000, "rang.einzelgaenger"], [200000, "rang.profi"], [500000, "rang.mr_big"]]

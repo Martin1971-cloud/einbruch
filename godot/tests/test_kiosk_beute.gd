@@ -84,10 +84,13 @@ func _init() -> void:
 	var zurueck: Array = sim.result().get("loot_missed", [])
 	_check(zurueck.is_empty(), "Zurückgelassen ist leer, Dekoration fehlt in der Auflistung (%s)" % str(zurueck))
 
-	print("Auszahlung:")
-	var erwartet := GameData.auszahlung([[6000, "bargeld"], [22000, "bargeld"]], "allround")
-	_check(sim.payout == erwartet, "Auszahlung folgt der Hehler-Regel (%d € gegen %d €)" % [sim.payout, erwartet])
-	_check(sim.payout > 0 and sim.payout <= soll, "Auszahlung liegt zwischen 0 und dem Beutewert (%d €)" % sim.payout)
+	print("Beute in der Tasche:")
+	var wert := 0
+	for b in sim.beute_mitgenommen:
+		wert += int(b.value)
+	_check(wert > 0 and wert <= soll, "Die Tasche hat Wert und liegt nicht über dem Beutewert (%d €)" % wert)
+	var erwartet := GameData.schaetzung([[6000, "bargeld"], [22000, "bargeld"]])
+	_check(int(sim.result().schaetzung) == erwartet, "Die Schätzung folgt dem Allround-Satz (%d € gegen %d €)" % [int(sim.result().schaetzung), erwartet])
 
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(1 if _fails > 0 else 0)

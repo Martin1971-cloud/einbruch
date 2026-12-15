@@ -58,7 +58,7 @@ func _lauf(target_id: String, team: Array, plans: Dictionary, car: String) -> Di
 	var fees := 0
 	for c in team:
 		fees += int(c.fee)
-	return {"status": s.status, "payout": s.payout, "fees": fees, "time": s.time, "alarm": s.alarm_active,
+	return {"status": s.status, "payout": int(s.result().schaetzung), "fees": fees, "time": s.time, "alarm": s.alarm_active,
 		"crew": team.size(), "werkzeug": _werkzeug_kosten(plans), "car": car, "heat": s.fence_heat()}
 
 

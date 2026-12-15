@@ -55,7 +55,7 @@ func _ready() -> void:
 	if not res.get("gefangen", []).is_empty():
 		card_box.add_child(UI.label(Texte.t("res.gefangen") % _namen(res.get("gefangen", [])), 17, Color(1, 0.55, 0.45)))
 	card_box.add_child(UI.label(Texte.t("res.zurueck") % _list(res.get("loot_missed", [])), 17))
-	card_box.add_child(UI.label(Texte.t("res.auszahlung") % _fmt(int(res.get("payout", 0))), 20, Color(0.95, 0.85, 0.5)))
+	card_box.add_child(UI.label(Texte.t("res.tasche") % [res.get("beute_mitgenommen", []).size(), _fmt(_beute_wert(res))], 20, Color(0.95, 0.85, 0.5)))
 	card_box.add_child(UI.label(Texte.t("res.fahndung") % [int(Game.heat), int(res.get("heat", 0.0))], 17))
 	card_box.add_child(UI.label(Texte.t("res.geld") % [_fmt(Game.money), Game.day, Game.clock_text()], 17))
 	root.add_child(UI.card(card_box))
@@ -253,6 +253,14 @@ func _cell(txt: String, w: float, col: Color, grow := false) -> Label:
 	if grow:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
+
+
+## Gesamtwert der Beute, die in die Tasche gekommen ist (vor dem Verkauf)
+func _beute_wert(res: Dictionary) -> int:
+	var summe := 0
+	for b in res.get("beute_mitgenommen", []):
+		summe += int(b.value)
+	return summe
 
 
 func _list(a: Array) -> String:

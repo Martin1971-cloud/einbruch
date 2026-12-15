@@ -75,7 +75,7 @@ func _process(_d: float) -> bool:
 		for c in GameData.CREW:
 			if c.id == "teo":
 				team.append(c.duplicate(true))
-		var cfg := {"target": GameData.TARGETS.kiosk, "team": team, "plans": {"teo": [{"t": "MOVE", "cell": [8, 4]}]}, "car": GameData.car_now("limo", 85.0), "karte": false, "hehler": "allround"}
+		var cfg := {"target": GameData.TARGETS.kiosk, "team": team, "plans": {"teo": [{"t": "MOVE", "cell": [8, 4]}]}, "car": GameData.car_now("limo", 85.0), "karte": false}
 		G.ausfuehrung_cfg = cfg
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)

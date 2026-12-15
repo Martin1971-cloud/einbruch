@@ -122,7 +122,7 @@ func _process(_d: float) -> bool:
 		var G = root.get_node("/root/Game")
 		G.reset()
 		var z: String = _ziele[_index]
-		var cfg := {"target": GameData.TARGETS[z], "team": [], "plans": {}, "car": GameData.car_now("limo", 85.0), "karte": false, "hehler": "allround"}
+		var cfg := {"target": GameData.TARGETS[z], "team": [], "plans": {}, "car": GameData.car_now("limo", 85.0), "karte": false}
 		G.ausfuehrung_cfg = cfg
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)

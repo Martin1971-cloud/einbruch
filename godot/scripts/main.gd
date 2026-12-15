@@ -158,6 +158,9 @@ func go(screen: String, args: Dictionary = {}) -> void:
 		"result":
 			node = preload("res://scripts/screens/result.gd").new()
 			Game.play_music("town")
+		"hehler":
+			node = preload("res://scripts/screens/hehler.gd").new()
+			Game.play_music("town")
 		_:
 			push_error("Unbekannter Bildschirm: %s" % screen)
 			return

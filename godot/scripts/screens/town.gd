@@ -131,6 +131,9 @@ func _map_card() -> PanelContainer:
 	pins.append({"id": "revier", "name": Texte.t("ort.revier"), "pos": Vector2(0.33, 0.21), "active": false, "info": Texte.t("ort.revier_info")})
 	for o in GameData.OTHER_PLACES:
 		pins.append({"id": o.id, "name": Texte.t(o.name), "pos": Vector2(o.pos[0], o.pos[1]), "active": false, "info": Texte.t(o.get("info", ""))})
+	# Hehler: Verkaufsorte für die Beute in der Tasche
+	for h in GameData.HEHLER_ORDER:
+		pins.append({"id": "hehler_" + h, "name": Texte.t("hehler." + h), "pos": Vector2(GameData.HEHLER[h].karte[0], GameData.HEHLER[h].karte[1]), "active": true, "info": Texte.t("hehler.%s.info" % h)})
 	for p in pins:
 		p["done"] = Game.stufe_of(p.id) > 0
 	_map.set_pins(pins, _selected)
@@ -355,6 +358,14 @@ func _refresh_image() -> void:
 
 
 func _select(id: String) -> void:
+	# Hehler: nur mit Beute in der Tasche, der Besuch kostet Zeit
+	if id.begins_with("hehler_"):
+		if Game.beute.is_empty():
+			_log(Texte.t("hehler.leer"))
+			return
+		Game.advance_hours(GameData.HEHLER_BESUCH_H)
+		main.go("hehler", {"id": id.trim_prefix("hehler_")})
+		return
 	# Laden und Autohaus: direkt öffnen, dort wird gekauft
 	if id == "laden" or id == "autohaus":
 		main.go("shop", {"kind": id})

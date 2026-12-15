@@ -457,7 +457,7 @@ func _aktualisiere_nav() -> void:
 
 func _on_preview() -> void:
 	var cfg := _config()
-	var res := Sim.preview(cfg.target, cfg.team, cfg.plans, cfg.car, cfg.karte, cfg.hehler)
+	var res := Sim.preview(cfg.target, cfg.team, cfg.plans, cfg.car, cfg.karte)
 	_refresh_timeline(res)
 	var msgs: Array = []
 	var zu_gross := _zu_grosse_beute()
@@ -520,7 +520,7 @@ func _on_preview() -> void:
 	# Farbe UND Wort: die Bedeutung hängt nicht allein an der Farbe (Barrierefreiheit)
 	var lwort := Texte.t("laerm.leise") if peak <= lim * 0.7 else (Texte.t("laerm.hoerbar") if peak <= lim else Texte.t("laerm.alarm"))
 	msgs.insert(1, Texte.t("plan.lautstaerke") % [lcol, int(peak), lwort, int(lim)])
-	msgs.append(Texte.t("plan.auszahlung_zeile") % [_fmt(int(res.payout)), int(res.heat)])
+	msgs.append(Texte.t("plan.auszahlung_zeile") % [_fmt(int(res.schaetzung)), int(res.heat)])
 	# Teamgröße mit Kosten und Dauer: der Spieler wägt Gewinn gegen Zeit ab
 	var team_n: int = Game.team.size()
 	var fee_sum: int = Game.team_fee_total()
@@ -533,7 +533,7 @@ func _on_preview() -> void:
 		drv_fee = int(Game.driver.get("fee", 0))
 	var rent: int = int(GameData.car_now(Game.car_id, 85.0).get("rent", 0))
 	var cost: int = fee_sum + drv_fee + rent
-	var net: int = int(res.payout) - cost
+	var net: int = int(res.schaetzung) - cost
 	msgs.insert(0, Texte.t("plan.team_zeile") % [team_n, _fmt(cost), _fmt(fee_sum + drv_fee), _fmt(rent), "+" if net >= 0 else "", _fmt(net), Sim.clock(float(res.time))])
 	_preview.text = "\n".join(msgs)
 
@@ -721,7 +721,7 @@ func _ask_plan_for_execution() -> void:
 ## Probelauf einer gespeicherten Planung: die Simulation läuft, ohne dass etwas startet. Ergebnis als Text.
 func _probelauf(planung: Dictionary) -> String:
 	var cfg := _config()
-	var res := Sim.preview(cfg.target, cfg.team, planung, cfg.car, cfg.karte, cfg.hehler)
+	var res := Sim.preview(cfg.target, cfg.team, planung, cfg.car, cfg.karte)
 	return _status_text(str(res.status))
 
 ## Alle Einbrecher sitzen nach dieser Planung im Auto.

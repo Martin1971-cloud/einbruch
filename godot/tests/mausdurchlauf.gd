@@ -44,25 +44,25 @@ func _knopf(text: String, exakt := true, nr := 0) -> Button:
 
 
 ## Auszahlung auf der Ergebnisseite gegen den Sollwert: gleiche Hehler-Regel wie im Simulationstest
-## (Kasse 6.000 € und Wertschrank 22.000 €, Hehler allround). Der Text trägt Tausender-Punkte, daher nur Ziffern vergleichen.
+## (Kasse 6.000 € und Wertschrank 22.000 €, Wert in der Tasche). Der Text trägt Tausender-Punkte, daher nur Ziffern vergleichen.
 func _auszahlung_pruefen() -> void:
-	var soll := GameData.auszahlung([[6000, "bargeld"], [22000, "bargeld"]], "allround")
+	var soll := 28000
 	var labels: Array = []
 	_finde(root, "Label", labels)
 	var ist := ""
 	for l in labels:
 		var t: String = (l as Label).text
-		if t.begins_with("Auszahlung:") and (l as Label).is_visible_in_tree():
+		if t.begins_with("In der Tasche:") and (l as Label).is_visible_in_tree():
 			ist = t
 	var ziffern := ""
-	for z in ist:
+	for z in ist.get_slice("Wert ", 1):
 		if z.is_valid_int():
 			ziffern += z
 	if ziffern == str(soll):
-		print("  ok   Auszahlung %s € gleich Sollwert %d €" % [ziffern, soll])
+		print("  ok   Wert in der Tasche %s € gleich Sollwert %d €" % [ziffern, soll])
 	else:
 		_fehler += 1
-		print("  FAIL Auszahlung „%s“ gegen Sollwert %d €" % [ist, soll])
+		print("  FAIL Wert in der Tasche „%s“ gegen Sollwert %d €" % [ist, soll])
 
 
 ## Sichtbare Schaltfläche, deren Text mit dem Anfang beginnt (Auswahl im Fenster „Mit welchem Plan ausführen?“).

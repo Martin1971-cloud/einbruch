@@ -28,7 +28,7 @@ func _run(team_ids: Array, plans: Dictionary) -> Dictionary:
 	var fees := 0
 	for c in team:
 		fees += int(c.fee)
-	return {"status": s.status, "payout": s.payout, "fees": fees, "car": int(GameData.CARS.limo.rent), "time": s.time, "log": s.log_lines}
+	return {"status": s.status, "payout": int(s.result().schaetzung), "fees": fees, "car": int(GameData.CARS.limo.rent), "time": s.time, "log": s.log_lines}
 
 
 func _init() -> void:

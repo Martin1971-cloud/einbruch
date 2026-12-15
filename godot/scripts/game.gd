@@ -12,10 +12,10 @@ const HEAT_ABBAU_PRO_TAG := 10.0
 var intel := {}          # target_id -> Stufe 0..2
 # target_id -> true: Beutegewichte sind nach einem Durchlauf bekannt. Gespeichert; alte Stände ohne Eintrag bleiben leer.
 var gelernt := {}
+var beute := []  # Beute in der Tasche, noch nicht verkauft: je {"id", "value", "kat"}
 ## Woher die Informationen stammen: target_id -> {"look": 0..2 (Umsehen), "inf": bool (Informant)}
 var ermittlung_quelle := {}
 var haft := {}  # Person-ID -> Tag, ab dem sie wieder frei ist (Sitzung, nicht gespeichert)
-var hehler_id := "allround"  # gewählter Hehler (wird nicht gespeichert: Auswahl je Sitzung)
 var ausfuehrung_cfg := {}  # gültige Planung für die Ausführung (leer: nichts bereit, nur zur Laufzeit)
 var tools_owned := {}    # tool_id -> true
 var gear_owned := {}     # gear_id -> true
@@ -75,7 +75,7 @@ var saved_plans := {}
 func save_game() -> void:
 	var data := {
 		"money": money, "day": day, "hour": hour, "heat": heat,
-		"intel": intel, "gelernt": gelernt, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
+		"intel": intel, "gelernt": gelernt, "beute": beute, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
 		"cars_owned": cars_owned, "car_id": car_id,
 		"team": team, "driver": driver, "roster": roster, "stufe": stufe,
 		"target_id": target_id, "unlocked": unlocked, "game_over": game_over,
@@ -194,6 +194,7 @@ func _apply_save(parsed: Dictionary) -> void:
 	heat = float(parsed.get("heat", 0.0))
 	intel = parsed.get("intel", intel)
 	gelernt = parsed.get("gelernt", {})
+	beute = parsed.get("beute", [])
 	ermittlung_quelle = parsed.get("ermittlung_quelle", {})
 	tools_owned = parsed.get("tools_owned", {})
 	gear_owned = parsed.get("gear_owned", {"none": true})
@@ -221,7 +222,6 @@ func in_haft(id: String) -> bool:
 
 func reset() -> void:
 	haft = {}
-	hehler_id = "allround"
 	saved_plans = {}
 	money = START_MONEY
 	day = 1
@@ -229,6 +229,7 @@ func reset() -> void:
 	heat = 0.0
 	intel = {}
 	gelernt = {}
+	beute = []
 	ermittlung_quelle = {}
 	for t in GameData.TARGETS:
 		intel[t] = 0
@@ -450,11 +451,22 @@ func apply_result(res: Dictionary) -> void:
 			_grow(c.id, used.get(c.id, {}))
 		if not driver.is_empty():
 			_grow(driver.id, {"FAHREN": 1})
-	money += int(res.get("payout", 0))
+	beute.append_array(res.get("beute_mitgenommen", []))
 	heat = clampf(heat + float(res.get("heat", 0.0)), 0.0, 100.0)
 	if heat >= 100.0:
 		_end_game("fahndung")
 	advance_hours(float(res.get("time", 0.0)) / 3600.0 + 1.0)
+
+
+## Verkauft ein Beutestück aus der Tasche beim gewählten Hehler. Gibt den Betrag zurück (0, wenn es das Stück nicht gibt).
+func verkaufe(index: int, hehler: String) -> int:
+	if index < 0 or index >= beute.size():
+		return 0
+	var stueck: Dictionary = beute[index]
+	beute.remove_at(index)
+	var betrag := GameData.auszahlung([[int(stueck.value), str(stueck.kat)]], hehler)
+	money += betrag
+	return betrag
 
 
 func play_music(track: String) -> void:

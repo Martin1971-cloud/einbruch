@@ -59,7 +59,7 @@ func _init() -> void:
 	for lid in ["kasse", "safe"]:
 		var zustand: String = sim.loot[lid].state
 		_check(zustand == "CARRIED" or zustand == "DELIVERED", "%s ist genommen (%s)" % [lid, zustand])
-	_check(sim.payout > 0, "Es gibt eine Auszahlung (%d €)" % sim.payout)
+	_check(not sim.beute_mitgenommen.is_empty(), "Es liegt Beute in der Tasche (%d Stück)" % sim.beute_mitgenommen.size())
 
 	print("Fehlschläge:")
 	var fehler := []

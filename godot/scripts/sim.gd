@@ -4,11 +4,10 @@ extends SimAktionen
 ## Ohne Darstellung, deterministisch. Die Regeln liegen in den Grundklassen (sim_karte, sim_wachen, sim_aktionen).
 
 
-static func create(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Dictionary, karte := false, hehler := "allround") -> Sim:
+static func create(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Dictionary, karte := false) -> Sim:
 	var s := Sim.new()
 	s._setup(target, team, plans, car_cfg)
 	s.karte = karte
-	s.hehler = hehler
 	return s
 
 func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Dictionary) -> void:
@@ -141,8 +140,8 @@ func step(dt: float) -> void:
 		_end("ABBRUCH", Texte.t("end.nicht_weg"))
 
 ## Schnelle Vorschau: läuft die Simulation ohne Anzeige bis zum Ende.
-static func preview(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Dictionary, karte := false, hehler := "allround") -> Dictionary:
-	var s := Sim.create(target, team, plans, car_cfg, karte, hehler)
+static func preview(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Dictionary, karte := false) -> Dictionary:
+	var s := Sim.create(target, team, plans, car_cfg, karte)
 	var guard := 0
 	while s.status == "RUNNING" and guard < 20000:
 		s.step(DT)
