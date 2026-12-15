@@ -1088,6 +1088,10 @@ const HEHLER := {
 }
 ## Zeit für einen Besuch beim Hehler (Stunden)
 const HEHLER_BESUCH_H := 0.5
+
+## Verlustwarnung im Planer: Der erwartete Erlös reicht nicht für Honorare und Wagen.
+static func verlustgefahr(erloes: int, kosten: int) -> bool:
+	return erloes < kosten
 const POSTEN_VORWARNUNG_S := 20.0  # Vorwarnzeit, die eine postierte Schmiere der Streife verschafft (Sekunden)
 const POSTEN_DAUER_S := 20.0  # Dauer einer Postenwache (Sekunden)
 const HAFT_TAGE := 2  # Tage Haft nach einer Festnahme (Spieltage)

@@ -535,6 +535,9 @@ func _on_preview() -> void:
 	var cost: int = fee_sum + drv_fee + rent
 	var net: int = int(res.schaetzung) - cost
 	msgs.insert(0, Texte.t("plan.team_zeile") % [team_n, _fmt(cost), _fmt(fee_sum + drv_fee), _fmt(rent), "+" if net >= 0 else "", _fmt(net), Sim.clock(float(res.time))])
+	# Warnung nur, wenn der Spieler die Beute kennt: sonst verriete sie den Wert
+	if GameData.verlustgefahr(int(res.schaetzung), cost) and _beute_bekannt():
+		msgs.insert(1, Texte.t("plan.honorar_warnung"))
 	_preview.text = "\n".join(msgs)
 
 func _refresh_timeline(res: Dictionary) -> void:
