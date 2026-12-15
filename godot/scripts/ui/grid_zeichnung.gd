@@ -798,6 +798,14 @@ func _draw_sprite(cp: Vector2, key: String, moving: bool, dir: Vector2) -> void:
 	var base := cp + d * _cell * 0.38
 	draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), Color(0.98, 0.9, 0.5, 0.95))
 
+## Kleines Kürzel der Etage (EG, OG) unter jeder Person, damit man das Team auch dann sieht, wenn eine andere Etage gezeigt wird
+func _draw_etage_kuerzel(cp: Vector2, cdata: Array, col: Color) -> void:
+	var e := _etage_der_zeile(float(cdata[1]) / float(Sim.SUB))
+	if e < 0:
+		return
+	_text_center(cp + Vector2(0, _cell * 0.95), str(target.floors[e].name), col, _cell * 0.32)
+
+
 func _text_center(p: Vector2, txt: String, col: Color, fs: float) -> void:
 	var size := ThemeDB.fallback_font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs))
 	draw_string(ThemeDB.fallback_font, p + Vector2(-size.x * 0.5, size.y * 0.3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs), col)
@@ -875,6 +883,7 @@ func _draw_dynamic() -> void:
 		if cdata.size() > 8 and str(cdata[8]) != "":
 			_text_center(cp + Vector2(0, -_cell * 1.3), Texte.t("sim.wartet_schild") % String(c.name).split(" ")[0], col2, _cell * 0.3)
 		_number_badge(cp, i + 1, col2)
+		_draw_etage_kuerzel(cp, cdata, col2)
 	_draw_floors()
 	_draw_dim_floors()
 	_draw_treppen_hinweis()

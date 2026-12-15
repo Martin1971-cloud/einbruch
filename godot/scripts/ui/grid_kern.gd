@@ -335,11 +335,16 @@ func _active_floor_idx() -> int:
 		for c in team:
 			if c.id == selected_id and c.has("start"):
 				y = float(Sim._v2i(c.start).y)
-	if y < 0.0:
+	return _etage_der_zeile(y)
+
+
+## Etage (Index) zu einer Kartenzeile, -1 wenn keine passt
+func _etage_der_zeile(zeile: float) -> int:
+	if not target.has("floors"):
 		return -1
 	for i in range(target.floors.size()):
 		var rows: Array = target.floors[i].rows
-		if y >= float(rows[0]) and y < float(rows[1]):
+		if zeile >= float(rows[0]) and zeile < float(rows[1]):
 			return i
 	return -1
 

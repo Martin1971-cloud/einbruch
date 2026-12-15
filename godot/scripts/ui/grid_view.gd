@@ -198,6 +198,25 @@ func _melde_hover(s: int) -> void:
 	else:
 		step_hovered.emit(info.id, info.i)
 
+## Bild hoch und Bild runter wechseln die gezeigte Etage, wie der Etagen-Knopf
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if not is_visible_in_tree() or not target.has("floors"):
+		return
+	var schritt := 0
+	if event.keycode == KEY_PAGEUP:
+		schritt = -1
+	elif event.keycode == KEY_PAGEDOWN:
+		schritt = 1
+	else:
+		return
+	alle_etagen = false
+	view_floor = clampi(maxi(_active_floor_idx(), 0) + schritt, 0, target.floors.size() - 1)
+	get_viewport().set_input_as_handled()
+	queue_redraw()
+
+
 func set_frame(f: Dictionary, noise: Array) -> void:
 	## Zeigt den Zustand zu einem Zeitpunkt der Vorschau. Leeres Dictionary = Planungsansicht.
 	_frame = f
