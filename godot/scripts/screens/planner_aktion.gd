@@ -521,6 +521,8 @@ func _on_preview() -> void:
 	var lwort := Texte.t("laerm.leise") if peak <= lim * 0.7 else (Texte.t("laerm.hoerbar") if peak <= lim else Texte.t("laerm.alarm"))
 	msgs.insert(1, Texte.t("plan.lautstaerke") % [lcol, int(peak), lwort, int(lim)])
 	msgs.append(Texte.t("plan.auszahlung_zeile") % [_fmt(int(res.schaetzung)), int(res.heat)])
+	if Game.car_id != "":
+		msgs.append(Game.auffaelligkeit_anzeige(Game.car_id))
 	# Teamgröße mit Kosten und Dauer: der Spieler wägt Gewinn gegen Zeit ab
 	var team_n: int = Game.team.size()
 	var fee_sum: int = Game.team_fee_total()

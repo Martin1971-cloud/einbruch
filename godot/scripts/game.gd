@@ -479,6 +479,13 @@ func verkaufe(index: int, hehler: String) -> int:
 	return betrag
 
 
+## Anzeige der Auffälligkeit eines Fahrzeugs: erst bekannt, wenn man schon einmal damit einen Einbruch gemacht hat
+func auffaelligkeit_anzeige(cid: String) -> String:
+	if not bool(car_gelernt.get(cid, false)):
+		return Texte.t("auffaellig.unbekannt")
+	return Texte.t("auffaellig.zeile") % Texte.t("auffaellig." + GameData.auffaelligkeit_stufe(float(GameData.CARS[cid].auffaelligkeit)))
+
+
 func play_music(track: String) -> void:
 	if track == _music_name:
 		return

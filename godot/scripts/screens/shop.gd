@@ -229,7 +229,7 @@ func _fahrzeug_karte(cid: String) -> Control:
 		var status_zeile := status.strip_edges().trim_prefix("·").strip_edges()
 		txt.add_child(UI.label(status_zeile, 13, Color(1, 0.6, 0.45) if car_locked else Color(0.6, 0.85, 0.6), true))
 	txt.add_child(UI.label(Texte.t(str(c.info)), 12, Color(0.75, 0.8, 0.88), true))
-	txt.add_child(UI.label(_auffaellig_text(cid, c), 12, Color(0.8, 0.85, 0.7)))
+	txt.add_child(UI.label(Game.auffaelligkeit_anzeige(cid), 12, Color(0.8, 0.85, 0.7)))
 	var knoepfe := HBoxContainer.new()
 	knoepfe.add_theme_constant_override("separation", 10)
 	txt.add_child(knoepfe)
@@ -342,20 +342,13 @@ func choose_car(cid: String) -> void:
 	_build()
 
 
-## Auffälligkeit eines Wagens: erst bekannt, wenn man schon einmal damit einen Einbruch gemacht hat
-func _auffaellig_text(cid: String, c: Dictionary) -> String:
-	if not bool(Game.car_gelernt.get(cid, false)):
-		return Texte.t("auffaellig.unbekannt")
-	return Texte.t("auffaellig.zeile") % Texte.t("auffaellig." + GameData.auffaelligkeit_stufe(float(c.auffaelligkeit)))
-
-
 ## Autoverleih: Leihwagen mieten oder den Mietvertrag kündigen.
 func _build_verleih() -> void:
 	_body.add_child(UI.label(Texte.t("shop.verleih_kopf"), 15, Color(0.89, 0.71, 0.35)))
 	var leih: Dictionary = GameData.CARS.limo
 	_body.add_child(UI.label("%s  ·  %s" % [Texte.t(leih.name), Texte.t("shop.miete") % _fmt(int(leih.rent))], 14, Color(0.92, 0.9, 0.85)))
 	_body.add_child(UI.label(Texte.t(str(leih.info)), 12, Color(0.75, 0.8, 0.88), true))
-	_body.add_child(UI.label(_auffaellig_text("limo", leih), 12, Color(0.8, 0.85, 0.7)))
+	_body.add_child(UI.label(Game.auffaelligkeit_anzeige("limo"), 12, Color(0.8, 0.85, 0.7)))
 	if Game.car_id == "limo":
 		_body.add_child(UI.label(Texte.t("shop.verleih_gemietet"), 13, Color(0.6, 0.85, 0.6)))
 		var k := UI.button(Texte.t("shop.verleih_kuendigen"), func() -> void: verleih_kuendigen(), 0)
