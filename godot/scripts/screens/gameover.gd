@@ -54,16 +54,14 @@ func _bilanz() -> String:
 	var n := Game.journal.size()
 	var ok := 0
 	var caught := 0
-	var pay := 0
 	for e in Game.journal:
 		if str(e.status).begins_with("ENTKOMMEN"):
 			ok += 1
 		if str(e.status) == "GEFASST":
 			caught += 1
-		pay += int(e.auszahlung)
 	if n == 0:
 		return Texte.t("gameover.noch_kein")
-	return Texte.t("gameover.bilanz") % [n, ok, caught, GameData.geld(pay)]
+	return Texte.t("gameover.bilanz") % [n, ok, caught, GameData.geld(Game.erloes)]
 
 
 
