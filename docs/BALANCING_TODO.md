@@ -24,18 +24,24 @@ Realistische Sicherungen, die eingebaut wurden:
 Offen: Werte im Testdurchlauf mit verschiedenen Teamgrößen prüfen (siehe oben), Museum ist noch nicht bewertet.
 
 ## Testdurchläufe (tests/balance_lauf.gd, ohne Grafik)
-Team = Teodor allein macht den Einbruch, die anderen gehen zum Wagen. Kosten = Honorare + Wagenmiete 1.500 €.
+Stand: Plan wird aus den Gebäudedaten erzeugt (Türen, Beute, Treppen). Auto Limousine bzw. Kombi wie angegeben. Kontostand = Startgeld − Erstausstattung + Auszahlung − Honorare − Wagenmiete. Alle Läufe ohne Alarm.
 
-| Gebäude | Team 1 (Teo + Otto) | Team 2 (+ Ilja) | Team 3 (+ Rosa) |
-|---|---|---|---|
-| Kiosk | +4.300 € | −1.700 € | −5.200 € |
-| Kuriositätenladen | +29.500 € | +23.500 € | +20.000 € |
-| Juwelier | +100.300 € | +94.300 € | +90.800 € |
+| Gebäude | Team | Kontostand |
+|---|---|---|
+| Kiosk (Teodor führt aus, Limousine) | 2 Personen | +20.600 € |
+| Kiosk | 3 Personen | +14.500 € |
+| Kiosk | 4 Personen | +10.900 € |
+| Kuriositätenladen (Teodor allein, Kombi) | 2 Personen | +5.300 € |
+| Kuriositätenladen | 3 Personen | −800 € |
+| Kuriositätenladen | 4 Personen | −4.400 € |
+| Kuriositätenladen (Teodor und Otto je eigener Teil, Kombi) | 2 Personen | +24.800 € |
+| Juwelier (`testhaus`) | – | nicht neu gemessen, alte Werte: +100.300 € (2 Personen) |
 
 Befunde:
-- Der Kiosk ist mit mehr als einer Person unrentabel. Der Wert von 20.000 € wurde früher bestätigt und ist nicht geändert. Offene Entscheidung: Honorare für kleine Orte senken, oder Warnung im Planer, dass ein großes Team sich nicht lohnt.
-- Im Juwelier hat der Schneidbrenner an der Stahltür keinen Alarm ausgelöst. Der Alarm ist also mit dieser Vorgehensweise nicht gefährlich. Das muss im Test mit lauterem Vorgehen oder mit dem Glasbruchmelder geprüft werden.
-- Der Kuriositätenladen ist mit allen Teamgrößen profitabel.
+- Der Kiosk ist mit mehr Personen weniger lohnend und mit vier Personen knapp am Rand. Die Honorare entscheiden, ob es sich lohnt. Offene Entscheidung: Honorar für kleine Orte senken, oder Warnung im Planer, dass ein großes Team sich nicht lohnt.
+- Der Kuriositätenladen braucht zwei Personen für die volle Beute. Teodor allein nimmt nur 15.000 € mit (die 5-kg-Kassette passt nicht in seine Tragkraft). Mit zwei Personen (Teodor und Otto, je eigener Teil) sind es 57.500 € Beute, 34.500 € Auszahlung.
+- Fahrzeug-Größe zählt: Mit der Limousine passen die großen Gemälde nicht, deshalb nur 21.000 € bei zwei Personen. Kleinwagen und Sportwagen brechen ab.
+- Das Skript deckt den Juwelier noch nicht ab (der Eintrag `testhaus` mit Stahltür braucht eigene Werkzeuge).
 
 ## Komplette Testreihe (nach dem Balancing)
 - 31 Tests: 30 bestanden. `test_durchlauf` scheitert weiter am Frame-Budget (4000 Frames). Ein Lauf mit 40000 Frames war in dieser Umgebung nicht in angemessener Zeit fertig und wurde abgebrochen. Ursache ist die Geschwindigkeit der Rendering-Umgebung, nicht die Logik.
