@@ -863,7 +863,7 @@ const ZIELE_ROH := {
 			{"pos": [9, 6], "id": "stahltuer", "res": 80, "cplx": 60, "locked": true, "kind": "stahl"},
 		],
 		 "panel": {"id": "alarmpanel", "pos": [3, 3], "res": 45, "cplx": 40},
-		"gesichert": ["eingangstuer", "stahltuer"],
+		"gesichert": ["stahltuer"],
 		"scheinwerfer": [[6, 11]],
 		"sirene": [9, 1],
 		"points": {
