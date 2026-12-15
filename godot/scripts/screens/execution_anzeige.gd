@@ -6,7 +6,8 @@ extends ExecWelt
 const ARBEITS_AKTIONEN := ["TOOL", "OPEN", "CLOSE"]
 
 ## Schrittanimation: wechselt die Gehstellung, solange sich die Figur bewegt.
-func _animate_figure(node: Node3D, moving: bool, act := "") -> void:
+## Wachen wechseln im Stehen zwischen Normalhaltung und Gürtel-Haltung (wechselt = true).
+func _animate_figure(node: Node3D, moving: bool, act := "", wechselt := false) -> void:
 	## Ansicht nach Blickrichtung. Gibt es acht Richtungen für die Figur, gilt die. Sonst:
 	## links/rechts Seite, nach oben Rücken, nach unten Vorderseite. Im Stehen bleibt die zuletzt eingenommene Blickrichtung.
 	var spr: Sprite3D = node.get_node("Sprite")
@@ -17,6 +18,9 @@ func _animate_figure(node: Node3D, moving: bool, act := "") -> void:
 	if not moving and act in ARBEITS_AKTIONEN:
 		pose = "arbeit"
 		spr.position.y = FIG_H * 0.5
+	elif not moving and wechselt:
+		pose = FigurRichtung.wartepose(t)
+		spr.position.y = FIG_H * 0.5 + 0.012 * sin(t * 2.0 + float(node.get_instance_id() % 7))
 	elif moving:
 		pose = ["walk1", "walk2", "walk3", "walk4"][int(t * 8.0) % 4]
 		# Auf und ab beim Gehen, leichtes Atmen im Stehen
@@ -202,7 +206,7 @@ func _sync_body() -> void:
 		var node2: Node3D = _guard_nodes[g.id]
 		node2.position = _L(Vector3(Sim.cu(g.pos).x + 0.5, 0, Sim.cu(g.pos).y + 0.5))
 		node2.visible = g.state != "IDLE" and g.state != "OUT"
-		_animate_figure(node2, _figure_moved(node2))
+		_animate_figure(node2, _figure_moved(node2), "", true)
 		var s: float = g.suspicion
 		node2.scale = Vector3.ONE * (1.0 + s / 400.0)
 	# Türen schwingen weich auf und zu (Ziel: 90° offen oder zu)

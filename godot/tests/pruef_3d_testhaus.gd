@@ -81,7 +81,8 @@ func _process(_d: float) -> bool:
 			var cur = _main.current
 			print("Vorschau: %s" % cur._res.get("status", "?"))
 			print("Problems vor Ausführung: %s" % str(cur._problems))
-			cur.ausfuehren()
+			cur._save_plan()
+			cur._run_execution()
 			print("Problems danach: %s" % str(cur._problems))
 			_step = 4
 		4:

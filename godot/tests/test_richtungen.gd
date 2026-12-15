@@ -13,6 +13,9 @@ func _init() -> void:
 	_check(FigurRichtung.name(Vector2(-1, -1).normalized()) == "links_hinten", "schräg links hinten")
 	_check(FigurRichtung.name(Vector2(1, -1).normalized()) == "rechts_hinten", "schräg rechts hinten")
 	_check(FigurRichtung.bild_pfad("gibt_es_nicht", "stehen", Vector2(1, 0)) == "", "fehlendes Bild: kein Pfad, alte Anzeige greift")
+	_check(FigurRichtung.wartepose(0.5) == "idle", "Wache: am Anfang Normalhaltung")
+	_check(FigurRichtung.wartepose(4.0) == "arbeit", "Wache: nach drei Sekunden Gürtel-Haltung")
+	_check(FigurRichtung.wartepose(6.5) == "idle", "Wache: der Zyklus beginnt nach sechs Sekunden neu")
 	print("Fehler: %d" % _fails)
 	quit(1 if _fails > 0 else 0)
 

@@ -23,3 +23,7 @@ static func pose_name(pose: String) -> String:
 	if pose == "arbeit":
 		return "arbeiten"
 	return "gehen_" + pose.trim_prefix("walk")
+
+## Stehende Wache: sechs Sekunden Zyklus, drei Sekunden Normalhaltung, dann drei Sekunden Gürtel-Haltung.
+static func wartepose(t: float) -> String:
+	return "arbeit" if fmod(t, 6.0) >= 3.0 else "idle"
