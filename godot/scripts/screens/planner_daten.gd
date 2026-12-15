@@ -563,7 +563,7 @@ func _zweite_person_reicht() -> bool:
 
 ## Ohne Umsehen kennt die Planung das Gewicht der Beute nicht. Erst mit Umsehen gibt es Gewicht und Warnung.
 func _beute_bekannt() -> bool:
-	return int(Game.intel.get(target.id, 0)) >= 1
+	return int(Game.intel.get(target.id, 0)) >= 1 or bool(Game.gelernt.get(target.id, false))
 
 ## Positiv: so viel kg Beute bleibt liegen, weil das Team nicht alles tragen kann. Null, wenn es passt, kein Team gewählt ist oder das Gewicht unbekannt ist.
 func _traglast_luecke() -> float:

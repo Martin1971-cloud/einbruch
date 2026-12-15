@@ -10,6 +10,8 @@ var hour := START_HOUR
 var heat := 0.0
 const HEAT_ABBAU_PRO_TAG := 10.0
 var intel := {}          # target_id -> Stufe 0..2
+# target_id -> true: Beutegewichte sind nach einem Durchlauf bekannt. Gespeichert; alte Stände ohne Eintrag bleiben leer.
+var gelernt := {}
 ## Woher die Informationen stammen: target_id -> {"look": 0..2 (Umsehen), "inf": bool (Informant)}
 var ermittlung_quelle := {}
 var haft := {}  # Person-ID -> Tag, ab dem sie wieder frei ist (Sitzung, nicht gespeichert)
@@ -73,7 +75,7 @@ var saved_plans := {}
 func save_game() -> void:
 	var data := {
 		"money": money, "day": day, "hour": hour, "heat": heat,
-		"intel": intel, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
+		"intel": intel, "gelernt": gelernt, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
 		"cars_owned": cars_owned, "car_id": car_id,
 		"team": team, "driver": driver, "roster": roster, "stufe": stufe,
 		"target_id": target_id, "unlocked": unlocked, "game_over": game_over,
@@ -191,6 +193,7 @@ func _apply_save(parsed: Dictionary) -> void:
 	hour = float(parsed.get("hour", START_HOUR))
 	heat = float(parsed.get("heat", 0.0))
 	intel = parsed.get("intel", intel)
+	gelernt = parsed.get("gelernt", {})
 	ermittlung_quelle = parsed.get("ermittlung_quelle", {})
 	tools_owned = parsed.get("tools_owned", {})
 	gear_owned = parsed.get("gear_owned", {"none": true})
@@ -225,6 +228,7 @@ func reset() -> void:
 	hour = START_HOUR
 	heat = 0.0
 	intel = {}
+	gelernt = {}
 	ermittlung_quelle = {}
 	for t in GameData.TARGETS:
 		intel[t] = 0
@@ -431,6 +435,8 @@ func journal_add(res: Dictionary) -> void:
 func apply_result(res: Dictionary) -> void:
 	journal_add(res)
 	last_result = res
+	# Der Durchlauf deckt die Gewichte der Beute dieses Ziels auf
+	gelernt[target_id] = true
 	for id in res.get("gefangen", []):
 		haft[id] = day + GameData.HAFT_TAGE
 	team = team.filter(func(c): return not in_haft(c.id))

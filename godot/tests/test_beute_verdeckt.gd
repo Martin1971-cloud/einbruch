@@ -67,6 +67,12 @@ func _process(_d: float) -> bool:
 		var mit := _beschriftung(p, kasse, "kasse")
 		_check(mit.contains(kg_text), "Kasse mit Umsehen: Gewicht steht im Text (%s)" % mit)
 
+		G.intel["kiosk"] = 0
+		G.gelernt["kiosk"] = true
+		var gelernt_text := _beschriftung(p, kasse, "kasse")
+		_check(gelernt_text.contains(kg_text), "Nach einem Durchlauf (gelernt): Gewicht steht im Text (%s)" % gelernt_text)
+		G.gelernt.erase("kiosk")
+
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false
