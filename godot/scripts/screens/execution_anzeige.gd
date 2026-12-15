@@ -5,6 +5,10 @@ extends ExecWelt
 ## Aktionen, bei denen die Person an einem Objekt arbeitet und dafür ein Arbeitsbild zeigt.
 const ARBEITS_AKTIONEN := ["TOOL", "OPEN", "CLOSE"]
 
+## Schrittlänge eines Menschen in Metern (1 Feld = 1 m). Die Gehstellung wechselt je halbem Schritt,
+## damit das Beintempo zur Geschwindigkeit der Figur passt (auch bei 4x oder 16x).
+const SCHRITT_M := 0.7
+
 ## Schrittanimation: wechselt die Gehstellung, solange sich die Figur bewegt.
 ## Wachen wechseln im Stehen zwischen Normalhaltung und Gürtel-Haltung (wechselt = true).
 func _animate_figure(node: Node3D, moving: bool, act := "", wechselt := false) -> void:
@@ -22,9 +26,11 @@ func _animate_figure(node: Node3D, moving: bool, act := "", wechselt := false) -
 		pose = FigurRichtung.wartepose(t)
 		spr.position.y = FIG_H * 0.5 + 0.012 * sin(t * 2.0 + float(node.get_instance_id() % 7))
 	elif moving:
-		pose = ["walk1", "walk2", "walk3", "walk4"][int(t * 8.0) % 4]
-		# Auf und ab beim Gehen, leichtes Atmen im Stehen
-		spr.position.y = FIG_H * 0.5 + 0.05 * absf(sin(t * 11.0))
+		# Phase aus der zurückgelegten Strecke: jede halbe Schrittlänge eine neue Gehstellung
+		var phase: float = float(node.get_meta("weg", 0.0)) / (SCHRITT_M * 0.5)
+		pose = ["walk1", "walk2", "walk3", "walk4"][int(phase) % 4]
+		# Auf und ab je Schritt, leichtes Atmen im Stehen
+		spr.position.y = FIG_H * 0.5 + 0.05 * absf(sin(phase * PI))
 	else:
 		spr.position.y = FIG_H * 0.5 + 0.012 * sin(t * 2.0 + float(node.get_instance_id() % 7))
 	var acht := FigurRichtung.bild_pfad(key, FigurRichtung.pose_name(pose), dir)
@@ -55,6 +61,7 @@ func _figure_moved(node: Node3D) -> bool:
 	var moved := delta.length() > 0.001
 	if moved:
 		node.set_meta("dir", Vector2(delta.x, delta.z).normalized())
+		node.set_meta("weg", float(node.get_meta("weg", 0.0)) + delta.length())
 	node.set_meta("last", node.position)
 	return moved
 
