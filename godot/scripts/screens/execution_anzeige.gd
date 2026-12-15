@@ -128,11 +128,54 @@ func _move_cam_to_floor(idx: int) -> void:
 	_cam.transform = _cam_pose(Vector3(_cam_mid.x, y, zc), _cam_dist)
 
 func _followed_floor() -> int:
+	# Gewählte Person hat Vorrang, sonst die erste, die gerade läuft
 	for c in sim.crew:
-		if not c.path.is_empty() and not c.done:
+		if c.id == _gewaehlt or (_gewaehlt == "" and not c.path.is_empty() and not c.done):
 			var y := float(c.pos.y) / float(Sim.SUB)
 			return _floor_idx_z(y + 0.5)
 	return _follow_floor
+
+## Klick auf eine Person wählt sie: die Etagenansicht folgt dann ihr. Nur der nächste Treffer im Umkreis zählt.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if sim == null or _cam == null:
+		return
+	var best := ""
+	var best_d := 40.0
+	for c in sim.crew:
+		var node: Node3D = _crew_nodes.get(c.id)
+		if node == null or _cam.is_position_behind(node.global_position):
+			continue
+		var d: float = _cam.unproject_position(node.global_position + Vector3.UP * 0.8).distance_to(event.position)
+		if d < best_d:
+			best_d = d
+			best = c.id
+	if best == "":
+		return
+	_gewaehlt = best
+	_apply_floor_view()
+	get_viewport().set_input_as_handled()
+
+## Bild hoch und Bild runter wechseln die Etage (von der gerade gezeigten aus)
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if sim == null or cfg.target.get("floors", []).is_empty():
+		return
+	var schritt := 0
+	if event.keycode == KEY_PAGEUP:
+		schritt = -1
+	elif event.keycode == KEY_PAGEDOWN:
+		schritt = 1
+	else:
+		return
+	var fl: Array = cfg.target.floors
+	var idx := _floor_index_by_id(_floor_pick)
+	if idx < 0:
+		idx = _followed_floor()
+	_on_floor_pick(str(fl[clampi(idx + schritt, 0, fl.size() - 1)].id))
+	get_viewport().set_input_as_handled()
 
 func _floor_of_y(y: float) -> int:
 	var n: int = cfg.target.get("floors", []).size()
@@ -200,7 +243,8 @@ func _sync_body() -> void:
 		if str(c.get("warte_ms", "")) != "":
 			node.get_node("Name").text = Texte.t("sim.wartet_schild") % kopf
 		# Die Schrift hat die Farbe der Person, damit die Hinweise zu ihr gehören
-		node.get_node("Name").modulate = GridView.COLORS.get(c.id, Color.WHITE)
+		# Die gewählte Person hebt sich mit gelber Schrift ab
+		node.get_node("Name").modulate = Color(1.0, 0.9, 0.3) if c.id == _gewaehlt else GridView.COLORS.get(c.id, Color.WHITE)
 		# Namensschild: liegen zwei Personen auf demselben Feld, steht das eine höher
 		var rank := 0
 		for other in sim.crew:

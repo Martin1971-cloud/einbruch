@@ -27,6 +27,7 @@ var _panel_led: MeshInstance3D = null  # Lampe am Alarmpanel
 var _panel_on := false
 
 var _floor_pick := "folgen"   # gezeigte Etage (id), "alle" oder "folgen" (Etage der laufenden Person)
+var _gewaehlt := ""          # per Klick gewählte Person (id), leer = keine
 
 var _follow_floor := 0        # zuletzt gefolgte Etage (Index)
 
