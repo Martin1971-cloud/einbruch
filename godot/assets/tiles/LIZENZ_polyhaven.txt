@@ -1,0 +1,4 @@
+Textur laminate_floor_02.png
+Quelle: Poly Haven (https://polyhaven.com/a/laminate_floor_02)
+Lizenz: CC0 1.0 (gemeinfrei, ohne Namensnennung nutzbar)
+Umwandlung: 1K-JPG (Farbkarte) in PNG, sonst unverändert.

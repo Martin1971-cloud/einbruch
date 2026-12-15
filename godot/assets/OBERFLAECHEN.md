@@ -10,7 +10,7 @@ Gebäude verweisen nur auf diese IDs (`oberflaeche` je Ziel). Der Test `tests/te
 | laeufer | boden | laeufer.png | vorhanden, noch nicht genutzt |
 | boden_dielen | boden | boden_dielen.png | im Spiel (Kiosk) |
 | boden_eiche | boden | boden_eiche.png | Kuriositätenladen bis zur Umstellung auf Dielen |
-| ambient_dielen | boden | ambient_dielen.png | im Spiel (Kuriositätenladen), Holzdielen von ambientCG (CC0) |
+| laminate_floor_02 | boden | laminate_floor_02.png | im Spiel (Kuriositätenladen), Laminat von Poly Haven (CC0) |
 | ambient_holz_tuer | holz | ambient_holz_tuer.png | Blatt der Haustür, ambientCG (CC0), triplanar mit Tönung |
 | ambient_holz_treppe | holz | ambient_holz_treppe.png | rechte Treppenseite, ambientCG (CC0), triplanar mit Tönung |
 | boden_schachbrett | boden | boden_schachbrett.png | im Spiel (Juwelier) |

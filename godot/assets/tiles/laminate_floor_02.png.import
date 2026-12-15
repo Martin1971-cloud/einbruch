@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dm7hbyuqdkymb"
-path="res://.godot/imported/ambient_dielen.png-65d45c7d74f2b9410ba4559094f227bc.ctex"
+uid="uid://bjfkxyl5tyjx7"
+path="res://.godot/imported/laminate_floor_02.png-c394762ccf3b3de11c6d29ccc8c049e1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tiles/ambient_dielen.png"
-dest_files=["res://.godot/imported/ambient_dielen.png-65d45c7d74f2b9410ba4559094f227bc.ctex"]
+source_file="res://assets/tiles/laminate_floor_02.png"
+dest_files=["res://.godot/imported/laminate_floor_02.png-c394762ccf3b3de11c6d29ccc8c049e1.ctex"]
 
 [params]
 

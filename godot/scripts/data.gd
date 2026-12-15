@@ -237,7 +237,7 @@ const OBERFLAECHEN := {
 	"boden_schachbrett": {"art": "boden", "datei": "boden_schachbrett"},
 	"boden_marmor": {"art": "boden", "datei": "boden_marmor"},
 	"boden_paket_eiche": {"art": "boden", "datei": "boden_paket_eiche"},
-	"ambient_dielen": {"art": "boden", "datei": "ambient_dielen"},
+	"laminate_floor_02": {"art": "boden", "datei": "laminate_floor_02"},
 	"ambient_holz_tuer": {"art": "holz", "datei": "ambient_holz_tuer"},
 	"ambient_holz_treppe": {"art": "holz", "datei": "ambient_holz_treppe"},
 	"vorplatz_granit": {"art": "boden", "datei": "vorplatz_granit"},
@@ -582,7 +582,7 @@ const ZIELE_ROH := {
 		"guard_rate": 10.0,   # keine Wache: die Polizei kommt nur über Streifen, wenn eine Tür oder ein Fenster zu lange offen steht (ein Dietrich-Einsatz allein löst nichts aus)
 		"escape_km": 10.0,
 		"max_volume": 200.0,
-		"oberflaeche": {"boden": "ambient_dielen", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "wand_vorn": "wand_quader", "aussen": "aussen_quader"},
+		"oberflaeche": {"boden": "laminate_floor_02", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "wand_vorn": "wand_quader", "aussen": "aussen_quader"},
 		"vorplatz_ab": 160,
 		# Helligkeit des Innenbodens (1 = Standard 0,97). Holzdielen brauchen mehr Licht als die dunkle Kachel.
 		"boden_helligkeit": 1.3,
