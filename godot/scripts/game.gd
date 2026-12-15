@@ -13,6 +13,7 @@ var intel := {}          # target_id -> Stufe 0..2
 # target_id -> true: Beutegewichte sind nach einem Durchlauf bekannt. Gespeichert; alte Stände ohne Eintrag bleiben leer.
 var gelernt := {}
 var beute := []  # Beute in der Tasche, noch nicht verkauft: je {"id", "value", "kat"}
+var car_gelernt := {}  # Fahrzeug-ID -> true, sobald ein Einbruch mit diesem Wagen gelaufen ist (Auffälligkeit bekannt)
 var erloes := 0  # Summe aller Verkäufe beim Hehler: nur echtes Geld zählt für den Rang
 ## Woher die Informationen stammen: target_id -> {"look": 0..2 (Umsehen), "inf": bool (Informant)}
 var ermittlung_quelle := {}
@@ -76,7 +77,7 @@ var saved_plans := {}
 func save_game() -> void:
 	var data := {
 		"money": money, "day": day, "hour": hour, "heat": heat,
-		"intel": intel, "gelernt": gelernt, "beute": beute, "erloes": erloes, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
+		"intel": intel, "gelernt": gelernt, "beute": beute, "erloes": erloes, "car_gelernt": car_gelernt, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
 		"cars_owned": cars_owned, "car_id": car_id,
 		"team": team, "driver": driver, "roster": roster, "stufe": stufe,
 		"target_id": target_id, "unlocked": unlocked, "game_over": game_over,
@@ -197,6 +198,7 @@ func _apply_save(parsed: Dictionary) -> void:
 	gelernt = parsed.get("gelernt", {})
 	beute = parsed.get("beute", [])
 	erloes = int(parsed.get("erloes", 0))
+	car_gelernt = parsed.get("car_gelernt", {})
 	ermittlung_quelle = parsed.get("ermittlung_quelle", {})
 	tools_owned = parsed.get("tools_owned", {})
 	gear_owned = parsed.get("gear_owned", {"none": true})
@@ -233,6 +235,7 @@ func reset() -> void:
 	gelernt = {}
 	beute = []
 	erloes = 0
+	car_gelernt = {}
 	ermittlung_quelle = {}
 	for t in GameData.TARGETS:
 		intel[t] = 0
@@ -442,6 +445,8 @@ func apply_result(res: Dictionary) -> void:
 	last_result = res
 	# Der Durchlauf deckt die Gewichte der Beute dieses Ziels auf
 	gelernt[target_id] = true
+	if car_id != "":
+		car_gelernt[car_id] = true
 	for id in res.get("gefangen", []):
 		haft[id] = day + GameData.HAFT_TAGE
 	team = team.filter(func(c): return not in_haft(c.id))

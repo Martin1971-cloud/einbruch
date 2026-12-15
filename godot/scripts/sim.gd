@@ -82,6 +82,7 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 	car.eta = float(car_cfg.eta)
 	car_v = float(car_cfg.get("v", 100.0))
 	car_laderaum = str(car_cfg.get("laderaum", "mittel"))
+	car_auffaelligkeit = float(car_cfg.get("auffaelligkeit", 1.0))
 	police_v = 140.0 + float(target.get("guard_rate", 10.0)) * 0.25
 	escape_km = float(target.get("escape_km", 10.0))
 	# Wie im Original: Alle starten am Fluchtwagen, der Wagen steht dort bereit.

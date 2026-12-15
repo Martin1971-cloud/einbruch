@@ -92,6 +92,7 @@ var karte := false              # Eintrittskarte vom Informanten vorhanden
 var karte_tuer := ""             # gesicherte Tür, die die Karte ruhig öffnet (aus dem Ziel)
 var patrol_mittel := 180.0       # mittlerer Abstand der Streife (Sekunden)
 var hauptweg: Array = []         # Türen des Hauptwegs (Haupteingang, Schwachstelle)
+var car_auffaelligkeit := 1.0  # Auffälligkeit des Fluchtwagens: skaliert die Hitze durch Zeugen
 var car_laderaum := "mittel"  # größte Beute, die in den Fluchtwagen passt: klein, mittel, gross
 
 var police_v := 140.0   # Polizeitempo (km/h), abhängig von der Wachrate des Ziels
@@ -776,7 +777,7 @@ func result() -> Dictionary:
 		"reason": ended_reason,
 		"beute_mitgenommen": beute_mitgenommen,
 		"schaetzung": GameData.schaetzung(_beute_werte()),
-		"heat": fence_heat(),
+		"heat": fence_heat() * car_auffaelligkeit,
 		"time": time,
 		"peak_loud": peak_loud,
 		"alarm_source": alarm_source,
