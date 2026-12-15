@@ -435,7 +435,7 @@ func _sync_vordere_wand() -> void:
 		var cp := Sim.cu(c.pos)
 		var im_raum := false
 		for rect in _innenraeume:
-			if cp.x > float(rect[0]) and cp.x < float(rect[2]) and cp.y > float(rect[1]) and cp.y < float(rect[3]):
+			if RaumLage.im_raum(cp, rect):
 				im_raum = true
 		drinnen = drinnen or im_raum
 		# Hinter der geschlossenen Vorderwand: die Figur bekommt den Umriss, damit sie lesbar bleibt
