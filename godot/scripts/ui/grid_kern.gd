@@ -309,9 +309,12 @@ const FLAT_COL := {
 
 ## Etage der ausgewählten Person (Index) oder -1. Position aus der Vorschau, sonst vom Start.
 var view_floor := -1  # Etage, die der Etagen-Knopf zeigt (-1 = Etage der ausgewählten Person)
+var alle_etagen := false  # Alle Etagen übereinander zeigen, ohne Verdeckung
 
 ## Liegt die Kartenzeile auf der gezeigten Etage? Ohne Etagen liegt jede Zeile im Blick.
 func _zeile_gezeigt(zeile: int) -> bool:
+	if alle_etagen:
+		return true
 	var act := _active_floor_idx()
 	if act < 0:
 		return true

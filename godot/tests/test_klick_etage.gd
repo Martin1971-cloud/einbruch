@@ -18,6 +18,10 @@ func _init() -> void:
 	g.view_floor = 1
 	_check(not g._zeile_gezeigt(5), "OG gezeigt: Zeile 5 (EG) ist nicht anklickbar")
 	_check(g._zeile_gezeigt(15), "OG gezeigt: Zeile 15 (OG) ist anklickbar")
+	g.alle_etagen = true
+	g.view_floor = 0
+	_check(g._zeile_gezeigt(15), "Alle Etagen: auch die verdeckte Etage ist anklickbar")
+	g.alle_etagen = false
 	g.target = GameData.TARGETS["kiosk"]
 	g.view_floor = -1
 	_check(g._zeile_gezeigt(3), "Kiosk ohne Etagen: jede Zeile ist anklickbar")

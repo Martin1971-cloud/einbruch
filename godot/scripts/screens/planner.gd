@@ -182,6 +182,8 @@ func _center_column() -> Control:
 	# Etagen-Reiter: Klick zentriert die Etage (groß)
 	for fl in _floor_list():
 		head.add_child(UI.button(Texte.t(str(fl.name)), _on_floor.bind(fl), 64))
+	if not _floor_list().is_empty():
+		head.add_child(UI.button(Texte.t("plan.alle_etagen"), _on_alle_etagen, 64))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)

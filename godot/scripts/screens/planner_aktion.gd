@@ -4,10 +4,18 @@ extends PlannerDaten
 
 func _on_floor(fl: Dictionary) -> void:
 	var rows: Array = fl.rows
+	_grid.alle_etagen = false
 	_grid.view_floor = _floor_list().find(fl)
 	_grid.queue_redraw()
 	_grid.focus_on(Vector2(10, (float(rows[0]) + float(rows[1])) * 0.5), 1.0, true)  # ganze Etage sichtbar, dann selbst vergrößern
 	_preview.text = Texte.t("plan.etage_angezeigt") % Texte.t(str(fl.name))
+
+## Alle Etagen übereinander zeigen (ohne Verdeckung), Ansicht auf das ganze Gebäude.
+func _on_alle_etagen() -> void:
+	_grid.alle_etagen = true
+	_grid.view_floor = -1
+	_grid.queue_redraw()
+	_grid.focus_on(Vector2(10, float(target.map.size()) * 0.5), 1.0, true)
 
 ## Schriftgröße für Ablaufplan und Vorschau, zwischen TEXT_MIN und TEXT_MAX.
 ## Schrift für Fehlermeldungen (Vorschau und Ablaufplan): so klein, dass jede Meldung in eine Zeile passt.

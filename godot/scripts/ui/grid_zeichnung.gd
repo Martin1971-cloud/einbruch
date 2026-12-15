@@ -381,6 +381,8 @@ func _tile(r: Rect2, name: String, x: int, y: int) -> void:
 
 ## Andere Etagen werden verdeckt: jede Etage hat ihren eigenen Grundriss, die übrigen sind nicht zu sehen.
 func _draw_dim_floors() -> void:
+	if alle_etagen:
+		return
 	var act := _active_floor_idx()
 	if act < 0:
 		return
@@ -395,12 +397,22 @@ func _draw_dim_floors() -> void:
 
 ## Treppenhinweis: an jeder Treppe der gezeigten Etage steht, auf welche Etage sie führt.
 func _draw_treppen_hinweis() -> void:
-	var act := _active_floor_idx()
-	if act < 0:
-		return
-	for h in GridZeichnung.treppen_hinweise(target, act):
+	var etagen: Array = []
+	if alle_etagen:
+		for i in range(target.get("floors", []).size()):
+			etagen.append(i)
+	elif _active_floor_idx() >= 0:
+		etagen.append(_active_floor_idx())
+	for h in _treppen_der_etagen(etagen):
 		var cp := _pos_of(h.cell.x, h.cell.y)
 		_text_center(cp + Vector2(0, -_cell * 0.9), h.text, Color(0.6, 0.85, 1.0), _cell * 0.32)
+
+## Die Treppenhinweise mehrerer Etagen zusammen.
+func _treppen_der_etagen(etagen: Array) -> Array:
+	var out: Array = []
+	for e in etagen:
+		out.append_array(GridZeichnung.treppen_hinweise(target, e))
+	return out
 
 ## Die Treppenfelder einer Etage mit dem Ziel: [{cell, text}]. Ohne Etagen oder Treppen leer.
 static func treppen_hinweise(ziel: Dictionary, etage: int) -> Array:
