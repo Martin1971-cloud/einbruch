@@ -345,6 +345,38 @@ func door_key(f: Vector2i) -> Vector2i:
 		return _door_tile[f]
 	return anchor_of(f)
 
+var _aussen_feld := {}  # Unterfelder, die man von draußen erreicht, ohne durch eine Tür oder ein Fenster zu gehen
+
+## Vom Außenpunkt des Gebäudes aus alle Unterfelder sammeln, die ohne Tür oder Fenster erreichbar sind.
+## Türen und Fenster sind die einzigen Übergänge nach draußen; eine Tür, deren Außenseite hier liegt, ist eine Außentür.
+func _baue_aussenbereich() -> void:
+	_aussen_feld = {}
+	if not points.has("aussen_eingang"):
+		return
+	var start := center_i(points.aussen_eingang)
+	var offen: Array[Vector2i] = [start]
+	_aussen_feld[start] = true
+	while not offen.is_empty():
+		var f: Vector2i = offen.pop_back()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = f + d
+			var t := ftile(n)
+			if _aussen_feld.has(n) or t == "W" or t == "D" or t == "F":
+				continue
+			_aussen_feld[n] = true
+			offen.append(n)
+
+## Ist die Tür oder das Fenster eine Außentür? Eines ihrer Felder muss an den Außenbereich grenzen.
+## Türen zwischen Innenräumen zählen nicht: die Streife achtet nur auf offene Außentüren und Außenfenster.
+func ist_aussentuer(p: Vector2i) -> bool:
+	for f in _door_tile:
+		if _door_tile[f] != p:
+			continue
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if _aussen_feld.has(f + d):
+				return true
+	return false
+
 func _build_door_tiles() -> void:
 	_door_tile = {}
 	if not use_fine or doors.is_empty():

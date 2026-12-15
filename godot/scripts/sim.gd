@@ -92,6 +92,7 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 	for c0 in crew:
 		c0.pos = center(escape_cell)
 	_build_door_tiles()
+	_baue_aussenbereich()
 	_log(Texte.t("sim.start"))
 
 # ---------------------------------------------------------------- Schritt

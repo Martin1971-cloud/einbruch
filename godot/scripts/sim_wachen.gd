@@ -52,11 +52,12 @@ func _check_patrols(_dt: float) -> void:
 	else:
 		_log(Texte.t("sim.streife_ok"))
 
-## Eine offene Tür oder ein offenes Fenster fällt auf, wenn sie länger offen ist als ihre Schonfrist.
+## Eine offene Außentür oder ein offenes Außenfenster fällt auf, wenn sie länger offen ist als ihre Schonfrist.
+## Türen innerhalb des Gebäudes lösen keinen Streifenalarm aus.
 ## Der Hauptweg hat die längere Schonfrist, damit der Einbrecher ihn schließen kann.
 func _offen_zu_lange() -> bool:
 	for p in open_cells:
-		if not doors.has(p):
+		if not doors.has(p) or not ist_aussentuer(p):
 			continue
 		var schutz := GameData.PATROL_SCHUTZ_HAUPTWEG_S if hauptweg.has(str(doors[p].id)) else GameData.PATROL_GRACE_S
 		if time - float(open_since.get(p, -INF)) > schutz:
