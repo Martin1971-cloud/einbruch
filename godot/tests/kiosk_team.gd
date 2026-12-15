@@ -46,25 +46,28 @@ func _init() -> void:
 			"ids": ["teo"],
 			"plans": {"teo": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"}, {"t": "OPEN", "on": "eingangstuer"},
 				{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [10, 2]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"},
-				{"t": "MOVE", "cell": [8, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "TAKE", "loot": "safe"},
+				{"t": "MOVE", "cell": [8, 2]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "TAKE", "loot": "safe"},
 				{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}]},
 		},
 		"Teo + Ilja": {
 			"ids": ["teo", "ilja"],
 			"plans": {
 				"teo": teo_entry + [{"t": "MOVE", "cell": [10, 2]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
-				"ilja": door + [{"t": "MOVE", "cell": [8, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "TAKE", "loot": "safe"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+				"ilja": door + [{"t": "MOVE", "cell": [8, 2]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "TAKE", "loot": "safe"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
 			},
 		},
 		"Teo + Ilja + Rosa": {
 			"ids": ["teo", "ilja", "rosa"],
 			"plans": {
 				"teo": teo_entry + [{"t": "MOVE", "cell": [10, 2]}, {"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"}, {"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
-				"ilja": door + [{"t": "MOVE", "cell": [8, 3]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
-				"rosa": door + [{"t": "MOVE", "cell": [8, 3]}, {"t": "WAIT", "sec": 40}, {"t": "TAKE", "loot": "safe"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+				"ilja": door + [{"t": "MOVE", "cell": [8, 2]}, {"t": "TOOL", "tool": "lockpick", "on": "safe"}, {"t": "OPEN", "on": "safe"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+				"rosa": door + [{"t": "MOVE", "cell": [8, 2]}, {"t": "WAIT", "sec": 40}, {"t": "TAKE", "loot": "safe"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
 			},
 		},
 	}
+	# Volle Beute des Kiosks: Kasse 6.000 € und Safe 22.000 €, an einem Hehler für Bargeld (90 %) verkauft
+	var volle_beute := GameData.auszahlung([[6000, "bargeld"], [22000, "bargeld"]], "bar")
+	var fehler := 0
 	for name in variants:
 		var v: Dictionary = variants[name]
 		var r := _run(v.ids, v.plans)
@@ -74,4 +77,7 @@ func _init() -> void:
 		for l in r.log:
 			if String(l).contains("nicht") or String(l).contains("fehl") or String(l).contains("kann"):
 				print("    | ", l)
-	quit(0)
+		if int(r.payout) != volle_beute:
+			fehler += 1
+			print("  FAIL: Erwartet wird die volle Beute (%d €)" % volle_beute)
+	quit(1 if fehler > 0 else 0)
