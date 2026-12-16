@@ -13,11 +13,11 @@ func _check(cond: bool, label: String) -> void:
 
 func _init() -> void:
 	var t: Dictionary = GameData.TARGETS.kuriositaet
-	# Regal Nr. 2 an der Nordwand (Zeile 1, Felder 3 und 4): auch die Westwand berührt es, die lange Seite liegt an der Nordwand
-	var regal := [3 * Sim.SUB, 1 * Sim.SUB, 5 * Sim.SUB, 2 * Sim.SUB]
+	# Regal Nr. 2 an der Nordwand (Zeile 2, Felder 3 und 4): auch die Westwand berührt es, die lange Seite liegt an der Nordwand
+	var regal := [3 * Sim.SUB, 2 * Sim.SUB, 5 * Sim.SUB, 3 * Sim.SUB]
 	_check(ExecWelt.moebel_front(t, regal) == Vector2i(0, 1), "Regal an der Nordwand zeigt nach Süden in den Raum")
 	# Einzelnes Möbel an der Westwand: die Raumseite zeigt nach Osten
-	var westen := [3 * Sim.SUB, 2 * Sim.SUB, 4 * Sim.SUB, 3 * Sim.SUB]
+	var westen := [3 * Sim.SUB, 3 * Sim.SUB, 4 * Sim.SUB, 4 * Sim.SUB]
 	_check(ExecWelt.moebel_front(t, westen) == Vector2i(1, 0), "Möbel an der Westwand zeigt nach Osten in den Raum")
 	print("Fehler: %d" % _fails)
 	quit(1 if _fails > 0 else 0)

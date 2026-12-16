@@ -454,7 +454,9 @@ func _aktionen_nahe(cell: Vector2i, st: Dictionary, nm: String, what: String) ->
 				continue
 			any = true
 			var how := Texte.t("plan.aufbrechen") if t.destroys else Texte.t("plan.entriegeln")
-			out.append(["%s %s: %s" % [what, how, Texte.t(t.name)], {"t": "TOOL", "tool": tid, "on": nm}, true])
+			var obj := float(st.get("cplx" if t.type in ["TECH", "ELECTRONICS"] else "res", 0.0))
+			var secs := Sim.tool_secs(t, _skill_von(_active, str(t.type)), obj)
+			out.append(["%s %s: %s%s" % [what, how, Texte.t(t.name), _dauer_text(secs)], {"t": "TOOL", "tool": tid, "on": nm}, true])
 		if not any:
 			out.append([Texte.t("plan.kein_passendes_werkzeug") % what, {}, false])
 	elif not st.open:
@@ -530,14 +532,25 @@ func _zu_grosse_beute() -> Array:
 			out.append(Texte.t(str(l.name)))
 	return out
 
-## Traglast des Teams: die Fahrer tragen keine Beute.
+## Traglast des Teams: zählt alle im Team. Ein Fahrer steht nur dann im Team, wenn er auch einbricht (Haken „auch einbrechen“).
 func _traglast_team() -> float:
 	var summe := 0.0
 	for c in Game.team:
-		if not Game.driver.is_empty() and c.id == Game.driver.get("id", ""):
-			continue
 		summe += GameData.tragkraft_kg(c.skills)
 	return summe
+
+## Fähigkeit einer Person (ohne Eintrag zählt 1, wie in der Simulation).
+func _skill_von(id: String, typ: String) -> float:
+	for c in Game.team:
+		if c.id == id:
+			return float(c.skills.get(typ, 1))
+	if not Game.driver.is_empty() and Game.driver.get("id", "") == id:
+		return float(Game.driver.get("skills", {}).get(typ, 1))
+	return 1.0
+
+## Dauer im Menü: „ · ca. 12 s“ hinter dem Eintrag, damit man nach Zeit entscheiden kann.
+func _dauer_text(secs: float) -> String:
+	return Texte.t("plan.dauer") % maxi(1, roundi(secs))
 
 ## Gesamtgewicht der Beute ohne Dekoobjekte.
 func _beute_gewicht() -> float:

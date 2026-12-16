@@ -11,6 +11,8 @@ const TIMEOUT := 900.0
 
 const WALK := 1.0            # Feld pro Sekunde
 
+const CASE_RES := 50.0   # Widerstand einer Vitrine gegen Aufbrechen
+const CASE_CPLX := 40.0  # Schwierigkeit einer Vitrine für Technik und Elektronik
 const SUB := 16              # Unterfelder je Feld und Richtung (Bewegung und Sicht in Unterfeldern)
 
 const LOOT_TIME := 3.0
@@ -190,6 +192,10 @@ static func _v2i(a) -> Vector2i:
 static func cell_of(v: Vector2) -> Vector2i:
 	## Feld, in dem eine Position liegt (Positionen sind in Unterfeldern angegeben).
 	return Vector2i(floori(v.x / SUB), floori(v.y / SUB))
+
+## Dauer eines Werkzeugs in Sekunden: die Werkzeugzeit steigt mit dem Widerstand des Objekts und sinkt mit dem Geschick.
+static func tool_secs(tool: Dictionary, skill: float, obj: float) -> float:
+	return maxf(float(tool.time) * (1.0 + obj / 100.0) * (1.0 - skill / 150.0), 0.5)
 
 ## Mittelpunkt eines Feldes in Unterfeldern.
 static func center(c: Vector2i) -> Vector2:
@@ -502,10 +508,10 @@ func _obj_states() -> Dictionary:
 	var out := {}
 	for p in doors:
 		var d: Dictionary = doors[p]
-		out["%d,%d" % [p.x, p.y]] = {"kind": "door", "id": d.id, "name": d.name, "locked": d.locked, "open": open_cells.has(p), "glas": str(d.get("kind", "")) == "glas", "needs": door_tool(d), "destroyed": bool(d.destroyed)}
+		out["%d,%d" % [p.x, p.y]] = {"kind": "door", "id": d.id, "name": d.name, "locked": d.locked, "open": open_cells.has(p), "glas": str(d.get("kind", "")) == "glas", "needs": door_tool(d), "destroyed": bool(d.destroyed), "res": float(d.res), "cplx": float(d.cplx)}
 	for lid in loot_order:
 		var l: Dictionary = loot[lid]
-		out["%d,%d" % [l.pos.x, l.pos.y]] = {"kind": "case", "id": lid, "name": l.name, "word": _case_word(l), "locked": l.locked, "open": l.opened, "leer": l.leer}
+		out["%d,%d" % [l.pos.x, l.pos.y]] = {"kind": "case", "id": lid, "name": l.name, "word": _case_word(l), "locked": l.locked, "open": l.opened, "leer": l.leer, "res": CASE_RES, "cplx": CASE_CPLX}
 	return out
 
 func _snapshot() -> void:
@@ -520,7 +526,9 @@ func _snapshot() -> void:
 		var act := ""
 		if c.get("started", false) and c.idx < c.plan.size():
 			act = str(c.plan[c.idx].t)
-		f.crew[c.id] = [cp.x, cp.y, c.seen_now, mv, dir.x, dir.y, act, c.im_auto, c.get("warte_ms", "")]
+		# Letzter Wert: Fortschritt der Treppe (0 bis 1), damit die Figur in der Darstellung ein- und ausgeblendet wird
+		var treppe := clampf(1.0 - c.timer / STAIRS_TIME, 0.0, 1.0) if act == "TREPPE" else 1.0
+		f.crew[c.id] = [cp.x, cp.y, c.seen_now, mv, dir.x, dir.y, act, c.im_auto, c.get("warte_ms", ""), treppe]
 	for g in guards:
 		var gc: Vector2 = cu(g.pos)
 		f.guards[g.id] = [gc.x, gc.y, g.state, g.suspicion, g.seen, g.facing.x, g.facing.y]

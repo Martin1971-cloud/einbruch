@@ -663,12 +663,13 @@ func _draw() -> void:
 			if w.id == marked_step.id and int(w.i) == int(marked_step.i):
 				draw_arc(w.pos, _cell * 0.5, 0, TAU, 24, Color(0.98, 0.85, 0.35), 3.0)
 
-	# Personen auf Startpositionen
-	for i in range(team.size()):
+	# Personen auf Startpositionen. Die gewählte Person kommt zuletzt, damit sie auf einem gemeinsamen Feld vorne steht.
+	var reihenfolge := range(team.size())
+	reihenfolge.sort_custom(func(a, b): return team[a].id == selected_id and team[b].id != selected_id)
+	for i in reihenfolge:
 		var c: Dictionary = team[i]
 		if not _frame.is_empty():
 			break
-		var col2: Color = COLORS.get(c.id, Color.WHITE)
 		var pc := _c(c.start)
 		if c.id == selected_id:
 			draw_arc(pc, _cell * 0.6, 0, TAU, 24, Color(0.98, 0.85, 0.35), 3.0)
@@ -731,7 +732,11 @@ func _draw_walker(cp: Vector2, col: Color, initial: String, cdata: Array, key :=
 		if act == "TAKE":
 			# Bücken und Aufnehmen: die Figur senkt sich kurz
 			lift = absf(sin(t * 6.0)) * _cell * 0.12
-		_draw_sprite(cp + Vector2(0, lift), key, moving, dir)
+		# Treppe: Figur wird unten ausgeblendet und oben eingeblendet (Mitte der Treppe ist unsichtbar)
+		var alpha := 1.0
+		if act == "TREPPE" and cdata.size() > 9:
+			alpha = absf(2.0 * float(cdata[9]) - 1.0)
+		_draw_sprite(cp + Vector2(0, lift), key, moving, dir, alpha)
 		var hand := cp + n * _cell * 0.32 + Vector2(0, _cell * 0.1)
 		if act == "TOOL":
 			# Werkzeug am Schloss: Funken pulsieren an der Hand
@@ -777,7 +782,7 @@ func _sprite(key: String, pose: String, dir: Vector2) -> Texture2D:
 		_sprite_cache[pfad] = load(pfad)
 	return _sprite_cache[pfad]
 
-func _draw_sprite(cp: Vector2, key: String, moving: bool, dir: Vector2) -> void:
+func _draw_sprite(cp: Vector2, key: String, moving: bool, dir: Vector2, alpha := 1.0) -> void:
 	var richtung := dir if dir.length() > 0.001 else Vector2(0, 1)
 	var pose := "stehen"
 	if moving:
@@ -790,7 +795,9 @@ func _draw_sprite(cp: Vector2, key: String, moving: bool, dir: Vector2) -> void:
 	var h := SPRITE_CELLS * _ch
 	var w := h * float(tex.get_width()) / float(tex.get_height())
 	var r := Rect2(cp.x - w * 0.5, cp.y + _ch * 0.4 - h, w, h)
-	draw_texture_rect(tex, r, false)
+	draw_texture_rect(tex, r, false, Color(1, 1, 1, alpha))
+	if alpha < 0.05:
+		return
 	# Blickrichtung: kleines Dreieck am Fuß, zeigt wohin die Person schaut
 	var d := dir.normalized() if dir.length() > 0.001 else Vector2(0, 1)
 	var tip := cp + d * _cell * 0.62

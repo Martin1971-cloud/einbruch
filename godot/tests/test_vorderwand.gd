@@ -34,14 +34,14 @@ func _init() -> void:
 			_check(not welt._ist_vorderwand_zeile(kante - 2), "%s Etage %d: Zeile darüber ist keine Vorderwand" % [tid, fi])
 		welt.free()
 
-	# Kuriositätenladen: EG und OG haben je eigene Vorderwand. Die EG-Vorderwand (Zeile 9) bleibt Vorderwand, auch wenn das OG tiefer liegt.
+	# Kuriositätenladen: EG und OG haben je eigene Vorderwand. Die EG-Vorderwand (Zeile 10) bleibt Vorderwand, auch wenn das OG tiefer liegt.
 	var kurio := _welt(GameData.TARGETS.kuriositaet)
-	_check(kurio._ist_vorderwand_zeile(9), "kuriositaet EG: Eingangswand (Zeile 9) ist Vorderwand")
-	_check(kurio._ist_vorderwand_zeile(19), "kuriositaet OG: Zeile 19 ist Vorderwand der OG-Etage (Kante bei 20)")
+	_check(kurio._ist_vorderwand_zeile(10), "kuriositaet EG: Eingangswand (Zeile 10) ist Vorderwand")
+	_check(kurio._ist_vorderwand_zeile(20), "kuriositaet OG: Zeile 20 ist Vorderwand der OG-Etage (Kante bei 21)")
 	# Eckstück am Vordereck (senkrechte Westwand endet an der EG-Vorderkante) und Wand darüber
-	_check(kurio._ist_vorderwand_arm([2.25, 9.0, 2.75, 9.75], false), "kuriositaet: Westecke am Vordereck ist Eckstück")
-	_check(not kurio._ist_vorderwand_arm([2.25, 8.0, 2.75, 8.5], false), "kuriositaet: Westwand weiter oben ist kein Eckstück")
-	_check(kurio._ist_vorderwand_arm([8.5, 9.25, 9.0, 9.75], true), "kuriositaet: waagerechte Vorderwand ist Vorderwand")
+	_check(kurio._ist_vorderwand_arm([2.25, 10.0, 2.75, 10.75], false), "kuriositaet: Westecke am Vordereck ist Eckstück")
+	_check(not kurio._ist_vorderwand_arm([2.25, 9.0, 2.75, 9.5], false), "kuriositaet: Westwand weiter oben ist kein Eckstück")
+	_check(kurio._ist_vorderwand_arm([8.5, 10.25, 9.0, 10.75], true), "kuriositaet: waagerechte Vorderwand ist Vorderwand")
 	kurio.free()
 
 	print("Ergebnis: %d Fehler" % _fails)

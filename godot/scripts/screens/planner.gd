@@ -16,9 +16,11 @@ func _ready() -> void:
 	pic.modulate = Color(1, 1, 1, 0.5)
 	add_child(pic)
 	target = GameData.target_now(Game.stufe_of(Game.target_id), Game.target_id)
-	for c in Game.team:
+	var felder := Sim.start_cells(target, Game.team.size())
+	for i in range(Game.team.size()):
+		var c: Dictionary = Game.team[i]
 		plans[c.id] = []
-		c["start"] = target.points["fluchtwagen"]
+		c["start"] = felder[i]
 	_build_options()
 
 	var root := VBoxContainer.new()

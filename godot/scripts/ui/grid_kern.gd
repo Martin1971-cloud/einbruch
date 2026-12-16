@@ -247,13 +247,8 @@ func _c(cell) -> Vector2:
 
 ## Fluchtwagen als Limousine (4,6 × 1,8 m) außerhalb des Gebäudes, Front zum Haus (wie in 3D).
 ## Richtung vom Gebäude weg, in der der Wagen steht (wie in der 3D-Ansicht).
-func _car_out(ex: Vector2i) -> Vector2:
-	var w: float = float(target.map[0].length())
-	var h: float = float(target.map.size())
-	var out := Vector2(signf(float(ex.x) - w * 0.5), signf(float(ex.y) - h * 0.5))
-	if absf(out.x) >= absf(out.y):
-		return Vector2(out.x, 0.0)
-	return Vector2(0.0, out.y)
+func _car_out(_ex: Vector2i) -> Vector2:
+	return Sim.wagen_richtung(target)
 
 ## Mitte eines Unterfeldes auf dem Bildschirm.
 func _fpos(f: Vector2i) -> Vector2:

@@ -838,7 +838,7 @@ func _on_map_click(cell: Vector2i) -> void:
 			var nahe := ende_a if absi(ende_a.x - stand.x) + absi(ende_a.y - stand.y) <= absi(ende_b.x - stand.x) + absi(ende_b.y - stand.y) else ende_b
 			_menu_entries.append([Texte.t("plan.treppe_steigen"), {"t": "TREPPE", "approach": [nahe.x, nahe.y]}, true])
 	_menu_entries.append_array(_object_entries(cell))
-	_menu_entries.append([Texte.t("plan.posten"), {"t": "POSTEN", "sec": GameData.POSTEN_DAUER_S}, true])
+	_menu_entries.append([Texte.t("plan.posten") + _dauer_text(GameData.POSTEN_DAUER_S), {"t": "POSTEN", "sec": GameData.POSTEN_DAUER_S}, true])
 	if target.points.has("eingangstuer") and Sim._v2i(target.points.eingangstuer) == cell:
 		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.tuer_offen"), {"t": "WARTE_AUF", "ms": "tuer_offen"}, true])
 	if target.has("panel") and Sim._v2i(target.panel.pos) == cell:
@@ -851,6 +851,7 @@ func _on_map_click(cell: Vector2i) -> void:
 			_menu_entries.append(_wache_eintrag(g, "chloroform", Texte.t("plan.chloroform"), Game.tools_owned.has("chloroform")))
 	if _menu == null:
 		_menu = PopupMenu.new()
+		_menu.add_theme_font_size_override("font_size", 13)
 		add_child(_menu)
 		_menu.id_pressed.connect(_on_menu_pick)
 	_menu.clear()
@@ -884,12 +885,7 @@ func _watch_last(crew_id: String, von: int) -> void:
 
 ## Kampfsport der gewählten Person (Fahrer ohne Kampfsport zählt mit 1, wie in der Simulation).
 func _kampf_von(id: String) -> float:
-	for c in Game.team:
-		if c.id == id:
-			return float(c.skills.get("FORCE", 1))
-	if not Game.driver.is_empty() and Game.driver.get("id", "") == id:
-		return float(Game.driver.get("skills", {}).get("FORCE", 1))
-	return 1.0
+	return _skill_von(id, "FORCE")
 
 
 ## Menüeintrag für eine Wache: nicht möglich bei zu geringem Kampfsport, riskant im Grenzbereich.

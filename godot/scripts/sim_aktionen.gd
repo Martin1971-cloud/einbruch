@@ -215,7 +215,7 @@ func _do_tool(c: Dictionary, a: Dictionary, dt: float) -> void:
 		elif door != null:
 			obj = door.cplx if tool.type in ["TECH", "ELECTRONICS"] else door.res
 		elif case_id != "":
-			obj = 40.0 if tool.type in ["TECH", "ELECTRONICS"] else 50.0
+			obj = CASE_CPLX if tool.type in ["TECH", "ELECTRONICS"] else CASE_RES
 		else:
 			_fail(c, Texte.t("fail.nichts_zu_oeffnen") % _disp(a.on))
 			return
@@ -223,11 +223,11 @@ func _do_tool(c: Dictionary, a: Dictionary, dt: float) -> void:
 			_fail(c, Texte.t("fail.zu_stabil") % [_disp(a.on), Texte.t(tool.name)])
 			return
 		var skill := float(c.skills.get(tool.type, 1))
-		var dur: float = float(tool.time) * (1.0 + obj / 100.0) * (1.0 - skill / 150.0)
+		var dur := tool_secs(tool, skill, obj)
 		var noise: float = float(tool.noise) * (1.0 + obj / 200.0) * (1.0 - skill / 200.0)
 		c.noise = noise * float(c.gear.noise)
 		c.ev = float(tool.evidence) * float(c.gear.ev)
-		c.timer = maxf(dur, 0.5)
+		c.timer = dur
 		c["dur"] = c.timer   # Werkzeugdauer dieser Person (für die Vorschau)
 		c["loud"] = c.noise
 		c.started = true
@@ -429,9 +429,10 @@ func _do_stairs(c: Dictionary, a: Dictionary, dt: float) -> void:
 		return
 	c.timer -= dt
 	# Beim Steigen geht die Person gleichmäßig vom unteren zum oberen Treppenende
+	# Die Person verschwindet unten und erscheint oben (in der Darstellung ausgeblendet/eingeblendet), sie fliegt nicht über den Grundriss
 	var fortschritt := clampf(1.0 - c.timer / STAIRS_TIME, 0.0, 1.0)
 	var ziel: Vector2i = c.treppe_ziel
-	c.pos = (c.treppe_von as Vector2).lerp(center(ziel), fortschritt)
+	c.pos = c.treppe_von if fortschritt < 0.5 else center(ziel)
 	if c.timer > 0.0:
 		return
 	c.pos = center(ziel)

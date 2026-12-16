@@ -18,32 +18,32 @@ func _ready() -> void:
 	base.color = Color(0.06, 0.08, 0.11)
 	base.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(base)
+	# Ladenbild über die ganze Höhe, gedämpft: die Liste liegt davor (wie bei den Läden). Ohne eigenes Bild das Porträt der Hehlerin.
+	var bild_path := "res://assets/art/hehler_%s.webp" % _id
+	if not ResourceLoader.exists(bild_path):
+		bild_path = "res://assets/portraits/hehlerin.png"
+	if ResourceLoader.exists(bild_path):
+		var bg := UI.backdrop(bild_path)
+		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED  # ganzes Bild sichtbar, ohne Ausschnitt und ohne Verzerrung
+		bg.modulate = Color(1, 1, 1, 0.4)
+		add_child(bg)
+		var shade := ColorRect.new()  # dunkle Schicht: die Texte bleiben lesbar
+		shade.color = Color(0.05, 0.06, 0.09, 0.5)
+		shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(shade)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 10)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(UI.margin(root, 14))
 	root.add_child(Navigation.leiste(main, "stadt"))
 
-	var kopf := HBoxContainer.new()
-	kopf.add_theme_constant_override("separation", 16)
-	# Ladenbild des Hehlers; ohne eigenes Bild das Porträt der Hehlerin
-	var bild_path := "res://assets/art/hehler_%s.webp" % _id
-	if not ResourceLoader.exists(bild_path):
-		bild_path = "res://assets/portraits/hehlerin.png"
-	if ResourceLoader.exists(bild_path):
-		var pt := TextureRect.new()
-		pt.texture = load(bild_path)
-		pt.custom_minimum_size = Vector2(240, 180)
-		pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		kopf.add_child(pt)
 	var titel := VBoxContainer.new()
 	titel.add_child(UI.label(Texte.t("hehler." + _id), 22, Color(0.97, 0.82, 0.42)))
 	titel.add_child(UI.label(Texte.t("hehler.%s.info" % _id), 15, Color(0.92, 0.92, 0.95), true))
 	titel.add_child(UI.label(Texte.t("hehler.satz") % _satz(), 14, Color(0.7, 0.78, 0.9)))
 	titel.add_child(UI.label(Texte.t("hehler.besuch"), 13, Color(0.6, 0.85, 1.0)))
-	kopf.add_child(titel)
-	root.add_child(kopf)
+	root.add_child(titel)
 
 	_money = UI.label("", 16, Color(0.95, 0.85, 0.5))
 	root.add_child(_money)
@@ -77,17 +77,25 @@ func _fill() -> void:
 	if Game.beute.is_empty():
 		_liste.add_child(UI.label(Texte.t("hehler.leer"), 16, Color(0.92, 0.92, 0.95)))
 		return
+	# Tabelle wie beim Werkzeughändler: Gegenstand, Wert, Angebot, Verkauf
+	var tabelle := GridContainer.new()
+	tabelle.columns = 4
+	tabelle.add_theme_constant_override("h_separation", 22)
+	tabelle.add_theme_constant_override("v_separation", 8)
+	for kopf in [Texte.t("hehler.spalte_gegenstand"), Texte.t("hehler.spalte_wert"), Texte.t("hehler.spalte_angebot"), ""]:
+		tabelle.add_child(UI.label(kopf, 13, Color(0.7, 0.78, 0.9)))
 	for i in range(Game.beute.size()):
 		var stueck: Dictionary = Game.beute[i]
 		var betrag := GameData.auszahlung([[int(stueck.value), str(stueck.kat)]], _id)
-		var zeile := HBoxContainer.new()
-		zeile.add_theme_constant_override("separation", 12)
-		var name_lbl := UI.label("%s (%s)" % [str(stueck.name), GameData.geld(int(stueck.value))], 16)
+		var name_lbl := UI.label(str(stueck.name), 16)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		zeile.add_child(name_lbl)
-		zeile.add_child(UI.label(Texte.t("hehler.angebot") % GameData.geld(betrag), 16, Color(0.97, 0.85, 0.55)))
-		zeile.add_child(UI.button(Texte.t("hehler.verkaufen"), _on_verkaufen.bind(i), 150))
-		_liste.add_child(zeile)
+		tabelle.add_child(name_lbl)
+		tabelle.add_child(UI.label(GameData.geld(int(stueck.value)), 16, Color(0.92, 0.92, 0.95)))
+		tabelle.add_child(UI.label(GameData.geld(betrag), 16, Color(0.97, 0.85, 0.55)))
+		tabelle.add_child(UI.button(Texte.t("hehler.verkaufen"), _on_verkaufen.bind(i), 150))
+	var karte := PanelContainer.new()
+	karte.add_child(UI.margin(tabelle, 12))
+	_liste.add_child(karte)
 
 
 func _on_verkaufen(i: int) -> void:

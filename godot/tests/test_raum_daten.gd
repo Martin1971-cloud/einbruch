@@ -48,64 +48,64 @@ func _init() -> void:
 	_check(int(anzahl.get("moebel", 0)) == 13, "dreizehn Möbel aus dem Grundrisscode")
 	_check(int(anzahl.get("beute", 0)) == 13, "dreizehn Beutestücke, ohne Türen und Fenster")
 	var grid := RaumDaten.grundriss(text, ZIEL)
-	_check(int(grid.w) == 320 and int(grid.h) == 320, "Grundriss hat die Größe aus den Daten")
+	_check(int(grid.w) == 320 and int(grid.h) == 336, "Grundriss hat die Größe aus den Daten")
 	_check(RaumDaten.schreibe(text, ZIEL, objekte) == text, "unveränderte Objekte ergeben den gleichen Text")
 
 	print("== Schreiben ==")
 	var verschoben := objekte.duplicate(true)
-	var tisch := _index(verschoben, "deko", "tisch", [240, 80, 256, 96])
-	var kasse := _index(verschoben, "moebel", "kasse", [240, 80, 256, 96])
+	var tisch := _index(verschoben, "deko", "tisch", [240, 96, 256, 112])
+	var kasse := _index(verschoben, "moebel", "kasse", [240, 96, 256, 112])
 	var kassette := -1
 	for i in range(verschoben.size()):
 		if verschoben[i].art == "beute" and verschoben[i].id == "kassette":
 			kassette = i
 	_check(tisch >= 0 and kasse >= 0 and kassette >= 0, "Tisch, Kasse und Kassette sind gefunden")
-	verschoben[tisch].rect = [224, 80, 240, 96]
-	verschoben[kasse].rect = [224, 80, 240, 96]
-	verschoben[kassette].rect = [224, 80, 240, 96]
+	verschoben[tisch].rect = [224, 96, 240, 112]
+	verschoben[kasse].rect = [224, 96, 240, 112]
+	verschoben[kassette].rect = [224, 96, 240, 112]
 	var neu := RaumDaten.schreibe(text, ZIEL, verschoben)
 	_check(neu.split("\n").size() == text.split("\n").size() + 1, "das Möbel bekommt genau eine neue Zeile am Ende der Farbliste")
-	_check(_zeile_mit(neu, "\"rect\": [224, 80, 240, 96]").contains("tisch"), "der Tisch steht an der neuen Stelle, Kommentar bleibt")
-	_check(_zeile_mit(neu, "\"id\": \"kassette\"").contains("\"pos\": [14, 5]"), "die Kassette trägt die neue Feldposition")
+	_check(_zeile_mit(neu, "\"rect\": [224, 96, 240, 112]").contains("tisch"), "der Tisch steht an der neuen Stelle, Kommentar bleibt")
+	_check(_zeile_mit(neu, "\"id\": \"kassette\"").contains("\"pos\": [14, 6]"), "die Kassette trägt die neue Feldposition")
 	_check(_zeile_mit(neu, "\"kind\": \"tisch\"").contains("# Tisch für die Geldkassette"), "Kommentare bleiben erhalten")
-	_check(neu.contains("[224, 80, 240, 96, \"K\"],"), "die Kasse steht als Farbfeld an der neuen Stelle, ans Ende gereiht")
-	_check(neu.contains("[240, 80, 256, 96, \".\"],"), "an der alten Stelle der Kasse liegt jetzt Boden")
+	_check(neu.contains("[224, 96, 240, 112, \"K\"],"), "die Kasse steht als Farbfeld an der neuen Stelle, ans Ende gereiht")
+	_check(neu.contains("[240, 96, 256, 112, \".\"],"), "an der alten Stelle der Kasse liegt jetzt Boden")
 
 	var zurueck := RaumDaten.lies(neu, ZIEL)
-	_check(zurueck[_index(zurueck, "moebel", "kasse", [224, 80, 240, 96])].rect == [224, 80, 240, 96], "nach dem Lesen steht die Kasse an der neuen Stelle")
+	_check(zurueck[_index(zurueck, "moebel", "kasse", [224, 96, 240, 112])].rect == [224, 96, 240, 112], "nach dem Lesen steht die Kasse an der neuen Stelle")
 	var grid_neu := RaumDaten.grundriss(neu, ZIEL)
-	_check(char((grid_neu.zellen as PackedByteArray)[85 * 320 + 245]) == ".", "die alte Stelle ist danach Boden")
-	_check(char((grid_neu.zellen as PackedByteArray)[85 * 320 + 225]) == "K", "die neue Stelle trägt die Kasse")
+	_check(char((grid_neu.zellen as PackedByteArray)[101 * 320 + 245]) == ".", "die alte Stelle ist danach Boden")
+	_check(char((grid_neu.zellen as PackedByteArray)[101 * 320 + 225]) == "K", "die neue Stelle trägt die Kasse")
 
 	var mit_blick := objekte.duplicate(true)
-	var sessel := _index(mit_blick, "deko", "sessel", [256, 96, 272, 112])
+	var sessel := _index(mit_blick, "deko", "sessel", [256, 112, 272, 128])
 	mit_blick[sessel].blick = "nord"
 	_check(_zeile_mit(RaumDaten.schreibe(text, ZIEL, mit_blick), "\"kind\": \"sessel\"").contains("\"blick\": \"nord\""), "neuer Blick wird geschrieben")
 
 	var mit_feld := objekte.duplicate(true)
-	var pflanze := _index(mit_feld, "deko", "pflanze", [256, 128, 272, 144])
+	var pflanze := _index(mit_feld, "deko", "pflanze", [256, 144, 272, 160])
 	mit_feld[pflanze].blick = "sued"
-	_check(_zeile_mit(RaumDaten.schreibe(text, ZIEL, mit_feld), "[256, 128, 272, 144]").contains("\"blick\": \"sued\""), "Blick ohne vorheriges Feld wird eingefügt")
+	_check(_zeile_mit(RaumDaten.schreibe(text, ZIEL, mit_feld), "[256, 144, 272, 160]").contains("\"blick\": \"sued\""), "Blick ohne vorheriges Feld wird eingefügt")
 
 	print("== Konflikte ==")
 	var kopie := objekte.duplicate(true)
 	kopie[0].rect = [0, 0, 16, 16]
 	_check(RaumDaten.konflikte(grid, kopie, 0).has("blockiert"), "Deko auf dem Außenbereich ist ein Konflikt")
-	kopie[0].rect = [256, 128, 272, 144]
+	kopie[0].rect = [256, 144, 272, 160]
 	_check(RaumDaten.konflikte(grid, kopie, 0).has("überschneidet"), "zwei Stücke auf demselben Feld überschneiden sich")
 	kopie[1].rect = [9000, 0, 9016, 16]
 	_check(RaumDaten.konflikte(grid, kopie, 1).has("außerhalb"), "Stück außerhalb des Grundrisses ist ein Konflikt")
-	var regal := _index(objekte, "moebel", "regal", [48, 16, 80, 32])
+	var regal := _index(objekte, "moebel", "regal", [48, 32, 80, 48])
 	var wand := objekte.duplicate(true)
-	wand[regal].rect = [64, 0, 96, 16]
+	wand[regal].rect = [64, 16, 96, 32]
 	_check(RaumDaten.konflikte(grid, wand, regal).has("blockiert"), "Regal auf der Außenwand ist ein Konflikt")
 	var beute_im_weg := objekte.duplicate(true)
-	beute_im_weg[tisch].rect = [208, 256, 224, 272]
+	beute_im_weg[tisch].rect = [208, 272, 224, 288]
 	_check(RaumDaten.konflikte(grid, beute_im_weg, tisch).has("Beute"), "Tisch auf fremder Beute ist ein Konflikt")
 
 	print("== Gruppe ==")
-	_check(RaumDaten.innen([240, 80, 256, 96], [240, 80, 256, 96]), "gleiche Rechtecke liegen ineinander")
-	_check(not RaumDaten.innen([240, 80, 272, 96], [240, 80, 256, 96]), "größeres Rechteck liegt nicht im kleineren")
+	_check(RaumDaten.innen([240, 96, 256, 112], [240, 96, 256, 112]), "gleiche Rechtecke liegen ineinander")
+	_check(not RaumDaten.innen([240, 96, 272, 112], [240, 96, 256, 112]), "größeres Rechteck liegt nicht im kleineren")
 
 	print("== Editor ==")
 	var editor: Control = load("res://scenes/tools/raum_editor.tscn").instantiate()
@@ -115,25 +115,25 @@ func _init() -> void:
 	var liste: Array = editor.get("_objekte")
 	_check(liste.size() == 32, "Editor lädt alle Stücke und Beute aus der Datei")
 	var leinwand: Control = editor.get("_leinwand")
-	_check(leinwand.call("fw") == 320 and leinwand.call("fh") == 320, "Editor baut den Grundriss aus der Datei")
-	var t := _index(liste, "deko", "tisch", [240, 80, 256, 96])
-	editor.call("_lage_setzen", t, 224, 80)
+	_check(leinwand.call("fw") == 320 and leinwand.call("fh") == 336, "Editor baut den Grundriss aus der Datei")
+	var t := _index(liste, "deko", "tisch", [240, 96, 256, 112])
+	editor.call("_lage_setzen", t, 224, 96)
 	var tisch_neu: Array = editor.get("_objekte")[t].rect
-	_check(tisch_neu == [224, 80, 240, 96], "Verschieben setzt die Lage des Tisches")
-	var k := _index(editor.get("_objekte"), "moebel", "kasse", [224, 80, 240, 96])
+	_check(tisch_neu == [224, 96, 240, 112], "Verschieben setzt die Lage des Tisches")
+	var k := _index(editor.get("_objekte"), "moebel", "kasse", [224, 96, 240, 112])
 	_check(k >= 0, "die Kasse auf dem Tisch wandert mit")
-	editor.call("_lage_setzen", t, -50, 80)
+	editor.call("_lage_setzen", t, -50, 96)
 	_check((editor.get("_objekte")[t].rect as Array)[0] == 0, "Lage außerhalb des Grundrisses wird auf den Rand begrenzt")
 	editor.call("_rueckgaengig")
 	editor.call("_rueckgaengig")
-	_check(editor.get("_objekte")[t].rect == [240, 80, 256, 96], "Rückgängig stellt die ursprüngliche Lage wieder her")
+	_check(editor.get("_objekte")[t].rect == [240, 96, 256, 112], "Rückgängig stellt die ursprüngliche Lage wieder her")
 	editor.call("_wiederherstellen")
 	_check((editor.get("_objekte")[t].rect as Array)[0] == 224, "Wiederholen holt die Lage zurück")
 	editor.call("_rueckgaengig")
-	var regal_index := _index(editor.get("_objekte"), "moebel", "regal", [48, 16, 80, 32])
+	var regal_index := _index(editor.get("_objekte"), "moebel", "regal", [48, 32, 80, 48])
 	editor.call("_waehle", regal_index)
 	_check(int(editor.get("_auswahl")) == regal_index, "Auswahl wechselt auf das gewählte Regal")
-	var sessel_index := _index(editor.get("_objekte"), "deko", "sessel", [256, 96, 272, 112])
+	var sessel_index := _index(editor.get("_objekte"), "deko", "sessel", [256, 112, 272, 128])
 	editor.call("_waehle", sessel_index)
 	editor.call("_blick_gewaehlt", 2)
 	_check(editor.get("_objekte")[sessel_index].get("blick") == "nord", "Blick aus dem Eigenschaftenfeld wird übernommen")
