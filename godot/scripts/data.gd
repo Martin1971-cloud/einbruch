@@ -1093,8 +1093,6 @@ const HEHLER := {
 	"gold": {"satz": 0.4, "kat": {"schmuck": 0.8, "metall": 0.75}, "karte": [0.44, 0.36]},
 	"bar": {"satz": 0.4, "kat": {"bargeld": 0.9}, "karte": [0.58, 0.52]},
 }
-## Zeit für einen Besuch beim Hehler (Stunden)
-const HEHLER_BESUCH_H := 0.5
 
 ## Verlustwarnung im Planer: Der erwartete Erlös reicht nicht für Honorare und Wagen.
 static func verlustgefahr(erloes: int, kosten: int) -> bool:

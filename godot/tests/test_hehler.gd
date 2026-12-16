@@ -30,6 +30,5 @@ func _initialize() -> void:
 		for ort in orte:
 			_check(Vector2(ort[0], ort[1]).distance_to(Vector2(lage[0], lage[1])) > 0.05, "Hehler %s liegt nicht über einem anderen Punkt" % id)
 		orte.append(lage)
-	_check(GameData.HEHLER_BESUCH_H > 0.0, "Ein Besuch beim Hehler kostet Zeit")
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(1 if _fails > 0 else 0)

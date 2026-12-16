@@ -358,9 +358,8 @@ func _refresh_image() -> void:
 
 
 func _select(id: String) -> void:
-	# Hehler: immer offen, der Besuch kostet Zeit (auch ohne Beute, dort steht dann der Hinweis)
+	# Hehler: immer offen und wie Laden und Autohaus ohne Zeitkosten; ohne Beute steht dort der Hinweis
 	if id.begins_with("hehler_"):
-		Game.advance_hours(GameData.HEHLER_BESUCH_H)
 		main.go("hehler", {"id": id.trim_prefix("hehler_")})
 		return
 	# Laden und Autohaus: direkt öffnen, dort wird gekauft
