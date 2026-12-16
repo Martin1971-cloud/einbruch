@@ -85,8 +85,7 @@ func _load(n: int) -> void:
 
 func _new(n: int) -> void:
 	if Game.slot_info(n).get("leer", true):
-		Game.new_game_in_slot(n)
-		main.go("town")
+		_frage_hinweise(n)
 		return
 	var d := ConfirmationDialog.new()
 	d.title = Texte.t("slots.ueberschreiben_titel")
@@ -94,8 +93,32 @@ func _new(n: int) -> void:
 	d.ok_button_text = Texte.t("slots.ueberschreiben_ok")
 	d.cancel_button_text = Texte.t("ui.abbrechen")
 	add_child(d)
-	d.confirmed.connect(func(): Game.new_game_in_slot(n); main.go("town"))
+	d.confirmed.connect(func(): _frage_hinweise(n))
 	d.popup_centered()
+
+
+## Vor dem ersten Start: mit oder ohne Hinweise. Wer ohne Hinweise spielt, bekommt keine eingeblendet.
+func _frage_hinweise(n: int) -> void:
+	var d := ConfirmationDialog.new()
+	d.title = Texte.t("slots.hilfe_titel")
+	d.dialog_text = Texte.t("slots.hilfe_text")
+	d.ok_button_text = Texte.t("slots.hilfe_mit")
+	d.cancel_button_text = Texte.t("ui.abbrechen")
+	d.add_button(Texte.t("slots.hilfe_ohne"), true, "ohne")
+	add_child(d)
+	d.confirmed.connect(_beginne.bind(n, true))
+	d.custom_action.connect(_hinweis_aktion.bind(n))
+	d.popup_centered()
+
+
+func _hinweis_aktion(aktion: String, n: int) -> void:
+	if aktion == "ohne":
+		_beginne(n, false)
+
+
+func _beginne(n: int, hinweise: bool) -> void:
+	Game.new_game_in_slot(n, hinweise)
+	main.go("town")
 
 
 ## Aus dem Spiel heraus: auf einen leeren Platz direkt, auf einen belegten nach Bestätigung.

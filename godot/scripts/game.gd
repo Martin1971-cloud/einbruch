@@ -300,9 +300,11 @@ func save_to_slot(n: int) -> void:
 
 
 ## Neues Spiel auf einem Platz: der Platz wird überschrieben (Bestätigung kommt vorher vom Bildschirm).
-func new_game_in_slot(n: int) -> void:
+## Die Hinweise-Wahl kommt beim Start, lässt sich aber später im Lexikon und in den Optionen ändern.
+func new_game_in_slot(n: int, hinweise := true) -> void:
 	slot = n
 	reset()
+	hints_enabled = hinweise
 	save_game()
 
 
