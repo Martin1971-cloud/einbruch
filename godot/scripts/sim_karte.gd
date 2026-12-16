@@ -116,7 +116,7 @@ var seen_sec := 0.0
 
 var escape_cell := Vector2i.ZERO
 
-var beute_mitgenommen: Array = []  # Beute in der Tasche am Ende: je {"id", "name", "value", "kat"}
+var beute_mitgenommen: Array = []  # Beute in der Tasche am Ende: je {"id", "key", "value", "kat"} (key = Textschlüssel, übersetzt wird beim Anzeigen)
 
 var target_name := ""
 
@@ -805,8 +805,8 @@ func result() -> Dictionary:
 		"alarm": alarm_active,
 		"log": log_lines,
 		"events": events,
-		"loot_taken": _loot_names(true),
-		"loot_missed": _loot_names(false),
+		"loot_taken": _loot_keys(true),
+		"loot_missed": _loot_keys(false),
 		"car_laderaum": car_laderaum,
 		"chase": chase,
 		"segments": _segments(),
@@ -852,7 +852,7 @@ func _beute_werte() -> Array:
 	return out
 
 
-func _loot_names(taken: bool) -> Array:
+func _loot_keys(taken: bool) -> Array:
 	var out: Array = []
 	for lid in loot_order:
 		var l: Dictionary = loot[lid]
@@ -861,7 +861,7 @@ func _loot_names(taken: bool) -> Array:
 			continue
 		var got: bool = l.state == "DELIVERED" or l.state == "CARRIED"
 		if got == taken:
-			out.append(l.name)
+			out.append(str(l.key))
 	return out
 
 func blocks_sight_f(f: Vector2i) -> bool:

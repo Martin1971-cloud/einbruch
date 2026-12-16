@@ -87,7 +87,7 @@ func _fill() -> void:
 	for i in range(Game.beute.size()):
 		var stueck: Dictionary = Game.beute[i]
 		var betrag := GameData.auszahlung([[int(stueck.value), str(stueck.kat)]], _id)
-		var name_lbl := UI.label(str(stueck.name), 16)
+		var name_lbl := UI.label(Texte.t(str(stueck.key)), 16)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabelle.add_child(name_lbl)
 		tabelle.add_child(UI.label(GameData.geld(int(stueck.value)), 16, Color(0.92, 0.92, 0.95)))

@@ -65,7 +65,7 @@ func _ready() -> void:
 
 
 const SLOTS := 3  # Speicherplätze
-const SAVE_VERSION := 4  # 4 = Beute-Tasche, Erlöse und gelernte Fahrzeuge. Ältere Stände werden gelöscht.
+const SAVE_VERSION := 5  # 5 = Beute in der Tasche und im Journal als Textschlüssel statt übersetztem Namen. Ältere Stände werden gelöscht.
 var last_error := ""  # verständliche Meldung für den Spieler (leer = keine)
 var slot := 1  # aktueller Speicherplatz (1 bis 3)
 const LAST_SLOT_KEY := "letzter_platz"

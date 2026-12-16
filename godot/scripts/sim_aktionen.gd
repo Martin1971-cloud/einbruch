@@ -524,7 +524,7 @@ func _check_escape() -> void:
 		for lid in c.carried:
 			loot[lid].state = "DELIVERED"
 			total += int(loot[lid].value)
-			beute_mitgenommen.append({"id": lid, "name": loot[lid].name, "value": int(loot[lid].value), "kat": str(loot[lid].kat)})
+			beute_mitgenommen.append({"id": lid, "key": str(loot[lid].key), "value": int(loot[lid].value), "kat": str(loot[lid].kat)})
 	if total == 0:
 		_end("ABBRUCH", Texte.t("end.ohne_beute"))
 		return
