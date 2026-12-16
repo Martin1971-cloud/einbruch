@@ -193,6 +193,14 @@ static func cell_of(v: Vector2) -> Vector2i:
 	## Feld, in dem eine Position liegt (Positionen sind in Unterfeldern angegeben).
 	return Vector2i(floori(v.x / SUB), floori(v.y / SUB))
 
+## Dauer eines Wachenschritts in Sekunden: Chloroform braucht 4 s, Klopfen und Niederschlagen mehr bei geringem Kampfsport.
+## Ist die Wache kampfstärker als die Person, dauert es länger.
+static func wache_secs(methode: String, k: float, gk: float) -> float:
+	var stretch := 1.0 + maxf(0.0, gk - k) / 50.0
+	if methode == "chloroform":
+		return 4.0 * stretch
+	return maxf(2.0, 6.0 * (1.0 - k / 150.0)) * stretch
+
 ## Dauer eines Werkzeugs in Sekunden: die Werkzeugzeit steigt mit dem Widerstand des Objekts und sinkt mit dem Geschick.
 static func tool_secs(tool: Dictionary, skill: float, obj: float) -> float:
 	return maxf(float(tool.time) * (1.0 + obj / 100.0) * (1.0 - skill / 150.0), 0.5)

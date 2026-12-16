@@ -393,14 +393,10 @@ func _do_neutralize(c: Dictionary, a: Dictionary, dt: float) -> void:
 		if chance < 1.0 and rng.randf() > chance:
 			_fail(c, Texte.t("fail.wache_misslingt") % [c.name, g.name])
 			return
-		var stretch := 1.0 + maxf(0.0, gk - k) / 50.0
 		c.started = true
 		_lock(c, key)
 		c["loud"] = 0.0 if a.get("method", "knock") == "chloroform" else 35.0
-		if a.get("method", "knock") == "chloroform":
-			c.timer = 4.0 * stretch
-		else:
-			c.timer = maxf(2.0, 6.0 * (1.0 - k / 150.0)) * stretch
+		c.timer = wache_secs(methode, k, gk)
 		return
 	c.timer -= dt
 	if c.timer > 0.0:

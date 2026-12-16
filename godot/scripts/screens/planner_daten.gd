@@ -548,6 +548,24 @@ func _skill_von(id: String, typ: String) -> float:
 		return float(Game.driver.get("skills", {}).get(typ, 1))
 	return 1.0
 
+## Laufzeit zum Ziel: Weglänge in Feldern, eine Person geht ein Feld pro Sekunde (wie in der Simulation).
+## Nichts, wenn es keinen Weg gibt (die Aktion ist dann ohnehin gesperrt).
+func _weg_text(act: Dictionary) -> String:
+	var von: Vector2i = _stand_after(_active).cell
+	var ziel := Vector2i(-1, -1)
+	if act.has("fine"):
+		ziel = Sim.cell_of(Vector2(float(act.fine[0]), float(act.fine[1])))
+	elif act.has("cell"):
+		ziel = Vector2i(int(act.cell[0]), int(act.cell[1]))
+	if ziel.x < 0:
+		return ""
+	if ziel == von:
+		return _dauer_text(0.0)
+	var weg := Sim.plan_route(target, von, ziel)
+	if weg.is_empty():
+		return ""
+	return _dauer_text(float(weg.size()) / Sim.WALK)
+
 ## Dauer im Menü: „ · ca. 12 s“ hinter dem Eintrag, damit man nach Zeit entscheiden kann.
 func _dauer_text(secs: float) -> String:
 	return Texte.t("plan.dauer") % maxi(1, roundi(secs))

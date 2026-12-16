@@ -58,6 +58,21 @@ func _person_kopf(c: Dictionary, schritte: Array) -> String:
 	return "[b]%s[/b]  [color=lightgreen]%s[/color]" % [c.name, Texte.t("plan.person_im_auto") % Sim.clock(ende)]
 
 ## Meilensteine aus der Simulation: Haupttür offen, Alarm aus, alle im Auto. Nur erreichte Ereignisse, ohne Fehler.
+## Wartezeit bis zu einem Meilenstein: Abstand zwischen dem Ende des Plans der Person und dem Eintreffen in der Vorschau.
+## Ist der Meilenstein in der Vorschau nicht erreicht, bleibt die Dauer offen.
+func _warte_text(ms: String) -> String:
+	var zeit := -1.0
+	for m in _meilensteine(_res):
+		if str(m.get("ms", "")) == ms:
+			zeit = float(m.t)
+	if zeit < 0.0:
+		return Texte.t("plan.dauer_offen")
+	var segs: Array = _res.get("segments", {}).get(_active, []) if _res != null else []
+	var stand := 0.0
+	if not segs.is_empty():
+		stand = float(segs[-1].end)
+	return _dauer_text(maxf(0.0, zeit - stand))
+
 func _meilensteine(res: Dictionary) -> Array:
 	var out: Array = []
 	var tuer: float = -1.0
@@ -78,7 +93,7 @@ func _meilensteine(res: Dictionary) -> Array:
 			if act.t == "MOVE" and act.get("board", false):
 				im_auto[c.id] = maxf(float(im_auto.get(c.id, 0.0)), ende)
 	if tuer >= 0.0:
-		out.append({"t": tuer, "text": Texte.t("ms.tuer_offen"), "color": Color(0.55, 0.8, 1.0)})
+		out.append({"t": tuer, "ms": "tuer_offen", "text": Texte.t("ms.tuer_offen"), "color": Color(0.55, 0.8, 1.0)})
 	# Probleme: Alarm und fehlgeschlagene Schritte, rot markiert
 	var ausgefallen := 0
 	for c in Game.team:
@@ -89,7 +104,7 @@ func _meilensteine(res: Dictionary) -> Array:
 	if float(res.get("alarm_time", -1.0)) >= 0.0:
 		out.append({"t": float(res.alarm_time), "text": Texte.t("ms.alarm"), "color": Color(1.0, 0.35, 0.35)})
 	if alarm >= 0.0:
-		out.append({"t": alarm, "text": Texte.t("ms.alarm_aus"), "color": Color(1.0, 0.75, 0.4)})
+		out.append({"t": alarm, "ms": "alarm_aus", "text": Texte.t("ms.alarm_aus"), "color": Color(1.0, 0.75, 0.4)})
 	if im_auto.size() == Game.team.size() and not Game.team.is_empty():
 		var letzter := 0.0
 		for t in im_auto.values():
@@ -840,9 +855,9 @@ func _on_map_click(cell: Vector2i) -> void:
 	_menu_entries.append_array(_object_entries(cell))
 	_menu_entries.append([Texte.t("plan.posten") + _dauer_text(GameData.POSTEN_DAUER_S), {"t": "POSTEN", "sec": GameData.POSTEN_DAUER_S}, true])
 	if target.points.has("eingangstuer") and Sim._v2i(target.points.eingangstuer) == cell:
-		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.tuer_offen"), {"t": "WARTE_AUF", "ms": "tuer_offen"}, true])
+		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.tuer_offen") + _warte_text("tuer_offen"), {"t": "WARTE_AUF", "ms": "tuer_offen"}, true])
 	if target.has("panel") and Sim._v2i(target.panel.pos) == cell:
-		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.alarm_aus"), {"t": "WARTE_AUF", "ms": "alarm_aus"}, true])
+		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.alarm_aus") + _warte_text("alarm_aus"), {"t": "WARTE_AUF", "ms": "alarm_aus"}, true])
 	if target.has("panel") and Sim._v2i(target.panel.pos) == cell:
 		_menu_entries.append([Texte.t("plan.bypass"), {"t": "TOOL", "tool": "bypass", "on": target.panel.id}, Game.tools_owned.has("bypass")])
 	for g in target.guards:
@@ -891,7 +906,7 @@ func _kampf_von(id: String) -> float:
 ## Menüeintrag für eine Wache: nicht möglich bei zu geringem Kampfsport, riskant im Grenzbereich.
 func _wache_eintrag(g: Dictionary, methode: String, name: String, werkzeug_da: bool = true) -> Array:
 	var chance := GameData.wache_chance(methode, _kampf_von(_active), float(g.get("kampf", 0)))
-	var label := name
+	var label := name + _dauer_text(Sim.wache_secs(methode, _kampf_von(_active), float(g.get("kampf", 0))))
 	if not werkzeug_da:
 		return [label, {"t": "NEUTRALIZE", "guard": g.id, "method": methode}, false]
 	if chance <= 0.0:
@@ -904,9 +919,10 @@ func _wache_eintrag(g: Dictionary, methode: String, name: String, werkzeug_da: b
 
 ## Walk-Eintrag: ist ein Weg durch eine Tür blockiert, die noch zu ist, bleibt der Eintrag gesperrt und nennt die Tür.
 func _weg_eintrag(tuer: String, act: Dictionary) -> Array:
+	var weg := _weg_text(act)
 	if tuer == "":
-		return [Texte.t("plan.hierher_gehen"), act, true]
-	return [Texte.t("plan.tuer_zuerst") % Texte.t(GameData.name_von(tuer)), act, false]
+		return [Texte.t("plan.hierher_gehen") + weg, act, true]
+	return [Texte.t("plan.tuer_zuerst") % Texte.t(GameData.name_von(tuer)) + weg, act, false]
 
 func _on_menu_pick(i: int) -> void:
 	var e: Array = _menu_entries[i]
