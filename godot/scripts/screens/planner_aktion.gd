@@ -250,6 +250,10 @@ func _refresh_team() -> void:
 		row.add_child(b)
 		_team_box.add_child(row)
 		_team_btns[c.id] = b
+		# Wartet die Person auf einen Zustand, steht das in der Teamkarte (sonst übersieht man es leicht)
+		for act in plans.get(c.id, []):
+			if str(act.get("t", "")) == "WARTE_AUF":
+				_team_box.add_child(_l("    " + Texte.t("plan.wartet_auf") % Texte.t("ms." + str(act.get("ms", ""))), 12, Color(0.92, 0.85, 0.55)))
 	if not Game.driver.is_empty():
 		_team_box.add_child(_l(Texte.t("plan.fahrer_zeile") % [Game.driver.name, int(Game.driver.skills.get("FAHREN", 0))], 12, Color(0.85, 0.85, 0.9)))
 	# Teamgröße mit Kosten (sofort) und voraussichtlicher Zeit (nach der ersten Vorschau): die Abwägung bewusst treffen
@@ -864,6 +868,23 @@ func _on_map_click(cell: Vector2i) -> void:
 		if Sim._v2i(g.start) == cell:
 			_menu_entries.append(_wache_eintrag(g, "knock", Texte.t("plan.wache_niederschlagen")))
 			_menu_entries.append(_wache_eintrag(g, "chloroform", Texte.t("plan.chloroform"), Game.tools_owned.has("chloroform")))
+	_zeige_menu()
+
+## Klick auf eine Person im Grundriss: sie wird gewählt, und ihr Menü bietet die Wartebefehle an.
+## Warten ist eine Handlung der Person, nicht des Feldes (der Klick auf das Feld der Tür wäre schwer zu finden).
+func _on_person_click(id: String) -> void:
+	_on_pick(id)
+	_menu_entries = []
+	if target.points.has("eingangstuer"):
+		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.tuer_offen") + _warte_text("tuer_offen"), {"t": "WARTE_AUF", "ms": "tuer_offen"}, true])
+	if target.has("panel"):
+		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.alarm_aus") + _warte_text("alarm_aus"), {"t": "WARTE_AUF", "ms": "alarm_aus"}, true])
+	if _menu_entries.is_empty():
+		return
+	_zeige_menu()
+
+## Baut das Aktionsmenü aus _menu_entries auf und öffnet es an der Mausposition.
+func _zeige_menu() -> void:
 	if _menu == null:
 		_menu = PopupMenu.new()
 		_menu.add_theme_font_size_override("font_size", 13)

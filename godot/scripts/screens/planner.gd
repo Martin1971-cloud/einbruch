@@ -196,7 +196,7 @@ func _center_column() -> Control:
 	_grid.cell_clicked.connect(_on_map_click)
 	_grid.point_clicked.connect(func(f: Vector2i) -> void: _click_fine = f)
 	_grid.describe = _describe
-	_grid.person_clicked.connect(_on_pick)
+	_grid.person_clicked.connect(_on_person_click)
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inner.add_child(_grid)
