@@ -142,6 +142,8 @@ func step(dt: float) -> void:
 	if status != "RUNNING":
 		return
 	time += dt
+	if einstieg_time < 0.0 and _jemand_drinnen():
+		einstieg_time = time
 	if alarm_active:
 		_dispatch_patrols()
 	if time > TIMEOUT:

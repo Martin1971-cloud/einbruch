@@ -175,6 +175,8 @@ func _meilenstein_erreicht(ms: String) -> bool:
 			return open_cells.has(_cell_of({"on": "eingangstuer"}, "on"))
 		"alarm_aus":
 			return not alarm_active
+		"einstieg":
+			return einstieg_time >= 0.0
 	return false
 
 func _goal_name(a: Dictionary) -> String:

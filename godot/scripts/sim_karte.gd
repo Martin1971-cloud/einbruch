@@ -125,6 +125,8 @@ var frames: Array = []        # Momentaufnahme jede Sekunde (für die 2D-Wiederg
 var noise_log: Array = []     # Geräusche: {t, x, y, db}
 
 var alarm_time := -1.0
+## Erster Moment, in dem eine Person im Gebäude steht (Meilenstein "einstieg"), -1 solange niemand drin ist.
+var einstieg_time := -1.0
 
 # Lärm und Streifgänge (Original: player.c, PD.currLoudness / tcAlarmByLoudness / tcAlarmByPatrol)
 const LOUD_STD := 5.0          # PLANING_LOUDNESS_STD: Grundlautstärke einer Person
@@ -813,8 +815,16 @@ func result() -> Dictionary:
 		"frames": frames,
 		"noise": noise_log,
 		"alarm_time": alarm_time,
+		"einstieg_time": einstieg_time,
 		"crew": _crew_info(),
 	}
+
+## Steht eine Person innerhalb des Gebäudes? Innen ist, was man vom Außenbereich aus nicht ohne Tür oder Fenster erreicht.
+func _jemand_drinnen() -> bool:
+	for c in crew:
+		if not _aussen_feld.has(Vector2i(floori(c.pos.x), floori(c.pos.y))):
+			return true
+	return false
 
 func _used_map() -> Dictionary:
 	var out := {}

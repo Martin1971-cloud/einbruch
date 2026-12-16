@@ -3,7 +3,8 @@ extends Control
 
 signal cell_clicked(cell: Vector2i)
 signal point_clicked(fine: Vector2i)   # genaue Stelle in Unterfeldern (vor cell_clicked)
-signal person_clicked(id: String)  # Klick auf eine Person im Grundriss (wählt sie aus)
+signal person_clicked(id: String, cell: Vector2i)  # Klick auf eine Person im Grundriss (wählt sie aus, öffnet ihr Menü)
+signal stack_clicked(ids: Array, cell: Vector2i)  # Klick auf ein Feld mit mehreren Personen: Auswahl
 signal step_clicked(crew_id: String, index: int)  # Klick auf eine Aktionsmarke: der Schritt wird gewählt
 signal step_hovered(crew_id: String, index: int)  # Mauszeiger über einer Marke (leer und -1, wenn keine)
 var _hover_step := {}  # zuletzt gemeldete Marke, damit nur Wechsel gemeldet werden

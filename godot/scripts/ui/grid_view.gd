@@ -93,14 +93,12 @@ func _click(pos: Vector2) -> void:
 		for c in team:
 			if Sim._v2i(c.start) == here:
 				on_cell.append(c.id)
-		# Auf dem Wagenfeld stehen am Start alle: Ist die gewählte Person dort, öffnet ein Klick das Wagenmenü
-		var car_cell := Sim._v2i(target.points.fluchtwagen) if target.has("points") and target.points.has("fluchtwagen") else Vector2i(-1, -1)
-		if here == car_cell and on_cell.has(selected_id):
-			cell_clicked.emit(here)
-			return
+		# Ein Feld mit mehreren Personen fragt nach, welche gemeint ist; sonst öffnet die Person ihr Menü (mit den Feldaktionen)
 		if not on_cell.is_empty() and target.has("points"):
-			var idx := on_cell.find(selected_id)
-			person_clicked.emit(on_cell[(idx + 1) % on_cell.size()])
+			if on_cell.size() > 1:
+				stack_clicked.emit(on_cell, here)
+			else:
+				person_clicked.emit(on_cell[0], here)
 			return
 		cell_clicked.emit(here)
 

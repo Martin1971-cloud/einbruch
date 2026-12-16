@@ -105,6 +105,8 @@ func _meilensteine(res: Dictionary) -> Array:
 		out.append({"t": float(res.alarm_time), "text": Texte.t("ms.alarm"), "color": Color(1.0, 0.35, 0.35)})
 	if alarm >= 0.0:
 		out.append({"t": alarm, "ms": "alarm_aus", "text": Texte.t("ms.alarm_aus"), "color": Color(1.0, 0.75, 0.4)})
+	if float(res.get("einstieg_time", -1.0)) >= 0.0:
+		out.append({"t": float(res.einstieg_time), "ms": "einstieg", "text": Texte.t("ms.einstieg"), "color": Color(0.75, 0.9, 0.6)})
 	if im_auto.size() == Game.team.size() and not Game.team.is_empty():
 		var letzter := 0.0
 		for t in im_auto.values():
@@ -825,6 +827,39 @@ func _show_hint(id: String) -> void:
 	dlg.ok_button_text = Texte.t("hint.verstanden")
 	UI.dialog_zeigen(self, dlg, 460)
 
+## Aktionen auf einem Feld (Gehen, Einsteigen, Tür, Treppe, Posten, Wachen) für die gewählte Person.
+func _feld_eintraege(cell: Vector2i) -> Array:
+	var eintraege: Array = []
+	# Freier Punkt: genau dorthin gehen, wenn er begehbar ist (Wände, Fenster, Vitrinen und Türen sind nicht erlaubt)
+	var f := _click_fine
+	if f.x >= 0 and Sim.plan_tile(target, f) in ["o", "."]:
+		var tuer_f := _tuer_im_weg(Vector2i(floori(f.x / float(Sim.SUB)), floori(f.y / float(Sim.SUB))))
+		eintraege.append(_weg_eintrag(tuer_f, {"t": "MOVE", "fine": [f.x, f.y]}))
+	elif _walkable(cell):
+		var tuer := _tuer_im_weg(cell)
+		eintraege.append(_weg_eintrag(tuer, {"t": "MOVE", "cell": [cell.x, cell.y]}))
+	# Am Fluchtwagen: einsteigen = Plan beenden (Original: Rückkehr zum Wagen, plLivingsPosAtCar)
+	if _am_wagen(cell):
+		eintraege.append([Texte.t("plan.einsteigen"), {"t": "BOARD"}, true])
+	# Treppenfeld: die Person steigt auf die andere Etage (8 s)
+	for pr in target.get("treppen", []):
+		if cell == Vector2i(int(pr[0]), int(pr[1])) or cell == Vector2i(int(pr[2]), int(pr[3])):
+			# Vom Treppenende aus starten, das der Person am nächsten liegt (sonst läuft sie zum Ende auf der anderen Etage)
+			var stand: Vector2i = _stand_after(_active).cell
+			var ende_a := Vector2i(int(pr[0]), int(pr[1]))
+			var ende_b := Vector2i(int(pr[2]), int(pr[3]))
+			var nahe := ende_a if absi(ende_a.x - stand.x) + absi(ende_a.y - stand.y) <= absi(ende_b.x - stand.x) + absi(ende_b.y - stand.y) else ende_b
+			eintraege.append([Texte.t("plan.treppe_steigen"), {"t": "TREPPE", "approach": [nahe.x, nahe.y]}, true])
+	eintraege.append_array(_object_entries(cell))
+	eintraege.append([Texte.t("plan.posten") + _dauer_text(GameData.POSTEN_DAUER_S), {"t": "POSTEN", "sec": GameData.POSTEN_DAUER_S}, true])
+	if target.has("panel") and Sim._v2i(target.panel.pos) == cell:
+		eintraege.append([Texte.t("plan.bypass"), {"t": "TOOL", "tool": "bypass", "on": target.panel.id}, Game.tools_owned.has("bypass")])
+	for g in target.guards:
+		if Sim._v2i(g.start) == cell:
+			eintraege.append(_wache_eintrag(g, "knock", Texte.t("plan.wache_niederschlagen")))
+			eintraege.append(_wache_eintrag(g, "chloroform", Texte.t("plan.chloroform"), Game.tools_owned.has("chloroform")))
+	return eintraege
+
 func _on_map_click(cell: Vector2i) -> void:
 	if _active == "" and not Game.team.is_empty():
 		_on_pick(Game.team[0].id)
@@ -835,52 +870,45 @@ func _on_map_click(cell: Vector2i) -> void:
 	for pr in target.get("treppen", []):
 		if cell == Vector2i(int(pr[0]), int(pr[1])) or cell == Vector2i(int(pr[2]), int(pr[3])):
 			_show_hint.call_deferred("treppe")
-	_menu_entries = []
-	# Freier Punkt: genau dorthin gehen, wenn er begehbar ist (Wände, Fenster, Vitrinen und Türen sind nicht erlaubt)
-	var f := _click_fine
-	if f.x >= 0 and Sim.plan_tile(target, f) in ["o", "."]:
-		var tuer_f := _tuer_im_weg(Vector2i(floori(f.x / float(Sim.SUB)), floori(f.y / float(Sim.SUB))))
-		_menu_entries.append(_weg_eintrag(tuer_f, {"t": "MOVE", "fine": [f.x, f.y]}))
-	elif _walkable(cell):
-		var tuer := _tuer_im_weg(cell)
-		_menu_entries.append(_weg_eintrag(tuer, {"t": "MOVE", "cell": [cell.x, cell.y]}))
-	# Am Fluchtwagen: einsteigen = Plan beenden (Original: Rückkehr zum Wagen, plLivingsPosAtCar)
-	if _am_wagen(cell):
-		_menu_entries.append([Texte.t("plan.einsteigen"), {"t": "BOARD"}, true])
-	# Treppenfeld: die Person steigt auf die andere Etage (8 s)
-	for pr in target.get("treppen", []):
-		if cell == Vector2i(int(pr[0]), int(pr[1])) or cell == Vector2i(int(pr[2]), int(pr[3])):
-			# Vom Treppenende aus starten, das der Person am nächsten liegt (sonst läuft sie zum Ende auf der anderen Etage)
-			var stand: Vector2i = _stand_after(_active).cell
-			var ende_a := Vector2i(int(pr[0]), int(pr[1]))
-			var ende_b := Vector2i(int(pr[2]), int(pr[3]))
-			var nahe := ende_a if absi(ende_a.x - stand.x) + absi(ende_a.y - stand.y) <= absi(ende_b.x - stand.x) + absi(ende_b.y - stand.y) else ende_b
-			_menu_entries.append([Texte.t("plan.treppe_steigen"), {"t": "TREPPE", "approach": [nahe.x, nahe.y]}, true])
-	_menu_entries.append_array(_object_entries(cell))
-	_menu_entries.append([Texte.t("plan.posten") + _dauer_text(GameData.POSTEN_DAUER_S), {"t": "POSTEN", "sec": GameData.POSTEN_DAUER_S}, true])
-	if target.points.has("eingangstuer") and Sim._v2i(target.points.eingangstuer) == cell:
-		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.tuer_offen") + _warte_text("tuer_offen"), {"t": "WARTE_AUF", "ms": "tuer_offen"}, true])
-	if target.has("panel") and Sim._v2i(target.panel.pos) == cell:
-		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.alarm_aus") + _warte_text("alarm_aus"), {"t": "WARTE_AUF", "ms": "alarm_aus"}, true])
-	if target.has("panel") and Sim._v2i(target.panel.pos) == cell:
-		_menu_entries.append([Texte.t("plan.bypass"), {"t": "TOOL", "tool": "bypass", "on": target.panel.id}, Game.tools_owned.has("bypass")])
-	for g in target.guards:
-		if Sim._v2i(g.start) == cell:
-			_menu_entries.append(_wache_eintrag(g, "knock", Texte.t("plan.wache_niederschlagen")))
-			_menu_entries.append(_wache_eintrag(g, "chloroform", Texte.t("plan.chloroform"), Game.tools_owned.has("chloroform")))
+	_menu_entries = _feld_eintraege(cell)
 	_zeige_menu()
 
-## Klick auf eine Person im Grundriss: sie wird gewählt, und ihr Menü bietet die Wartebefehle an.
-## Warten ist eine Handlung der Person, nicht des Feldes (der Klick auf das Feld der Tür wäre schwer zu finden).
-func _on_person_click(id: String) -> void:
+## Klick auf eine Person im Grundriss: sie wird gewählt. Ihr Menü hat die Feldaktionen und die Wartebefehle.
+## Der Weg auf das eigene Feld entfällt, die Person steht schon dort.
+func _on_person_click(id: String, cell: Vector2i) -> void:
 	_on_pick(id)
+	var stand: Vector2i = _stand_after(id).cell
 	_menu_entries = []
+	for e in _feld_eintraege(cell):
+		if str(e[1].get("t", "")) == "MOVE" and _weg_zielfeld(e[1]) == stand:
+			continue
+		_menu_entries.append(e)
+	# Warten ist eine Handlung der Person und steht daher nur im Personenmenü
 	if target.points.has("eingangstuer"):
 		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.tuer_offen") + _warte_text("tuer_offen"), {"t": "WARTE_AUF", "ms": "tuer_offen"}, true])
 	if target.has("panel"):
 		_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.alarm_aus") + _warte_text("alarm_aus"), {"t": "WARTE_AUF", "ms": "alarm_aus"}, true])
+	_menu_entries.append([Texte.t("plan.warte_auf") % Texte.t("ms.einstieg") + _warte_text("einstieg"), {"t": "WARTE_AUF", "ms": "einstieg"}, true])
 	if _menu_entries.is_empty():
 		return
+	_zeige_menu()
+
+## Zielfeld eines Weges (Feld oder Unterfeld), für den Vergleich mit dem Standort.
+func _weg_zielfeld(act: Dictionary) -> Vector2i:
+	if act.has("cell"):
+		return Vector2i(int(act.cell[0]), int(act.cell[1]))
+	if act.has("fine"):
+		return Vector2i(floori(float(act.fine[0]) / Sim.SUB), floori(float(act.fine[1]) / Sim.SUB))
+	return Vector2i(-1, -1)
+
+## Mehrere Personen auf einem Feld: das Menü fragt, welche gemeint ist. Die Auswahl öffnet dann deren Menü.
+var _stapel_cell := Vector2i.ZERO
+
+func _on_stack_click(ids: Array, cell: Vector2i) -> void:
+	_stapel_cell = cell
+	_menu_entries = []
+	for id in ids:
+		_menu_entries.append([_crew_name(str(id)), {"t": "PERSON", "id": str(id)}, true])
 	_zeige_menu()
 
 ## Baut das Aktionsmenü aus _menu_entries auf und öffnet es an der Mausposition.
@@ -948,6 +976,9 @@ func _weg_eintrag(tuer: String, act: Dictionary) -> Array:
 func _on_menu_pick(i: int) -> void:
 	var e: Array = _menu_entries[i]
 	var act: Dictionary = e[1].duplicate(true)
+	if act.t == "PERSON":
+		_on_person_click(str(act.id), _stapel_cell)
+		return
 	if act.t == "BOARD":
 		# Einsteigen: den Wagen rufen (falls noch nicht geschehen) und zum Wagen gehen.
 		# Steht die Person schon am Wagen (letzter Weg dorthin), wird dieser Weg zum Einsteigen, sonst entsteht ein zweiter Weg.
