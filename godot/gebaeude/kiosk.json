@@ -1,0 +1,296 @@
+{
+  "deko": [
+    {
+      "kind": "pflanze",
+      "rect": [
+        208,
+        16,
+        224,
+        32
+      ]
+    },
+    {
+      "blick": "west",
+      "kind": "stuhl",
+      "rect": [
+        192,
+        48,
+        208,
+        64
+      ]
+    },
+    {
+      "kind": "rundtisch",
+      "rect": [
+        112,
+        32,
+        128,
+        48
+      ]
+    },
+    {
+      "blick": "ost",
+      "kind": "stuhl",
+      "rect": [
+        96,
+        32,
+        112,
+        48
+      ]
+    },
+    {
+      "blick": "nord",
+      "kind": "stuhl",
+      "rect": [
+        112,
+        48,
+        128,
+        64
+      ]
+    },
+    {
+      "kind": "pflanze",
+      "rect": [
+        112,
+        80,
+        128,
+        96
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "cplx": 20,
+      "id": "eingangstuer",
+      "locked": true,
+      "pos": [
+        8,
+        6
+      ],
+      "res": 20
+    },
+    {
+      "cplx": 15,
+      "id": "schaufenster",
+      "kind": "glas",
+      "locked": true,
+      "pos": [
+        5,
+        3
+      ],
+      "res": 15
+    }
+  ],
+  "fine": {
+    "bg": "o",
+    "h": 192,
+    "paint": [
+      [
+        96,
+        16,
+        224,
+        96,
+        "."
+      ],
+      [
+        80,
+        0,
+        240,
+        16,
+        "W"
+      ],
+      [
+        80,
+        0,
+        96,
+        112,
+        "W"
+      ],
+      [
+        224,
+        0,
+        240,
+        112,
+        "W"
+      ],
+      [
+        80,
+        96,
+        128,
+        112,
+        "W"
+      ],
+      [
+        144,
+        96,
+        240,
+        112,
+        "W"
+      ],
+      [
+        128,
+        96,
+        144,
+        112,
+        "D"
+      ],
+      [
+        80,
+        48,
+        96,
+        64,
+        "F"
+      ],
+      [
+        128,
+        16,
+        144,
+        32,
+        "S"
+      ],
+      [
+        176,
+        32,
+        192,
+        80,
+        "H"
+      ],
+      [
+        176,
+        48,
+        192,
+        64,
+        "K"
+      ],
+      [
+        96,
+        64,
+        112,
+        80,
+        "Z"
+      ],
+      [
+        96,
+        16,
+        112,
+        32,
+        "R"
+      ],
+      [
+        144,
+        64,
+        160,
+        80,
+        "U"
+      ]
+    ],
+    "sub": 16,
+    "w": 320
+  },
+  "loot": [
+    {
+      "id": "kasse",
+      "kat": "bargeld",
+      "pos": [
+        11,
+        2
+      ],
+      "value": 6000
+    },
+    {
+      "id": "deko_regal",
+      "kat": "deko",
+      "leer": true,
+      "open": false,
+      "pos": [
+        6,
+        1
+      ],
+      "size": "klein",
+      "value": 0,
+      "weight": 0.0
+    },
+    {
+      "id": "deko_zeitung",
+      "kat": "deko",
+      "leer": true,
+      "open": false,
+      "pos": [
+        6,
+        4
+      ],
+      "size": "klein",
+      "value": 0,
+      "weight": 0.0
+    },
+    {
+      "id": "safe",
+      "kat": "bargeld",
+      "parts": [
+        [
+          "ziel.kiosk.teil.safe.0",
+          16000
+        ],
+        [
+          "ziel.kiosk.teil.safe.1",
+          6000
+        ]
+      ],
+      "pos": [
+        8,
+        1
+      ],
+      "value": 22000
+    }
+  ],
+  "map": [
+    "oooooWWWWWWWWWWooooo",
+    "oooooW..S.....Wooooo",
+    "oooooW.....K..Wooooo",
+    "oooooW.....C..Wooooo",
+    "oooooW...U.C..Wooooo",
+    "oooooW........Wooooo",
+    "oooooWWWDWWWWWWooooo",
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo"
+  ],
+  "points": {
+    "aussen_eingang": [
+      8,
+      7
+    ],
+    "eingangstuer": [
+      8,
+      6
+    ],
+    "fluchtwagen": [
+      4,
+      7
+    ],
+    "kasse": [
+      11,
+      2
+    ],
+    "safe": [
+      8,
+      1
+    ],
+    "verkaufsraum": [
+      7,
+      3
+    ]
+  },
+  "rooms": [
+    {
+      "name": "ziel.kiosk.raum.1.name",
+      "pos": [
+        8,
+        3
+      ]
+    }
+  ],
+  "sensors": []
+}

@@ -20,7 +20,7 @@ func lies(text: String) -> Variant:
 	var wert = _wert()
 	_leer()
 	if _ok and _i < _t.length():
-		_fehler("Text nach dem Ende")
+		_fehler("text after the end")
 	return wert if _ok else null
 
 
@@ -29,7 +29,7 @@ func _wert() -> Variant:
 		return null
 	_leer()
 	if _i >= _t.length():
-		return _fehler("unerwartetes Textende")
+		return _fehler("unexpected end of text")
 	var c := _t[_i]
 	if c == "{":
 		return _objekt()
@@ -45,7 +45,7 @@ func _wert() -> Variant:
 		return null
 	if c == "-" or (c >= "0" and c <= "9"):
 		return _zahl()
-	return _fehler("unbekanntes Zeichen '%s'" % c)
+	return _fehler("unknown character '%s'" % c)
 
 
 func _objekt() -> Dictionary:
@@ -57,21 +57,21 @@ func _objekt() -> Dictionary:
 	while _ok:
 		_leer()
 		if _i >= _t.length() or _t[_i] != "\"":
-			_fehler("Schlüssel erwartet")
+			_fehler("key expected")
 			break
 		var schluessel = _text()
 		if not _ok:
 			break
 		_leer()
 		if not _zeichen(":"):
-			_fehler("':' erwartet")
+			_fehler("':' expected")
 			break
 		out[schluessel] = _wert()
 		_leer()
 		if _zeichen("}"):
 			break
 		if not _zeichen(","):
-			_fehler("',' oder '}' erwartet")
+			_fehler("',' or '}' expected")
 			break
 	return out
 
@@ -88,7 +88,7 @@ func _liste() -> Array:
 		if _zeichen("]"):
 			break
 		if not _zeichen(","):
-			_fehler("',' oder ']' erwartet")
+			_fehler("',' or ']' expected")
 			break
 	return out
 
@@ -123,8 +123,8 @@ func _text() -> Variant:
 				out += char(_t.substr(_i, 4).hex_to_int())
 				_i += 4
 			_:
-				return _fehler("unbekannte Escape-Folge '\\%s'" % e)
-	return _fehler("Text ohne schließendes Anführungszeichen")
+				return _fehler("unknown escape sequence '\\%s'" % e)
+	return _fehler("text without closing quote")
 
 
 func _zahl() -> Variant:
@@ -140,7 +140,7 @@ func _zahl() -> Variant:
 			return roh.to_float()
 	elif roh.is_valid_int():
 		return roh.to_int()
-	return _fehler("ungültige Zahl '%s'" % roh)
+	return _fehler("invalid number '%s'" % roh)
 
 
 func _leer() -> void:
@@ -164,6 +164,6 @@ func _passt(wort: String) -> bool:
 
 func _fehler(meldung: String) -> Variant:
 	if _ok:
-		fehler = "%s bei Zeichen %d" % [meldung, _i]
+		fehler = "%s at character %d" % [meldung, _i]
 	_ok = false
 	return null

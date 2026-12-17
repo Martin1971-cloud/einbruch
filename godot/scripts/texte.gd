@@ -895,9 +895,11 @@ const TABELLE := {
 		"editor.stuecke": "%d Stücke",
 		"editor.status.ungueltig": " · %d an ungültiger Stelle (rot)",
 		"editor.speichern.ungueltig": "Speichern abgebrochen: %d Stück(e) stehen an einer ungültigen Stelle (rot)",
-		"editor.speichern.geaendert": "Speichern abgebrochen: data.gd wurde seit dem Laden geändert",
+		"editor.speichern.geaendert": "Speichern abgebrochen: die Layout-Datei wurde seit dem Laden geändert",
 		"editor.grund.ausserhalb": "außerhalb",
 		"editor.grund.ueberschneidet": "überschneidet",
+		"editor.grund.beute": "Beute",
+		"editor.speichern.gespeichert": "gespeichert · Spiel neu starten, damit die Anordnung erscheint",
 	},
 	"en": {
 		"plan.entriegeln": "unlock",
@@ -1830,9 +1832,11 @@ const TABELLE := {
 		"editor.stuecke": "%d pieces",
 		"editor.status.ungueltig": " · %d in an invalid place (red)",
 		"editor.speichern.ungueltig": "Save cancelled: %d piece(s) in an invalid place (red)",
-		"editor.speichern.geaendert": "Save cancelled: data.gd changed since it was loaded",
+		"editor.speichern.geaendert": "Save cancelled: the layout file changed since it was loaded",
 		"editor.grund.ausserhalb": "outside",
 		"editor.grund.ueberschneidet": "overlaps",
+		"editor.grund.beute": "loot",
+		"editor.speichern.gespeichert": "saved · restart the game to see the layout",
 	},
 }
 

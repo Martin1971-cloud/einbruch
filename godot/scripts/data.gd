@@ -486,10 +486,44 @@ static func _mit_beute(ziele: Dictionary) -> Dictionary:
 	return out
 
 
+## Gebäude-Layouts (Grundriss, Türen, Beute, Deko usw.) liegen als JSON in gebaeude/<id>.json.
+## Die Datei fügt sich in den Eintrag des Gebäudes ein. Die Deko-Liste steht nur bei Gebäuden mit Deko.
+static func layout_pfad(zid: String) -> String:
+	return "res://gebaeude/%s.json" % zid
+
+
+static func layout(zid: String) -> Dictionary:
+	return JsonLesen.new().lies(FileAccess.get_file_as_string(layout_pfad(zid)))
+
+
+static func _mit_layout(basis: Dictionary) -> Dictionary:
+	var out := {}
+	for zid in basis:
+		var z: Dictionary = basis[zid].duplicate(true)
+		var daten := layout(zid)
+		for k in daten:
+			if k != "deko":
+				z[k] = daten[k]
+		out[zid] = z
+	return out
+
+
+static func _deko_aus_layout(basis: Dictionary) -> Dictionary:
+	var out := {}
+	for zid in basis:
+		var deko: Array = layout(zid).get("deko", [])
+		if not deko.is_empty():
+			out[zid] = deko
+	return out
+
+
+static var ZIELE_ROH := _mit_layout(ZIELE_BASIS)
+static var DEKO := _deko_aus_layout(ZIELE_BASIS)
+
 static var TARGETS := _mit_beute(ZIELE_ROH)
 
 
-const ZIELE_ROH := {
+const ZIELE_BASIS := {
 	"kiosk": {
 		"id": "kiosk",
 		"karte": [0.3, 0.62],  # Ort auf dem Stadtplan (Anteil Breite, Anteil Höhe)
@@ -505,64 +539,6 @@ const ZIELE_ROH := {
 		"desc": "ziel.kiosk.desc",
 		# Grundriss aus den Originaldaten (tools/make_kiosk_grundriss.py, TOBAETA0.DAT / TCBUILD.DAT).
 		# Pixel des Originals = Unterfelder (SUB 16). Ein Feld = 16 Pixel.
-		"map": [
-			"oooooWWWWWWWWWWooooo",
-			"oooooW..S.....Wooooo",
-			"oooooW.....K..Wooooo",
-			"oooooW.....C..Wooooo",
-			"oooooW...U.C..Wooooo",
-			"oooooW........Wooooo",
-			"oooooWWWDWWWWWWooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			],
-		"fine": {
-			"sub": 16, "w": 320, "h": 192, "bg": "o",
-			"paint": [
-					# Raster: 1 Feld = 16 Unterfelder, Wand = 1 Feld, Innenraum 8 x 5 Felder (Feldkarte oben)
-					[96, 16, 224, 96, "."],     # Innenraum
-					[80, 0, 240, 16, "W"],      # Nordwand
-					[80, 0, 96, 112, "W"],      # Westwand (Schaufenster in Zeile 3)
-					[224, 0, 240, 112, "W"],    # Ostwand
-					[80, 96, 128, 112, "W"],    # Südwand links der Tür
-					[144, 96, 240, 112, "W"],   # Südwand rechts der Tür
-					[128, 96, 144, 112, "D"],   # Eingangstür: 1 Feld, Südwand, Mitte
-					[80, 48, 96, 64, "F"],      # Schaufenster (Glas): ein Feld in der Westwand, von außen mit dem Glasschneider öffnen
-					[128, 16, 144, 32, "S"],    # Wertschrank: 1 x 1 Feld an der Nordwand, Vorderseite nach Süden
-					[176, 32, 192, 80, "H"],    # Theke: 1 x 3 Felder, Mitte des Raums an der Ostseite (Kasse vorn, Verkäufer dahinter)
-					[176, 48, 192, 64, "K"],    # Kasse auf der Mitte der Theke
-					[96, 64, 112, 80, "Z"],     # Zeitungsständer an der Westwand, Feld (6,4): in der Südreihe würde die Vorderwand die Figur und das Stück verdecken
-					[96, 16, 112, 32, "R"],     # Regal in der Nordwestecke (Dekoration, Kollision wie Vitrine)
-				[144, 64, 160, 80, "U"],
-			],
-		},
-		"doors": [
-			{"pos": [8, 6], "id": "eingangstuer", "res": 20, "cplx": 20, "locked": true},
-			{"pos": [5, 3], "id": "schaufenster", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
-		],
-		"points": {
-			"aussen_eingang": [8, 7],
-			"eingangstuer": [8, 6],
-			"verkaufsraum": [7, 3],
-			"kasse": [11, 2],
-			"safe": [8, 1],
-			"fluchtwagen": [4, 7],
-		},
-		"rooms": [
-			{"name": "ziel.kiosk.raum.1.name", "pos": [8, 3]},
-		],
-		"sensors": [],
-		"loot": [
-			{"id": "kasse", "pos": [11, 2], "kat": "bargeld", "value": 6000},
-			# Wertschrank (Original: Geld 500 g und eine Zigarrenkiste 2 kg, im selben Behälter)
-			# Aufteilung: Geld 16.000 € (500 g), Zigarrenkiste 6.000 € (2 kg). Im Spiel ein Beutestück.
-			{"id": "deko_regal", "pos": [6, 1], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_zeitung", "pos": [6, 4], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "safe", "pos": [8, 1], "kat": "bargeld", "value": 22000, "parts": [["ziel.kiosk.teil.safe.0", 16000], ["ziel.kiosk.teil.safe.1", 6000]]},
-		],
 		"guards": [],
 		"facts": [
 			["Lage", "ziel.kiosk.fakt.Lage"],
@@ -592,202 +568,12 @@ const ZIELE_ROH := {
 		# Helligkeit des Innenbodens (1 = Standard 0,97). Holzdielen brauchen mehr Licht als die dunkle Kachel.
 		"boden_helligkeit": 1.3,
 		# Gehweg westlich des Gebäudes (Felder x0, y0, x1, y1), mit dem Belag des Vorplatzes
-		"vorplatz_rechtecke": [[0, 0, 2, 21]],
 		# Warme Lichtinseln im Erdgeschoss (Feld, Höhe über dem Boden in m, Helligkeit, Reichweite in m). Ohne Schatten.
-		"lichter": [
-			{"feld": [15, 6], "hoehe": 2.4, "energie": 1.6, "reichweite": 4.5},  # Lampe über der Kasse, aus der Ostseite durch die Mitteltür zu sehen
-			{"feld": [12, 7], "hoehe": 2.4, "energie": 1.4, "reichweite": 4.0},  # Warme Insel über der Sitzgruppe am Tisch
-		],
 		"name": "ziel.kuriositaet.name",
 		"info": "ziel.kuriositaet.info",
 		"desc": "ziel.kuriositaet.desc",
 		# Möbelbilder dieses Gebäudes: alte Möbelcodes zeigen auf die realistischen Bilder (Poly Haven, Cycles)
-		"typ_fuer_code": {"N": "pflanze_echt", "R": "regal_echt", "G": "schrank_echt", "H": "theke_echt"},
-		"bild_unter": {"pergamente": "tisch_echt"},  # Möbeltyp aus MOEBEL_BILD, Vierrichtungs-Sprite wie bei den anderen Tischen
-		"vitrinen_lang": [[80, 224, 160, 240]],  # Subfelder der langen Vitrine im Obergeschoss, eine Fläche statt fünf Kästen
 		# Grundriss nach dem Schema (Raster nach docs/RAUMREGELN.md). Erdgeschoss oben, Obergeschoss ab Zeile 12.
-		"map": [
-			"oooooooooooooooooooo",   # neue Außenreihe nördlich des Gebäudes: davor liegt das Nordfenster
-			"ooWWWWWWFWWWWWWWWWoo",
-			"ooWRR.....WRR.RR.Woo",
-			"ooW.......W......Woo",
-			"ooW...N.C.W......Woo",
-			"ooWT.C....W......Woo",
-			"ooWT......D....K.Foo",
-			"ooWT...C..W......Woo",
-			"ooW.......W......Woo",
-			"ooW.......W......Woo",
-			"ooWWWWWDWWWWWWWWWWoo",
-			"oo................oo",
-			"oo................oo",
-			"ooWWWWWWWWWWWWWWWWoo",
-			"ooW..CCCCC..RR...Woo",
-			"ooWT.............Foo",
-			"ooWT...ZZ........Woo",
-			"ooW..........CC..Woo",
-			"ooW..............Woo",
-			"ooW..............Woo",
-			"ooWWWWWWWWWFWWWWWWoo",
-		],
-		"fine": {
-			"sub": 16, "w": 320, "h": 336, "bg": "o",
-			"paint": [
-				[80, 32, 160, 48, "."],
-				[256, 32, 272, 48, "."],
-				[48, 48, 160, 64, "."],
-				[96, 64, 112, 80, "."],
-				[176, 48, 224, 64, "."],
-				[208, 48, 272, 64, "."],
-				[48, 64, 128, 80, "."],
-				[144, 64, 160, 80, "."],
-				[176, 64, 272, 80, "."],
-				[48, 80, 64, 96, "."],
-				[64, 80, 80, 96, "."],
-				[80, 80, 96, 96, "."],
-				[112, 80, 160, 96, "."],
-				[208, 80, 272, 96, "."],
-				[64, 96, 160, 112, "."],
-				[176, 96, 192, 112, "."],
-				[192, 96, 208, 112, "."],
-				[208, 96, 272, 112, "."],
-				[64, 112, 112, 128, "."],
-				[112, 112, 128, 128, "C"],
-				[128, 112, 160, 128, "."],
-				[176, 112, 192, 128, "."],
-				[208, 112, 224, 128, "."],
-				[224, 112, 240, 128, "."],
-				[240, 112, 272, 128, "."],
-				[48, 128, 160, 144, "."],
-				[176, 128, 192, 144, "."],
-				[208, 128, 272, 144, "."],
-				[192, 112, 208, 144, "H"],
-				[48, 144, 160, 160, "."],
-				[176, 144, 272, 160, "."],
-				[32, 176, 288, 192, "."],
-				[32, 192, 288, 208, "."],
-				[48, 224, 80, 240, "."],
-				[160, 224, 192, 240, "."],
-				[224, 224, 272, 240, "."],
-				[48, 240, 272, 256, "."],
-				[64, 256, 112, 272, "."],
-				[144, 256, 272, 272, "."],
-				[64, 272, 208, 288, "."],
-				[240, 272, 272, 288, "."],
-				[48, 288, 272, 304, "."],
-				[48, 304, 272, 320, "."],
-				[32, 16, 128, 32, "W"],
-				[128, 16, 144, 32, "F"],
-				[144, 16, 160, 32, "W"],
-				[160, 16, 288, 32, "W"],
-				[32, 32, 48, 48, "W"],
-				[48, 32, 80, 48, "R"],
-				[160, 32, 176, 48, "W"],
-				[176, 32, 224, 48, "."],
-				[224, 32, 256, 48, "R"],
-				[176, 32, 208, 48, "G"],
-				[272, 32, 288, 48, "W"],
-				[32, 48, 48, 64, "W"],
-				[160, 48, 176, 64, "W"],
-				[272, 48, 288, 64, "W"],
-				[32, 64, 48, 80, "W"],
-				[128, 64, 144, 80, "C"],
-				[160, 64, 176, 80, "W"],
-				[272, 64, 288, 80, "W"],
-				[32, 80, 48, 96, "W"],
-				[80, 80, 96, 96, "C"],
-				[96, 80, 112, 96, "."],
-				[176, 80, 208, 96, "."],
-				[160, 80, 176, 96, "W"],
-				[272, 80, 288, 96, "W"],
-				[32, 96, 48, 112, "W"],
-				[48, 96, 64, 112, "T"],
-				[160, 96, 176, 112, "D"],
-				[272, 96, 288, 112, "F"],
-				[32, 112, 48, 128, "W"],
-				[48, 112, 64, 128, "T"],
-				[48, 80, 64, 96, "T", 14],  # Kopf der Treppe: 6. Feld = Stufenzahl (OpenPlan3D-Standard 14), sonst aus der Höhe
-				[48, 128, 64, 144, "."],
-				[48, 144, 64, 160, "."],
-				[160, 112, 176, 128, "W"],
-				[240, 64, 256, 80, "."],
-				[240, 96, 256, 112, "K"],
-				[272, 112, 288, 128, "W"],
-				[32, 128, 48, 144, "W"],
-				[160, 128, 176, 144, "W"],
-				[272, 128, 288, 144, "W"],
-				[32, 144, 48, 160, "W"],
-				[160, 144, 176, 160, "W"],
-				[272, 144, 288, 160, "W"],
-				[32, 160, 112, 176, "W"],
-				[112, 160, 128, 176, "D"],
-				[128, 160, 288, 176, "W"],
-				[32, 208, 288, 224, "W"],
-				[32, 224, 48, 240, "W"],
-				[80, 224, 160, 240, "C"],
-				[192, 224, 224, 240, "R"],
-				[272, 224, 288, 240, "W"],
-				[32, 240, 48, 256, "W"],
-				[272, 240, 288, 256, "F"],
-				[32, 256, 48, 272, "W"],
-				[48, 256, 64, 272, "T"],
-				[112, 256, 144, 272, "."],
-				[272, 256, 288, 272, "W"],
-				[32, 272, 48, 288, "W"],
-				[48, 272, 64, 288, "T"],
-				[208, 272, 240, 288, "C"],
-				[272, 272, 288, 288, "W"],
-				[32, 288, 48, 304, "W"],
-				[272, 288, 288, 304, "W"],
-				[32, 304, 48, 320, "W"],
-				[272, 304, 288, 320, "W"],
-				[32, 320, 176, 336, "W"],
-				[176, 320, 192, 336, "F"],
-				[192, 320, 208, 336, "W"],
-				[208, 320, 288, 336, "W"],
-				[144, 32, 160, 48, "N"],
-				[128, 272, 160, 288, "Z"],
-			],
-		},
-		"doors": [
-			{"pos": [7, 10], "id": "eingangstuer", "res": 30, "cplx": 35, "locked": true, "stil": "haus"},
-			{"pos": [10, 6], "id": "mitteltuer", "res": 20, "cplx": 25, "locked": true},
-			{"pos": [8, 1], "id": "schaufenster", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
-			{"pos": [17, 6], "id": "fenster_ost_1", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
-			{"pos": [17, 15], "id": "fenster_ost_3", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
-			{"pos": [11, 20], "id": "fenster_sued_1", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
-		],
-		"points": {
-			"aussen_eingang": [7, 11],
-			"eingangstuer": [7, 10],
-			"verkaufsraum": [7, 7],
-			"kasse": [13, 7],
-			"mitteltuer": [10, 6],
-			"treppe_eg": [3, 6],
-			"treppe_og": [3, 16],
-			"fluchtwagen": [3, 11],
-		},
-		"rooms": [
-			{"name": "ziel.kuriositaet.raum.1.name", "pos": [7, 7]},
-			{"name": "ziel.kuriositaet.raum.2.name", "pos": [7, 16]},
-		],
-		"treppen": [[3, 6, 3, 16], [3, 7, 3, 17]],
-		"floors": [{"id": "eg", "name": "EG", "rows": [1, 13]}, {"id": "og", "name": "OG", "rows": [13, 21]}],
-		"sensors": [],
-		"loot": [
-			{"id": "kassette", "pos": [15, 6], "kat": "bargeld", "value": 20000},
-			{"id": "deko_regal", "pos": [4, 2], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_kommode_2", "pos": [12, 2], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_regal_4", "pos": [15, 2], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_vitrine", "pos": [8, 4], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "uhren", "pos": [4, 5], "kat": "schmuck", "value": 3000},
-			{"id": "besteck", "pos": [7, 7], "kat": "metall", "value": 2000},
-			{"id": "landschaft", "pos": [6, 2], "kat": "kunst", "value": 10000, "wall": true, "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png", "breite": 0.9},
-			{"id": "gemmen", "pos": [5, 14], "kat": "schmuck", "value": 7500},
-			{"id": "portraet", "pos": [3, 14], "kat": "kunst", "value": 12500, "wall": true, "bild": "res://assets/objekte/einrichtung/wandbild_portraet.png", "breite": 0.6},
-			{"id": "pergamente", "pos": [13, 17], "kat": "kunst", "value": 2500},
-			{"id": "deko_regal_3", "pos": [13, 14], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-			{"id": "deko_zeitung_2", "pos": [8, 17], "kat": "deko", "value": 0, "weight": 0.0, "size": "klein", "open": false, "leer": true},
-		],
 		"guards": [],
 		"facts": [
 			["Lage", "ziel.kuriositaet.fakt.Lage"],
@@ -817,98 +603,9 @@ const ZIELE_ROH := {
 		"name": "ziel.testhaus.name",
 		"info": "ziel.testhaus.info",
 		"desc": "ziel.testhaus.desc",
-		"map": [
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWWWWWWWWWWooo",
-			"ooW......W......Wooo",
-			"ooW.C....W......Wooo",
-			"ooW......W..C.V.Wooo",
-			"ooW......D......Wooo",
-			"ooW......W......Wooo",
-			"ooW.T..A.W......Wooo",
-			"ooW......W..Y...Wooo",
-			"ooWWWWDWWWWWWWWWWooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWWWWWWWWWWooo",
-			"ooW.............Wooo",
-			"ooW.C...........Wooo",
-			"ooW.............Wooo",
-			"ooW.............Wooo",
-			"ooW.............Wooo",
-			"ooW.T...........Wooo",
-			"ooW.............Wooo",
-			"ooWWWWWWWWWWWWWWWooo",
-			"oooooooooooooooooooo",
-		],
-		"fine": {
-			"sub": 16, "w": 320, "h": 384, "bg": "o",
-			"paint": [
-				[40, 40, 264, 168, "."],
-				[32, 32, 272, 40, "W"],
-				[32, 168, 272, 176, "W"],
-				[32, 40, 40, 168, "W"],
-				[264, 40, 272, 168, "W"],
-				[144, 40, 152, 96, "W"],
-				[144, 112, 152, 168, "W"],
-				[64, 128, 80, 144, "T"],   # Treppe EG (Halle), führt ins Obergeschoss
-				[88, 168, 104, 176, "D"],  # Eingangstür (Schloss)
-				[144, 96, 152, 112, "D"],  # Stahltür (Schneidbrenner oder Stethoskop)
-				[64, 64, 80, 80, "C"],     # Ausstellungskasten in der Halle
-				[192, 80, 208, 96, "C"],   # Ausstellungskasten im Tresorraum
-				[40, 232, 264, 360, "."],
-				[32, 224, 272, 232, "W"],
-				[32, 360, 272, 368, "W"],
-				[32, 232, 40, 360, "W"],
-				[264, 232, 272, 360, "W"],
-				[64, 320, 80, 336, "T"],   # Treppe OG
-				[64, 256, 80, 272, "C"],   # Münzvitrine im Obergeschoss
-				[224, 80, 240, 96, "V"],
-				[112, 128, 128, 144, "A"],
-				[192, 144, 208, 160, "Y"],
-			],
-		},
-		"doors": [
-			{"pos": [6, 10], "id": "eingangstuer", "res": 30, "cplx": 35, "locked": true},
-			{"pos": [9, 6], "id": "stahltuer", "res": 80, "cplx": 60, "locked": true, "kind": "stahl"},
-		],
 		 "panel": {"id": "alarmpanel", "pos": [3, 3], "res": 45, "cplx": 40},
-		"gesichert": ["stahltuer"],
-		"scheinwerfer": [[6, 11]],
-		"sirene": [9, 1],
-		"points": {
-			"aussen_eingang": [6, 11],
-			"eingangstuer": [6, 10],
-			"halle": [5, 6],
-			"stahltuer": [9, 6],
-			"tresorraum": [12, 7],
-			"alarmpanel": [3, 3],
-			"fluchtwagen": [3, 11],
-			"treppe_eg": [4, 8],
-			"treppe_og": [4, 20],
-			"obergeschoss": [6, 18],
-		},
-		"rooms": [
-			{"name": "ziel.testhaus.raum.1.name", "pos": [5, 6]},
-			{"name": "ziel.testhaus.raum.2.name", "pos": [12, 7]},
-			{"name": "ziel.testhaus.raum.3.name", "pos": [6, 18]},
-		],
 		# Treppe: EG-Feld [4, 8] und OG-Feld [4, 20] sind verbunden
-		"treppen": [[4, 8, 4, 20]],
 		# Etagen: Kartenzeilen von bis (ohne Ende). Ohne "floors" gibt es nur einen Grundriss.
-		"floors": [{"id": "eg", "name": "EG", "rows": [0, 13]}, {"id": "og", "name": "OG", "rows": [13, 24]}],
-		"sensors": [
-			{"name": "ziel.testhaus.sensor.1.name", "pos": [5, 8], "verzoegerung": 0.0, "threshold": 20.0},
-		],
-		"loot": [
-			{"id": "diamant", "pos": [4, 4], "kat": "schmuck", "value": 150000},
-			{"id": "goldbarren", "pos": [12, 5], "kat": "metall", "value": 240000},
-			{"id": "muenzen_og", "pos": [4, 16], "kat": "metall", "value": 80000},
-			# Gemälde hängt an der Wand: ohne Werkzeug abnehmbar (open), Bild wird als Wandbild gezeigt
-			{"id": "gemaelde", "pos": [3, 6], "kat": "kunst", "value": 60000, "open": true, "wall": true},
-		],
 		"guards": [
 			{"id": "g_tres", "name": "ziel.testhaus.wache.g_tres.name", "kampf": 50, "type": "INDOOR", "bild": "wache_innen", "start": [11, 8], "route": [[11, 8], [13, 8], [13, 4], [11, 4]], "vision": 6.0, "hearing": 15.0, "reaction": 4.0, "effizienz": 1.0, "dwell": 2.0},
 		],
@@ -1220,21 +917,3 @@ static func target_now(stufe: int, id: String) -> Dictionary:
 
 ## Einrichtung ohne Beute (Deko): nur zur Ansicht, nicht anklickbar, blockiert keine Wege.
 ## rect in Unterfeldern (1 Feld = 16), kind: tisch, stuhl, regal, bild, pflanze, kiste.
-const DEKO := {
-	"kiosk": [
-		{"kind": "pflanze", "rect": [208, 16, 224, 32]},  # Nordostecke, 1 Feld (Vorderwand verdeckt die Südreihe)
-		{"kind": "stuhl", "rect": [192, 48, 208, 64], "blick": "west"},  # Stuhl hinter der Theke, Lehne zur Wand, Sitz zur Theke
-		{"kind": "rundtisch", "rect": [112, 32, 128, 48]},               # runder Tisch in der Raummitte (Plan)
-		{"kind": "stuhl", "rect": [96, 32, 112, 48], "blick": "ost"},   # Stuhl westlich des Tisches, Sitz nach Osten zum Tisch
-		{"kind": "stuhl", "rect": [112, 48, 128, 64], "blick": "nord"}, # Stuhl südlich des Tisches, Sitz nach Norden zum Tisch
-		{"kind": "pflanze", "rect": [112, 80, 128, 96]},  # Südwestecke, Feld (7,5): frei zu den Nachbarn (Zeitungsständer liegt diagonal auf (6,4))
-	],
-	"kuriositaet": [
-		{"kind": "tisch", "typ": "tisch_echt", "rect": [240, 96, 256, 112]},  # Tisch für die Geldkassette, Feld (15,6) auf Höhe der Mitteltür: von dort aus zu sehen
-		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [256, 144, 272, 160]},  # Ostraum, Südostecke, Feld (16,9): Blickfang am Ende der Sitzecke
-		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [176, 64, 192, 80]},  # Ostraum, Südwestecke, Feld (11,9): Ecke an der Südwand, die Mitteltür (10,6) bleibt frei
-		{"kind": "pflanze", "typ": "pflanze_echt", "rect": [256, 256, 272, 272]},              # Pflanze Nr. 14, Ecke Südost
-		{"kind": "sessel", "typ": "sessel_echt", "rect": [256, 112, 272, 128], "blick": "ost"},  # Sessel an der Ostwand, Feld (16,7): Sitz zum Raum, neben der Lampe über der Kasse
-		{"kind": "bild", "rect": [268, 72, 272, 88], "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png"},  # Bild Nr. 7, Ostwand, zeigt in den Raum
-	],
-}

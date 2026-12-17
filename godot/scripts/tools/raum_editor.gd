@@ -5,16 +5,16 @@ extends Control
 ##
 ## Links der Grundriss. Ziehen verschiebt ein Stück und alles, was darauf oder darin liegt (Kasse auf dem Tisch,
 ## Beute im Regal). Rechts die Liste, das Eigenschaftenfeld (Blick, Lage) und Rückgängig/Wiederholen.
-## Speichern (Strg+S) schreibt in scripts/data.gd, nur wenn kein Stück an einer ungültigen Stelle steht.
+## Speichern (Strg+S) schreibt in gebaeude/<ziel>.json, nur wenn kein Stück an einer ungültigen Stelle steht.
 
 const ZIEL := "kuriositaet"
-const DATEI := "res://scripts/data.gd"
 const SEITE_BREITE := 300.0
 ## Anzeigename einer Art (Texte.t mit Schlüssel "editor.art.<art>")
 func _art_name(kind: String) -> String:
 	return Texte.t("editor.art." + kind)
 
-var _text := ""
+var _text := ""  # Dateiinhalt beim Laden, zum Erkennen fremder Änderungen
+var _layout: Dictionary = {}
 var _objekte: Array = []  # alles, was der Editor zeigt oder mitführt: deko, moebel, beute
 var _grid: Dictionary = {}
 var _rueckverlauf: Array = []  # Zustände vor jeder Änderung, für Rückgängig
@@ -40,14 +40,15 @@ var _status_anzeige: Label
 
 func _ready() -> void:
 	_baue_oberflaeche()
-	_lade(FileAccess.get_file_as_string(DATEI), "%s geladen")
+	_lade(FileAccess.get_file_as_string(RaumDaten.pfad(ZIEL)), "%s geladen")
 
 
 ## Stand aus dem Text der Datei übernehmen (beim Start und nach dem Speichern).
 func _lade(text: String, meldung: String) -> void:
 	_text = text
-	_objekte = RaumDaten.lies(text, ZIEL)
-	_grid = RaumDaten.grundriss(text, ZIEL)
+	_layout = JsonLesen.new().lies(text)
+	_objekte = RaumDaten.lies(_layout)
+	_grid = RaumDaten.grundriss(_layout)
 	_rueckverlauf.clear()
 	_vorverlauf.clear()
 	_auswahl = -1
@@ -354,13 +355,13 @@ func _speichern() -> void:
 		_status = Texte.t("editor.speichern.ungueltig") % ungueltig
 		_aktualisiere()
 		return
-	var text := FileAccess.get_file_as_string(DATEI)
-	if text != _text:
+	var pfad := RaumDaten.pfad(ZIEL)
+	if FileAccess.get_file_as_string(pfad) != _text:
 		_status = Texte.t("editor.speichern.geaendert")
 		_aktualisiere()
 		return
-	var neu := RaumDaten.schreibe(text, ZIEL, _objekte)
-	var datei := FileAccess.open(DATEI, FileAccess.WRITE)
+	var neu := JSON.stringify(RaumDaten.schreibe(_layout, _objekte), "  ")
+	var datei := FileAccess.open(pfad, FileAccess.WRITE)
 	datei.store_string(neu)
 	datei.close()
-	_lade(neu, "gespeichert in data.gd (%s) · Spiel neu starten, damit die Anordnung erscheint")
+	_lade(neu, Texte.t("editor.speichern.gespeichert"))

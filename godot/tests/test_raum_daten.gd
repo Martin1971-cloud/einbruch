@@ -1,5 +1,5 @@
 extends SceneTree
-## Raumeditor: Einrasten, Blickrichtung, Lesen und Schreiben der Einrichtung in data.gd, Konflikte, Gruppenverschieben.
+## Raumeditor: Einrasten, Blickrichtung, Lesen und Schreiben der Einrichtung in gebaeude/<ziel>.json, Konflikte, Gruppenverschieben.
 ## Aufruf: godot --headless --path . --script res://tests/test_raum_daten.gd
 var _fails := 0
 const ZIEL := "kuriositaet"
@@ -19,13 +19,6 @@ func _index(objekte: Array, art: String, kind: String, rect: Array) -> int:
 	return -1
 
 
-func _zeile_mit(text: String, teil: String) -> String:
-	for zeile in text.split("\n"):
-		if zeile.contains(teil):
-			return zeile
-	return ""
-
-
 func _init() -> void:
 	print("== Einrasten und Schritt ==")
 	_check(RaumDaten.einrasten(17.0, 16) == 16, "17 rastet auf 16 ein")
@@ -38,8 +31,8 @@ func _init() -> void:
 	_check(RaumDaten.blick_weiter("sued") == "west", "sued -> west")
 	_check(RaumDaten.blick_weiter("ost") == "sued", "ost -> sued (Kreis schließt sich)")
 
-	var text := FileAccess.get_file_as_string("res://scripts/data.gd")
-	var objekte := RaumDaten.lies(text, ZIEL)
+	var layout: Dictionary = JsonLesen.new().lies(FileAccess.get_file_as_string(RaumDaten.pfad(ZIEL)))
+	var objekte := RaumDaten.lies(layout)
 	var anzahl := {}
 	for o in objekte:
 		anzahl[o.art] = int(anzahl.get(o.art, 0)) + 1
@@ -47,9 +40,9 @@ func _init() -> void:
 	_check(int(anzahl.get("deko", 0)) == 6, "sechs Einrichtungsstücke aus der Dekoliste")
 	_check(int(anzahl.get("moebel", 0)) == 13, "dreizehn Möbel aus dem Grundrisscode")
 	_check(int(anzahl.get("beute", 0)) == 13, "dreizehn Beutestücke, ohne Türen und Fenster")
-	var grid := RaumDaten.grundriss(text, ZIEL)
+	var grid := RaumDaten.grundriss(layout)
 	_check(int(grid.w) == 320 and int(grid.h) == 336, "Grundriss hat die Größe aus den Daten")
-	_check(RaumDaten.schreibe(text, ZIEL, objekte) == text, "unveränderte Objekte ergeben den gleichen Text")
+	_check(JSON.stringify(RaumDaten.schreibe(layout, objekte)) == JSON.stringify(layout), "unveränderte Objekte ergeben das gleiche Layout")
 
 	print("== Schreiben ==")
 	var verschoben := objekte.duplicate(true)
@@ -63,29 +56,29 @@ func _init() -> void:
 	verschoben[tisch].rect = [224, 96, 240, 112]
 	verschoben[kasse].rect = [224, 96, 240, 112]
 	verschoben[kassette].rect = [224, 96, 240, 112]
-	var neu := RaumDaten.schreibe(text, ZIEL, verschoben)
-	_check(neu.split("\n").size() == text.split("\n").size() + 1, "das Möbel bekommt genau eine neue Zeile am Ende der Farbliste")
-	_check(_zeile_mit(neu, "\"rect\": [224, 96, 240, 112]").contains("tisch"), "der Tisch steht an der neuen Stelle, Kommentar bleibt")
-	_check(_zeile_mit(neu, "\"id\": \"kassette\"").contains("\"pos\": [14, 6]"), "die Kassette trägt die neue Feldposition")
-	_check(_zeile_mit(neu, "\"kind\": \"tisch\"").contains("# Tisch für die Geldkassette"), "Kommentare bleiben erhalten")
-	_check(neu.contains("[224, 96, 240, 112, \"K\"],"), "die Kasse steht als Farbfeld an der neuen Stelle, ans Ende gereiht")
-	_check(neu.contains("[240, 96, 256, 112, \".\"],"), "an der alten Stelle der Kasse liegt jetzt Boden")
+	var neu := RaumDaten.schreibe(layout, verschoben)
+	var paint_neu: Array = neu.fine.paint
+	_check(paint_neu.size() == layout.fine.paint.size() + 1, "das Möbel bekommt genau einen neuen Eintrag am Ende der Farbliste")
+	_check(neu.deko[verschoben[tisch].index].rect == [224, 96, 240, 112], "der Tisch steht an der neuen Stelle")
+	_check(neu.loot[verschoben[kassette].index].pos == [14, 6], "die Kassette trägt die neue Feldposition")
+	_check(paint_neu[-1] == [224, 96, 240, 112, "K"], "die Kasse steht als Farbfeld an der neuen Stelle, ans Ende gereiht")
+	_check(paint_neu[verschoben[kasse].index] == [240, 96, 256, 112, "."], "an der alten Stelle der Kasse liegt jetzt Boden")
 
-	var zurueck := RaumDaten.lies(neu, ZIEL)
+	var zurueck := RaumDaten.lies(neu)
 	_check(zurueck[_index(zurueck, "moebel", "kasse", [224, 96, 240, 112])].rect == [224, 96, 240, 112], "nach dem Lesen steht die Kasse an der neuen Stelle")
-	var grid_neu := RaumDaten.grundriss(neu, ZIEL)
+	var grid_neu := RaumDaten.grundriss(neu)
 	_check(char((grid_neu.zellen as PackedByteArray)[101 * 320 + 245]) == ".", "die alte Stelle ist danach Boden")
 	_check(char((grid_neu.zellen as PackedByteArray)[101 * 320 + 225]) == "K", "die neue Stelle trägt die Kasse")
 
 	var mit_blick := objekte.duplicate(true)
 	var sessel := _index(mit_blick, "deko", "sessel", [256, 112, 272, 128])
 	mit_blick[sessel].blick = "nord"
-	_check(_zeile_mit(RaumDaten.schreibe(text, ZIEL, mit_blick), "\"kind\": \"sessel\"").contains("\"blick\": \"nord\""), "neuer Blick wird geschrieben")
+	_check(RaumDaten.schreibe(layout, mit_blick).deko[mit_blick[sessel].index].get("blick") == "nord", "neuer Blick wird geschrieben")
 
 	var mit_feld := objekte.duplicate(true)
 	var pflanze := _index(mit_feld, "deko", "pflanze", [256, 144, 272, 160])
 	mit_feld[pflanze].blick = "sued"
-	_check(_zeile_mit(RaumDaten.schreibe(text, ZIEL, mit_feld), "[256, 144, 272, 160]").contains("\"blick\": \"sued\""), "Blick ohne vorheriges Feld wird eingefügt")
+	_check(RaumDaten.schreibe(layout, mit_feld).deko[mit_feld[pflanze].index].get("blick") == "sued", "Blick ohne vorheriges Feld wird eingefügt")
 
 	print("== Konflikte ==")
 	var kopie := objekte.duplicate(true)

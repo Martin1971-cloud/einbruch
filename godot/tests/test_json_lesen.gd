@@ -1,5 +1,5 @@
 extends SceneTree
-## Prüft den eigenen JSON-Leser: Zahlentypen, Texte, Fehler und den Grundriss-Stand aus data.gd.
+## Prüft den eigenen JSON-Leser: Zahlentypen, Texte, Fehler und den Grundriss-Stand der Gebäude-Layouts.
 
 var _fails := 0
 
@@ -72,7 +72,7 @@ func _init() -> void:
 	var zurueck = lesen(JSON.stringify(probe))
 	_check(_typgleich(probe, zurueck), "Hin- und Rückweg mit JSON.stringify")
 
-	# Der Grundriss-Stand aus data.gd übersteht den Hin- und Rückweg unverändert
+	# Der Grundriss-Stand der Gebäude-Layouts übersteht den Hin- und Rückweg unverändert
 	var d = load("res://scripts/data.gd")
 	var layout := ["map", "fine", "doors", "points", "rooms", "treppen", "floors", "sensors",
 		"vorplatz_rechtecke", "vitrinen_lang", "typ_fuer_code", "bild_unter", "lichter",
@@ -95,6 +95,6 @@ func _init() -> void:
 			alle_gleich = false
 			print("     Unterschied bei Deko ", zid)
 	_check(geprueft > 20, "Grundriss-Teile geprüft: %d" % geprueft)
-	_check(alle_gleich, "Grundriss-Teile aus data.gd bleiben typgleich")
+	_check(alle_gleich, "Grundriss-Teile der Gebäude-Layouts bleiben typgleich")
 
 	quit(1 if _fails > 0 else 0)
