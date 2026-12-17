@@ -100,6 +100,10 @@ func _init() -> void:
 	_check(RaumDaten.innen([240, 96, 256, 112], [240, 96, 256, 112]), "gleiche Rechtecke liegen ineinander")
 	_check(not RaumDaten.innen([240, 96, 272, 112], [240, 96, 256, 112]), "größeres Rechteck liegt nicht im kleineren")
 
+	print("== Speichern ==")
+	_check(RaumDaten.speicher_pfad(ZIEL, true) == RaumDaten.pfad(ZIEL), "im Editor wird in die Layout-Datei geschrieben")
+	_check(RaumDaten.speicher_pfad(ZIEL, false).begins_with("user://"), "in einer exportierten Version wird in den Benutzerordner geschrieben")
+
 	print("== Editor ==")
 	var editor: Control = load("res://scenes/tools/raum_editor.tscn").instantiate()
 	root.add_child(editor)

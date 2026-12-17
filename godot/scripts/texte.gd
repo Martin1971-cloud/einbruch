@@ -890,6 +890,7 @@ const TABELLE := {
 		"editor.blick.ost": "Ost",
 		"editor.hinweis": "Ziehen: verschieben · R: Blick · Pfeile: Schritt · Strg+Z / Strg+Y: zurück / vor · Esc: abwählen · Strg+S: speichern",
 		"editor.rueckgaengig": "Rückgängig",
+		"editor.zurueck": "Zurück ins Spiel",
 		"editor.wiederholen": "Wiederholen",
 		"editor.nichts_gewaehlt": "Nichts gewählt",
 		"editor.stuecke": "%d Stücke",
@@ -899,7 +900,8 @@ const TABELLE := {
 		"editor.grund.ausserhalb": "außerhalb",
 		"editor.grund.ueberschneidet": "überschneidet",
 		"editor.grund.beute": "Beute",
-		"editor.speichern.gespeichert": "gespeichert · Spiel neu starten, damit die Anordnung erscheint",
+		"editor.speichern.gespeichert": "gespeichert nach %s (%s) · Spiel neu starten, damit die Anordnung erscheint",
+		"debug.raumeditor": "Raumeditor",
 	},
 	"en": {
 		"plan.entriegeln": "unlock",
@@ -1827,6 +1829,7 @@ const TABELLE := {
 		"editor.blick.ost": "East",
 		"editor.hinweis": "Drag: move · R: view · arrows: step · Ctrl+Z / Ctrl+Y: undo / redo · Esc: deselect · Ctrl+S: save",
 		"editor.rueckgaengig": "Undo",
+		"editor.zurueck": "Back to game",
 		"editor.wiederholen": "Redo",
 		"editor.nichts_gewaehlt": "Nothing selected",
 		"editor.stuecke": "%d pieces",
@@ -1836,7 +1839,8 @@ const TABELLE := {
 		"editor.grund.ausserhalb": "outside",
 		"editor.grund.ueberschneidet": "overlaps",
 		"editor.grund.beute": "loot",
-		"editor.speichern.gespeichert": "saved · restart the game to see the layout",
+		"editor.speichern.gespeichert": "saved to %s (%s) · restart the game to see the layout",
+		"debug.raumeditor": "Room editor",
 	},
 }
 

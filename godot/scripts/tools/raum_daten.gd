@@ -44,6 +44,12 @@ static func pfad(ziel: String) -> String:
 	return GameData.layout_pfad(ziel)
 
 
+## Wohin gespeichert wird. Im Editor (Projektordner) direkt in die Layout-Datei. In einer exportierten Version ist
+## res:// nur lesbar, dort landet die Datei im Benutzerordner und muss von Hand nach gebaeude/ kopiert werden.
+static func speicher_pfad(ziel: String, im_editor: bool) -> String:
+	return pfad(ziel) if im_editor else "user://gebaeude_%s.json" % ziel
+
+
 static func _rect(a: Array) -> Array:
 	return [int(a[0]), int(a[1]), int(a[2]), int(a[3])]
 

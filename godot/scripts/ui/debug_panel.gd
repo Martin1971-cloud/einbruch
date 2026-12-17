@@ -35,6 +35,7 @@ static func zeile(main: Node) -> Array:
 		_gruppe(Texte.t("debug.g_system")),
 		UI.button(Texte.t("debug.reset"), func(): _g().reset(); main.go("town"), 150),
 		UI.button(Texte.t("debug.screenshot"), screenshot, 150),
+		UI.button(Texte.t("debug.raumeditor"), RaumEditor.oeffnen, 150),
 	]
 
 

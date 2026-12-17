@@ -9,6 +9,8 @@ extends Control
 
 const ZIEL := "kuriositaet"
 const SEITE_BREITE := 300.0
+const SZENE := "res://scenes/tools/raum_editor.tscn"
+const SPIEL_SZENE := "res://scenes/main.tscn"
 ## Anzeigename einer Art (Texte.t mit Schlüssel "editor.art.<art>")
 func _art_name(kind: String) -> String:
 	return Texte.t("editor.art." + kind)
@@ -65,6 +67,16 @@ func _sichtbar_anzahl() -> int:
 		if o.art != "beute":
 			n += 1
 	return n
+
+
+## Öffnet den Raumeditor von einer beliebigen Stelle des Spiels aus (nur in Debug-Versionen aufgerufen).
+static func oeffnen() -> void:
+	Engine.get_main_loop().change_scene_to_file(SZENE)
+
+
+## Zurück zum Spiel. Der Editor hat keinen eigenen Spielstand, daher startet das Spiel beim Titel neu.
+static func zurueck_ins_spiel() -> void:
+	Engine.get_main_loop().change_scene_to_file(SPIEL_SZENE)
 
 
 func _baue_oberflaeche() -> void:
@@ -127,6 +139,10 @@ func _baue_oberflaeche() -> void:
 	speichern.text = "Speichern (Strg+S)"
 	speichern.pressed.connect(_speichern)
 	seite.add_child(speichern)
+	var zurueck := Button.new()
+	zurueck.text = Texte.t("editor.zurueck")
+	zurueck.pressed.connect(zurueck_ins_spiel)
+	seite.add_child(zurueck)
 
 	_status_anzeige = _schrift("", 12, true)
 	seite.add_child(_status_anzeige)
@@ -361,7 +377,8 @@ func _speichern() -> void:
 		_aktualisiere()
 		return
 	var neu := JSON.stringify(RaumDaten.schreibe(_layout, _objekte), "  ")
-	var datei := FileAccess.open(pfad, FileAccess.WRITE)
+	var ziel_pfad := RaumDaten.speicher_pfad(ZIEL, OS.has_feature("editor"))
+	var datei := FileAccess.open(ziel_pfad, FileAccess.WRITE)
 	datei.store_string(neu)
 	datei.close()
-	_lade(neu, Texte.t("editor.speichern.gespeichert"))
+	_lade(neu, Texte.t("editor.speichern.gespeichert") % [ProjectSettings.globalize_path(ziel_pfad), "%s"])
