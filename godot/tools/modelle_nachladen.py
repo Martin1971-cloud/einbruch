@@ -122,9 +122,16 @@ def quelle(eintrag: tuple) -> str:
     return CDN + "poly-haven/" + datei + ".blend"
 
 
+def ziel_ordner(eintrag: tuple) -> str:
+    # RileyB3D liegt flach unter assets/moebel/rileyb3d/, Poly Haven Lite nach Gruppen unter polyhaven_lite/
+    if eintrag[0] == "rileyb3d":
+        return os.path.join(ZIEL, "rileyb3d")
+    return os.path.join(ZIEL, "polyhaven_lite", eintrag[0])
+
+
 def holen(eintrag: tuple, blender: str) -> None:
-    ordner, datei = eintrag[0], eintrag[1]
-    glb = os.path.join(ZIEL, ordner, datei + ".glb")
+    datei = eintrag[1]
+    glb = os.path.join(ziel_ordner(eintrag), datei + ".glb")
     if os.path.exists(glb):
         print("vorhanden:", datei)
         return
