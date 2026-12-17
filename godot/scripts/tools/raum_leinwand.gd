@@ -33,6 +33,17 @@ var _zieh_zeiger := Vector2.ZERO  # Zeiger beim Ziehen, in Unterfeldern
 var _zieh_rect: Array = []  # Lage des gezogenen Stücks vor dem Ziehen
 
 
+func _ready() -> void:
+	resized.connect(_passe_breite)
+
+
+## Die Leinwand ist genau so breit wie der Grundriss bei voller Höhe, damit die Seitenleiste direkt daneben steht.
+func _passe_breite() -> void:
+	if fh() == 0:
+		return
+	custom_minimum_size.x = fw() * (size.y - 2.0 * RAND) / fh() + 2.0 * RAND
+
+
 ## Grundriss und Einrichtung übernehmen.
 func einrichten(grid: Dictionary, liste: Array) -> void:
 	_grid = grid
@@ -43,6 +54,7 @@ func einrichten(grid: Dictionary, liste: Array) -> void:
 			var zeichen := char((grid.zellen as PackedByteArray)[y * int(grid.w) + x])
 			bild.set_pixel(x, y, FARBEN.get(zeichen, FARBE_SONST))
 	_tex = ImageTexture.create_from_image(bild)
+	_passe_breite()
 	queue_redraw()
 
 

@@ -106,10 +106,11 @@ static func schreibe(layout: Dictionary, objekte: Array) -> Dictionary:
 				var p: Array = o.rect
 				out.loot[o.index].pos = [floori(p[0] / float(Sim.SUB)), floori(p[1] / float(Sim.SUB))]
 			"moebel":
-				if o.rect == o.orig:
-					continue
-				paint[o.index] = [o.orig[0], o.orig[1], o.orig[2], o.orig[3], BODEN]
-				anhang.append([o.rect[0], o.rect[1], o.rect[2], o.rect[3], o.code])
+				if o.index < 0:
+					anhang.append([o.rect[0], o.rect[1], o.rect[2], o.rect[3], o.code])
+				elif o.rect != o.orig:
+					paint[o.index] = [o.orig[0], o.orig[1], o.orig[2], o.orig[3], BODEN]
+					anhang.append([o.rect[0], o.rect[1], o.rect[2], o.rect[3], o.code])
 	paint.append_array(anhang)
 	return out
 

@@ -104,6 +104,13 @@ func _init() -> void:
 	_check(RaumDaten.speicher_pfad(ZIEL, true) == RaumDaten.pfad(ZIEL), "im Editor wird in die Layout-Datei geschrieben")
 	_check(RaumDaten.speicher_pfad(ZIEL, false).begins_with("user://"), "in einer exportierten Version wird in den Benutzerordner geschrieben")
 
+	print("== Einfügen ==")
+	_check(not RaumAuswahl.fuer("kiosk").has("C"), "der Kiosk bietet keine Vitrinen an")
+	_check(RaumAuswahl.groesse("R") == Vector2i(2, 1), "ein Regal nimmt zwei Felder ein")
+	var neu_stueck := {"art": "moebel", "kind": "regal", "code": "R", "index": -1, "rect": [0, 0, 32, 16], "orig": [0, 0, 32, 16]}
+	var mit_neu := RaumDaten.schreibe(layout, objekte + [neu_stueck])
+	_check(mit_neu.fine.paint.size() == layout.fine.paint.size() + 1 and mit_neu.fine.paint[-1] == [0, 0, 32, 16, "R"], "ein neues Stück wird als Farbfeld ans Ende gereiht")
+
 	print("== Editor ==")
 	var editor: Control = load("res://scenes/tools/raum_editor.tscn").instantiate()
 	root.add_child(editor)
@@ -134,6 +141,9 @@ func _init() -> void:
 	editor.call("_waehle", sessel_index)
 	editor.call("_blick_gewaehlt", 2)
 	_check(editor.get("_objekte")[sessel_index].get("blick") == "nord", "Blick aus dem Eigenschaftenfeld wird übernommen")
+	var vor_einfuegen: int = editor.get("_objekte").size()
+	editor.call("_fuege_ein", "N")
+	_check(editor.get("_objekte").size() == vor_einfuegen + 1, "Einfügen legt ein Stück an der ersten freien Stelle an")
 	editor.queue_free()
 
 	print("")

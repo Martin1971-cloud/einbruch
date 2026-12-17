@@ -9,6 +9,7 @@ extends Control
 
 const ZIEL := "kuriositaet"
 const SEITE_BREITE := 300.0
+const TYPEN_BREITE := 160.0
 const SZENE := "res://scenes/tools/raum_editor.tscn"
 const SPIEL_SZENE := "res://scenes/main.tscn"
 ## Anzeigename einer Art (Texte.t mit Schlüssel "editor.art.<art>")
@@ -84,7 +85,7 @@ func _baue_oberflaeche() -> void:
 	haupt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(haupt)
 	_leinwand = RaumLeinwand.new()
-	_leinwand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_leinwand.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_leinwand.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_leinwand.mouse_filter = Control.MOUSE_FILTER_STOP
 	haupt.add_child(_leinwand)
@@ -147,6 +148,16 @@ func _baue_oberflaeche() -> void:
 	_status_anzeige = _schrift("", 12, true)
 	seite.add_child(_status_anzeige)
 	seite.add_child(_schrift(Texte.t("editor.hinweis"), 11, true))
+
+	var typen := VBoxContainer.new()
+	typen.custom_minimum_size.x = TYPEN_BREITE
+	typen.add_child(_schrift(Texte.t("editor.einfuegen.titel"), 16))
+	for code in RaumAuswahl.fuer(ZIEL):
+		var knopf := Button.new()
+		knopf.text = RaumDaten.MOEBEL_ARTEN[code]
+		knopf.pressed.connect(_fuege_ein.bind(code))
+		typen.add_child(knopf)
+	haupt.add_child(typen)
 
 
 func _schrift(text: String, groesse: int, umbrechen := false) -> Label:
@@ -226,6 +237,28 @@ func _aktualisiere_eigenschaften() -> void:
 
 
 ## Änderung vorbereiten: bisherigen Zustand für Rückgängig merken, Wiederholen verwerfen.
+## Fügt ein Möbel des Typs code an der ersten Stelle ein, an der es ohne Konflikt passt.
+func _fuege_ein(code: String) -> void:
+	var vorher := _objekte.duplicate(true)
+	var g := RaumAuswahl.groesse(code)
+	var sub := Sim.SUB
+	for fy in range(int(_grid.h) / sub):
+		for fx in range(int(_grid.w) / sub):
+			var r := [fx * sub, fy * sub, (fx + g.x) * sub, (fy + g.y) * sub]
+			_objekte.append({"art": "moebel", "kind": RaumDaten.MOEBEL_ARTEN[code], "code": code, "index": -1, "rect": r, "orig": r.duplicate()})
+			if RaumDaten.konflikte(_grid, _objekte, _objekte.size() - 1).is_empty():
+				_rueckverlauf.append(vorher)
+				_vorverlauf.clear()
+				_geaendert = true
+				_leinwand.einrichten(_grid, _objekte)
+				_aktualisiere()
+				_waehle(_objekte.size() - 1)
+				return
+			_objekte.pop_back()
+	_status = Texte.t("editor.einfuegen.kein_platz")
+	_aktualisiere()
+
+
 func _vor_aenderung() -> void:
 	_rueckverlauf.append(_objekte.duplicate(true))
 	_vorverlauf.clear()
