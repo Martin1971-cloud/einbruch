@@ -15,6 +15,23 @@ const GROESSE := {"N": Vector2i(1, 1), "K": Vector2i(1, 1), "Z": Vector2i(1, 1),
 const GROESSE_STANDARD := Vector2i(2, 1)
 
 
+## Bild je Typ aus den Spielgrafiken (Vorschau im Editor). Fehlt ein Bild, bleibt die Vorschau leer.
+const BILDER := {
+	"R": "res://assets/objekte/einrichtung/regal.png",
+	"H": "res://assets/objekte/einrichtung/theke_draufsicht.png",
+	"N": "res://assets/objekte/einrichtung/pflanze.png",
+	"P": "res://assets/objekte/einrichtung/schreibtisch.png",
+	"Z": "res://assets/objekte/einrichtung/zeitungsstaender.png",
+	"C": "res://assets/objekte/einrichtung/vitrine_korpus.png",
+	"S": "res://assets/objekte/einrichtung/safe_korpus.png",
+	"K": "res://assets/objekte/einrichtung/kasse_aufsatz.png",
+}
+
+
+static func bild(code: String) -> Texture2D:
+	return load(BILDER[code]) if BILDER.has(code) else null
+
+
 static func fuer(ziel: String) -> Array:
 	return PASSEND.get(ziel, ALLE)
 

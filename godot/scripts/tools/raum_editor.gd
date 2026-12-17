@@ -10,6 +10,7 @@ extends Control
 const ZIEL := "kuriositaet"
 const SEITE_BREITE := 300.0
 const TYPEN_BREITE := 160.0
+const VORSCHAU_BREITE := 180.0
 const SZENE := "res://scenes/tools/raum_editor.tscn"
 const SPIEL_SZENE := "res://scenes/main.tscn"
 ## Anzeigename einer Art (Texte.t mit Schlüssel "editor.art.<art>")
@@ -39,6 +40,10 @@ var _y: SpinBox
 var _rueck_knopf: Button
 var _vor_knopf: Button
 var _status_anzeige: Label
+var _typ := ""  # zuletzt gewählter Typ zum Einfügen
+var _vorschau: TextureRect
+var _einfuegen_knopf: Button
+var _entfernen_knopf: Button
 
 
 func _ready() -> void:
@@ -136,6 +141,11 @@ func _baue_oberflaeche() -> void:
 	knoepfe.add_child(_vor_knopf)
 	seite.add_child(knoepfe)
 
+	_entfernen_knopf = Button.new()
+	_entfernen_knopf.text = Texte.t("editor.entfernen")
+	_entfernen_knopf.pressed.connect(_entferne)
+	seite.add_child(_entfernen_knopf)
+
 	var speichern := Button.new()
 	speichern.text = "Speichern (Strg+S)"
 	speichern.pressed.connect(_speichern)
@@ -152,12 +162,26 @@ func _baue_oberflaeche() -> void:
 	var typen := VBoxContainer.new()
 	typen.custom_minimum_size.x = TYPEN_BREITE
 	typen.add_child(_schrift(Texte.t("editor.einfuegen.titel"), 16))
+	var vorschau := VBoxContainer.new()
+	vorschau.custom_minimum_size.x = VORSCHAU_BREITE
+	vorschau.add_child(_schrift(Texte.t("editor.einfuegen.vorschau"), 16))
+	_vorschau = TextureRect.new()
+	_vorschau.custom_minimum_size = Vector2(VORSCHAU_BREITE, VORSCHAU_BREITE)
+	_vorschau.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vorschau.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vorschau.add_child(_vorschau)
+	_einfuegen_knopf = Button.new()
+	_einfuegen_knopf.text = Texte.t("editor.einfuegen.knopf")
+	_einfuegen_knopf.disabled = true
+	_einfuegen_knopf.pressed.connect(func() -> void: _fuege_ein(_typ))
+	vorschau.add_child(_einfuegen_knopf)
 	for code in RaumAuswahl.fuer(ZIEL):
 		var knopf := Button.new()
 		knopf.text = RaumDaten.MOEBEL_ARTEN[code]
-		knopf.pressed.connect(_fuege_ein.bind(code))
+		knopf.pressed.connect(_typ_gewaehlt.bind(code))
 		typen.add_child(knopf)
 	haupt.add_child(typen)
+	haupt.add_child(vorschau)
 
 
 func _schrift(text: String, groesse: int, umbrechen := false) -> Label:
@@ -218,6 +242,7 @@ func _aktualisiere() -> void:
 
 func _aktualisiere_eigenschaften() -> void:
 	var gewaehlt := _auswahl >= 0
+	_entfernen_knopf.disabled = not gewaehlt or _objekte[_auswahl].art == "beute"
 	_x.editable = gewaehlt
 	_y.editable = gewaehlt
 	_blick.disabled = not gewaehlt
@@ -236,7 +261,24 @@ func _aktualisiere_eigenschaften() -> void:
 	_y.set_value_no_signal(r[1])
 
 
-## Änderung vorbereiten: bisherigen Zustand für Rückgängig merken, Wiederholen verwerfen.
+## Zeigt Vorschau und Einfügen für einen Typ.
+func _typ_gewaehlt(code: String) -> void:
+	_typ = code
+	_vorschau.texture = RaumAuswahl.bild(code)
+	_einfuegen_knopf.disabled = false
+
+
+## Entfernt das gewählte Stück aus dem Grundriss. Beute bleibt, sie gehört zum Ziel.
+func _entferne() -> void:
+	if _auswahl < 0 or _objekte[_auswahl].art == "beute":
+		return
+	_vor_aenderung()
+	_objekte.remove_at(_auswahl)
+	_leinwand.einrichten(_grid, _objekte)
+	_waehle(-1)
+	_aktualisiere()
+
+
 ## Fügt ein Möbel des Typs code an der ersten Stelle ein, an der es ohne Konflikt passt.
 func _fuege_ein(code: String) -> void:
 	var vorher := _objekte.duplicate(true)
@@ -259,6 +301,7 @@ func _fuege_ein(code: String) -> void:
 	_aktualisiere()
 
 
+## Änderung vorbereiten: bisherigen Zustand für Rückgängig merken, Wiederholen verwerfen.
 func _vor_aenderung() -> void:
 	_rueckverlauf.append(_objekte.duplicate(true))
 	_vorverlauf.clear()

@@ -111,6 +111,17 @@ func _init() -> void:
 	var mit_neu := RaumDaten.schreibe(layout, objekte + [neu_stueck])
 	_check(mit_neu.fine.paint.size() == layout.fine.paint.size() + 1 and mit_neu.fine.paint[-1] == [0, 0, 32, 16, "R"], "ein neues Stück wird als Farbfeld ans Ende gereiht")
 
+	print("== Entfernen ==")
+	var ohne_deko := objekte.duplicate(true)
+	ohne_deko.remove_at(_index(ohne_deko, "deko", "tisch", [240, 96, 256, 112]))
+	_check(RaumDaten.schreibe(layout, ohne_deko).deko.size() == layout.deko.size() - 1, "ein entferntes Einrichtungsstück fällt aus der Liste")
+	var regal_pos := _index(objekte, "moebel", "regal", [48, 32, 80, 48])
+	var regal_feld: int = objekte[regal_pos].index
+	var ohne_regal := objekte.duplicate(true)
+	ohne_regal.remove_at(regal_pos)
+	var weg_moebel := RaumDaten.schreibe(layout, ohne_regal)
+	_check(weg_moebel.fine.paint[regal_feld] == [48, 32, 80, 48, "."], "ein entferntes Möbel wird am alten Platz zu Boden")
+
 	print("== Editor ==")
 	var editor: Control = load("res://scenes/tools/raum_editor.tscn").instantiate()
 	root.add_child(editor)

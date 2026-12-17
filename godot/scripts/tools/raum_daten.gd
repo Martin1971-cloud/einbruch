@@ -95,9 +95,12 @@ static func schreibe(layout: Dictionary, objekte: Array) -> Dictionary:
 	var out := layout.duplicate(true)
 	var paint: Array = out.fine.paint
 	var anhang: Array = []
+	var behalten_deko := {}
+	var behalten_moebel := {}
 	for o in objekte:
 		match o.art:
 			"deko":
+				behalten_deko[o.index] = true
 				var d: Dictionary = out.deko[o.index]
 				d.rect = _rect(o.rect)
 				if o.has("blick"):
@@ -108,9 +111,21 @@ static func schreibe(layout: Dictionary, objekte: Array) -> Dictionary:
 			"moebel":
 				if o.index < 0:
 					anhang.append([o.rect[0], o.rect[1], o.rect[2], o.rect[3], o.code])
-				elif o.rect != o.orig:
+					continue
+				behalten_moebel[o.index] = true
+				if o.rect != o.orig:
 					paint[o.index] = [o.orig[0], o.orig[1], o.orig[2], o.orig[3], BODEN]
 					anhang.append([o.rect[0], o.rect[1], o.rect[2], o.rect[3], o.code])
+	# Entfernte Stücke: Möbel werden zu Boden, Deko fällt aus der Liste
+	for i in range(paint.size()):
+		if MOEBEL_ARTEN.has(str(paint[i][4])) and not behalten_moebel.has(i):
+			paint[i] = [paint[i][0], paint[i][1], paint[i][2], paint[i][3], BODEN]
+	if out.has("deko"):
+		var deko_neu: Array = []
+		for i in range(out.deko.size()):
+			if behalten_deko.has(i):
+				deko_neu.append(out.deko[i])
+		out.deko = deko_neu
 	paint.append_array(anhang)
 	return out
 
