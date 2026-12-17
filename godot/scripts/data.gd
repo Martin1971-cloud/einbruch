@@ -88,6 +88,8 @@ const HINTS := {
 
 ## Einführung im Grundriss: die Schritte in Reihenfolge. Jeder Schritt gilt als erledigt, sobald die Handlung passiert (siehe planner_aktion.gd).
 const EINFUEHRUNG := ["person", "feld", "menue", "zeitleiste", "einsteigen"]
+## Zusätzliche Erklärungen bei der Hilfe-Stufe Ausführlich. Sie werden mit „Weiter“ bestätigt, nicht durch eine Handlung.
+const EINFUEHRUNG_AUSF := ["werkzeug", "wache", "beute", "auto", "lexikon"]
 
 ## Reihenfolge der Gebäude: jedes erfolgreiche Gebäude schaltet die Werkzeuge und Autos der nächsten Stufe frei.
 ## Testhilfen (Beispielteam, Beispielplan) im Spiel anzeigen. Im Spiel ausgeblendet; zum Testen auf true setzen.

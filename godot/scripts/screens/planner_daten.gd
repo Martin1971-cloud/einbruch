@@ -743,12 +743,15 @@ func _banner_aktualisieren() -> void:
 	_banner.visible = schritt != ""
 	if schritt != "":
 		_banner_lbl.text = Texte.t("einf." + schritt)
-		_banner_btn.text = Texte.t("einf.ueberspringen")
+		_banner_btn.text = Texte.t("einf.weiter") if GameData.EINFUEHRUNG_AUSF.has(schritt) else Texte.t("einf.ueberspringen")
 
-## Knopf der Leiste: einen Hinweis schließen, sonst die ganze Einführung für dieses Spiel abschalten.
+## Knopf der Leiste: Hinweis schließen, Erklärung weiter, sonst die Einführung für dieses Spiel abschalten.
 func _banner_druck() -> void:
+	var schritt := Game.einfuehrung_naechster()
 	if _banner_hinweis != "":
 		_banner_hinweis = ""
+	elif GameData.EINFUEHRUNG_AUSF.has(schritt):
+		Game.hints_seen["einf_" + schritt] = true
 	else:
 		Game.hints_seen["einf_aus"] = true
 	_banner_aktualisieren()

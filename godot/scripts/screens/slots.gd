@@ -104,20 +104,23 @@ func _frage_hinweise(n: int) -> void:
 	d.dialog_text = Texte.t("slots.hilfe_text")
 	d.ok_button_text = Texte.t("slots.hilfe_mit")
 	d.cancel_button_text = Texte.t("ui.abbrechen")
+	d.add_button(Texte.t("slots.hilfe_ausf"), true, "ausfuehrlich")
 	d.add_button(Texte.t("slots.hilfe_ohne"), true, "ohne")
 	add_child(d)
-	d.confirmed.connect(_beginne.bind(n, true))
+	d.confirmed.connect(_beginne.bind(n, true, false))
 	d.custom_action.connect(_hinweis_aktion.bind(n))
 	d.popup_centered()
 
 
 func _hinweis_aktion(aktion: String, n: int) -> void:
 	if aktion == "ohne":
-		_beginne(n, false)
+		_beginne(n, false, false)
+	elif aktion == "ausfuehrlich":
+		_beginne(n, true, true)
 
 
-func _beginne(n: int, hinweise: bool) -> void:
-	Game.new_game_in_slot(n, hinweise)
+func _beginne(n: int, hinweise: bool, ausfuehrlich: bool) -> void:
+	Game.new_game_in_slot(n, hinweise, ausfuehrlich)
 	main.go("town")
 
 

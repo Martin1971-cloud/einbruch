@@ -65,7 +65,7 @@ func _ready() -> void:
 
 
 const SLOTS := 3  # Speicherplätze
-const SAVE_VERSION := 5  # 5 = Beute in der Tasche und im Journal als Textschlüssel statt übersetztem Namen. Ältere Stände werden gelöscht.
+const SAVE_VERSION := 6  # 6 = Hilfe-Stufe Ausführlich. 5 = Beute als Textschlüssel. Ältere Stände werden gelöscht.
 var last_error := ""  # verständliche Meldung für den Spieler (leer = keine)
 var slot := 1  # aktueller Speicherplatz (1 bis 3)
 const LAST_SLOT_KEY := "letzter_platz"
@@ -81,7 +81,7 @@ func save_game() -> void:
 		"cars_owned": cars_owned, "car_id": car_id,
 		"team": team, "driver": driver, "roster": roster, "stufe": stufe,
 		"target_id": target_id, "unlocked": unlocked, "game_over": game_over,
-		"saved_plans": saved_plans, "hints_seen": hints_seen, "hints_enabled": hints_enabled, "journal": journal, "game_over_reason": game_over_reason,
+		"saved_plans": saved_plans, "hints_seen": hints_seen, "hints_enabled": hints_enabled, "hilfe_ausfuehrlich": hilfe_ausfuehrlich, "journal": journal, "game_over_reason": game_over_reason,
 		"version": SAVE_VERSION,
 	}
 	# Sicherungskopie vor dem Überschreiben: der vorige Stand bleibt als .bak erhalten
@@ -215,6 +215,7 @@ func _apply_save(parsed: Dictionary) -> void:
 	saved_plans = parsed.get("saved_plans", {})
 	hints_seen = parsed.get("hints_seen", {})
 	hints_enabled = bool(parsed.get("hints_enabled", true))
+	hilfe_ausfuehrlich = bool(parsed.get("hilfe_ausfuehrlich", false))
 	journal = parsed.get("journal", [])
 	game_over_reason = str(parsed.get("game_over_reason", ""))
 
@@ -257,6 +258,7 @@ func reset() -> void:
 	unlocked = {"kiosk": true}
 	hints_seen = {}
 	hints_enabled = true
+	hilfe_ausfuehrlich = false
 	journal = []
 	last_result = {}
 	game_over = false
@@ -284,6 +286,7 @@ func skills_of(id: String) -> Dictionary:
 ## Hinweise: jeder Hinweis erscheint nur einmal. Gibt true zurück, wenn er jetzt gezeigt werden soll.
 var hints_seen := {}
 var hints_enabled := true  # Schalter im Lexikon: aus = keine Hinweise mehr
+var hilfe_ausfuehrlich := false  # beim Start gewählt: zusätzliche Erklärungen in der Einführung
 
 
 func hint_once(id: String) -> bool:
@@ -301,10 +304,11 @@ func save_to_slot(n: int) -> void:
 
 ## Neues Spiel auf einem Platz: der Platz wird überschrieben (Bestätigung kommt vorher vom Bildschirm).
 ## Die Hinweise-Wahl kommt beim Start, lässt sich aber später im Lexikon und in den Optionen ändern.
-func new_game_in_slot(n: int, hinweise := true) -> void:
+func new_game_in_slot(n: int, hinweise := true, ausfuehrlich := false) -> void:
 	slot = n
 	reset()
 	hints_enabled = hinweise
+	hilfe_ausfuehrlich = hinweise and ausfuehrlich
 	save_game()
 
 
@@ -312,7 +316,10 @@ func new_game_in_slot(n: int, hinweise := true) -> void:
 func einfuehrung_naechster() -> String:
 	if not hints_enabled or hints_seen.has("einf_aus"):
 		return ""
-	for s in GameData.EINFUEHRUNG:
+	var schritte: Array = GameData.EINFUEHRUNG.duplicate()
+	if hilfe_ausfuehrlich:
+		schritte.append_array(GameData.EINFUEHRUNG_AUSF)
+	for s in schritte:
 		if not hints_seen.has("einf_" + s):
 			return s
 	return ""

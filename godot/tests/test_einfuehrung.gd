@@ -24,6 +24,17 @@ func _process(_d: float) -> bool:
 		_check(G.einfuehrung_naechster() == "", "Übersprungen: kein Schritt mehr")
 		G.new_game_in_slot(0, false)
 		_check(G.einfuehrung_naechster() == "", "Ohne Hinweise: keine Einführung")
+		G.new_game_in_slot(0, true, true)
+		for s in GameData.EINFUEHRUNG:
+			G.hints_seen["einf_" + s] = true
+		_check(G.einfuehrung_naechster() == "werkzeug", "Ausführlich: nach den Schritten kommen die Erklärungen")
+		for s in GameData.EINFUEHRUNG_AUSF:
+			G.hints_seen["einf_" + s] = true
+		_check(G.einfuehrung_naechster() == "", "Ausführlich: nach der letzten Erklärung ist Schluss")
+		G.new_game_in_slot(0, true, false)
+		for s in GameData.EINFUEHRUNG:
+			G.hints_seen["einf_" + s] = true
+		_check(G.einfuehrung_naechster() == "", "Kurz: nach den Schritten keine Erklärungen")
 		G.new_game_in_slot(0, true)
 		G.team = []
 		for c in GameData.CREW:
