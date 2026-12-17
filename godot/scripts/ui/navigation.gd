@@ -79,6 +79,9 @@ static func _zeile(main: Node, aktiv: String, ausfuehrung_extra: Array) -> HBoxC
 		ausf = UI.button(Texte.t("nav.ausfuehrung"), func(): _ausfuehren(main), 110)
 	ausf.disabled = not bereit
 	row.add_child(ausf)
+	# Raumeditor: nur in Debug-Versionen, zwischen Ausführung und Journal
+	if OS.is_debug_build():
+		row.add_child(UI.button(Texte.t("debug.raumeditor"), RaumEditor.oeffnen, 120))
 	row.add_child(_knopf(aktiv, "journal", Texte.t("nav.journal"), func(): main.open_journal(), 120))
 	row.add_child(_knopf(aktiv, "lexikon", Texte.t("nav.lexikon"), func(): main.open_lexikon(), 120))
 	row.add_child(_knopf(aktiv, "optionen", Texte.t("nav.optionen"), func(): main.open_optionen(), 130))

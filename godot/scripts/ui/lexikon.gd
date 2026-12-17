@@ -5,6 +5,8 @@ extends Control
 var _list: VBoxContainer
 var _search: LineEdit
 var _hint_btn: Button
+## Suchbegriff beim Öffnen, etwa von einem „?“ neben einem Begriff
+var start_suche := ""
 
 
 func _toggle_hints() -> void:
@@ -61,6 +63,7 @@ func _ready() -> void:
 	_refresh_hint_button()
 	_search = LineEdit.new()
 	_search.placeholder_text = Texte.t("lexikon.suche")
+	_search.text = start_suche
 	_search.text_changed.connect(func(_t: String) -> void: _fill())
 	box.add_child(_search)
 	var scroll := ScrollContainer.new()

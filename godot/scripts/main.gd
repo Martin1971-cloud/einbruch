@@ -18,12 +18,13 @@ func _ready() -> void:
 var _lexikon: Control = null
 
 
-func open_lexikon() -> void:
+func open_lexikon(suche := "") -> void:
 	if _lexikon != null and is_instance_valid(_lexikon):
 		_lexikon.close()
 		_lexikon = null
 		return
 	_lexikon = Lexikon.new()
+	_lexikon.start_suche = suche
 	add_child(_lexikon)
 
 

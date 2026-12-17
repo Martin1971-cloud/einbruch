@@ -17,6 +17,8 @@ var _msg: Label
 ## Schriftgröße der Ortskarte, mit A− und A+ einstellbar (Grenzen wie im Planer)
 var _text_size := 13
 var _text_lbl: Label
+var _schritt_box: PanelContainer
+var _schritt_lbl: Label
 
 
 func _ready() -> void:
@@ -32,6 +34,14 @@ func _ready() -> void:
 	rollen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rollen.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(rollen)
+	# Erste Schritte liegen über der Stadtansicht, damit sie die Höhe der Seite nicht vergrößern
+	var schritt := _schritt_leiste()
+	schritt.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	schritt.offset_top = -78
+	schritt.offset_bottom = -12
+	schritt.offset_left = 12
+	schritt.offset_right = -12
+	add_child(schritt)
 	var rand := UI.margin(root, 12)
 	rand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rand.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -119,11 +129,12 @@ func _map_card() -> PanelContainer:
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map.picked.connect(_select)
 	col.add_child(_map)
+	col.add_child(UI.label(Texte.t("stadt.legende"), 11, Color(0.75, 0.78, 0.85), true))
 	# Gebäude der Reihenfolge: auf dem Plan, wählbar sobald freigeschaltet
 	var pins: Array = []
 	for id in GameData.ORDER:
 		var z: Dictionary = GameData.TARGETS[id]
-		pins.append({"id": id, "name": Texte.t(z.name), "pos": Vector2(z.karte[0], z.karte[1]), "active": Game.unlocked.get(id, false), "info": _info_text(z)})
+		pins.append({"id": id, "name": Texte.t(z.name), "pos": Vector2(z.karte[0], z.karte[1]), "active": Game.unlocked.get(id, false), "info": Texte.t("stadt.status_erreichbar" if Game.unlocked.get(id, false) else "stadt.status_gesperrt") + "\n" + _info_text(z)})
 	# Einkaufsorte: anklickbar wie ein Ziel, öffnen den Laden oder das Autohaus
 	pins.append({"id": "laden", "name": Texte.t("ort.laden"), "pos": Vector2(0.27, 0.70), "active": true, "info": Texte.t("ort.laden_info")})
 	pins.append({"id": "autohaus", "name": Texte.t("ort.autohaus"), "pos": Vector2(0.60, 0.16), "active": true, "info": Texte.t("ort.autohaus_info")})
@@ -237,6 +248,8 @@ func _action_bar() -> VBoxContainer:
 	col.add_theme_constant_override("separation", 6)
 	col.add_child(_handlung_knopf(Texte.t("stadt.umsehen"), "look", _on_look, Texte.t("stadt.hint_umsehen")))
 	col.add_child(_handlung_knopf(Texte.t("stadt.sprechen"), "talk", _on_informant, Texte.t("stadt.hint_informant")))
+	col.add_child(UI.label(Texte.t("stadt.erklaer_umsehen"), _text_size - 2, Color(0.85, 0.88, 0.93), true))
+	col.add_child(UI.label(Texte.t("stadt.erklaer_informant"), _text_size - 2, Color(0.85, 0.88, 0.93), true))
 	return col
 
 
@@ -269,6 +282,10 @@ func _panel(content: Control) -> PanelContainer:
 # ---------------------------------------------------------------- Inhalt
 
 func _refresh() -> void:
+	var schritt := Game.stadt_schritt()
+	_schritt_box.visible = schritt != ""
+	if schritt != "":
+		_schritt_lbl.text = Texte.t("stadt.schritt." + schritt)
 	_clock.text = Texte.t("stadt.tag") % [Game.day, Game.clock_text()]
 	_stats.text = Texte.t("stadt.geld") % _fmt(Game.money)
 	_heat_bar.value = Game.heat
@@ -297,8 +314,13 @@ func _refresh() -> void:
 		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(k)
 		h.add_child(UI.label(Texte.t(str(f[1])), _text_size))
+		h.add_child(_hilfe_knopf(k.text))
 		_loc_box.add_child(h)
 	var req := VBoxContainer.new()
+	var komplex := HBoxContainer.new()
+	komplex.add_child(UI.label(Texte.t("lex.29.term"), _text_size - 2, Color(0.8, 0.85, 0.9)))
+	komplex.add_child(_hilfe_knopf(Texte.t("lex.29.term")))
+	req.add_child(komplex)
 	for skill in t.bedarf:
 		var nm: String = Texte.t({"TECH": "skill.technik", "FORCE": "skill.kampf", "ELECTRONICS": "skill.elektronik", "FAHREN": "skill.fahren"}.get(skill, skill))
 		var wert := int(t.bedarf[skill].wert)
@@ -400,6 +422,46 @@ func _on_informant() -> void:
 	Game.intel[_selected] = Game.intel_level(_selected)
 	Game.advance_hours(0.5)
 	_log(Texte.t("stadt.log_informant"))
+
+
+## Erste Schritte in der Stadt: ein Hinweis nach dem anderen, mit Weiter und Ausblenden.
+func _schritt_leiste() -> PanelContainer:
+	_schritt_box = PanelContainer.new()
+	_schritt_box.add_theme_stylebox_override("panel", UI.card_style())
+	var zeile := HBoxContainer.new()
+	zeile.add_theme_constant_override("separation", 10)
+	zeile.add_child(UI.label(Texte.t("stadt.schritt.titel") + ":", _text_size, Color(0.89, 0.71, 0.35)))
+	_schritt_lbl = UI.label("", _text_size, Color(0.92, 0.92, 0.95), true)
+	_schritt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zeile.add_child(_schritt_lbl)
+	zeile.add_child(UI.button(Texte.t("stadt.schritt.weiter"), _schritt_weiter, 110))
+	zeile.add_child(UI.button(Texte.t("stadt.schritt.ausblenden"), _schritt_ausblenden, 120))
+	_schritt_box.add_child(zeile)
+	return _schritt_box
+
+
+func _schritt_weiter() -> void:
+	Game.hints_seen["stadt_" + Game.stadt_schritt()] = true
+	Game.save_game()
+	_refresh()
+
+
+func _schritt_ausblenden() -> void:
+	Game.hints_seen["stadt_aus"] = true
+	Game.save_game()
+	_refresh()
+
+
+## „?“ neben einem Begriff: öffnet das Lexikon mit diesem Begriff als Suche.
+func _hilfe_knopf(begriff: String) -> Button:
+	var b := Button.new()
+	b.text = "?"
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", _text_size - 1)
+	b.add_theme_color_override("font_color", Color(0.97, 0.85, 0.55))
+	b.pressed.connect(func() -> void: main.open_lexikon(begriff))
+	return b
 
 
 func _log(text: String) -> void:

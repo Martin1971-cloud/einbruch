@@ -102,21 +102,26 @@ func _frage_hinweise(n: int) -> void:
 	var d := ConfirmationDialog.new()
 	d.title = Texte.t("slots.hilfe_titel")
 	d.dialog_text = Texte.t("slots.hilfe_text")
-	d.ok_button_text = Texte.t("slots.hilfe_mit")
-	d.cancel_button_text = Texte.t("ui.abbrechen")
-	d.add_button(Texte.t("slots.hilfe_ausf"), true, "ausfuehrlich")
+	# Alle Knöpfe selbst anlegen, damit die Reihenfolge stimmt: ohne, kurz, ausführlich, abbrechen
+	d.get_ok_button().hide()
+	d.get_cancel_button().hide()
 	d.add_button(Texte.t("slots.hilfe_ohne"), true, "ohne")
+	d.add_button(Texte.t("slots.hilfe_mit"), true, "kurz")
+	d.add_button(Texte.t("slots.hilfe_ausf"), true, "ausfuehrlich")
+	d.add_button(Texte.t("ui.abbrechen"), true, "abbrechen")
 	add_child(d)
-	d.confirmed.connect(_beginne.bind(n, true, false))
 	d.custom_action.connect(_hinweis_aktion.bind(n))
 	d.popup_centered()
 
 
 func _hinweis_aktion(aktion: String, n: int) -> void:
-	if aktion == "ohne":
-		_beginne(n, false, false)
-	elif aktion == "ausfuehrlich":
-		_beginne(n, true, true)
+	match aktion:
+		"ohne":
+			_beginne(n, false, false)
+		"kurz":
+			_beginne(n, true, false)
+		"ausfuehrlich":
+			_beginne(n, true, true)
 
 
 func _beginne(n: int, hinweise: bool, ausfuehrlich: bool) -> void:

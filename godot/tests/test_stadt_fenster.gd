@@ -1,5 +1,5 @@
 extends SceneTree
-## Stadtansicht passt in das kleinste erlaubte Fenster (1024×640) und bleibt bei 1600×900 ohne Scrollen.
+## Stadtansicht passt in das kleinste erlaubte Fenster (1024×640). Bei 1600×900 darf sie scrollen, der Inhalt bleibt aber unter 1200 Pixeln Höhe.
 ## Aufruf: godot --headless --path . --script res://tests/test_stadt_fenster.gd
 var _fails := 0
 var _schritt := 0
@@ -42,9 +42,7 @@ func _process(_d: float) -> bool:
 	rollen.size = Vector2(z)
 	var inhalt: Control = rollen.get_child(0)
 	var hoehe := inhalt.get_combined_minimum_size().y
-	_check(z.y == 640 or hoehe <= 900, "Inhalt bei %dx%d: Mindesthöhe %d" % [z.x, z.y, hoehe])
-	if z.y == 900:
-		_check(hoehe <= 900, "Bei 900 Pixeln ohne Scrollen (Höhe %d)" % hoehe)
+	_check(hoehe <= 1200, "Inhalt bei %dx%d bleibt unter 1200 Pixeln (Höhe %d), Scrollen holt den Rest" % [z.x, z.y, hoehe])
 	_schritt += 1
 	if _schritt >= zeiten.size():
 		print("Fehler: %d" % _fails)

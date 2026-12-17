@@ -77,6 +77,12 @@ const LEXIKON := [
 	{"term": "lex.21.term", "text": "lex.21.text"},
 	{"term": "lex.22.term", "text": "lex.22.text"},
 	{"term": "lex.23.term", "text": "lex.23.text"},
+	{"term": "lex.24.term", "text": "lex.24.text"},
+	{"term": "lex.25.term", "text": "lex.25.text"},
+	{"term": "lex.26.term", "text": "lex.26.text"},
+	{"term": "lex.27.term", "text": "lex.27.text"},
+	{"term": "lex.28.term", "text": "lex.28.text"},
+	{"term": "lex.29.term", "text": "lex.29.text"},
 ]
 
 ## Hinweise beim ersten Auftreten einer Mechanik (Text als Daten, nicht im Code).
@@ -90,6 +96,8 @@ const HINTS := {
 const EINFUEHRUNG := ["person", "feld", "menue", "zeitleiste", "einsteigen"]
 ## Zusätzliche Erklärungen bei der Hilfe-Stufe Ausführlich. Sie werden mit „Weiter“ bestätigt, nicht durch eine Handlung.
 const EINFUEHRUNG_AUSF := ["werkzeug", "wache", "beute", "auto", "lexikon"]
+## Erste Schritte in der Stadt, in dieser Reihenfolge; jeder Schritt erscheint einmal.
+const STADT_EINFUEHRUNG := ["karte", "umsehen", "informant"]
 
 ## Reihenfolge der Gebäude: jedes erfolgreiche Gebäude schaltet die Werkzeuge und Autos der nächsten Stufe frei.
 ## Testhilfen (Beispielteam, Beispielplan) im Spiel anzeigen. Im Spiel ausgeblendet; zum Testen auf true setzen.

@@ -313,6 +313,16 @@ func new_game_in_slot(n: int, hinweise := true, ausfuehrlich := false) -> void:
 
 
 ## Nächster offener Schritt der Einführung, "" wenn keine Hinweise sind, übersprungen wurde oder alles erledigt ist.
+## Nächster Erste-Schritt-Hinweis in der Stadt, leer wenn keiner mehr offen ist oder Hinweise aus sind.
+func stadt_schritt() -> String:
+	if not hints_enabled or hints_seen.has("stadt_aus"):
+		return ""
+	for s in GameData.STADT_EINFUEHRUNG:
+		if not hints_seen.has("stadt_" + s):
+			return s
+	return ""
+
+
 func einfuehrung_naechster() -> String:
 	if not hints_enabled or hints_seen.has("einf_aus"):
 		return ""
