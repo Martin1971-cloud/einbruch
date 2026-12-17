@@ -1,0 +1,102 @@
+id	ordner	name	gruppe	stil	status	anmerkung	raum	rolle	beute_kat
+bench_vice_01	Werkzeuge	Bench Vice 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+bolt_cutters_01	Werkzeuge	Bolt Cutters 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+crowbar_01	Werkzeuge	Crowbar 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+Drill_01	Werkzeuge	Drill 01	Werkzeug und Garten	modern	aufnehmen	Akkuschrauber	beides	Lager	-
+flathead_screwdriver	Werkzeuge	Flathead Screwdriver	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+hand_plane_no4	Werkzeuge	Hand Plane No4	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+handsaw_wood	Werkzeuge	Handsaw Wood	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+ladder_sectioned_01	Werkzeuge	Ladder Sectioned 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+measuring_tape_01	Werkzeuge	Measuring Tape 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+pipe_wrench	Werkzeuge	Pipe Wrench	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+ratchet_wrench	Werkzeuge	Ratchet Wrench	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+sledgehammer_01	Werkzeuge	Sledgehammer 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+tire_pump	Werkzeuge	Tire Pump	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+vintage_hand_drill	Werkzeuge	Vintage Hand Drill	Werkzeug und Garten	alt	aufnehmen	Kurbelbohrer, Deko-tauglich	beides	Lager	-
+wooden_hammer_01	Werkzeuge	Wooden Hammer 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+metal_tool_chest	Werkzeuge	Metal Tool Chest	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	metall
+trowel_01	Werkzeuge	Trowel 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+rusted_spade_01	Werkzeuge	Rusted Spade 01	Werkzeug und Garten	alt	aufnehmen		beides	Lager	-
+watering_can_metal_01	Werkzeuge	Watering Can Metal 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+wooden_ladder	Werkzeuge	Wooden Ladder	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+small_oil_can_01	Werkzeuge	Small Oil Can 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+garden_gloves_01	Werkzeuge	Garden Gloves 01	Werkzeug und Garten	zeitlos	aufnehmen		beides	Lager	-
+chess_set	Dekoration	Chess Set	Dekoration	zeitlos	aufnehmen		beides	Deko	kunst
+concrete_cat_statue	Dekoration	Concrete Cat Statue	Dekoration	zeitlos	aufnehmen		Wohnung	Deko	-
+garden_gnome	Dekoration	Garden Gnome	Dekoration	zeitlos	aufnehmen	Gartenzwerg, Geschmackssache	Außen	Deko	-
+potted_plant_02	Dekoration	Potted Plant 02	Pflanzen	zeitlos	aufnehmen		beides	Deko	-
+planter_pot_clay	Dekoration	Planter Pot Clay	Pflanzen	zeitlos	aufnehmen		beides	Deko	-
+wicker_basket_01	Dekoration	Wicker Basket 01	Dekoration	zeitlos	aufnehmen		Wohnung	Deko	-
+treasure_chest	Dekoration	Treasure Chest	Ausschluss	alt	ausschluss	Piratenthema, passt nicht	-	Ausschluss	-
+wine_bottles_01	Dekoration	Wine Bottles 01	Laden und Lager	zeitlos	aufnehmen		Geschäft	Deko	-
+rubber_duck_toy	Dekoration	Rubber Duck Toy	Dekoration	modern	aufnehmen	Spielzeug, Thema prüfen	Wohnung	Deko	-
+marble_bust_01	Dekoration	Marble Bust 01	Dekoration	zeitlos	aufnehmen		Wohnung	Beute	kunst
+pocket_watch	Dekoration	Pocket Watch	Dekoration	zeitlos	aufnehmen		beides	Beute	schmuck
+round_spectacles	Dekoration	Round Spectacles	Dekoration	zeitlos	aufnehmen		Wohnung	Beute	metall
+planter_box_01	Dekoration	Planter Box 01	Pflanzen	zeitlos	aufnehmen		beides	Deko	-
+planter_box_02	Dekoration	Planter Box 02	Pflanzen	zeitlos	aufnehmen		beides	Deko	-
+planter_box_03	Dekoration	Planter Box 03	Pflanzen	zeitlos	aufnehmen		beides	Deko	-
+sungka_board	Dekoration	Sungka Board	Dekoration	zeitlos	aufnehmen	Brettspiel, Spielfeld	Wohnung	Deko	kunst
+dartboard	Dekoration	Dartboard	Dekoration	zeitlos	aufnehmen	Freizeit, Thema prüfen	Wohnung	Deko	-
+stone_fire_pit	Dekoration	Stone Fire Pit	Außen und Garten	zeitlos	aufnehmen		Außen	Möbel	-
+Barrel_02	Dekoration	Barrel 02	Laden und Lager	alt	aufnehmen		Geschäft	Lager	-
+desk_lamp_arm_01	Beleuchtung	Desk Lamp Arm 01	Dekoration	alt	aufnehmen	Schreibtischlampe 60er-Stil; Lampe, vorher Beleuchtung	beides	Technik	-
+lightbulb_01	Beleuchtung	Lightbulb 01	Dekoration	alt	aufnehmen	Glühbirne, eher veraltet; Lampe, vorher Beleuchtung	beides	Technik	-
+lightbulb_led	Beleuchtung	Lightbulb Led	Beleuchtung	modern	aufnehmen		beides	Technik	-
+pull_chain_light_socket	Beleuchtung	Pull Chain Light Socket	Dekoration	alt	aufnehmen	Deckenfassung, alt; Lampe, vorher Beleuchtung	Wohnung	Technik	-
+street_lamp_01	Beleuchtung	Street Lamp 01	Beleuchtung	zeitlos	aufnehmen	außen	Außen	Technik	-
+street_lamp_02	Beleuchtung	Street Lamp 02	Beleuchtung	zeitlos	aufnehmen	außen	Außen	Technik	-
+security_light	Beleuchtung	Security Light	Beleuchtung	modern	aufnehmen	außen	Außen	Technik	-
+metal_office_desk	Geschaeftseinrichtung	Metal Office Desk	Büro	alt	offen	Metalltisch, 70er bis 90er-Look	beides	Möbel	-
+steel_frame_shelves_01	Geschaeftseinrichtung	Steel Frame Shelves 01	Schränke und Regale	zeitlos	aufnehmen	Laden oder Lager	Geschäft	Möbel	-
+steel_frame_shelves_02	Geschaeftseinrichtung	Steel Frame Shelves 02	Schränke und Regale	zeitlos	aufnehmen	Laden oder Lager	Geschäft	Möbel	-
+cardboard_box_01	Geschaeftseinrichtung	Cardboard Box 01	Laden und Lager	zeitlos	aufnehmen		Geschäft	Lager	-
+long_life_food	Geschaeftseinrichtung	Long Life Food	Laden und Lager	modern	aufnehmen		Geschäft	Lager	-
+multi_cleaner_bottle	Geschaeftseinrichtung	Multi Cleaner Bottle	Laden und Lager	modern	aufnehmen		Geschäft	Lager	-
+multi_cleaner_5_litre	Geschaeftseinrichtung	Multi Cleaner 5 Litre	Laden und Lager	modern	aufnehmen		Geschäft	Lager	-
+all_purpose_cleaner	Geschaeftseinrichtung	All Purpose Cleaner	Laden und Lager	modern	aufnehmen		Geschäft	Lager	-
+bleach_bottle	Geschaeftseinrichtung	Bleach Bottle	Laden und Lager	modern	aufnehmen		Geschäft	Lager	-
+cleaner_tin_01	Geschaeftseinrichtung	Cleaner Tin 01	Laden und Lager	zeitlos	aufnehmen		Geschäft	Lager	-
+plastic_bottle_gallon	Geschaeftseinrichtung	Plastic Bottle Gallon	Laden und Lager	modern	aufnehmen		Geschäft	Lager	-
+rollershutter_window_01	Geschaeftseinrichtung	Rollershutter Window 01	Technik und Sicherheit	modern	aufnehmen	Schaufenster-Rollladen	Geschäft	Technik	-
+rollershutter_door	Geschaeftseinrichtung	Rollershutter Door	Technik und Sicherheit	modern	aufnehmen	Rolltor	Geschäft	Technik	-
+security_camera_01	Geschaeftseinrichtung	Security Camera 01	Technik und Sicherheit	modern	aufnehmen		beides	Technik	-
+utility_box_01	Geschaeftseinrichtung	Utility Box 01	Technik und Sicherheit	modern	aufnehmen	Stromverteiler	beides	Technik	-
+power_box_01	Geschaeftseinrichtung	Power Box 01	Technik und Sicherheit	modern	aufnehmen	Sicherungskasten	beides	Technik	-
+fire_hydrant	Geschaeftseinrichtung	Fire Hydrant	Außen und Garten	zeitlos	aufnehmen	außen	Außen	Technik	-
+old_tyre	Geschaeftseinrichtung	Old Tyre	Laden und Lager	alt	aufnehmen	Lager oder Werkstatt	Geschäft	Lager	-
+mid_century_lounge_chair	Wohnen	Mid Century Lounge Chair	Sitzmöbel	zeitlos	aufnehmen		Wohnung	Möbel	-
+wooden_bookshelf_worn	Wohnen	Wooden Bookshelf Worn	Schränke und Regale	alt	aufnehmen		Wohnung	Möbel	-
+WoodenTable_03	Wohnen	Wooden Table 03	Tische und Kommoden	zeitlos	aufnehmen	Kommode mit Schubladen	Wohnung	Möbel	-
+wooden_stool_01	Wohnen	Wooden Stool 01	Sitzmöbel	zeitlos	aufnehmen		Wohnung	Möbel	-
+plastic_monobloc_chair_01	Wohnen	Plastic Monobloc Chair 01	Außen und Garten	modern	aufnehmen	Gartenstuhl, Café	Außen	Möbel	-
+Television_01	Wohnen	Television 01	Ausschluss	veraltet	ausschluss	Röhrenfernseher	-	Ausschluss	-
+boombox	Wohnen	Boombox	Ausschluss	veraltet	ausschluss	80er-Radio	-	Ausschluss	-
+barrel_stove	Wohnen	Barrel Stove	Ausschluss	alt	ausschluss	Ofen, wirkt rostig und alt	-	Ausschluss	-
+classic_laptop	Wohnen	Classic Laptop	Ausschluss	veraltet	ausschluss	Laptop aus den 90ern	-	Ausschluss	-
+Camera_01	Wohnen	Camera 01	Ausschluss	veraltet	ausschluss	Analoge Filmkamera	-	Ausschluss	-
+wood-cabinet-5322542	rileyb3d	Holzschrank	Schränke und Regale	zeitlos	aufnehmen		Wohnung	Möbel	-
+sideboard-5052802	rileyb3d	Sideboard	Tische und Kommoden	zeitlos	aufnehmen		Wohnung	Möbel	-
+wooden-dining-table-1050054	rileyb3d	Esstisch aus Holz	Tische und Kommoden	zeitlos	aufnehmen		Wohnung	Möbel	-
+leather-chair-3150240	rileyb3d	Ledersessel	Sitzmöbel	zeitlos	aufnehmen		Wohnung	Möbel	-
+wall-mounted-shelf-2674769	rileyb3d	Wandregal	Schränke und Regale	zeitlos	aufnehmen		Wohnung	Möbel	-
+tapered-table-lamp-2883149	rileyb3d	Tischlampe	Beleuchtung	zeitlos	aufnehmen		Wohnung	Technik	-
+checkout-counter-4216498	rileyb3d	Ladentheke	Laden und Lager	modern	aufnehmen		Geschäft	Möbel	-
+cash-register-6120145	rileyb3d	Kasse	Laden und Lager	modern	aufnehmen		Geschäft	Möbel	bargeld
+motel-sink-9465683	rileyb3d	Motel Sink	Bad	alt	offen	Motel-Stil, Stil prüfen	Wohnung	Möbel	-
+motel-toilet-7890507	rileyb3d	Motel Toilet	Bad	alt	offen	Motel-Stil, Stil prüfen	Wohnung	Möbel	-
+motel-shower-4150183	rileyb3d	Motel Shower	Bad	alt	offen	Motel-Stil, Stil prüfen	Wohnung	Möbel	-
+sink-8050438	rileyb3d	Waschbecken	Bad	zeitlos	aufnehmen		Wohnung	Möbel	-
+soap-dispenser-7825258	rileyb3d	Seifenspender	Bad	modern	aufnehmen		Wohnung	Möbel	-
+motel-mini-fridge-7563317	rileyb3d	Motel Minikühlschrank	Küche und Haushalt	alt	offen	Motel-Stil, Stil prüfen	Wohnung	Möbel	-
+quorum-grgl-coffee-maker-3138477	rileyb3d	Kaffeemaschine	Küche und Haushalt	alt	offen	80er-Look, Stil prüfen	Wohnung	Möbel	-
+washing-machine-9800066	rileyb3d	Waschmaschine	Küche und Haushalt	alt	offen	wirkt älter, Stil prüfen	Wohnung	Möbel	-
+dryer-4537255	rileyb3d	Trockner	Küche und Haushalt	alt	offen	wirkt älter, Stil prüfen	Wohnung	Möbel	-
+freezer-chest-9485149	rileyb3d	Gefriertruhe	Küche und Haushalt	modern	offen	Stil prüfen	Geschäft	Möbel	-
+coat-rack-2553797	rileyb3d	Garderobenständer	Schränke und Regale	zeitlos	aufnehmen		Wohnung	Möbel	-
+office-desk-5581763	rileyb3d	Bürotisch	Büro	modern	offen	Stil prüfen	Geschäft	Möbel	-
+monitor-stand-3539974	rileyb3d	Monitorständer	Büro	modern	aufnehmen		beides	Möbel	-
+motel-desk-1074427	rileyb3d	Motel-Schreibtisch	Büro	alt	offen	Motel-Stil, Stil prüfen	beides	Möbel	-
+motel-dresser-9288785	rileyb3d	Motel-Kommode	Tische und Kommoden	alt	offen	Motel-Stil, Stil prüfen	Wohnung	Möbel	-
+thermostat-2314714	rileyb3d	Thermostat	Technik und Sicherheit	modern	aufnehmen		Wohnung	Technik	-
+water-heater-5998827	rileyb3d	Warmwasserboiler	Technik und Sicherheit	modern	offen	Stil prüfen	beides	Technik	-
