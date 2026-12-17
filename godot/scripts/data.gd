@@ -86,6 +86,9 @@ const HINTS := {
 	"laut": {"title": "hinweis.laut.title", "text": "hinweis.laut.text"},
 }
 
+## Einführung im Grundriss: die Schritte in Reihenfolge. Jeder Schritt gilt als erledigt, sobald die Handlung passiert (siehe planner_aktion.gd).
+const EINFUEHRUNG := ["person", "feld", "menue", "zeitleiste", "einsteigen"]
+
 ## Reihenfolge der Gebäude: jedes erfolgreiche Gebäude schaltet die Werkzeuge und Autos der nächsten Stufe frei.
 ## Testhilfen (Beispielteam, Beispielplan) im Spiel anzeigen. Im Spiel ausgeblendet; zum Testen auf true setzen.
 const TESTHILFEN := false

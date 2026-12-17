@@ -710,6 +710,48 @@ func _guard_name(id: String) -> String:
 
 ## Klick auf den Grundriss: Person geht dorthin oder Menü zum Gegenstand.
 var _menu: PopupMenu
+## Leiste oben im Planer: zeigt den nächsten Einführungsschritt oder einen gerade offenen Hinweis.
+var _banner: PanelContainer
+var _banner_lbl: Label
+var _banner_btn: Button
+var _banner_hinweis := ""  # Text eines offenen Hinweises (hat Vorrang vor dem Einführungsschritt)
+
+func _baue_banner() -> PanelContainer:
+	_banner = PanelContainer.new()
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_banner.add_child(box)
+	_banner_lbl = _l("", 14, Color(0.97, 0.9, 0.7))
+	_banner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_banner_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(_banner_lbl)
+	_banner_btn = UI.button("", _banner_druck, 200)
+	box.add_child(_banner_btn)
+	_banner_aktualisieren()
+	return _banner
+
+## Zeigt den offenen Hinweis, sonst den nächsten Schritt der Einführung, sonst nichts.
+func _banner_aktualisieren() -> void:
+	if _banner == null:
+		return
+	if _banner_hinweis != "":
+		_banner_lbl.text = _banner_hinweis
+		_banner_btn.text = Texte.t("hint.verstanden")
+		_banner.visible = true
+		return
+	var schritt := Game.einfuehrung_naechster()
+	_banner.visible = schritt != ""
+	if schritt != "":
+		_banner_lbl.text = Texte.t("einf." + schritt)
+		_banner_btn.text = Texte.t("einf.ueberspringen")
+
+## Knopf der Leiste: einen Hinweis schließen, sonst die ganze Einführung für dieses Spiel abschalten.
+func _banner_druck() -> void:
+	if _banner_hinweis != "":
+		_banner_hinweis = ""
+	else:
+		Game.hints_seen["einf_aus"] = true
+	_banner_aktualisieren()
 
 var _menu_entries: Array = []
 

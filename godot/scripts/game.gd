@@ -308,6 +308,15 @@ func new_game_in_slot(n: int, hinweise := true) -> void:
 	save_game()
 
 
+## Nächster offener Schritt der Einführung, "" wenn keine Hinweise sind, übersprungen wurde oder alles erledigt ist.
+func einfuehrung_naechster() -> String:
+	if not hints_enabled or hints_seen.has("einf_aus"):
+		return ""
+	for s in GameData.EINFUEHRUNG:
+		if not hints_seen.has("einf_" + s):
+			return s
+	return ""
+
 ## Alle Hinweise wieder zeigen (Lexikon).
 func hints_reset() -> void:
 	hints_seen = {}

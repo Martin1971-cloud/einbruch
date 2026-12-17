@@ -267,7 +267,20 @@ func _refresh_team() -> void:
 	_update_team_floors()
 
 ## Person auswählen (Team-Schaltfläche, Klick auf die Figur im Grundriss oder Zahlentaste 1 bis 9).
+## Eine Handlung der Einführung ist erledigt: der Schritt verschwindet aus der Leiste.
+func _einf_ereignis(schritt: String) -> void:
+	if not Game.hints_enabled:
+		return
+	Game.hints_seen["einf_" + schritt] = true
+	_banner_aktualisieren()
+
+## Person wählen durch den Spieler: zählt als Schritt der Einführung.
 func _on_pick(id: String) -> void:
+	_einf_ereignis("person")
+	_setze_person(id)
+
+## Person wählen ohne Zutun des Spielers (Startauswahl): zählt nicht als Schritt.
+func _setze_person(id: String) -> void:
 	_active = id
 	_grid.selected_id = id
 	_grid.follow = true  # Auswahl stellt das Folgen beim Abspielen wieder her
@@ -612,6 +625,7 @@ func _refresh_timeline(res: Dictionary) -> void:
 	_steps_rt.text = "\n".join(lines)
 
 func _on_play() -> void:
+	_einf_ereignis("zeitleiste")
 	_grid.follow = true  # beim Abspielen der gewählten Person folgen
 	if _playhead >= float(_slider.max_value):
 		_playhead = 0.0
@@ -819,13 +833,8 @@ func _show_hint(id: String) -> void:
 	if not Game.hint_once(id):
 		return
 	var h: Dictionary = GameData.HINTS[id]
-	var dlg := AcceptDialog.new()
-	dlg.title = Texte.t(str(h.title))
-	dlg.dialog_text = Texte.t(str(h.text))
-	dlg.dialog_autowrap = true
-	dlg.get_label().add_theme_font_size_override("font_size", 14)
-	dlg.ok_button_text = Texte.t("hint.verstanden")
-	UI.dialog_zeigen(self, dlg, 460)
+	_banner_hinweis = Texte.t(str(h.title)) + ": " + Texte.t(str(h.text))
+	_banner_aktualisieren()
 
 ## Aktionen auf einem Feld (Gehen, Einsteigen, Tür, Treppe, Posten, Wachen) für die gewählte Person.
 func _feld_eintraege(cell: Vector2i) -> Array:
@@ -861,8 +870,9 @@ func _feld_eintraege(cell: Vector2i) -> Array:
 	return eintraege
 
 func _on_map_click(cell: Vector2i) -> void:
+	_einf_ereignis("feld")
 	if _active == "" and not Game.team.is_empty():
-		_on_pick(Game.team[0].id)
+		_setze_person(Game.team[0].id)
 	# Hinweise: Schaufenster und Treppe beim ersten Anklicken
 	for d in target.get("doors", []):
 		if Sim._v2i(d.pos) == cell and str(d.get("kind", "")) == "glas":
@@ -913,6 +923,9 @@ func _on_stack_click(ids: Array, cell: Vector2i) -> void:
 
 ## Baut das Aktionsmenü aus _menu_entries auf und öffnet es an der Mausposition.
 func _zeige_menu() -> void:
+	for e in _menu_entries:
+		if str(e[1].get("t", "")) in ["OPEN", "CLOSE", "TOOL", "TAKE"]:
+			_einf_ereignis("menue")
 	if _menu == null:
 		_menu = PopupMenu.new()
 		_menu.add_theme_font_size_override("font_size", 13)
@@ -980,6 +993,7 @@ func _on_menu_pick(i: int) -> void:
 		_on_person_click(str(act.id), _stapel_cell)
 		return
 	if act.t == "BOARD":
+		_einf_ereignis("einsteigen")
 		# Einsteigen: den Wagen rufen (falls noch nicht geschehen) und zum Wagen gehen.
 		# Steht die Person schon am Wagen (letzter Weg dorthin), wird dieser Weg zum Einsteigen, sonst entsteht ein zweiter Weg.
 		var pl: Array = plans[_active]

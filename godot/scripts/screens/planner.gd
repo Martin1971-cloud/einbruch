@@ -38,6 +38,7 @@ func _ready() -> void:
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(mg)
 	root.add_child(_header())
+	root.add_child(_baue_banner())
 
 	var row_a := HBoxContainer.new()
 	row_a.add_theme_constant_override("separation", 10)
@@ -68,7 +69,7 @@ func _ready() -> void:
 
 	_refresh_all()
 	if not Game.team.is_empty():
-		_on_pick(Game.team[0].id)
+		_setze_person(Game.team[0].id)
 	_on_preview()
 
 # ---------------------------------------------------------------- Aufbau
