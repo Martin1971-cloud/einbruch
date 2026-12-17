@@ -107,6 +107,8 @@ func _init() -> void:
 	print("== Einfügen ==")
 	_check(not RaumAuswahl.fuer("kiosk").has("C"), "der Kiosk bietet keine Vitrinen an")
 	_check(RaumAuswahl.groesse("R") == Vector2i(2, 1), "ein Regal nimmt zwei Felder ein")
+	for code in RaumAuswahl.ALLE:
+		_check(RaumAuswahl.bild(code) != null, "jeder Typ hat eine Vorschau (%s)" % code)
 	var neu_stueck := {"art": "moebel", "kind": "regal", "code": "R", "index": -1, "rect": [0, 0, 32, 16], "orig": [0, 0, 32, 16]}
 	var mit_neu := RaumDaten.schreibe(layout, objekte + [neu_stueck])
 	_check(mit_neu.fine.paint.size() == layout.fine.paint.size() + 1 and mit_neu.fine.paint[-1] == [0, 0, 32, 16, "R"], "ein neues Stück wird als Farbfeld ans Ende gereiht")

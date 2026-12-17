@@ -18,6 +18,7 @@ const GROESSE_STANDARD := Vector2i(2, 1)
 ## Bild je Typ aus den Spielgrafiken (Vorschau im Editor). Fehlt ein Bild, bleibt die Vorschau leer.
 const BILDER := {
 	"R": "res://assets/objekte/einrichtung/regal.png",
+	"G": "res://assets/objekte/einrichtung/moebel_neu/kommode_sued.png",
 	"H": "res://assets/objekte/einrichtung/theke_draufsicht.png",
 	"N": "res://assets/objekte/einrichtung/pflanze.png",
 	"P": "res://assets/objekte/einrichtung/schreibtisch.png",
