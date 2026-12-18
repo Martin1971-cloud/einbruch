@@ -194,8 +194,8 @@ Entschieden (ohne Regel-ID):
 
 ## 8. Offene Punkte
 
-- Der Kuriositätenladen 2.0 (`kuriositaet2`) ist aus allen Tests herausgenommen. Seine Lagertür (A01) und das Design werden im Editor überarbeitet.
-- Bekannter Befund im Testhaus (`testhaus`): Tür auf (5,10) steht im Grundriss, aber nicht in den Türdaten (R01). Das Spiel nutzt diesen Durchgang in den Tests für OG und Stahltür. Eine Änderung braucht eine Entscheidung: Tür eintragen oder Wand setzen.
+- Der Kuriositätenladen 2.0 (`kuriositaet2`) ist aus allen Tests herausgenommen. Das Design wird im Editor überarbeitet. Die Lagertür lag an einer Wandecke (A01); die Nische ist dafür geöffnet (Wandfeld (9,3) ist Boden).
+- Testhaus (`testhaus`): Das Wandfeld (5,10) ist jetzt Wand. Der Durchgang war nur in der Rasterkarte als Tür eingetragen. Die Eingangstür (6,10) bleibt bestehen.
 
 - Die Höhenstufen gelten zunächst nur für Verdeckung. Sie bestimmen nicht, wie hoch ein Objekt im Bild erscheint.
 - Die Stellflächen aller bestehenden Objekte müssen einmal erfasst werden.

@@ -117,9 +117,7 @@ func _polizei() -> void:
 
 ## Alle Gebäude im Spiel müssen die harten Regeln einhalten (docs/RAUMREGELN.md, Abschnitt 7a).
 ## Der Kuriositätenladen 2.0 ist nicht Teil dieser Prüfung: Er wird im Editor überarbeitet.
-## Bekannter Befund: testhaus, Tür auf (5,10) steht im Grundriss, aber nicht in den Türdaten. Das Spiel nutzt
-## diesen Durchgang (Tests für OG und Stahltür), deshalb wird er nicht ohne Entscheidung geändert.
-const BEKANNT := {"testhaus": ["R01@5,10"]}
+const BEKANNT := {}
 
 
 func _alle_gebaeude() -> void:
