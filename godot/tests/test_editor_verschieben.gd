@@ -43,6 +43,7 @@ func _init() -> void:
 	editor._daten = d
 	editor._verschieben_gewaehlt(beute_nach, beute_von)
 	_pruefe("Die Beute lässt sich im Editor zurückziehen", GebaeudeBeute.eintrag_bei(editor._daten, beute_von).get("id", "") == "diamant")
+	_pruefe("Die Meldung nennt das neue Feld", editor._meldung.text == Texte.t("editor.verschoben") % [beute_von.x, beute_von.y])
 
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)

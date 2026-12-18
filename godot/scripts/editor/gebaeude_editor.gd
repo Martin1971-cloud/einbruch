@@ -706,7 +706,7 @@ func _verschieben_gewaehlt(von: Vector2i, nach: Vector2i) -> void:
 	if not GebaeudeVerschieben.ist_verschiebbar(_daten, von):
 		_waehle(von)
 		return
-	_fuehre_aus(von, {"kind": "verschieben", "param": "", "name": Texte.t("editor.aktion_verschieben"), "ziel": nach})
+	_fuehre_aus(von, {"kind": "verschieben", "param": "", "name": Texte.t("editor.aktion_verschieben"), "ziel": nach, "erfolg": Texte.t("editor.verschoben") % [nach.x, nach.y]})
 	_waehle(nach)
 
 
@@ -721,7 +721,8 @@ func _fuehre_aus(feld: Vector2i, a: Dictionary) -> void:
 	_verlauf.merken(EditorVerlauf.kopie(_daten))
 	_daten = neu
 	_zeige_etage(_etage)
-	_meldung.text = Texte.t("editor.hinweis") % [a.name, pruefung.hinweis] if pruefung.hinweis != "" else a.name
+	var erfolg: String = a.get("erfolg", a.name)
+	_meldung.text = Texte.t("editor.hinweis") % [erfolg, pruefung.hinweis] if pruefung.hinweis != "" else erfolg
 
 
 ## Ändert die Daten einer Kopie. Liefert "" bei Erfolg, sonst einen Textschlüssel.
