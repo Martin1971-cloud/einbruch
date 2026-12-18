@@ -3,6 +3,9 @@ extends RefCounted
 ## Lesen und Schreiben einer Gebäudedatei (gebaeude/<id>.json). Der Editor und das Spiel nutzen dasselbe Format.
 ## Die Reihenfolge der Schlüssel bleibt erhalten, damit Änderungen in der Datei sichtbar und klein bleiben.
 
+## Version des Gebäudeformats. 2 = Möbel mit Grundfläche (Liste "moebel"). Dateien ohne "version" gelten als 1.
+const FORMAT_VERSION := 2
+
 
 ## Ordner der Gebäudedateien. Als EXE liegt er neben der Datei (beschreibbar), im Projekt in res://gebaeude.
 static func ordner() -> String:
@@ -23,6 +26,7 @@ static func speichere(pfad: String, daten: Dictionary) -> bool:
 	var datei := FileAccess.open(pfad, FileAccess.WRITE)
 	if datei == null:
 		return false
+	daten["version"] = FORMAT_VERSION
 	datei.store_string(JSON.stringify(daten, "  ") + "\n")
 	return true
 
@@ -83,4 +87,5 @@ static func leer(breite: int, hoehe: int, etagen: int) -> Dictionary:
 		"rooms": [],
 		"sensors": [],
 		"treppen": [],
+		"version": FORMAT_VERSION,
 	}
