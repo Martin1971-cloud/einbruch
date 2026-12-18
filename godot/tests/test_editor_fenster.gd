@@ -5,8 +5,8 @@ var _fails := 0
 
 
 func _init() -> void:
-	var k2 := _kopie("res://gebaeude/kuriositaet2.json")
-	var fenster := Vector2i(4, 9)
+	var k2 := _kopie("res://gebaeude/kuriositaet.json")
+	var fenster := Vector2i(17, 6)
 	_pruefe("Ein Fenster ist standardmäßig einbrechbar", not GebaeudeFenster.ist_sicher(k2, fenster))
 	_pruefe("Der Schalter lässt sich auf sicher setzen", GebaeudeFenster.setze_sicher(k2, fenster, true) == "")
 	_pruefe("Das Fenster ist danach sicher", GebaeudeFenster.ist_sicher(k2, fenster))
@@ -32,18 +32,18 @@ func _pruefe_laufweg() -> void:
 	for t in tueren:
 		zu.doors.erase(t)
 	_pruefe("Kiosk: ein Fenster ist vorhanden", _anzahl_glas(zu) > 0)
-	_pruefe("Einbrechbares Fenster öffnet den Zugang", GebaeudePruefung.laufwege("kiosk", zu).is_empty())
+	_pruefe("Einbrechbares Fenster öffnet den Zugang", Regeln.laufwege("kiosk", zu).is_empty())
 	for t in zu.doors:
 		t["sicher"] = true
-	_pruefe("Einbruchssicheres Fenster öffnet den Zugang nicht", not GebaeudePruefung.laufwege("kiosk", zu).is_empty())
+	_pruefe("Einbruchssicheres Fenster öffnet den Zugang nicht", not Regeln.laufwege("kiosk", zu).is_empty())
 
 
 func _pruefe_editor() -> void:
 	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
 	get_root().add_child(editor)
 	await process_frame
-	editor._zid = "kuriositaet2"
-	editor._daten = _kopie("res://gebaeude/kuriositaet2.json")
+	editor._zid = "kuriositaet"
+	editor._daten = _kopie("res://gebaeude/kuriositaet.json")
 	editor._verlauf.leeren()
 	for i in range(editor._werkzeug.item_count):
 		if editor._werkzeug.get_item_metadata(i) == "fenster_sicher":

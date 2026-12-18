@@ -288,16 +288,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_wiederholen()
 
 
-## Laufwege prüfen: meldet Anzahl und erstes Problem, sonst dass alles erreichbar ist.
+## Regeln prüfen: meldet die Anzahl der Hinweise und den ersten, sonst dass alle Regeln eingehalten sind.
 func _pruefen() -> void:
-	var probleme := GebaeudePruefung.laufwege(_zid, _daten) + GebaeudePruefung.punkte_falsch(_daten)
-	if probleme.is_empty():
-		_meldung.text = Texte.t("laufweg.ok")
+	var befunde := Regeln.pruefe(_zid, _daten)
+	if befunde.is_empty():
+		_meldung.text = Texte.t("regel.ok")
 		return
-	_meldung.text = Texte.t("laufweg.anzahl") % [probleme.size(), probleme[0][1]]
+	_meldung.text = Texte.t("regel.anzahl") % [befunde.size(), Regeln.beschreibe(befunde[0])]
 
 
+## Speichern ist gesperrt, solange ein harter Befund besteht. Der Grund steht in der Meldung.
 func _speichern() -> void:
+	var sperre := Regeln.harte(Regeln.pruefe(_zid, _daten))
+	if not sperre.is_empty():
+		_meldung.text = Texte.t("regel.gesperrt") % Regeln.beschreibe(sperre[0])
+		return
 	_daten["fine"]["paint"] = GebaeudeDatei.paint_aus_karte(_daten.map)
 	DirAccess.make_dir_recursive_absolute(GebaeudeDatei.ordner())
 	var ok := GebaeudeDatei.speichere(GebaeudeDatei.ordner().path_join("%s.json" % _zid), _daten)

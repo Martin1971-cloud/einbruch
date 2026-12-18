@@ -86,7 +86,7 @@ Wir ändern noch nichts. Die Entscheidungen sind Balance-Entscheidungen:
 
 ### Erledigt
 - **Gewichte** (Kiosk): Kassenlade 8 kg → 0,5 kg (Geld laut Original, 500 g). Zigarettenkartons 5 kg → 2 kg (Zigarrenkiste, 2 kg).
-- **Polizeizeit** (Kiosk): 600 s wie im Original. Neues Feld `police_time` je Ziel, Standard bleibt 60 s.
+- **Polizeizeit** (Kiosk): Die Polizeizeit steht in `GameData.POLIZEI` (Reaktion und Fahrt je Ort), nicht in einem Feld `police_time`. Orte ohne Eintrag fallen auf 60 s zurück. Der Wert 600 s aus dem Original ist damit noch nicht übernommen.
 - **Lautstärkegrenze** (Kiosk): 200 wie im Original. Neues Feld `max_volume` je Ziel. Die Werkzeug-Lautstärke ist vergleichbar: Brecheisen an der Kasse 70 im Original, bei uns 65 dB.
 - **Werkzeugdaten** dekodiert (Object_Tool: Wert, Gefahr, Volumen, Wirkung). Die Beziehungen Schloss–Werkzeug (`opens`, `sound`, `hurt`, `break`) stehen im Original je Objekt und Werkzeug.
 

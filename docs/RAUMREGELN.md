@@ -36,9 +36,25 @@ Wenn eine Regel und ein bestehender Grundriss sich widersprechen, gewinnt die Re
 
 ## 4. Wege
 
-- Vom Eingang und vom Fluchtwagen aus erreicht man jede Bedienstelle über freie Felder.
-- Jedes Ziel hat mindestens zwei voneinander unabhängige Wege, damit ein Objekt nicht das Ziel abschneidet.
+- Vom Eingang und vom Fluchtwagen aus erreicht man jede Bedienstelle und jede Beute über freie Felder. Ein Weg genügt.
 - Ein Weg führt nie durch ein Objekt oder eine Wand.
+- Ein Objekt darf einen Weg versperren, solange die Beute und die Bedienstelle noch erreichbar bleiben.
+
+## 4a. Architektur und Geometrie
+
+Diese Regeln folgen dem, wie ein Architekt ein Gebäude plant. Sie gelten für Editor und Spiel gleich.
+
+- **A01 Keine Tür in einer Gebäudeecke.** Eine Tür liegt mindestens 1 Feld von jeder Ecke entfernt. Die Tür braucht Wand auf beiden Seiten.
+- **A02 Keine Fenster in einer Ecke.** Gleiche Regel wie A01.
+- **A03 Außentüren und Fenster liegen an der Außenwand.** Eine Innentür liegt an einer Innenwand.
+- **A04 Wände sind geschlossen.** Jede Wand endet an einer anderen Wand oder an der Außenkante. Keine offenen Enden außer an Türen.
+- **A05 Räume sind rechteckig oder L-förmig.** Innenmaße in ganzen Feldern. Keine Zacken oder Splitter.
+- **A06 Jeder Raum ist erreichbar.** Von einem Eingang oder einer Innentür aus führt ein Weg in jeden Raum.
+- **A07 Eine Etage hat mindestens einen Zugang nach außen.** Gilt für das Erdgeschoss, nicht für das Obergeschoss.
+- **G01 Wände liegen auf Feldgrenzen,** 1 Feld dick (siehe Abschnitt 1).
+- **G02 Türen sind genau 1 Feld breit** und sitzen auf einer Feldgrenze.
+- **G03 Objekte liegen nie in einer Wand** und nie halb darin (siehe Abschnitt 2).
+- **G04 Treppen liegen auf denselben Feldern in beiden Etagen** (siehe 6c, Punkt 7 und 8).
 
 ## 5. Sicht und Transparenz
 
@@ -122,7 +138,8 @@ Die folgenden Regeln prüfen Tests. Die vorhandenen Tests werden auf diese Regel
 | Wandecken im Grundriss stoßen ohne Lücke zusammen | `test_wand_ecken_2d.gd` |
 | Bild an der Wand liegt an einem Wandfeld | `test_wandbild.gd` |
 | Überlappung im 3D-Körper | `test_ueberlappung_3d.gd` |
-| Wege zu jedem Ziel, zwei unabhängige Wege | `test_weg_tuer.gd` / neu |
+| Wege zu jeder Beute und Bedienstelle (ein Weg genügt) | `test_laufwege.gd` |
+| Architektur A01–A07 und Geometrie G01–G04 | `test_bezuege.gd` / `test_geometrie_2d.gd` (Erweiterung), neu für A01, A02, A06, A07 |
 | Alle Beute und Deko vom Eingang aus erreichbar (Laufbreite über Körpergröße) | `test_laufwege.gd` |
 | Kasse von der Innentür aus zu sehen (Sichtachse) | `test_laufwege.gd` |
 | Bedienstelle mit Freiraum | neu |
@@ -130,9 +147,55 @@ Die folgenden Regeln prüfen Tests. Die vorhandenen Tests werden auf diese Regel
 | Stellfläche und Höhenstufe je Objekt | neu |
 | Sicht: keine Figur hinter hoher Wand | neu (nach Höhenstufen) |
 | Stühle blicken zum Tisch | `test_stuhl_blick.gd` |
+| Alle Regeln aus 7a (Befunde) | `tests/test_regeln.gd` (je Regel ein Beispiel, dazu alle Gebäude) |
 | Funktion passt zum Raum, Stil, Harmonie | nicht prüfbar, nur Sichtprüfung (6d) |
 
+## 7a. Sperren oder warnen
+
+Der Editor und die Prüfung arbeiten mit denselben Regel-IDs. Eine Regel ist entweder **hart** oder **Warnung**.
+
+- **Hart (rot):** Der Editor setzt das Feld nicht, und Speichern ist gesperrt, bis der Fehler behoben ist.
+- **Warnung (gelb):** Der Editor zeigt den Hinweis. Speichern ist trotzdem möglich.
+
+Jede Sperre oder Warnung nennt dem Nutzer den Grund in Klartext, zum Beispiel: „Tür kann nicht in der Ecke liegen (A01).“ Die Texte stehen in `scripts/texte.gd`, Deutsch und Englisch.
+
+| ID | Regel | Art |
+|---|---|---|
+| A01 | Tür nicht in der Ecke | hart |
+| A02 | Fenster nicht in der Ecke | hart |
+| A03 | Außentür und Fenster an der Außenwand | hart |
+| A04 | Wände geschlossen | hart |
+| A05 | Räume rechteckig oder L-förmig | hart |
+| A06 | Jeder Raum erreichbar | hart |
+| A07 | Etage mit Zugang nach außen | hart |
+| G01 | Wände auf Feldgrenzen | hart |
+| G02 | Türen 1 Feld breit | hart |
+| G03 | Objekte nicht in Wänden | hart |
+| G04 | Treppen auf denselben Feldern | hart |
+| R01 | Wand und Tür korrekt | hart |
+| R02 | Wege zum Eingang vorhanden | hart |
+| R03 | Objekte nicht in Wänden | hart |
+| R04 | Beute ohne Tür oder Alarm daneben | hart |
+| R05 | Alarm mit alarmfreiem Einstieg | hart |
+| R06 | Bedienstelle mit einem freien Feld davor | Warnung |
+| R07 | Gehweg mindestens 1 Feld | Warnung |
+| R08 | Regale an der Wand | Warnung |
+| R09 | Sicht auf Blickpunkt | Warnung |
+| B01 | Jedes Schloss hat ein Werkzeug, mit dem es sich öffnen lässt (Original: Holztür mit Hand, Dietrich oder Brecheisen) | hart |
+| B02 | Lautstärke der Werkzeuge unter der Lautstärkegrenze des Ortes (Original: je Ort 100 bis 250) | Warnung |
+| B03 | Polizeizeit je Ort gesetzt (Original: 90 bis 1000 Sekunden) | Warnung |
+| R10 | Bargeld liegt auf Theke, Kasse oder Tresor | hart |
+
+Entschieden (ohne Regel-ID):
+- Zwei unabhängige Fluchtwege pro Ziel gelten **nicht**.
+- Bedienstellen brauchen **ein** freies Feld davor. Dekoration braucht weiterhin zwei freie Nachbarn (CLAUDE.md).
+- Türen dürfen **nicht** in einer Gebäudeecke liegen (A01).
+- Die Balance-Regeln B01 bis B03 stammen aus den Originaldaten (`docs/REFERENZ_ORIGINALDATEN.md`).
+
 ## 8. Offene Punkte
+
+- Der Kuriositätenladen 2.0 (`kuriositaet2`) ist aus allen Tests herausgenommen. Seine Lagertür (A01) und das Design werden im Editor überarbeitet.
+- Bekannter Befund im Testhaus (`testhaus`): Tür auf (5,10) steht im Grundriss, aber nicht in den Türdaten (R01). Das Spiel nutzt diesen Durchgang in den Tests für OG und Stahltür. Eine Änderung braucht eine Entscheidung: Tür eintragen oder Wand setzen.
 
 - Die Höhenstufen gelten zunächst nur für Verdeckung. Sie bestimmen nicht, wie hoch ein Objekt im Bild erscheint.
 - Die Stellflächen aller bestehenden Objekte müssen einmal erfasst werden.

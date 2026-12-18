@@ -1,12 +1,12 @@
 extends SceneTree
 ## Möbel im Editor: setzen auf freien Boden, Ablehnen auf belegten Feldern, Entfernen, Beute schützen,
-## und der Ablauf im Editor mit Rückgängig. Geprüft wird an einer Kopie von kuriositaet2, nichts wird gespeichert.
+## und der Ablauf im Editor mit Rückgängig. Geprüft wird an einer Kopie von kuriositaet, nichts wird gespeichert.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_moebel.gd
 var _fails := 0
 
 
 func _init() -> void:
-	var daten: Dictionary = JSON.parse_string(JSON.stringify(GebaeudeDatei.lade("res://gebaeude/kuriositaet2.json")))
+	var daten: Dictionary = JSON.parse_string(JSON.stringify(GebaeudeDatei.lade("res://gebaeude/kuriositaet.json")))
 	var frei := _erstes_freie_feld(daten)
 	_pruefe("Es gibt ein freies Feld", frei.x >= 0)
 	_pruefe("Möbel auf freiem Boden setzen", GebaeudeMoebel.setze(daten, frei, "N") == "")
@@ -32,7 +32,7 @@ func _pruefe_editor() -> void:
 	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
 	get_root().add_child(editor)
 	await process_frame
-	editor._daten = JSON.parse_string(JSON.stringify(GebaeudeDatei.lade("res://gebaeude/kuriositaet2.json")))
+	editor._daten = JSON.parse_string(JSON.stringify(GebaeudeDatei.lade("res://gebaeude/kuriositaet.json")))
 	editor._verlauf.leeren()
 	for i in range(editor._werkzeug.item_count):
 		if editor._werkzeug.get_item_metadata(i) == "moebel":

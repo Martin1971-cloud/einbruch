@@ -1,12 +1,12 @@
 extends SceneTree
 ## Treppen im Editor: zwei Stufen auf verschiedenen Etagen verbinden, prüfen und entfernen.
-## Geprüft wird an kuriositaet2 (eine Kopie, nichts wird gespeichert).
+## Geprüft wird an kuriositaet (eine Kopie, nichts wird gespeichert).
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_treppe.gd
 var _fails := 0
 
 
 func _init() -> void:
-	var daten := _kopie("res://gebaeude/kuriositaet2.json")
+	var daten := _kopie("res://gebaeude/kuriositaet.json")
 	var paar := _freies_paar(daten)
 	_pruefe("Es gibt ein freies Feldpaar auf EG und OG", paar[0].x >= 0)
 	var a: Vector2i = paar[0]
@@ -42,7 +42,7 @@ func _pruefe_editor(paar: Array) -> void:
 	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
 	get_root().add_child(editor)
 	await process_frame
-	editor._daten = _kopie("res://gebaeude/kuriositaet2.json")
+	editor._daten = _kopie("res://gebaeude/kuriositaet.json")
 	editor._verlauf.leeren()
 	var anzahl: int = editor._daten.treppen.size()
 	for i in range(editor._werkzeug.item_count):
