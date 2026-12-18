@@ -22,6 +22,12 @@ func _init() -> void:
 		_pruefe("Zeichen %s aus den Karten steht in der Legende" % z, z in legende)
 	_pruefe("Die Legende zeigt je Zeichen einen Eintrag", editor._legende.get_child_count() == legende.size())
 	_pruefe("Die Legende steht unten im Fenster", editor._legende.get_parent().anchor_top == 1.0)
+	var bedeutungen := []
+	for eintrag in editor._legende.get_children():
+		bedeutungen.append(eintrag.get_child(1).text.strip_edges().substr(2).strip_edges())
+	var sortiert := bedeutungen.duplicate()
+	sortiert.sort_custom(func(a: String, b: String): return a.nocasecmp_to(b) < 0)
+	_pruefe("Die Legende ist alphabetisch nach Bedeutung sortiert", bedeutungen == sortiert)
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)

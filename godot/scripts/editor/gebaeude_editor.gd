@@ -166,7 +166,7 @@ func _baue_neu_dialog() -> void:
 	_neu_hoehe = _zahlfeld(zeilen, Texte.t("editor.neu_hoehe"), 10)
 
 
-## Legende dauerhaft unten im Fenster: je Zeichen Farbfeld, Zeichen und Bedeutung. Die Leiste wächst nach oben.
+## Legende dauerhaft unten im Fenster: je Zeichen Farbfeld, Zeichen und Bedeutung, alphabetisch nach Bedeutung.
 func _baue_legende() -> void:
 	var leiste := PanelContainer.new()
 	leiste.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -174,7 +174,9 @@ func _baue_legende() -> void:
 	add_child(leiste)
 	_legende = HFlowContainer.new()
 	leiste.add_child(_legende)
-	for z in LEGENDE_ZEICHEN + GebaeudeMoebel.CODES:
+	var zeichen := LEGENDE_ZEICHEN + GebaeudeMoebel.CODES
+	zeichen.sort_custom(func(a: String, b: String): return _feldart(a).nocasecmp_to(_feldart(b)) < 0)
+	for z in zeichen:
 		var eintrag := HBoxContainer.new()
 		var farbfeld := ColorRect.new()
 		farbfeld.custom_minimum_size = Vector2(14, 14)
