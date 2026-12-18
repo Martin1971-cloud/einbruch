@@ -24,12 +24,25 @@ static func aendere(daten: Dictionary, links: int, oben: int, rechts: int, unten
 		return fehler
 	daten["map"] = _neue_karte(karte, links, oben, neue_breite, neue_hoehe)
 	_verschiebe_felder(daten, links, oben)
-	for etage in daten.get("floors", []):
-		etage.rows = [etage.rows[0] + oben, etage.rows[1] + oben]
+	_verschiebe_etagen(daten.get("floors", []), oben, unten, neue_hoehe)
 	var fine: Dictionary = daten.fine
 	fine.w = float(neue_breite * UNTER_FELD)
 	fine.h = float(neue_hoehe * UNTER_FELD)
 	return ""
+
+
+## Etagen liegen untereinander in der Karte. Die oberste Etage reicht bis zum neuen oberen Rand, die unterste bis zum
+## neuen unteren Rand, damit die neuen Zeilen im Grundriss zu sehen sind. Die anderen Etagen wandern nur mit.
+static func _verschiebe_etagen(etagen: Array, oben: int, unten: int, neue_hoehe: int) -> void:
+	for nr in etagen.size():
+		var etage: Dictionary = etagen[nr]
+		var von := maxi(int(etage.rows[0]) + oben, 0)
+		var bis := int(etage.rows[1]) + oben
+		if nr == 0 and oben > 0:
+			von = 0
+		if nr == etagen.size() - 1:
+			bis = neue_hoehe if unten > 0 else bis + unten
+		etage.rows = [von, bis]
 
 
 ## Neue Karte: alte Zeichen an der Verschiebung, neue Ränder sind Außenfelder "o".

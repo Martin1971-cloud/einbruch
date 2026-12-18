@@ -8,6 +8,8 @@ extends RefCounted
 
 const CODES := ["R", "G", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A"]
 const FREI := "."
+## Blickrichtungen eines Möbels in der Reihenfolge, in der "Möbel drehen" sie durchschaltet.
+const BLICKE := ["sued", "ost", "nord", "west"]
 
 
 ## Setzt ein Möbel mit Anker auf feld. "quer" dreht eine nicht quadratische Grundfläche um.
@@ -52,6 +54,17 @@ static func objekt_bei(daten: Dictionary, feld: Vector2i) -> Dictionary:
 		if feld in belegt(o) and _zeichen(daten, feld) == o.code:
 			return o
 	return {}
+
+
+## Dreht ein Möbel mit Grundfläche zur nächsten Blickrichtung. Ohne gespeicherte Richtung beginnt es mit Süd.
+## Die Richtung steht im Objekt; ohne gespeicherte Richtung zeichnet das Spiel das Möbel nach den Wänden.
+static func drehe(daten: Dictionary, feld: Vector2i) -> String:
+	var objekt := objekt_bei(daten, feld)
+	if objekt.is_empty():
+		return "moebel.kein_objekt"
+	var nr := BLICKE.find(objekt.get("blick", ""))
+	objekt["blick"] = BLICKE[(nr + 1) % BLICKE.size()]
+	return ""
 
 
 ## Anker eines Objekts: das Feld oben links, auf dem es gesetzt wurde.

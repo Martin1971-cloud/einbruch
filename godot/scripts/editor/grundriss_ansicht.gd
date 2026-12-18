@@ -16,6 +16,8 @@ const FARBEN := {
 const MOEBEL_FARBE := Color(0.42, 0.34, 0.26)
 const AUSWAHL_FARBE := Color(1.0, 1.0, 1.0)
 const PUNKT_FARBE := Color(0.95, 0.8, 0.2)
+## Beute liegt im Grundriss als Marker auf ihrem Feld, auch auf einem Möbel. Das Zeichen des Feldes bleibt darunter sichtbar.
+const BEUTE_FARBE := Color(0.85, 0.25, 0.85)
 
 var zeilen: Array = []
 var von := 0
@@ -25,6 +27,7 @@ var auswahl := OHNE_FELD
 ## Punkte des Gebäudes (Fluchtwagen, Eingang, ...): Kennung und Feld. Jeder Punkt erscheint als gelber Punkt ohne Buchstaben,
 ## damit er nicht mit den Kürzeln der Legende verwechselt wird. Der Name steht in der Infozeile.
 var punkte := {}
+var beute_felder: Array = []
 ## Beschreibung eines Feldes für den Tooltip, vom Editor gesetzt.
 var beschreibe := Callable()
 
@@ -83,6 +86,12 @@ func _draw() -> void:
 			continue
 		var mitte := Vector2((feld.x + 0.5) * FELD, (feld.y - von + 0.5) * FELD)
 		draw_circle(mitte, FELD * 0.3, PUNKT_FARBE)
+	for feld in beute_felder:
+		if feld.y < von or feld.y >= bis:
+			continue
+		var mitte := Vector2((feld.x + 0.5) * FELD, (feld.y - von + 0.5) * FELD)
+		draw_circle(mitte, FELD * 0.2, BEUTE_FARBE)
+		draw_arc(mitte, FELD * 0.2, 0.0, TAU, 16, Color.BLACK, 1.5)
 
 
 ## Umrandet ein Feld, wenn es im sichtbaren Bereich liegt.

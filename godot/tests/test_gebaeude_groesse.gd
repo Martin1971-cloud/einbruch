@@ -16,9 +16,10 @@ func _init() -> void:
 		var fehler := GebaeudeGroesse.aendere(daten, 2, 1, 1, 2)
 		_pruefe("%s: Rand ringsum hinzufügen" % name, fehler == "")
 		_pruefe("%s: Karte und Zeichnung passen nach dem Hinzufügen" % name, _passt(daten))
+		_pruefe("%s: Die Etagen decken die ganze Karte nach dem Hinzufügen" % name, _etagen_decken(daten))
 		fehler = GebaeudeGroesse.aendere(daten, -2, -1, -1, -2)
 		_pruefe("%s: Rand wieder entfernen" % name, fehler == "")
-		_pruefe("%s: Hinzufügen und Entfernen heben sich auf" % name, JSON.stringify(daten) == JSON.stringify(orig))
+		_pruefe("%s: Hinzufügen und Entfernen heben sich auf" % name, _ohne_etagen(daten) == _ohne_etagen(orig))
 
 	var kiosk := GebaeudeDatei.lade("res://gebaeude/kiosk.json")
 	var vorher := JSON.stringify(kiosk)
@@ -35,6 +36,21 @@ func _kopie(daten: Dictionary) -> Dictionary:
 
 
 ## Jedes Feld der Karte hat dasselbe Zeichen wie die Zeichnung an dieser Stelle.
+## Die erste Etage beginnt oben in der Karte, die letzte endet unten; neue Zeilen sind damit im Grundriss sichtbar.
+func _etagen_decken(daten: Dictionary) -> bool:
+	var etagen: Array = daten.get("floors", [])
+	if etagen.is_empty():
+		return true
+	return int(etagen[0].rows[0]) == 0 and int(etagen[-1].rows[1]) == daten.map.size()
+
+
+## Karte und Rest ohne Etagen: die Etagen dürfen sich am Rand um die neuen Zeilen verschieben.
+func _ohne_etagen(daten: Dictionary) -> String:
+	var kopie := daten.duplicate()
+	kopie.erase("floors")
+	return JSON.stringify(kopie)
+
+
 func _passt(daten: Dictionary) -> bool:
 	var bild := {}
 	for r in daten.fine.paint:

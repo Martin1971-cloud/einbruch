@@ -10,6 +10,7 @@ const OHNE_FELD := Vector2i(-1, -1)
 ## Die Werkzeuge der Ziffern 0 bis 8 in der Reihenfolge der Leiste.
 ## Alle Zeichen der Karte, in der Reihenfolge der Legende: Umgebung, Bauteile, Bedienstellen, Einrichtung.
 const MENU_BILD_BREITE := 24
+const VORSCHAU_BREITE := 200
 const LEGENDE_ZEICHEN := [".", "o", "W", "D", "F", "T", "H", "K", "C", "S"]
 const FARBE_SPERRE := Color(0.95, 0.25, 0.25)
 
@@ -27,6 +28,9 @@ var _treppe_start := Vector2i(-1, -1)
 var _beute_wert: SpinBox
 var _aktion_knopf: Button
 var _aktion_menue: PopupMenu
+var _vorschau: PopupPanel
+var _vorschau_bild: TextureRect
+var _vorschau_name: Label
 ## Alle Aktionen des markierten Feldes als Blätter, in der Reihenfolge des Menüs. Die Nummer im Menü ist der Index hier.
 var _aktion_liste: Array = []
 var _markiert := OHNE_FELD
@@ -112,7 +116,20 @@ func _ready() -> void:
 	_aktionsleiste.add_child(_aktion_knopf)
 	_aktion_menue = PopupMenu.new()
 	_aktion_menue.id_pressed.connect(_aktion_gewaehlt)
+	_aktion_menue.id_focused.connect(_zeige_vorschau.bind(_aktion_menue))
 	add_child(_aktion_menue)
+	_vorschau = PopupPanel.new()
+	var vorschau_spalte := VBoxContainer.new()
+	_vorschau.add_child(vorschau_spalte)
+	_vorschau_bild = TextureRect.new()
+	_vorschau_bild.custom_minimum_size = Vector2(VORSCHAU_BREITE, VORSCHAU_BREITE)
+	_vorschau_bild.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vorschau_bild.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vorschau_spalte.add_child(_vorschau_bild)
+	_vorschau_name = Label.new()
+	vorschau_spalte.add_child(_vorschau_name)
+	add_child(_vorschau)
+	_aktion_menue.popup_hide.connect(_vorschau.hide)
 	_beute_wert = SpinBox.new()
 	_beute_wert.max_value = 100000000
 	_beute_wert.step = 100
@@ -203,6 +220,20 @@ func _baue_legende() -> void:
 	punkt_text.text = " %s   " % Texte.t("editor.legende_punkt")
 	punkt.add_child(punkt_text)
 	_legende.add_child(punkt)
+	var beute := HBoxContainer.new()
+	var beute_farbe := ColorRect.new()
+	beute_farbe.custom_minimum_size = Vector2(14, 14)
+	beute_farbe.color = GrundrissAnsicht.BEUTE_FARBE
+	beute.add_child(beute_farbe)
+	var beute_text := Label.new()
+	beute_text.text = " %s   " % Texte.t("editor.legende_beute")
+	beute.add_child(beute_text)
+	_legende.add_child(beute)
+
+
+## Felder mit Beute, für den Marker im Grundriss.
+func _beute_felder() -> Array:
+	return _daten.get("loot", []).map(func(l: Dictionary) -> Vector2i: return Sim._v2i(l.pos))
 
 
 func _zahlfeld(eltern: Node, beschriftung: String, wert: int) -> SpinBox:
@@ -301,6 +332,7 @@ func _zeige_etage(nr: int) -> void:
 		return
 	_ansicht.zeilen = karte
 	_ansicht.punkte = _daten.get("points", {})
+	_ansicht.beute_felder = _beute_felder()
 	_ansicht.von = 0
 	_ansicht.bis = karte.size()
 	if not etagen.is_empty():
@@ -332,6 +364,8 @@ func _baue_menue(menue: PopupMenu, knoten: Array) -> void:
 				menue.add_separator()
 			var untermenue := PopupMenu.new()
 			untermenue.id_pressed.connect(_aktion_gewaehlt)
+			untermenue.id_focused.connect(_zeige_vorschau.bind(untermenue))
+			untermenue.popup_hide.connect(_vorschau.hide)
 			menue.add_child(untermenue)
 			menue.add_submenu_node_item(k.name, untermenue)
 			menue.set_item_icon(menue.item_count - 1, _bild(k.get("bild", "")))
@@ -342,6 +376,23 @@ func _baue_menue(menue: PopupMenu, knoten: Array) -> void:
 			var nr := menue.item_count - 1
 			menue.set_item_disabled(nr, k.sperre)
 			menue.set_item_tooltip(nr, k.grund if k.sperre else k.hinweis)
+
+
+## Vorschau eines Menüeintrags: wenn der Mauszeiger (oder die Auswahl) auf einem Möbel oder einer Beute steht,
+## erscheint das Bild größer neben dem Menü. Gruppen haben keine Vorschau.
+func _zeige_vorschau(id: int, menue: PopupMenu) -> void:
+	var nr := menue.get_item_index(id)
+	if nr < 0 or menue.get_item_submenu_node(nr) != null or id < 0 or id >= _aktion_liste.size():
+		_vorschau.hide()
+		return
+	var a: Dictionary = _aktion_liste[id]
+	if a.bild == "" or not ResourceLoader.exists(a.bild):
+		_vorschau.hide()
+		return
+	_vorschau_bild.texture = load(a.bild)
+	_vorschau_name.text = a.name
+	_vorschau.position = menue.position + Vector2i(menue.size.x + 8, 0)
+	_vorschau.popup()
 
 
 ## Bild eines Menüeintrags. Fehlt die Datei, bleibt ein neutraler Platzhalter, damit die Namen untereinander stehen.
@@ -476,6 +527,7 @@ func _aktionen(feld: Vector2i) -> Array:
 			moebel.append_array(_moebel_aktionen(feld, code))
 		einrichtung.append(_gruppe("editor.gruppe_moebel", moebel))
 	if z in GebaeudeMoebel.CODES:
+		aendern.append(_aktion(feld, "moebel_drehen", "", Texte.t("editor.aktion_moebel_drehen")))
 		aendern.append(_aktion(feld, "moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
 	if z == "F":
 		var sicher := GebaeudeFenster.ist_sicher(_daten, feld)
@@ -493,7 +545,9 @@ func _aktionen(feld: Vector2i) -> Array:
 	var beute := []
 	if z != "" and not z in GebaeudeBeute.OHNE_BEUTE:
 		if GebaeudeBeute.eintrag_bei(_daten, feld).is_empty():
-			beute = _beute_gruppen(feld)
+			beute = _beute_gruppen(feld, false)
+			if z == ".":
+				einrichtung.append_array(_beute_gruppen(feld, true))
 		else:
 			aendern.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
 			aendern.append(_aktion(feld, "beute_leer", "", Texte.t("editor.aktion_leer_aus" if GebaeudeBeute.eintrag_bei(_daten, feld).get("leer", false) else "editor.aktion_leer_an")))
@@ -527,10 +581,13 @@ func _gruppe(schluessel: String, kinder: Array) -> Dictionary:
 
 
 ## Beute nach Kategorie und Untergruppe aus den Spieldaten. Beute ohne Untergruppe steht direkt unter der Kategorie.
-func _beute_gruppen(feld: Vector2i) -> Array:
+## Gegenstände mit oder ohne Dekoration (Kategorie deko), je nach Wunsch. Dekoration steht unter Einrichtung.
+func _beute_gruppen(feld: Vector2i, deko: bool) -> Array:
 	var kategorien := {}
 	for id in GameData.ITEMS:
 		var it: Dictionary = GameData.ITEMS[id]
+		if (it.kat == "deko") != deko:
+			continue
 		var teil: Dictionary = kategorien.get_or_add(it.kat, {"direkt": [], "unter": {}})
 		var aktion := _aktion(feld, "beute_setzen", id, Texte.t(it.name), {"wert": int(_beute_wert.value)})
 		if it.unter == "":
@@ -623,6 +680,8 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 			return GebaeudeMoebel.setze(d, feld, a.param, a.get("quer", false))
 		"moebel_entfernen":
 			return GebaeudeMoebel.entferne(d, feld)
+		"moebel_drehen":
+			return GebaeudeMoebel.drehe(d, feld)
 		"fluchtwagen":
 			return GebaeudeFluchtwagen.setze(d, feld)
 		"beute_setzen":

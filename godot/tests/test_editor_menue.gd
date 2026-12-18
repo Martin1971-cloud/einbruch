@@ -30,6 +30,9 @@ func _init() -> void:
 	var gemaelde := _untermenue(kunst, Texte.t("beute.unter.gemaelde")) if kunst else null
 	_pruefe("Kunst enthält die Untergruppe Gemälde mit dem Hafenbild", gemaelde != null and _eintrag(gemaelde, Texte.t(GameData.ITEMS.gemaelde.name)) >= 0)
 	_pruefe("Keine Beute steht direkt in der Gruppe Beute", beute != null and _eintrag_ohne_menue(beute) == 0)
+	var einrichtung := _untermenue(editor._aktion_menue, Texte.t("editor.gruppe_einrichtung"))
+	_pruefe("Dekoration steht unter Einrichtung", einrichtung != null and _untermenue(einrichtung, Texte.t("editor.kat_deko")) != null)
+	_pruefe("Dekoration steht nicht unter Beute", beute != null and _untermenue(beute, Texte.t("editor.kat_deko")) == null)
 
 	var kategorien := {}
 	for id in GameData.ITEMS:

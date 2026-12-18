@@ -785,21 +785,22 @@ func _moebel_zeile(r: Array, code: String) -> void:
 			elif GebaeudeMoebel.anker(objekt) == feld:
 				var a := GebaeudeMoebel.anker(objekt)
 				var b := a + Vector2i(int(objekt.breite), int(objekt.tiefe))
-				_moebel_darstellen(_typ_fuer_code(code), [a.x * sb, a.y * sb, b.x * sb, b.y * sb, code])
+				_moebel_darstellen(_typ_fuer_code(code), [a.x * sb, a.y * sb, b.x * sb, b.y * sb, code], str(objekt.get("blick", "")))
 
 ## Ein Möbelstück: als 3D-Modell, wenn der Typ eines hat, sonst als Bild.
-func _moebel_darstellen(typ: String, r: Array) -> void:
+## Ohne Blickrichtung des Möbels (blick leer) folgt die Ansicht den Wänden.
+func _moebel_darstellen(typ: String, r: Array, blick := "") -> void:
+	var richtung := blick if blick != "" else blick_name(moebel_front(cfg.target, r))
 	if GameData.MOEBEL_MODELL.has(typ):
-		_moebel_modell(typ, r)
+		_moebel_modell(typ, r, richtung)
 	else:
-		_moebel_sprite(typ, blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
+		_moebel_sprite(typ, richtung, _moebel_grund(r, 0.0, 0.0).get_center())
 
 ## 3D-Modell auf der Grundrissfläche: gleichmäßig so skaliert, dass es hineinpasst, zur Blickrichtung gedreht
 ## und auf dem Boden stehend. Die Maße kommen aus dem Modell selbst, damit Einheiten (m oder cm) keine Rolle spielen.
-func _moebel_modell(typ: String, r: Array) -> void:
+func _moebel_modell(typ: String, r: Array, blick: String) -> void:
 	var eintrag: Dictionary = GameData.MOEBEL_MODELL[typ]
 	var grund := _moebel_grund(r, 0.0, 0.0)
-	var blick := blick_name(moebel_front(cfg.target, r))
 	var modell := _lade_modell(eintrag.pfad)
 	add_child(modell)
 	var box := _modell_box(modell)
