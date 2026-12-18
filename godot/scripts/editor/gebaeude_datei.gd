@@ -52,21 +52,31 @@ static func id_gueltig(id: String) -> bool:
 	return RegEx.create_from_string("^[a-z][a-z0-9_]*$").search(id) != null
 
 
-## Leeres Gebäude mit Innenmaß breite x hoehe: außen ein Ring aus o, dann Wand, innen Boden.
+## Etagen eines neuen Gebäudes: Kennung und Anzeigename, von unten nach oben.
+const ETAGEN_NAMEN := [["eg", "EG"], ["og", "OG"], ["og2", "2. OG"], ["og3", "3. OG"]]
+
+
+## Leeres Gebäude mit Innenmaß breite x hoehe und so vielen Etagen. Jede Etage ist ein eigener Block
+## aus außen einem Ring aus o, dann Wand, innen Boden; die Blöcke liegen untereinander in der Karte.
 ## Ohne Eingang, Türen und Beute, damit der Editor von Null an bearbeitet werden kann.
-static func leer(breite: int, hoehe: int) -> Dictionary:
+static func leer(breite: int, hoehe: int, etagen: int) -> Dictionary:
 	var karte := []
-	for y in range(hoehe + 4):
-		var zeile := ""
-		for x in range(breite + 4):
-			var rand := x == 0 or y == 0 or x == breite + 3 or y == hoehe + 3
-			var wand := x == 1 or y == 1 or x == breite + 2 or y == hoehe + 2
-			zeile += "o" if rand else ("W" if wand else ".")
-		karte.append(zeile)
+	var floors := []
+	for nr in clampi(etagen, 1, ETAGEN_NAMEN.size()):
+		var von := karte.size()
+		floors.append({"id": ETAGEN_NAMEN[nr][0], "name": ETAGEN_NAMEN[nr][1], "rows": [von, von + hoehe + 4]})
+		for y in range(hoehe + 4):
+			var zeile := ""
+			for x in range(breite + 4):
+				var rand := x == 0 or y == 0 or x == breite + 3 or y == hoehe + 3
+				var wand := x == 1 or y == 1 or x == breite + 2 or y == hoehe + 2
+				zeile += "o" if rand else ("W" if wand else ".")
+			karte.append(zeile)
 	return {
 		"deko": [],
 		"doors": [],
-		"fine": {"bg": "o", "h": (hoehe + 4) * 16, "paint": paint_aus_karte(karte), "sub": 16, "w": (breite + 4) * 16},
+		"fine": {"bg": "o", "h": karte.size() * 16, "paint": paint_aus_karte(karte), "sub": 16, "w": (breite + 4) * 16},
+		"floors": floors,
 		"loot": [],
 		"map": karte,
 		"points": {},

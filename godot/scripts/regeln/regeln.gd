@@ -140,9 +140,11 @@ static func aussenzugang(karte: Array, daten: Dictionary) -> Array:
 	var out := []
 	var punkte_daten: Dictionary = daten.get("points", {})
 	var aussen := _aussenbereich(karte, Sim._v2i(punkte_daten.get("aussen_eingang", OHNE_FELD)))
+	# Ohne Haupteingang fehlt der Startpunkt. Die Meldung nennt dann den Grund, nicht nur das Fenster.
+	var text := "regel.a03" if punkte_daten.has("aussen_eingang") else "regel.a03_kein_eingang"
 	for f in _felder(karte, "F"):
 		if not _an_aussen(karte, f, aussen):
-			out.append(_befund("A03", HART, "regel.a03", f))
+			out.append(_befund("A03", HART, text, f))
 	if punkte_daten.has("eingangstuer"):
 		var f := Sim._v2i(punkte_daten.eingangstuer)
 		if not _an_aussen(karte, f, aussen):

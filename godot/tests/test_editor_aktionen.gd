@@ -62,7 +62,8 @@ func _pruefe_ablauf() -> void:
 	editor._vorschau_bei(Vector2i(13, 1))
 	_pruefe("Ohne Malwerkzeug gibt es keine Vorschau", editor._ansicht.vorschau == editor.OHNE_FELD)
 
-	_pruefe("Auf freiem Boden ist Möbel setzen angeboten", not _aktion(editor, Vector2i(5, 3), "moebel", "R").is_empty())
+	editor._waehle_eintrag(editor._moebel_code, "R")
+	_pruefe("Auf freiem Boden ist Möbel setzen mit der Möbelart aus dem Kopf angeboten", not _aktion(editor, Vector2i(5, 3), "moebel", "R").is_empty())
 	_pruefe("Auf einer Wand ist kein Möbel angeboten", _aktion(editor, Vector2i(13, 1), "moebel", "R").is_empty())
 
 	editor._waehle(editor.OHNE_FELD)

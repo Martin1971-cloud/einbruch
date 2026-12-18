@@ -9,6 +9,7 @@ func _init() -> void:
 	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
 	get_root().add_child(editor)
 	await process_frame
+	_pruefe("Ohne Wahl gilt die Auswahl, die Überschrift steht im Kopf", editor._werkzeug_wahl() == "auswahl" and editor._werkzeug.get_item_text(0) == Texte.t("editor.kopf_werkzeug"))
 	_taste(editor, KEY_3)
 	_pruefe("Taste 3 wählt das dritte Werkzeug (Tür)", editor._werkzeug_wahl() == "tuer")
 	_taste(editor, KEY_0)

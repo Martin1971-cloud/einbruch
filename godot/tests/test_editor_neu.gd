@@ -24,7 +24,7 @@ func _pruefe_namen() -> void:
 
 
 func _pruefe_leer() -> void:
-	var d := GebaeudeDatei.leer(12, 10)
+	var d := GebaeudeDatei.leer(12, 10, 1)
 	var karte: Array = d.map
 	_pruefe("Karte hat Innenhöhe plus Rand", karte.size() == 14)
 	_pruefe("Jede Zeile hat Innenbreite plus Rand", karte.all(func(z): return String(z).length() == 16))
@@ -34,6 +34,11 @@ func _pruefe_leer() -> void:
 	_pruefe("Keine Tür, keine Beute, keine Punkte", d.doors.is_empty() and d.loot.is_empty() and d.points.is_empty())
 	_pruefe("Zeichnung passt zur Karte", d.fine.paint == GebaeudeDatei.paint_aus_karte(karte))
 	_pruefe("Ohne Außeneingang gibt es keine Laufwegbefunde", Regeln.laufwege("leer", d).is_empty())
+	var zwei := GebaeudeDatei.leer(12, 10, 2)
+	_pruefe("Zwei Etagen ergeben zwei Blöcke untereinander", zwei.map.size() == 28 and zwei.map[14][1] == "o" and zwei.map[15][1] == "W")
+	_pruefe("Die Etagen liegen in den Zeilen 0–14 und 14–28", zwei.floors.size() == 2 and zwei.floors[1].rows == [14, 28])
+	_pruefe("Die zweite Etage heißt OG", zwei.floors[1].name == "OG")
+	_pruefe("Eine Etage ist mehr als vier nicht", GebaeudeDatei.leer(12, 10, 9).floors.size() == 4)
 
 
 func _pruefe_dialog() -> void:
@@ -50,6 +55,9 @@ func _pruefe_dialog() -> void:
 	editor._neu_id.text = "kiosk"
 	editor._neu_id.text_submitted.emit("kiosk")
 	_pruefe("Enter im Namensfeld meldet denselben Fehler", editor._neu_fehler.text == Texte.t("editor.neu_vorhanden") % "kiosk")
+	editor._daten = GebaeudeDatei.leer(12, 10, 2)
+	editor._baue_etagen_knoepfe()
+	_pruefe("Zwei Etagen bekommen zwei Knöpfe mit EG und OG", editor._etagen_knoepfe.get_child_count() == 2 and editor._etagen_knoepfe.get_child(1).text == "OG")
 	editor.queue_free()
 
 

@@ -8,6 +8,8 @@ extends Control
 const AUSWAHL := "auswahl"
 const MAL_WERKZEUGE := ["wand", "boden", "tuer", "fenster"]
 const OHNE_FELD := Vector2i(-1, -1)
+## Die Werkzeuge der Ziffern 0 bis 8 in der Reihenfolge der Leiste.
+const TASTEN_WERKZEUGE := [AUSWAHL, "wand", "boden", "tuer", "fenster", "fenster_sicher", "treppe", "moebel", "fluchtwagen"]
 ## Alle Zeichen der Karte, in der Reihenfolge der Legende: Umgebung, Bauteile, Bedienstellen, Einrichtung.
 const LEGENDE_ZEICHEN := [".", "o", "W", "D", "F", "T", "H", "K", "C", "S"]
 const FARBE_OK := Color(0.3, 0.9, 0.4)
@@ -20,8 +22,7 @@ var _meldung: Label
 var _info: Label
 var _hinweis: Label
 var _werkzeug: OptionButton
-var _menue: PopupMenu
-var _menue_aktionen: Array = []
+var _aktionsleiste: HFlowContainer
 var _zid := ""
 var _daten := {}
 var _etage := 0
@@ -37,7 +38,9 @@ var _legende: HFlowContainer
 var _neu_id: LineEdit
 var _neu_breite: SpinBox
 var _neu_hoehe: SpinBox
+var _neu_etagen: SpinBox
 var _neu_fehler: Label
+var _etagen_knoepfe: HBoxContainer
 
 
 func _ready() -> void:
@@ -48,12 +51,11 @@ func _ready() -> void:
 	_fuelle_auswahl()
 	_auswahl.item_selected.connect(func(i: int): _lade(_auswahl.get_item_text(i)))
 	kopf.add_child(_auswahl)
-	for etage in [["EG", 0], ["OG", 1]]:
-		var knopf := Button.new()
-		knopf.text = etage[0]
-		knopf.pressed.connect(func(): _zeige_etage(etage[1]))
-		kopf.add_child(knopf)
+	_etagen_knoepfe = HBoxContainer.new()
+	kopf.add_child(_etagen_knoepfe)
 	_werkzeug = OptionButton.new()
+	_werkzeug.add_item(Texte.t("editor.kopf_werkzeug"))
+	_werkzeug.set_item_disabled(0, true)
 	for w in [["editor.auswahl", AUSWAHL], ["editor.wand", "wand"], ["editor.boden", "boden"], ["editor.tuer", "tuer"], ["editor.fenster", "fenster"], ["editor.fenster_sicher", "fenster_sicher"], ["editor.treppe", "treppe"], ["editor.moebel", "moebel"], ["editor.fluchtwagen", "fluchtwagen"], ["editor.beute", "beute"]]:
 		_werkzeug.add_item(Texte.t(w[0]))
 		_werkzeug.set_item_metadata(_werkzeug.item_count - 1, w[1])
@@ -62,11 +64,15 @@ func _ready() -> void:
 	_werkzeug.item_selected.connect(func(_i: int): _vorschau_leeren())
 	kopf.add_child(_werkzeug)
 	_moebel_code = OptionButton.new()
+	_moebel_code.add_item(Texte.t("editor.kopf_moebel"))
+	_moebel_code.set_item_disabled(0, true)
 	for code in GebaeudeMoebel.CODES:
 		_moebel_code.add_item("%s %s" % [code, Texte.t("moebel.%s" % code.to_lower())])
 		_moebel_code.set_item_metadata(_moebel_code.item_count - 1, code)
 	kopf.add_child(_moebel_code)
 	_beute_wahl = OptionButton.new()
+	_beute_wahl.add_item(Texte.t("editor.kopf_beute"))
+	_beute_wahl.set_item_disabled(0, true)
 	for id in GameData.ITEMS:
 		_beute_wahl.add_item(Texte.t(GameData.ITEMS[id].name))
 		_beute_wahl.set_item_metadata(_beute_wahl.item_count - 1, id)
@@ -128,23 +134,36 @@ func _ready() -> void:
 	_hinweis = Label.new()
 	zeile_info.add_child(_hinweis)
 	_ansicht = GrundrissAnsicht.new()
-	_ansicht.position = Vector2(0, 92)
+	_ansicht.position = Vector2(0, 130)
 	_ansicht.feld_geklickt.connect(_klick)
 	_ansicht.beschreibe = _beschreibe_feld
 	_ansicht.feld_bewegt.connect(_vorschau_bei)
 	add_child(_ansicht)
-	_menue = PopupMenu.new()
-	_menue.id_pressed.connect(_menue_gewaehlt)
-	add_child(_menue)
-	if _auswahl.item_count > 0:
-		_lade(_auswahl.get_item_text(0))
+	_aktionsleiste = HFlowContainer.new()
+	_aktionsleiste.position = Vector2(0, 92)
+	add_child(_aktionsleiste)
+	# Beim Start steht die Überschrift in der Auswahl, angezeigt wird trotzdem das erste Gebäude.
+	if _auswahl.item_count > 1:
+		_lade(_auswahl.get_item_metadata(1))
 
 
 ## Alle Gebäudedateien. Fehlt der Ordner neben der EXE, gelten die mitgelieferten Dateien.
+## Die Auswahl beginnt mit einer Überschrift, die nicht gewählt werden kann. So zeigt sie nichts vor.
 func _fuelle_auswahl() -> void:
 	_auswahl.clear()
+	_auswahl.add_item(Texte.t("editor.kopf_gebaeude"))
+	_auswahl.set_item_disabled(0, true)
 	for zid in _gebaeude_ids():
 		_auswahl.add_item(zid)
+		_auswahl.set_item_metadata(_auswahl.item_count - 1, zid)
+	_auswahl.select(0)
+
+
+## Wählt den Eintrag mit diesem Wert, zum Beispiel ein Werkzeug oder ein Gebäude.
+func _waehle_eintrag(auswahl: OptionButton, wert: Variant) -> void:
+	for i in auswahl.item_count:
+		if auswahl.get_item_metadata(i) == wert:
+			auswahl.select(i)
 
 
 func _baue_neu_dialog() -> void:
@@ -164,6 +183,8 @@ func _baue_neu_dialog() -> void:
 	zeilen.add_child(_neu_fehler)
 	_neu_breite = _zahlfeld(zeilen, Texte.t("editor.neu_breite"), 12)
 	_neu_hoehe = _zahlfeld(zeilen, Texte.t("editor.neu_hoehe"), 10)
+	_neu_etagen = _zahlfeld(zeilen, Texte.t("editor.neu_etagen"), 1)
+	_neu_etagen.max_value = GebaeudeDatei.ETAGEN_NAMEN.size()
 
 
 ## Legende dauerhaft unten im Fenster: je Zeichen Farbfeld, Zeichen und Bedeutung, alphabetisch nach Bedeutung.
@@ -219,7 +240,7 @@ func _neu_bestaetigt() -> void:
 		_neu_fehler.text = Texte.t("editor.neu_vorhanden") % zid
 		return
 	DirAccess.make_dir_recursive_absolute(GebaeudeDatei.ordner())
-	var leer := GebaeudeDatei.leer(int(_neu_breite.value), int(_neu_hoehe.value))
+	var leer := GebaeudeDatei.leer(int(_neu_breite.value), int(_neu_hoehe.value), int(_neu_etagen.value))
 	if not GebaeudeDatei.speichere(GebaeudeDatei.ordner().path_join("%s.json" % zid), leer):
 		_neu_fehler.text = Texte.t("editor.speichern_fehlschlag")
 		return
@@ -247,14 +268,28 @@ func _pfad(zid: String) -> String:
 
 func _lade(zid: String) -> void:
 	_zid = zid
-	_auswahl.select(_gebaeude_ids().find(zid))
+	_waehle_eintrag(_auswahl, zid)
 	_verlauf.leeren()
 	_treppe_start = Vector2i(-1, -1)
 	_daten = GebaeudeDatei.lade(_pfad(zid))
 	_waehle(OHNE_FELD)
 	_vorschau_leeren()
+	_baue_etagen_knoepfe()
 	_zeige_etage(0)
 	_meldung.text = Texte.t("editor.geladen") % zid
+
+
+## Ein Knopf je Etage des Gebäudes; ohne "floors" gibt es nur einen Knopf für die ganze Karte.
+func _baue_etagen_knoepfe() -> void:
+	for kind in _etagen_knoepfe.get_children():
+		_etagen_knoepfe.remove_child(kind)
+		kind.queue_free()
+	var etagen: Array = _daten.get("floors", [])
+	for nr in maxi(etagen.size(), 1):
+		var knopf := Button.new()
+		knopf.text = etagen[nr].name if nr < etagen.size() else "EG"
+		knopf.pressed.connect(func(): _zeige_etage(nr))
+		_etagen_knoepfe.add_child(knopf)
 
 
 ## Zeigt eine Etage. Ohne Angabe "floors" ist die ganze Karte ein Stockwerk (EG). Eine fehlende Etage leert die Ansicht,
@@ -278,29 +313,37 @@ func _zeige_etage(nr: int) -> void:
 	_ansicht.queue_redraw()
 
 
+## Solange keine Überschrift durch ein Werkzeug ersetzt ist, gilt die Auswahl.
 func _werkzeug_wahl() -> String:
-	return _werkzeug.get_item_metadata(_werkzeug.selected) if _werkzeug.selected >= 0 else AUSWAHL
+	var werk: Variant = _werkzeug.get_item_metadata(_werkzeug.selected)
+	return AUSWAHL if werk == null else String(werk)
 
 
 func _klick(feld: Vector2i, links: bool) -> void:
 	var werk := _werkzeug_wahl()
 	if werk == AUSWAHL:
 		_waehle(feld)
-		if not links:
-			_oeffne_menue()
 		return
 	if werk == "treppe":
 		_treppe_klick(feld, links)
 		return
 	if werk == "moebel":
 		if links:
-			_fuehre_aus(feld, _aktion("moebel", _moebel_code.get_item_metadata(_moebel_code.selected), Texte.t("editor.moebel")))
+			var code: Variant = _moebel_code.get_item_metadata(_moebel_code.selected)
+			if code == null:
+				_meldung.text = Texte.t("editor.waehle_moebel")
+			else:
+				_fuehre_aus(feld, _aktion("moebel", code, Texte.t("editor.moebel")))
 		else:
 			_fuehre_aus(feld, _aktion("moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
 		return
 	if werk == "beute":
 		if links:
-			_fuehre_aus(feld, _beute_setzen_aktion())
+			var setzen := _beute_setzen_aktion()
+			if setzen.is_empty():
+				_meldung.text = Texte.t("editor.waehle_beute")
+			else:
+				_fuehre_aus(feld, setzen)
 		else:
 			_fuehre_aus(feld, _aktion("beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
 		return
@@ -318,9 +361,25 @@ func _klick(feld: Vector2i, links: bool) -> void:
 		_fuehre_aus(feld, _aktion("zeichen", neu, Texte.t("editor.%s" % werk)))
 
 
+## Die möglichen Aktionen des markierten Feldes als Knöpfe. Nicht mögliche sind ausgegraut, mit Grund im Hinweis.
+func _zeige_aktionen(feld: Vector2i) -> void:
+	for knopf in _aktionsleiste.get_children():
+		knopf.queue_free()
+	if feld == OHNE_FELD:
+		return
+	for a in _aktionen(feld):
+		var knopf := Button.new()
+		knopf.text = a.name
+		knopf.disabled = a.sperre
+		knopf.tooltip_text = a.grund if a.sperre else a.hinweis
+		knopf.pressed.connect(func(): _fuehre_aus(feld, a); _waehle(feld))
+		_aktionsleiste.add_child(knopf)
+
+
 ## Auswahl: Das Feld wird markiert und sein Inhalt steht in der Infozeile.
 func _waehle(feld: Vector2i) -> void:
 	_markiert = feld
+	_zeige_aktionen(feld)
 	_ansicht.auswahl = feld
 	_ansicht.queue_redraw()
 	_info.text = _beschreibe_feld(feld) if feld != OHNE_FELD else ""
@@ -364,31 +423,6 @@ func _feldart(z: String) -> String:
 
 
 ## Das Menü zeigt nur die Aktionen für das markierte Feld. Nicht mögliche sind ausgegraut, mit Grund.
-func _oeffne_menue() -> void:
-	if _markiert == OHNE_FELD:
-		return
-	_menue_aktionen = _aktionen(_markiert)
-	if _menue_aktionen.is_empty():
-		_meldung.text = Texte.t("editor.keine_aktion")
-		return
-	_menue.clear()
-	for i in _menue_aktionen.size():
-		var a: Dictionary = _menue_aktionen[i]
-		var text: String = a.name
-		if a.sperre:
-			text = Texte.t("editor.nicht_moeglich") % [a.name, a.grund]
-		elif a.hinweis != "":
-			text = Texte.t("editor.hinweis") % [a.name, a.hinweis]
-		_menue.add_item(text, i)
-		_menue.set_item_disabled(i, a.sperre)
-	var position := get_screen_transform() * get_local_mouse_position()
-	_menue.popup(Rect2i(Vector2i(position), Vector2i(1, 1)))
-
-
-func _menue_gewaehlt(id: int) -> void:
-	_fuehre_aus(_markiert, _menue_aktionen[id])
-
-
 ## Alle Aktionen, die auf diesem Feld in Frage kommen, jede mit ihrem Prüfergebnis.
 func _aktionen(feld: Vector2i) -> Array:
 	var z := _zeichen_bei(feld)
@@ -405,16 +439,24 @@ func _aktionen(feld: Vector2i) -> Array:
 		var sicher := GebaeudeFenster.ist_sicher(_daten, feld)
 		kandidaten.append(_aktion("schalter", "", Texte.t("editor.aktion_schalter") % Texte.t("fenster.sicher_nein" if sicher else "fenster.sicher_ja")))
 	if z == ".":
-		for code in GebaeudeMoebel.CODES:
-			kandidaten.append(_aktion("moebel", code, Texte.t("editor.aktion_moebel") % Texte.t("moebel.%s" % code.to_lower())))
+		var code: Variant = _moebel_code.get_item_metadata(_moebel_code.selected)
+		var name := Texte.t("editor.aktion_moebel_kopf") if code == null else Texte.t("editor.aktion_moebel") % Texte.t("moebel.%s" % String(code).to_lower())
+		kandidaten.append(_aktion("moebel", "" if code == null else String(code), name))
 	if z == "o":
 		kandidaten.append(_aktion("fluchtwagen", "", Texte.t("editor.aktion_fluchtwagen")))
 	if z in GebaeudeMoebel.CODES:
 		kandidaten.append(_aktion("moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
+	if z == "D":
+		if GebaeudeEingang.ist_eingang(_daten, feld):
+			kandidaten.append(_aktion("eingang_aufheben", "", Texte.t("editor.aktion_eingang_aufheben")))
+		else:
+			kandidaten.append(_aktion("eingang", "", Texte.t("editor.aktion_eingang")))
 	if z != "" and not z in GebaeudeBeute.OHNE_BEUTE:
 		var eintrag := GebaeudeBeute.eintrag_bei(_daten, feld)
 		if eintrag.is_empty():
-			kandidaten.append(_beute_setzen_aktion())
+			var setzen := _beute_setzen_aktion()
+			if not setzen.is_empty():
+				kandidaten.append(setzen)
 		else:
 			kandidaten.append(_aktion("beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
 			kandidaten.append(_aktion("beute_leer", "", Texte.t("editor.aktion_leer_aus" if eintrag.get("leer", false) else "editor.aktion_leer_an")))
@@ -426,8 +468,12 @@ func _aktion(kind: String, param: String, name: String) -> Dictionary:
 
 
 ## Beute setzen mit der Art und dem Wert, die im Kopf gewählt sind.
+## Leer, solange im Kopf keine Beuteart gewählt ist.
 func _beute_setzen_aktion() -> Dictionary:
-	var id := String(_beute_wahl.get_item_metadata(_beute_wahl.selected))
+	var gewaehlt: Variant = _beute_wahl.get_item_metadata(_beute_wahl.selected)
+	if gewaehlt == null:
+		return {}
+	var id := String(gewaehlt)
 	return {"kind": "beute_setzen", "param": id, "wert": int(_beute_wert.value), "name": Texte.t("editor.aktion_beute") % Texte.t(GameData.ITEMS[id].name)}
 
 
@@ -474,6 +520,8 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 				return "editor.keine_aenderung"
 			_setze_zeichen(d, feld, a.param)
 			_tuer_liste_anpassen(d, feld, alt, a.param)
+			if alt == "D" and GebaeudeEingang.ist_eingang(d, feld):
+				GebaeudeEingang.aufheben(d)
 			return ""
 		"fenster_sicher":
 			if _zeichen_in(d, feld) != "W":
@@ -487,6 +535,8 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 				return "fenster.keine_wand"
 			return GebaeudeFenster.setze_sicher(d, feld, not GebaeudeFenster.ist_sicher(d, feld))
 		"moebel":
+			if a.param == "":
+				return "editor.waehle_moebel"
 			return GebaeudeMoebel.setze(d, feld, a.param)
 		"moebel_entfernen":
 			return GebaeudeMoebel.entferne(d, feld)
@@ -498,6 +548,10 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 			return GebaeudeBeute.entferne(d, feld)
 		"beute_leer":
 			return GebaeudeBeute.leer_umschalten(d, feld)
+		"eingang":
+			return GebaeudeEingang.setze(d, feld)
+		"eingang_aufheben":
+			return GebaeudeEingang.aufheben(d)
 	return "editor.keine_aenderung"
 
 
@@ -642,7 +696,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	## Die Ziffern 0 bis 8 wählen die Werkzeuge der Leiste in ihrer Reihenfolge (0 ist die Auswahl).
 	if not taste.ctrl_pressed and taste.keycode >= KEY_0 and taste.keycode <= KEY_8:
-		_werkzeug.select(taste.keycode - KEY_0)
+		_waehle_eintrag(_werkzeug, TASTEN_WERKZEUGE[taste.keycode - KEY_0])
 		_vorschau_leeren()
 		return
 	if not taste.ctrl_pressed:

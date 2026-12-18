@@ -12,6 +12,8 @@ func _init() -> void:
 	_pruefe_katalog()
 	editor._lade("kiosk")
 	var d := EditorVerlauf.kopie(editor._daten)
+	_pruefe("Ohne gewählte Beuteart ist die Überschrift im Kopf aktiv", editor._beute_wahl.selected == 0 and editor._beute_setzen_aktion().is_empty())
+	editor._waehle_eintrag(editor._beute_wahl, "tresor")
 	var wand := _freies_feld(d, "W")
 	var frei := _freies_feld(d, ".")
 	var deko_art := _unbenutzte_deko_art(d)
