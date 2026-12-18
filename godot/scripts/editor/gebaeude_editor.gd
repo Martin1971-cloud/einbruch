@@ -450,9 +450,11 @@ func _bild_fuer(feld: Vector2i, kind: String, param: String) -> String:
 			var icon: String = GameData.ITEMS.get(param, {}).get("icon", "")
 			return "res://assets/icons/loot/%s.png" % icon if icon != "" else ""
 		"zeichen":
-			return {"D": "res://assets/objekte/zustand/2d/tuer_zu.png", "F": "res://assets/objekte/zustand/2d/fenster_intakt.png"}.get(param, "")
+			return {"D": "res://assets/objekte/zustand/2d/tuer_zu.png", "F": "res://assets/objekte/zustand/2d/fenster_intakt.png", "W": GameData.WAND_BILD}.get(param, "")
 		"eingang_setzen", "eingang":
 			return "res://assets/objekte/zustand/2d/tuer_zu.png"
+		"treppe_start", "treppe_ende":
+			return GameData.TREPPE_LAEUFER
 	return ""
 
 

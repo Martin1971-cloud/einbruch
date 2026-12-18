@@ -335,6 +335,8 @@ const TREPPE_BILD_STUFEN := 2
 const TREPPE_TRITTTIEFE := 0.3
 const TREPPE_GELAENDER_HOEHE := 0.9
 const TREPPE_LAEUFER := "res://assets/objekte/einrichtung/treppe_laeufer.png"
+## Bild für Wand im Editor-Menü (Mauerstein, wie die Wandtextur im Spiel)
+const WAND_BILD := "res://assets/tiles/mauer.png"
 ## Geländer: warmes Messing
 const TREPPE_GELAENDER_FARBE := Color(0.92, 0.66, 0.25)
 ## Warmer Farbton über dem Läuferbild. Werte über 1 hellen es auf.
