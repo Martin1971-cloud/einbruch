@@ -65,9 +65,6 @@ func _ready() -> void:
 	_b.disabled = not Game.has_save(Game.last_slot())
 	btns.add_child(_b)
 	btns.add_child(UI.button(Texte.t("menue.staende"), func(): main.go("slots", {"mode": "alle"}), 300))
-	# Der Raumeditor ist nur für die Entwicklung: in Auslieferungsbuilds nicht sichtbar
-	if OS.is_debug_build():
-		btns.add_child(UI.button(Texte.t("debug.raumeditor"), RaumEditor.oeffnen, 300))
 	btns.add_child(UI.button(Texte.t("menue.beenden"), func(): get_tree().quit(), 300))
 
 	var credit := UI.label(Texte.t("app.hinweis_fiktiv"), 13, Color(0.7, 0.72, 0.78))

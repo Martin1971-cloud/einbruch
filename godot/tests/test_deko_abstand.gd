@@ -43,7 +43,7 @@ func _init() -> void:
 				var ok := sim.body_clear(Sim.center(n))
 				if ok:
 					frei += 1
-					if not sim.path_to(Sim.center(Sim._v2i(t.points.aussen_eingang)), n).is_empty() or n == Sim._v2i(t.points.aussen_eingang):
+					if sim.erreicht(Sim._v2i(t.points.aussen_eingang), n):
 						anlauf = true
 			_check(anlauf, "%s %s: Anlaufseite frei und erreichbar" % [tid, l.id])
 			_check(frei >= 2, "%s %s: nicht eingeschlossen (mind. 2 freie Nachbarfelder, hat %d)" % [tid, l.id, frei])

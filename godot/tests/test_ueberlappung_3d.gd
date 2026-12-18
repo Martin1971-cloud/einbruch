@@ -7,7 +7,7 @@ extends SceneTree
 var _main: Node
 var _frames := 0
 var _fails := 0
-var _ziele := ["kiosk", "kuriositaet"]
+var _ziele := ["kiosk", "kuriositaet", "kuriositaet2"]
 var _index := 0
 var _ex: Node = null
 

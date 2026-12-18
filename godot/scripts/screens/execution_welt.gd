@@ -28,9 +28,9 @@ func _build_deko(liste: Array) -> void:
 				# Die Vorderseite zeigt zum Tresen oder Schreibtisch, an dem er steht.
 				_moebel_sprite("stuhl", str(d.get("blick", "west")), Vector3(cx + v.x, 0, cz + v.y))
 			"regal":
-				_box(Vector3(w, 2.0, dp), Vector3(cx, 1.0, cz), holz, 0.8)
+				_box(Vector3(w, 2.0, dp), Vector3(cx, BODEN_OBEN + 1.0, cz), holz, 0.8)
 				for hy in [0.6, 1.3]:
-					_box(Vector3(w + 0.04, 0.05, dp + 0.04), Vector3(cx, hy, cz), holz_hell, 0.7)
+					_box(Vector3(w + 0.04, 0.05, dp + 0.04), Vector3(cx, BODEN_OBEN + hy, cz), holz_hell, 0.7)
 			"bild":
 				var bw := maxf(w, 0.04)
 				var bd := maxf(dp, 0.04)
@@ -60,13 +60,13 @@ func _build_deko(liste: Array) -> void:
 			"rundtisch":
 				# Runder Tisch: Bild steht auf einem unsichtbaren Körper, der die Wege sperrt
 				var tischbreite := minf(w, dp)
-				_kollisionskasten(Vector3(tischbreite, GameData.OBJEKT_HOEHE.rundtisch, tischbreite), Vector3(cx, GameData.OBJEKT_HOEHE.rundtisch * 0.5, cz)).layers = 0
+				_kollisionskasten(Vector3(tischbreite, GameData.OBJEKT_HOEHE.rundtisch, tischbreite), Vector3(cx, BODEN_OBEN + GameData.OBJEKT_HOEHE.rundtisch * 0.5, cz)).layers = 0
 				_moebel_sprite("rundtisch", "sued", Vector3(cx + v.x, 0, cz + v.y))
 			"pflanze":
 				# Palme im Topf als Bild, wie die übrigen Einrichtungsstücke
 				_moebel_sprite(str(d.get("typ", "pflanze")), "sued", Vector3(cx + v.x, 0.0, cz + v.y))
 			"kiste":
-				_box(Vector3(w, 0.6, dp), Vector3(cx, 0.3, cz), holz, 0.8)
+				_box(Vector3(w, 0.6, dp), Vector3(cx, BODEN_OBEN + 0.3, cz), holz, 0.8)
 	return
 
 ## Wandfuß: drei feste, dunklere Streifen auf dem Boden an der Innenseite der Wand (Stufen statt Verlauf, undurchsichtig).
@@ -604,6 +604,12 @@ func _build_fine(spec: Dictionary) -> void:
 				fenster_wand += _wand_stueck(Vector3(fsz.x, WALL_H - sturz, fsz.z), p + Vector3(0, sturz + (WALL_H - sturz) * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
 				if fenster_vorn:
 					_zu_vorderwand(fenster_wand)
+				# Die Scheibe füllt die ganze Öffnung zwischen Fensterbank und Sturz: sonst sieht man Lücken neben dem Glasmodell
+				var scheibe_h := GameData.FENSTER_STURZHOEHE - GameData.FENSTER_BRUSTHOEHE
+				var scheibe_size := Vector3(fsz.x, scheibe_h, 0.08) if fenster_entlang_x else Vector3(0.08, scheibe_h, fsz.z)
+				var scheibe := _box(scheibe_size, p + Vector3(0, brust + scheibe_h * 0.5, 0), Color(0.6, 0.85, 1.0), 0.05, 0.0, 0.3)
+				(scheibe.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				(scheibe.material_override as StandardMaterial3D).albedo_color.a = 0.25
 				# Fensterflügel mit Glas aus dem Modell; das Glas verschwindet beim Aufbrechen (siehe execution_anzeige)
 				_window_nodes[anc_w] = _fenster_modell(p, fenster_entlang_x, fsz)
 			"D":
@@ -638,13 +644,13 @@ func _build_fine(spec: Dictionary) -> void:
 				_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
 			"G", "R", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A":
 				# Möbel ohne Beute wie die Vitrine: Bild in der Blickrichtung der Vorderseite, steht auf der Mitte des Grundrisses
-				_moebel_sprite(_typ_fuer_code(code), blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
+				_moebel_darstellen(_typ_fuer_code(code), r)
 			"H":
 				# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
-				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
+				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, BODEN_OBEN + GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
 				# Gebäude mit eigenem Theke-Bild zeigen ein stehendes Möbelbild, der Körper bleibt dann unsichtbar (nur Kollision)
 				if cfg.target.get("typ_fuer_code", {}).has("H"):
-					_moebel_sprite(_typ_fuer_code("H"), blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
+					_moebel_darstellen(_typ_fuer_code("H"), r)
 				else:
 					theke.layers = 1
 					_theke_deckflaeche(p, sz)
@@ -682,7 +688,7 @@ func _build_fine(spec: Dictionary) -> void:
 						deckel.append(_deckel_bild(GameData.VITRINE_DECKEL_BILD[richtung], feld, 1.0))
 				_case_lids[anc_c] = deckel
 			"S":
-				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, 0.8, 0), Color(0.5, 0.5, 0.56))
+				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, BODEN_OBEN + 0.8, 0), Color(0.5, 0.5, 0.56))
 				# Das Korpusbild zeigt die geschlossene Tresortür schon. Eine zweite Tür darüber würde doppelt gezeichnet.
 				var anc_s := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
 				_safe_korpus[anc_s] = _objekt_bild(GameData.SAFE_KORPUS_BILD, p, sz.x)
@@ -765,6 +771,47 @@ func _typ_fuer_code(code: String) -> String:
 	if eigene.has(code):
 		return str(eigene[code])
 	return GameData.MOEBEL_TYP_FUER_CODE[code]
+
+## Ein Möbelstück: als 3D-Modell, wenn der Typ eines hat, sonst als Bild.
+func _moebel_darstellen(typ: String, r: Array) -> void:
+	if GameData.MOEBEL_MODELL.has(typ):
+		_moebel_modell(typ, r)
+	else:
+		_moebel_sprite(typ, blick_name(moebel_front(cfg.target, r)), _moebel_grund(r, 0.0, 0.0).get_center())
+
+## 3D-Modell auf der Grundrissfläche: gleichmäßig so skaliert, dass es hineinpasst, zur Blickrichtung gedreht
+## und auf dem Boden stehend. Die Maße kommen aus dem Modell selbst, damit Einheiten (m oder cm) keine Rolle spielen.
+func _moebel_modell(typ: String, r: Array) -> void:
+	var eintrag: Dictionary = GameData.MOEBEL_MODELL[typ]
+	var grund := _moebel_grund(r, 0.0, 0.0)
+	var blick := blick_name(moebel_front(cfg.target, r))
+	var modell := _lade_modell(eintrag.pfad)
+	add_child(modell)
+	var box := _modell_box(modell)
+	var dreh := _blick_winkel(blick) - _blick_winkel(eintrag.front)
+	var dreh_basis := Basis(Vector3.UP, dreh)
+	var gedreht := Transform3D(dreh_basis, Vector3.ZERO) * box
+	var skala := minf(grund.size.x / gedreht.size.x, grund.size.z / gedreht.size.z)
+	var basis := dreh_basis.scaled(Vector3.ONE * skala)
+	var gestellt := Transform3D(basis, Vector3.ZERO) * box
+	var mitte := gestellt.get_center()
+	modell.transform = Transform3D(basis, Vector3(grund.get_center().x - mitte.x, -gestellt.position.y, grund.get_center().z - mitte.z))
+
+## Drehwinkel um die Hochachse, der eine Blickrichtung (sued, nord, ost, west) auf die Modellvorderseite legt.
+static func _blick_winkel(blick: String) -> float:
+	var richtung: Vector2 = {"sued": Vector2(0, 1), "nord": Vector2(0, -1), "ost": Vector2(1, 0), "west": Vector2(-1, 0)}[blick]
+	return atan2(richtung.x, richtung.y)
+
+## Begrenzungskasten eines Modells in seinem eigenen Raum (alle Gitter zusammen).
+func _modell_box(modell: Node3D) -> AABB:
+	var box := AABB()
+	var erster := true
+	for m in modell.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		var teil := (modell.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
+		box = teil if erster else box.merge(teil)
+		erster = false
+	return box
 
 func _moebel_sprite(typ: String, blick: String, p: Vector3) -> void:
 	var pfad: String = GameData.MOEBEL_BILD[typ][blick]
@@ -1076,7 +1123,8 @@ func _wand_arme(zellen: Array) -> Array:
 			if nachbarn[dir]:
 				anzahl += 1
 		if anzahl == 0:
-			arme.append({"r": [cx - h, cy - h, cx + h, cy + h], "h": true})
+			# Einzelner Pfeiler zwischen Öffnungen: über das ganze Feld, sonst bleibt neben ihm Luft
+			arme.append({"r": [float(z.x), cy - h, float(z.x) + 1.0, cy + h], "h": true})
 			continue
 		var richtungen := []
 		for dir in nachbarn:

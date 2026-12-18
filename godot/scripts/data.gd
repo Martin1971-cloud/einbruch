@@ -103,7 +103,7 @@ const STADT_EINFUEHRUNG := ["karte", "umsehen", "informant"]
 ## Testhilfen (Beispielteam, Beispielplan) im Spiel anzeigen. Im Spiel ausgeblendet; zum Testen auf true setzen.
 const TESTHILFEN := false
 
-const ORDER := ["kiosk", "kuriositaet"]  # auswählbare Gebäude in Reihenfolge; jeder Erfolg schaltet das nächste frei
+const ORDER := ["kiosk", "kuriositaet", "kuriositaet2"]  # auswählbare Gebäude in Reihenfolge; jeder Erfolg schaltet das nächste frei
 ## Gebäude für die Sicherungsstufen: das Testgebäude zählt mit, ist aber nicht auf der Karte wählbar.
 const STUFEN_GEBAEUDE := ["kiosk", "testhaus"]
 
@@ -385,6 +385,15 @@ const MOEBEL_TYP_FUER_CODE := {"R": "regal", "G": "kommode", "P": "schreibtisch"
 ## Grundriss-Codes der Möbel, die der Planer neu einsetzen kann (Sessel, Stuhl, Tisch, Rundtisch, Pflanze).
 ## V, X, Y, A sind die Poly-Haven-Varianten von Sessel, Stuhl, Tisch und Schrank.
 ## Sie blockieren Laufwege und Sicht. Entspricht den neuen Zeichen in tools/openplan_karte.py (MOEBEL_AUS).
+## 3D-Modelle für Möbel (GLB, Poly Haven, CC0). "front": Blickrichtung des Modells ohne Drehung.
+## Typen ohne Eintrag werden als Bild gezeichnet.
+const MOEBEL_MODELL := {
+	"regal_glb": {"pfad": "res://assets/objekte/moebel/wooden_bookshelf_worn.glb", "front": "sued"},
+	"tisch_glb": {"pfad": "res://assets/objekte/moebel/WoodenTable_03.glb", "front": "sued"},
+	"sessel_glb": {"pfad": "res://assets/objekte/moebel/mid_century_lounge_chair.glb", "front": "sued"},
+	"theke_glb": {"pfad": "res://assets/objekte/moebel/checkout_counter.glb", "front": "sued"},
+	"schreibtisch_glb": {"pfad": "res://assets/objekte/moebel/metal_office_desk.glb", "front": "sued"},
+}
 const MOEBEL_NEU_CODES := ["E", "U", "L", "M", "N", "V", "X", "Y", "A"]
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
@@ -429,6 +438,14 @@ const ITEMS := {
 	"deko_zeitung_2": {"name": "deko.zeitung.name", "gewicht": 0, "groesse": "klein"},
 	"deko_tisch": {"name": "deko.tisch.name", "gewicht": 0, "groesse": "klein"},
 	"deko_regal_4": {"name": "deko.regal.name", "gewicht": 0, "groesse": "klein"},
+	# Grundriss Kuriositätenladen 2.0: Möbel ohne Beute, Beute folgt später
+	"deko_regal_1": {"name": "deko.regal.name", "gewicht": 0, "groesse": "gross"},
+	"deko_vitrine_1": {"name": "deko.vitrine.name", "gewicht": 0, "groesse": "mittel"},
+	"deko_vitrine_2": {"name": "deko.vitrine.name", "gewicht": 0, "groesse": "mittel"},
+	"deko_safe_1": {"name": "deko.safe.name", "gewicht": 0, "groesse": "klein"},
+	"deko_schreibtisch_1": {"name": "deko.schreibtisch.name", "gewicht": 0, "groesse": "mittel"},
+	"deko_regal_2": {"name": "deko.regal.name", "gewicht": 0, "groesse": "gross"},
+	"deko_vitrine_3": {"name": "deko.vitrine.name", "gewicht": 0, "groesse": "mittel"},
 	"safe": {"name": "beute.safe.name", "gewicht": 2.5, "groesse": "mittel", "icon": "tresor"},
 	"gemaelde": {"name": "beute.gemaelde.name", "gewicht": 2, "groesse": "gross"},
 	"landschaft": {"name": "beute.landschaft.name", "gewicht": 2, "groesse": "gross"},
@@ -452,7 +469,7 @@ const ITEMS := {
 ## Setzt Name, Gewicht, Größe und Icon aus ITEMS in die Beute jedes Ziels ein. Die Ziele enthalten nur ID, Position, Wert.
 ## Anzeigenamen der Türen, des Alarmpanels und der Orte. Beute steht in ITEMS, Wachen und Figuren bei ihren Listen.
 const NAMEN := {
-	"eingangstuer": "name.eingangstuer", "stahltuer": "name.stahltuer", "schaufenster": "name.schaufenster", "fenster_ost_1": "name.fenster", "fenster_ost_3": "name.fenster", "fenster_sued_1": "name.fenster", "tresortuer": "name.tresortuer",
+	"eingangstuer": "name.eingangstuer", "stahltuer": "name.stahltuer", "schaufenster": "name.schaufenster", "schaufenster_1": "name.schaufenster", "schaufenster_2": "name.schaufenster", "schaufenster_3": "name.schaufenster", "schaufenster_4": "name.schaufenster", "schaufenster_5": "name.schaufenster", "schaufenster_6": "name.schaufenster", "schaufenster_7": "name.schaufenster", "schaufenster_8": "name.schaufenster", "schaufenster_9": "name.schaufenster", "schaufenster_10": "name.schaufenster", "schaufenster_11": "name.schaufenster", "fenster_ost_2": "name.fenster", "fenster_og_ost_1": "name.fenster", "fenster_og_ost_2": "name.fenster", "fenster_og_ost_3": "name.fenster", "lagertuer": "name.lagertuer", "fenster_ost_1": "name.fenster", "fenster_ost_3": "name.fenster", "fenster_sued_1": "name.fenster", "tresortuer": "name.tresortuer",
 	"mitteltuer": "name.mitteltuer", "hintertuer": "name.hintertuer", "alarmpanel": "name.alarmpanel",
 	"aussen_eingang": "name.aussen_eingang", "aussen_schaufenster": "name.aussen_schaufenster",
 	"fluchtwagen": "name.fluchtwagen", "halle": "name.halle", "mittelraum": "name.mittelraum", "tresorraum": "name.tresorraum",
@@ -596,6 +613,37 @@ const ZIELE_BASIS := {
 			"FAHREN": {"wert": 20, "grund": "ziel.kuriositaet.grund.FAHREN"},
 		},
 		"dialog": "ziel.kuriositaet.dialog",
+		"fence": 0.6,
+		"price_intel": 200,
+	},
+	# Testgebäude Kuriositätenladen 2.0 (Parallelfassung zum Kuriositätenladen): Grundriss in gebaeude/kuriositaet2.json
+	"kuriositaet2": {
+		"id": "kuriositaet2",
+		"karte": [0.2, 0.45],  # Ort auf dem Stadtplan (Anteil Breite, Anteil Höhe): freie Stelle links neben dem Theater
+		"sprecher": "paul_renner",
+		"guard_rate": 10.0,
+		"escape_km": 10.0,
+		"max_volume": 200.0,
+		"oberflaeche": {"boden": "laminate_floor_02", "vorplatz": "vorplatz_sandstein", "wand": "vertaefelung", "wand_vorn": "wand_quader", "aussen": "aussen_quader"},
+		"vorplatz_ab": 176,
+		"boden_helligkeit": 1.3,
+		"name": "ziel.kuriositaet2.name",
+		"info": "ziel.kuriositaet2.info",
+		"desc": "ziel.kuriositaet2.desc",
+		"guards": [],
+		"facts": [
+			["Lage", "ziel.kuriositaet2.fakt.Lage"],
+			["oeffnung", "ziel.kuriositaet2.fakt.oeffnung"],
+			["wache", "ziel.kuriositaet2.fakt.wache"],
+			["ueberwachung", "ziel.kuriositaet2.fakt.ueberwachung"],
+			["besonderheit", "ziel.kuriositaet2.fakt.besonderheit"],
+		],
+		"bedarf": {
+			"TECH": {"wert": 35, "grund": "ziel.kuriositaet2.grund.TECH"},
+			"FORCE": {"wert": 25, "grund": "ziel.kuriositaet2.grund.FORCE"},
+			"FAHREN": {"wert": 20, "grund": "ziel.kuriositaet2.grund.FAHREN"},
+		},
+		"dialog": "ziel.kuriositaet2.dialog",
 		"fence": 0.6,
 		"price_intel": 200,
 	},

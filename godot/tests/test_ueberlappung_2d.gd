@@ -38,6 +38,7 @@ func _nicht_auf_raster(paint: Array) -> int:
 	return n
 
 ## Türen und Fenster: genau 1 Feld groß, und links und rechts (oder oben und unten) liegt Wand.
+## Eine Glasfront ist eine Reihe Fenster-Felder in der Wandlinie. Sie ist erlaubt, wenn die Wand an beiden Enden weitergeht.
 func _oeffnungs_fehler(sim: Sim, paint: Array) -> Array:
 	var fehler := []
 	for r in paint:
@@ -47,6 +48,13 @@ func _oeffnungs_fehler(sim: Sim, paint: Array) -> Array:
 		var breite := int(r[2]) - int(r[0])
 		var tiefe := int(r[3]) - int(r[1])
 		var lage := "%s bei %s" % [code, str(Vector2i(int(r[0]) / Sim.SUB, int(r[1]) / Sim.SUB))]
+		if code == "F" and (breite > Sim.SUB or tiefe > Sim.SUB):
+			var schritt := Vector2i(Sim.SUB, 0) if breite > tiefe else Vector2i(0, Sim.SUB)
+			var anfang := Vector2i(int(r[0]), int(r[1]))
+			var ende := Vector2i(int(r[2]) - Sim.SUB, int(r[3]) - Sim.SUB)
+			if sim.ftile(anfang - schritt) != "W" or sim.ftile(ende + schritt) != "W":
+				fehler.append("%s: Glasfront endet nicht an Wand" % lage)
+			continue
 		if breite != Sim.SUB or tiefe != Sim.SUB:
 			fehler.append("%s: %dx%d Unterfelder, erwartet ein Feld" % [lage, breite, tiefe])
 			continue

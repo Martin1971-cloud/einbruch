@@ -4,6 +4,9 @@ extends SceneTree
 var _fails := 0
 
 
+## Kachel je Möbelart (aus der ID "deko_<art>_<nr>").
+const KACHEL_FUER_ART := {"vitrine": "C", "regal": "R", "zeitung": "Z", "tisch": "P", "schreibtisch": "P", "kommode": "G", "safe": "S"}
+
 func _check(cond: bool, label: String) -> void:
 	print(("  ok   " if cond else "  FAIL ") + label)
 	if not cond:
@@ -41,7 +44,7 @@ func _init() -> void:
 			if not l.get("leer", false):
 				continue
 			var cell := Sim._v2i(l.pos)
-			var erwartet: String = {"deko_vitrine": "C", "deko_regal": "R", "deko_zeitung": "Z", "deko_tisch": "P", "deko_regal_4": "R", "deko_kommode_2": "G", "deko_regal_3": "R", "deko_zeitung_2": "Z"}.get(l.id, "?")
+			var erwartet: String = KACHEL_FUER_ART.get(String(l.id).split("_")[1], "?")
 			var nur_kachel := true
 			var sub_anders := ""
 			for y in range(Sim.SUB):
