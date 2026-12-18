@@ -117,15 +117,15 @@ func _draw() -> void:
 		var spitze := (pfeil[1] - Vector2(0, von)) * FELD
 		var richtung := (spitze - start).normalized()
 		var seite := Vector2(-richtung.y, richtung.x) * 5.0
-		draw_line(start, spitze, PFEIL_FARBE, 3.0)
-		draw_colored_polygon(PackedVector2Array([spitze, spitze - richtung * 9.0 + seite, spitze - richtung * 9.0 - seite]), PFEIL_FARBE)
+		draw_line(start, spitze, PFEIL_FARBE, 4.0)
+		draw_colored_polygon(PackedVector2Array([spitze, spitze - richtung * 12.0 + seite * 1.4, spitze - richtung * 12.0 - seite * 1.4]), PFEIL_FARBE)
 
 
 ## Anfang und Spitze des Blickpfeils in Feldern, vom Mittelpunkt der Grundfläche aus. Die Länge folgt der kleineren Seite,
 ## damit der Pfeil auch bei einem schmalen Möbel innerhalb seiner Grundfläche bleibt.
 static func pfeil_punkte(objekt: Dictionary) -> PackedVector2Array:
 	var mitte := Vector2(objekt.pos[0], objekt.pos[1]) + Vector2(objekt.breite, objekt.tiefe) / 2.0
-	var laenge := minf(objekt.breite, objekt.tiefe) * 0.35
+	var laenge := minf(objekt.breite, objekt.tiefe) * 0.45
 	return PackedVector2Array([mitte, mitte + Vector2(GebaeudeMoebel.RICHTUNG[objekt.blick]) * laenge])
 
 
