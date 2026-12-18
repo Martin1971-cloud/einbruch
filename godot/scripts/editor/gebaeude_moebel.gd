@@ -6,7 +6,7 @@ extends RefCounted
 ## Alte Karten ohne Liste haben je Feld ein Möbel; das bleibt gültig.
 ## Vitrinen (C), Tresore (S), Kasse (K) und Theke (H) hängen an Beute oder der Kasse und sind hier nicht dabei.
 
-const CODES := ["R", "G", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A"]
+const CODES := ["R", "G", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A", "B"]
 const FREI := "."
 ## Blickrichtungen eines Möbels in der Reihenfolge, in der "Möbel drehen" sie durchschaltet.
 const BLICKE := ["sued", "ost", "nord", "west"]

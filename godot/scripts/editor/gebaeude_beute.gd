@@ -7,6 +7,26 @@ extends RefCounted
 const OHNE_BEUTE := ["o", "W", "D", "F"]
 
 
+## Blickrichtung eines Bildes auf feld: von der Wand in den Raum. Liegt die Wand links und rechts, zeigt es zur Raummitte.
+## Ohne Wand am Feld ist das Ergebnis "" (kein Bild möglich).
+static func wand_blick(d: Dictionary, feld: Vector2i) -> String:
+	var karte: Array = d.get("map", [])
+	var mitte := Vector2i(String(karte[0]).length() / 2, karte.size() / 2) if not karte.is_empty() else Vector2i.ZERO
+	var links := _wand(karte, feld + Vector2i(-1, 0))
+	var rechts := _wand(karte, feld + Vector2i(1, 0))
+	if links or rechts:
+		if links and rechts:
+			return "ost" if mitte.x > feld.x else "west"
+		return "ost" if links else "west"
+	if _wand(karte, feld + Vector2i(0, -1)) or _wand(karte, feld + Vector2i(0, 1)):
+		return "sued" if mitte.y > feld.y else "nord"
+	return ""
+
+
+static func _wand(karte: Array, f: Vector2i) -> bool:
+	return f.y >= 0 and f.y < karte.size() and f.x >= 0 and f.x < String(karte[f.y]).length() and String(karte[f.y]).substr(f.x, 1) == "W"
+
+
 static func eintrag_bei(d: Dictionary, feld: Vector2i) -> Dictionary:
 	for l in d.get("loot", []):
 		if Sim._v2i(l.pos) == feld:
@@ -24,6 +44,8 @@ static func setze(d: Dictionary, feld: Vector2i, zeichen: String, item_id: Strin
 		if l.id == item_id:
 			return "editor.beute_doppelt"
 	var item: Dictionary = GameData.ITEMS[item_id]
+	if item.unter == "gemaelde" and wand_blick(d, feld) == "":
+		return "editor.beute_nur_wand"
 	var eintrag := {"id": item_id, "name": item.name, "kat": item.kat, "pos": [feld.x, feld.y], "value": wert, "weight": item.gewicht, "size": item.groesse}
 	if item.kat == "deko":
 		eintrag["leer"] = true

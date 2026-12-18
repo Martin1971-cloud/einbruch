@@ -6,6 +6,8 @@ extends Control
 signal feld_geklickt(feld: Vector2i)
 ## Rechtsklick: die Bildschirmposition öffnet das Aktionsmenü an der Maus.
 signal feld_rechtsgeklickt(feld: Vector2i, bildschirm: Vector2i)
+## Ziehen mit der linken Taste von einem Feld auf ein anderes: das Möbel oder der Gegenstand wird verschoben.
+signal feld_verschoben(von: Vector2i, nach: Vector2i)
 
 const FELD := 32.0
 const OHNE_FELD := Vector2i(-1, -1)
@@ -26,6 +28,8 @@ var von := 0
 var bis := 0
 ## Das markierte Feld.
 var auswahl := OHNE_FELD
+## Feld, auf dem die linke Taste gedrückt wurde. Leer, solange nichts gedrückt ist.
+var _druck := OHNE_FELD
 ## Punkte des Gebäudes (Fluchtwagen, Eingang, ...): Kennung und Feld. Jeder Punkt erscheint als gelber Punkt ohne Buchstaben,
 ## damit er nicht mit den Kürzeln der Legende verwechselt wird. Der Name steht in der Infozeile.
 var punkte := {}
@@ -48,11 +52,13 @@ func _gui_input(event: InputEvent) -> void:
 		var m := event as InputEventMouseButton
 		if m.button_index != MOUSE_BUTTON_LEFT and m.button_index != MOUSE_BUTTON_RIGHT:
 			return
-		if m.pressed:
-			if m.button_index == MOUSE_BUTTON_RIGHT:
+		if m.button_index == MOUSE_BUTTON_RIGHT:
+			if m.pressed:
 				feld_rechtsgeklickt.emit(_feld_bei(m.position), Vector2i(m.global_position))
-			else:
-				_klick(m.position)
+		elif m.pressed:
+			_druck = _feld_bei(m.position)
+		else:
+			_loslassen(_feld_bei(m.position))
 
 
 func _feld_bei(p: Vector2) -> Vector2i:
@@ -62,10 +68,17 @@ func _feld_bei(p: Vector2) -> Vector2i:
 	return feld
 
 
-func _klick(p: Vector2) -> void:
-	var feld := _feld_bei(p)
-	if feld != OHNE_FELD:
-		feld_geklickt.emit(feld)
+## Loslassen der linken Taste: auf demselben Feld ist es ein Klick, auf einem anderen ein Verschieben.
+## Außerhalb des Grundrisses geschieht nichts.
+func _loslassen(nach: Vector2i) -> void:
+	var von := _druck
+	_druck = OHNE_FELD
+	if von == OHNE_FELD or nach == OHNE_FELD:
+		return
+	if nach == von:
+		feld_geklickt.emit(nach)
+	else:
+		feld_verschoben.emit(von, nach)
 
 
 func _draw() -> void:

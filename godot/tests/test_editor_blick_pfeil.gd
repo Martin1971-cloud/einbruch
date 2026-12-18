@@ -11,6 +11,7 @@ func _init() -> void:
 	await process_frame
 	var daten: Dictionary = JSON.parse_string(JSON.stringify(GebaeudeDatei.lade("res://gebaeude/kuriositaet.json")))
 	daten.erase("moebel")
+	daten.loot = []
 	var feld := _freies_feld(daten)
 	_pruefe("Es gibt ein freies Feld", feld.x >= 0)
 	_pruefe("Eine Pflanze steht auf dem Feld", GebaeudeMoebel.setze(daten, feld, "N") == "")

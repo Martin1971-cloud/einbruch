@@ -26,8 +26,9 @@ static func speichere(pfad: String, daten: Dictionary) -> bool:
 	var datei := FileAccess.open(pfad, FileAccess.WRITE)
 	if datei == null:
 		return false
-	daten["version"] = FORMAT_VERSION
-	datei.store_string(JSON.stringify(daten, "  ") + "\n")
+	var ausgabe := daten.duplicate(true)
+	ausgabe["version"] = FORMAT_VERSION
+	datei.store_string(JSON.stringify(ausgabe, "  ") + "\n")
 	return true
 
 

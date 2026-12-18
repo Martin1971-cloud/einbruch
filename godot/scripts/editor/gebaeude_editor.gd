@@ -152,6 +152,7 @@ func _ready() -> void:
 	_ansicht = GrundrissAnsicht.new()
 	_ansicht.feld_geklickt.connect(_waehle)
 	_ansicht.feld_rechtsgeklickt.connect(_rechtsklick)
+	_ansicht.feld_verschoben.connect(_verschieben_gewaehlt)
 	_ansicht.beschreibe = _beschreibe_feld
 	mitte.add_child(_ansicht)
 	_baue_legende()
@@ -518,6 +519,11 @@ func _blick_objekte() -> Array:
 		var kopie: Dictionary = o.duplicate()
 		kopie["blick"] = _blick_von(o)
 		ergebnis.append(kopie)
+	for l in _daten.get("loot", []):
+		var feld := Sim._v2i(l.pos)
+		var blick := GebaeudeBeute.wand_blick(_daten, feld)
+		if GameData.ITEMS.get(l.id, {}).get("unter", "") == "gemaelde" and blick != "":
+			ergebnis.append({"pos": [feld.x, feld.y], "breite": 1, "tiefe": 1, "blick": blick})
 	return ergebnis
 
 
@@ -580,10 +586,15 @@ func _aktionen(feld: Vector2i) -> Array:
 		bauteile.append(_aktion(feld, "treppe_abbrechen", "", Texte.t("editor.aktion_treppe_abbrechen")))
 	if z == "T":
 		aendern.append(_aktion(feld, "treppe_entfernen", "", Texte.t("editor.aktion_treppe_entfernen")))
+	var dekoration := []
 	if z == ".":
 		var moebel := []
 		for code in GebaeudeMoebel.CODES:
-			moebel.append_array(_moebel_aktionen(feld, code))
+			var zeilen := _moebel_aktionen(feld, code)
+			if GameData.MOEBEL_KATEGORIE.get(code, "") == "dekoration":
+				dekoration.append_array(zeilen)
+			else:
+				moebel.append_array(zeilen)
 		einrichtung.append(_gruppe("editor.gruppe_moebel", moebel))
 	if z in GebaeudeMoebel.CODES:
 		aendern.append(_aktion(feld, "moebel_drehen", "", Texte.t("editor.aktion_moebel_drehen")))
@@ -606,10 +617,13 @@ func _aktionen(feld: Vector2i) -> Array:
 		if GebaeudeBeute.eintrag_bei(_daten, feld).is_empty():
 			beute = _beute_gruppen(feld, false)
 			if z == ".":
-				einrichtung.append_array(_beute_gruppen(feld, true))
+				for gruppe in _beute_gruppen(feld, true):
+					dekoration.append_array(gruppe.kinder)
 		else:
 			aendern.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
 			aendern.append(_aktion(feld, "beute_leer", "", Texte.t("editor.aktion_leer_aus" if GebaeudeBeute.eintrag_bei(_daten, feld).get("leer", false) else "editor.aktion_leer_an")))
+	if not dekoration.is_empty():
+		einrichtung.append(_gruppe("editor.kat_deko", dekoration))
 	var baum := []
 	if not bauteile.is_empty():
 		baum.append(_gruppe("editor.gruppe_bauteile", bauteile))
@@ -684,6 +698,16 @@ func _pruefe_aktion(feld: Vector2i, a: Dictionary) -> Dictionary:
 	return {"sperre": false, "grund": "", "hinweis": Regeln.beschreibe(neu[0]) if not neu.is_empty() else ""}
 
 
+## Ziehen mit der Maus: das Möbel oder der Gegenstand auf dem Startfeld kommt auf das Zielfeld. Die Regeln prüft
+## dieselbe Aktion wie beim Neusetzen. Ist auf dem Startfeld nichts, zählt es als Klick auf das Startfeld.
+func _verschieben_gewaehlt(von: Vector2i, nach: Vector2i) -> void:
+	if not GebaeudeVerschieben.ist_verschiebbar(_daten, von):
+		_waehle(von)
+		return
+	_fuehre_aus(von, {"kind": "verschieben", "param": "", "name": Texte.t("editor.aktion_verschieben"), "ziel": nach})
+	_waehle(nach)
+
+
 ## Führt eine Aktion aus, wenn sie nicht verboten ist. Die Änderung landet im Verlauf (Rückgängig).
 func _fuehre_aus(feld: Vector2i, a: Dictionary) -> void:
 	var pruefung := _pruefe_aktion(feld, a)
@@ -739,6 +763,8 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 			return GebaeudeMoebel.setze(d, feld, a.param, a.get("quer", false))
 		"moebel_entfernen":
 			return GebaeudeMoebel.entferne(d, feld)
+		"verschieben":
+			return GebaeudeVerschieben.verschiebe(d, feld, a.ziel)
 		"moebel_drehen":
 			# Die Drehung beginnt bei der angezeigten Richtung, nicht bei Süd
 			var gedreht := GebaeudeMoebel.objekt_bei(d, feld)
