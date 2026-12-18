@@ -33,11 +33,11 @@ var _beute_wahl: OptionButton
 var _beute_wert: SpinBox
 var _markiert := OHNE_FELD
 var _neu_dialog: AcceptDialog
-var _legende_dialog: AcceptDialog
-var _legende_liste: GridContainer
+var _legende: HFlowContainer
 var _neu_id: LineEdit
 var _neu_breite: SpinBox
 var _neu_hoehe: SpinBox
+var _neu_fehler: Label
 
 
 func _ready() -> void:
@@ -89,11 +89,6 @@ func _ready() -> void:
 	neu.pressed.connect(_neu_oeffnen)
 	neu.tooltip_text = Texte.t("editor.tipp_neu")
 	kopf.add_child(neu)
-	var legende := Button.new()
-	legende.text = Texte.t("editor.legende")
-	legende.pressed.connect(func(): _legende_dialog.popup_centered())
-	legende.tooltip_text = Texte.t("editor.tipp_legende")
-	kopf.add_child(legende)
 	_baue_neu_dialog()
 	_baue_legende()
 	var pruefen := Button.new()
@@ -156,35 +151,39 @@ func _baue_neu_dialog() -> void:
 	_neu_dialog = AcceptDialog.new()
 	_neu_dialog.title = Texte.t("editor.neu_titel")
 	_neu_dialog.confirmed.connect(_neu_bestaetigt)
+	_neu_dialog.dialog_hide_on_ok = false
 	add_child(_neu_dialog)
 	var zeilen := VBoxContainer.new()
 	_neu_dialog.add_child(zeilen)
 	_neu_id = LineEdit.new()
 	_neu_id.placeholder_text = Texte.t("editor.neu_id")
+	_neu_id.text_submitted.connect(func(_text: String): _neu_bestaetigt())
 	zeilen.add_child(_neu_id)
+	_neu_fehler = Label.new()
+	_neu_fehler.add_theme_color_override("font_color", FARBE_SPERRE)
+	zeilen.add_child(_neu_fehler)
 	_neu_breite = _zahlfeld(zeilen, Texte.t("editor.neu_breite"), 12)
 	_neu_hoehe = _zahlfeld(zeilen, Texte.t("editor.neu_hoehe"), 10)
 
 
-## Legende: je Zeichen ein Farbfeld wie in der Ansicht und die Bedeutung. Möbel kommen aus GebaeudeMoebel.CODES.
+## Legende dauerhaft unten im Fenster: je Zeichen Farbfeld, Zeichen und Bedeutung. Die Leiste wächst nach oben.
 func _baue_legende() -> void:
-	_legende_dialog = AcceptDialog.new()
-	_legende_dialog.title = Texte.t("editor.legende_titel")
-	add_child(_legende_dialog)
-	_legende_liste = GridContainer.new()
-	_legende_liste.columns = 3
-	_legende_dialog.add_child(_legende_liste)
+	var leiste := PanelContainer.new()
+	leiste.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	leiste.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(leiste)
+	_legende = HFlowContainer.new()
+	leiste.add_child(_legende)
 	for z in LEGENDE_ZEICHEN + GebaeudeMoebel.CODES:
+		var eintrag := HBoxContainer.new()
 		var farbfeld := ColorRect.new()
-		farbfeld.custom_minimum_size = Vector2(18, 18)
+		farbfeld.custom_minimum_size = Vector2(14, 14)
 		farbfeld.color = GrundrissAnsicht.FARBEN.get(z, GrundrissAnsicht.MOEBEL_FARBE)
-		_legende_liste.add_child(farbfeld)
-		var kurz := Label.new()
-		kurz.text = z
-		_legende_liste.add_child(kurz)
+		eintrag.add_child(farbfeld)
 		var bedeutung := Label.new()
-		bedeutung.text = _feldart(z)
-		_legende_liste.add_child(bedeutung)
+		bedeutung.text = " %s  %s   " % [z, _feldart(z)]
+		eintrag.add_child(bedeutung)
+		_legende.add_child(eintrag)
 
 
 func _zahlfeld(eltern: Node, beschriftung: String, wert: int) -> SpinBox:
@@ -203,23 +202,26 @@ func _zahlfeld(eltern: Node, beschriftung: String, wert: int) -> SpinBox:
 
 func _neu_oeffnen() -> void:
 	_neu_id.text = ""
+	_neu_fehler.text = ""
 	_neu_dialog.popup_centered()
 
 
-## Legt eine leere Gebäudedatei im Gebäudeordner an und öffnet sie. Name und Größe werden hier geprüft.
+## Legt eine leere Gebäudedatei im Gebäudeordner an und öffnet sie. Bei einem Fehler bleibt der Dialog offen
+## und zeigt den Grund; bei Erfolg schließt er sich.
 func _neu_bestaetigt() -> void:
 	var zid := _neu_id.text.strip_edges()
 	if not GebaeudeDatei.id_gueltig(zid):
-		_meldung.text = Texte.t("editor.neu_id_ungueltig")
+		_neu_fehler.text = Texte.t("editor.neu_id_ungueltig")
 		return
 	if zid in _gebaeude_ids():
-		_meldung.text = Texte.t("editor.neu_vorhanden") % zid
+		_neu_fehler.text = Texte.t("editor.neu_vorhanden") % zid
 		return
 	DirAccess.make_dir_recursive_absolute(GebaeudeDatei.ordner())
 	var leer := GebaeudeDatei.leer(int(_neu_breite.value), int(_neu_hoehe.value))
 	if not GebaeudeDatei.speichere(GebaeudeDatei.ordner().path_join("%s.json" % zid), leer):
-		_meldung.text = Texte.t("editor.speichern_fehlschlag")
+		_neu_fehler.text = Texte.t("editor.speichern_fehlschlag")
 		return
+	_neu_dialog.hide()
 	_fuelle_auswahl()
 	_lade(zid)
 	_meldung.text = Texte.t("editor.neu_angelegt") % zid
@@ -635,9 +637,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if taste.keycode == KEY_ESCAPE:
 		_waehle(OHNE_FELD)
-		return
-	if taste.keycode == KEY_F1:
-		_legende_dialog.popup_centered()
 		return
 	## Die Ziffern 0 bis 8 wählen die Werkzeuge der Leiste in ihrer Reihenfolge (0 ist die Auswahl).
 	if not taste.ctrl_pressed and taste.keycode >= KEY_0 and taste.keycode <= KEY_8:

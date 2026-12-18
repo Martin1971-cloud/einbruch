@@ -1,5 +1,5 @@
 extends SceneTree
-## Tastenkürzel und Tooltips im Editor: Ziffern 0 bis 8 wählen Werkzeuge, F1 öffnet die Legende,
+## Tastenkürzel und Tooltips im Editor: Ziffern 0 bis 8 wählen Werkzeuge,
 ## der Tooltip eines Feldes nennt, was dort liegt. Es wird nichts gespeichert.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_tasten.gd
 var _fails := 0
@@ -17,9 +17,6 @@ func _init() -> void:
 	_pruefe("Taste 8 wählt den Fluchtwagen", editor._werkzeug_wahl() == "fluchtwagen")
 	_taste(editor, KEY_3, true)
 	_pruefe("Strg mit Ziffer ändert das Werkzeug nicht", editor._werkzeug_wahl() == "fluchtwagen")
-	_taste(editor, KEY_F1)
-	_pruefe("F1 öffnet die Legende", editor._legende_dialog.visible)
-	editor._legende_dialog.hide()
 
 	editor._lade("kuriositaet2")
 	var feld := 32.0

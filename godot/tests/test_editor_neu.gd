@@ -42,11 +42,14 @@ func _pruefe_dialog() -> void:
 	await process_frame
 	editor._neu_id.text = "kiosk"
 	editor._neu_bestaetigt()
-	_pruefe("Ein vorhandener Name wird abgewiesen", editor._meldung.text == Texte.t("editor.neu_vorhanden") % "kiosk")
+	_pruefe("Ein vorhandener Name wird abgewiesen", editor._neu_fehler.text == Texte.t("editor.neu_vorhanden") % "kiosk")
 	editor._neu_id.text = "Kiosk"
 	editor._neu_bestaetigt()
-	_pruefe("Ein ungültiger Name wird abgewiesen", editor._meldung.text == Texte.t("editor.neu_id_ungueltig"))
+	_pruefe("Ein ungültiger Name wird abgewiesen", editor._neu_fehler.text == Texte.t("editor.neu_id_ungueltig"))
 	_pruefe("Der Dialog hat Name, Breite und Höhe", editor._neu_dialog.get_child_count() > 0 and editor._neu_breite.value == 12)
+	editor._neu_id.text = "kiosk"
+	editor._neu_id.text_submitted.emit("kiosk")
+	_pruefe("Enter im Namensfeld meldet denselben Fehler", editor._neu_fehler.text == Texte.t("editor.neu_vorhanden") % "kiosk")
 	editor.queue_free()
 
 

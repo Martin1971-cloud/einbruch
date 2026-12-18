@@ -20,7 +20,8 @@ func _init() -> void:
 	var legende: Array = editor.LEGENDE_ZEICHEN + GebaeudeMoebel.CODES
 	for z in zeichen.keys():
 		_pruefe("Zeichen %s aus den Karten steht in der Legende" % z, z in legende)
-	_pruefe("Die Legende zeigt Farbfeld, Zeichen und Bedeutung je Eintrag", editor._legende_liste.get_child_count() == 3 * legende.size())
+	_pruefe("Die Legende zeigt je Zeichen einen Eintrag", editor._legende.get_child_count() == legende.size())
+	_pruefe("Die Legende steht unten im Fenster", editor._legende.get_parent().anchor_top == 1.0)
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
