@@ -55,7 +55,8 @@ func _pruefe_editor() -> void:
 	editor._rueckgaengig()
 	_pruefe("Editor: Rückgängig stellt den Schalter wieder her", GebaeudeFenster.ist_sicher(editor._daten, wand))
 	var boden := _freies_feld(editor._daten)
-	_pruefe("Editor: auf dem Boden gibt es keine Fenster-Aktion", editor._aktionen(boden).all(func(a: Dictionary) -> bool: return a.kind != "fenster_sicher"))
+	editor._waehle(boden)
+	_pruefe("Editor: auf dem Boden gibt es keine Fenster-Aktion", editor._aktion_liste.all(func(a: Dictionary) -> bool: return a.kind != "fenster_sicher"))
 	editor.queue_free()
 
 
@@ -90,5 +91,5 @@ func _aktion_auf(editor: Control, feld: Vector2i, art: String, param: String) ->
 	editor._waehle(feld)
 	for i in range(editor._aktion_liste.size()):
 		if editor._aktion_liste[i].kind == art and editor._aktion_liste[i].param == param:
-			editor._aktion_gewaehlt(i + 1)
+			editor._aktion_gewaehlt(i)
 			return

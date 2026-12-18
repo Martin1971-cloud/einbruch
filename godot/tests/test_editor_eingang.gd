@@ -19,8 +19,10 @@ func _init() -> void:
 
 	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
 	get_root().add_child(editor)
+	await process_frame
 	editor._daten = d
-	var kinds: Array = editor._aktionen(Vector2i(7, 1)).map(func(a): return a.kind)
+	editor._waehle(Vector2i(7, 1))
+	var kinds: Array = editor._aktion_liste.map(func(a): return a.kind)
 	_pruefe("Das Menü der Eingangstür bietet Aufheben an", "eingang_aufheben" in kinds)
 	GebaeudeEingang.aufheben(d)
 	_pruefe("Aufheben nimmt den Haupteingang zurück", not GebaeudeEingang.ist_eingang(d, Vector2i(7, 1)))

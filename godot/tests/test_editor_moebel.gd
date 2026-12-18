@@ -39,11 +39,11 @@ func _pruefe_editor() -> void:
 	var nr := -1
 	for i in range(editor._aktion_liste.size()):
 		if editor._aktion_liste[i].kind == "moebel" and editor._aktion_liste[i].param == "E":
-			nr = i + 1
-	_pruefe("Auf dem freien Feld steht der Sessel in der Auswahl", nr > 0)
+			nr = i
+	_pruefe("Auf dem freien Feld steht der Sessel in der Auswahl", nr >= 0)
 	editor._aktion_gewaehlt(nr)
 	_pruefe("Editor: Die Auswahl setzt den Sessel", _zeichen(editor._daten, frei) == "E")
-	_pruefe("Editor: Auf dem Möbel ist Entfernen in der Auswahl", editor._aktionen(frei).any(func(a: Dictionary) -> bool: return a.kind == "moebel_entfernen"))
+	_pruefe("Editor: Auf dem Möbel ist Entfernen in der Auswahl", editor._aktion_liste.any(func(a: Dictionary) -> bool: return a.kind == "moebel_entfernen"))
 	editor._fuehre_aus(frei, {"kind": "moebel_entfernen", "param": "", "name": "Entfernen"})
 	_pruefe("Editor: Möbel entfernen nimmt es weg", _zeichen(editor._daten, frei) == ".")
 	editor._rueckgaengig()

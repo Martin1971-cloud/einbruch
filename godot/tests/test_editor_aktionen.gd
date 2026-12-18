@@ -14,7 +14,8 @@ func _init() -> void:
 
 
 func _aktion(editor: Control, feld: Vector2i, art: String, param: String) -> Dictionary:
-	for a in editor._aktionen(feld):
+	editor._waehle(feld)
+	for a in editor._aktion_liste:
 		if a.kind == art and a.param == param:
 			return a
 	return {}

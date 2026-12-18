@@ -4,6 +4,8 @@ extends Control
 ## markierte Feld. Entscheiden tut der Editor.
 
 signal feld_geklickt(feld: Vector2i)
+## Rechtsklick: die Bildschirmposition öffnet das Aktionsmenü an der Maus.
+signal feld_rechtsgeklickt(feld: Vector2i, bildschirm: Vector2i)
 
 const FELD := 32.0
 const OHNE_FELD := Vector2i(-1, -1)
@@ -20,7 +22,8 @@ var von := 0
 var bis := 0
 ## Das markierte Feld.
 var auswahl := OHNE_FELD
-## Punkte des Gebäudes (Fluchtwagen, Eingang, ...): Kennung und Feld. Jeder Punkt erscheint als Marker mit seinem ersten Buchstaben.
+## Punkte des Gebäudes (Fluchtwagen, Eingang, ...): Kennung und Feld. Jeder Punkt erscheint als gelber Punkt ohne Buchstaben,
+## damit er nicht mit den Kürzeln der Legende verwechselt wird. Der Name steht in der Infozeile.
 var punkte := {}
 ## Beschreibung eines Feldes für den Tooltip, vom Editor gesetzt.
 var beschreibe := Callable()
@@ -39,7 +42,10 @@ func _gui_input(event: InputEvent) -> void:
 		if m.button_index != MOUSE_BUTTON_LEFT and m.button_index != MOUSE_BUTTON_RIGHT:
 			return
 		if m.pressed:
-			_klick(m.position)
+			if m.button_index == MOUSE_BUTTON_RIGHT:
+				feld_rechtsgeklickt.emit(_feld_bei(m.position), Vector2i(m.global_position))
+			else:
+				_klick(m.position)
 
 
 func _feld_bei(p: Vector2) -> Vector2i:
@@ -76,8 +82,7 @@ func _draw() -> void:
 		if feld.y < von or feld.y >= bis:
 			continue
 		var mitte := Vector2((feld.x + 0.5) * FELD, (feld.y - von + 0.5) * FELD)
-		draw_circle(mitte, FELD * 0.36, PUNKT_FARBE)
-		draw_string(font, mitte + Vector2(-6, 6), String(id).substr(0, 1).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.1, 0.1, 0.1))
+		draw_circle(mitte, FELD * 0.3, PUNKT_FARBE)
 
 
 ## Umrandet ein Feld, wenn es im sichtbaren Bereich liegt.

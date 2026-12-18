@@ -24,7 +24,9 @@ var _rand: Array[SpinBox] = []
 var _verlauf := EditorVerlauf.new()
 var _treppe_start := Vector2i(-1, -1)
 var _beute_wert: SpinBox
-var _aktion_wahl: OptionButton
+var _aktion_knopf: Button
+var _aktion_menue: PopupMenu
+## Alle Aktionen des markierten Feldes als Blätter, in der Reihenfolge des Menüs. Die Nummer im Menü ist der Index hier.
 var _aktion_liste: Array = []
 var _markiert := OHNE_FELD
 var _neu_dialog: AcceptDialog
@@ -102,10 +104,14 @@ func _ready() -> void:
 	_wurzel.add_child(spalte)
 	_aktionsleiste = HFlowContainer.new()
 	spalte.add_child(_aktionsleiste)
-	_aktion_wahl = OptionButton.new()
-	_aktion_wahl.tooltip_text = Texte.t("editor.tipp_aktion")
-	_aktion_wahl.item_selected.connect(_aktion_gewaehlt)
-	_aktionsleiste.add_child(_aktion_wahl)
+	_aktion_knopf = Button.new()
+	_aktion_knopf.text = Texte.t("editor.aktion_waehlen")
+	_aktion_knopf.tooltip_text = Texte.t("editor.tipp_aktion")
+	_aktion_knopf.pressed.connect(_aktion_oeffnen)
+	_aktionsleiste.add_child(_aktion_knopf)
+	_aktion_menue = PopupMenu.new()
+	_aktion_menue.id_pressed.connect(_aktion_gewaehlt)
+	add_child(_aktion_menue)
 	_beute_wert = SpinBox.new()
 	_beute_wert.max_value = 100000000
 	_beute_wert.step = 100
@@ -120,6 +126,7 @@ func _ready() -> void:
 	spalte.add_child(mitte)
 	_ansicht = GrundrissAnsicht.new()
 	_ansicht.feld_geklickt.connect(_waehle)
+	_ansicht.feld_rechtsgeklickt.connect(_rechtsklick)
 	_ansicht.beschreibe = _beschreibe_feld
 	mitte.add_child(_ansicht)
 	_baue_legende()
@@ -186,6 +193,15 @@ func _baue_legende() -> void:
 		bedeutung.text = " %s  %s   " % [z, _feldart(z)]
 		eintrag.add_child(bedeutung)
 		_legende.add_child(eintrag)
+	var punkt := HBoxContainer.new()
+	var punkt_farbe := ColorRect.new()
+	punkt_farbe.custom_minimum_size = Vector2(14, 14)
+	punkt_farbe.color = GrundrissAnsicht.PUNKT_FARBE
+	punkt.add_child(punkt_farbe)
+	var punkt_text := Label.new()
+	punkt_text.text = " %s   " % Texte.t("editor.legende_punkt")
+	punkt.add_child(punkt_text)
+	_legende.add_child(punkt)
 
 
 func _zahlfeld(eltern: Node, beschriftung: String, wert: int) -> SpinBox:
@@ -293,27 +309,49 @@ func _zeige_etage(nr: int) -> void:
 	_ansicht.queue_redraw()
 
 
-## Solange keine Überschrift durch ein Werkzeug ersetzt ist, gilt die Auswahl.
-## Die Aktionen des markierten Feldes in einer Auswahl, gegliedert nach Gruppen. Nicht mögliche sind ausgegraut.
+## Die Aktionen des markierten Feldes als Menü. Gruppen werden zu Untermenüs, nicht mögliche Aktionen sind ausgegraut.
 func _zeige_aktionen(feld: Vector2i) -> void:
-	_aktion_liste = [] if feld == OHNE_FELD else _aktionen(feld)
-	_aktion_wahl.clear()
-	_aktion_wahl.add_item(Texte.t("editor.aktion_waehlen"))
-	_aktion_wahl.set_item_disabled(0, true)
-	for a in _aktion_liste:
-		_aktion_wahl.add_item(a.name)
-		var nr := _aktion_wahl.item_count - 1
-		_aktion_wahl.set_item_disabled(nr, a.kind == "kopf" or a.sperre)
-		_aktion_wahl.get_popup().set_item_tooltip(nr, a.grund if a.sperre else a.hinweis)
-	_aktion_wahl.select(0)
-	_aktion_wahl.disabled = feld == OHNE_FELD
+	_aktion_liste = []
+	for alt in _aktion_menue.get_children():
+		alt.queue_free()
+	_aktion_menue.clear()
+	if feld != OHNE_FELD:
+		_baue_menue(_aktion_menue, _aktionen(feld))
+	_aktion_knopf.disabled = feld == OHNE_FELD
+
+
+## Baut das Menü aus dem Baum. Jede Aktion bekommt als Nummer ihren Index in _aktion_liste.
+func _baue_menue(menue: PopupMenu, knoten: Array) -> void:
+	for k in knoten:
+		if k.has("kinder"):
+			var untermenue := PopupMenu.new()
+			untermenue.id_pressed.connect(_aktion_gewaehlt)
+			menue.add_child(untermenue)
+			menue.add_submenu_node_item(k.name, untermenue)
+			_baue_menue(untermenue, k.kinder)
+		else:
+			_aktion_liste.append(k)
+			menue.add_item(k.name, _aktion_liste.size() - 1)
+			var nr := menue.item_count - 1
+			menue.set_item_disabled(nr, k.sperre)
+			menue.set_item_tooltip(nr, k.grund if k.sperre else k.hinweis)
+
+
+func _aktion_oeffnen() -> void:
+	_aktion_menue.popup(Rect2i(Vector2i(_aktion_knopf.get_screen_position() + Vector2(0, _aktion_knopf.size.y)), Vector2i.ZERO))
+
+
+## Rechtsklick auf ein Feld: das Feld wird markiert und das Aktionsmenü öffnet sich an der Maus.
+func _rechtsklick(feld: Vector2i, bildschirm: Vector2i) -> void:
+	if feld == OHNE_FELD:
+		return
+	_waehle(feld)
+	_aktion_menue.popup(Rect2i(bildschirm, Vector2i.ZERO))
 
 
 ## Führt die gewählte Aktion auf dem markierten Feld aus und baut die Auswahl neu auf.
 func _aktion_gewaehlt(nr: int) -> void:
-	if nr == 0:
-		return
-	var a: Dictionary = _aktion_liste[nr - 1]
+	var a: Dictionary = _aktion_liste[nr]
 	match a.kind:
 		"treppe_start", "treppe_ende":
 			_treppe_klick(_markiert, true)
@@ -379,69 +417,109 @@ func _aktionen(feld: Vector2i) -> Array:
 	var z := _zeichen_bei(feld)
 	var bauteile := []
 	var einrichtung := []
-	var beute := []
 	var aendern := []
 	if z == "." or z == "o":
-		bauteile.append(_aktion("zeichen", "W", Texte.t("editor.aktion_wand")))
+		bauteile.append(_aktion(feld, "zeichen", "W", Texte.t("editor.aktion_wand")))
 	if z == "W":
-		bauteile.append(_aktion("zeichen", "D", Texte.t("editor.aktion_tuer")))
-		bauteile.append(_aktion("eingang_setzen", "", Texte.t("editor.aktion_eingang_neu")))
-		bauteile.append(_aktion("zeichen", "F", Texte.t("editor.aktion_fenster")))
-		bauteile.append(_aktion("fenster_sicher", "", Texte.t("editor.aktion_fenster_sicher")))
+		bauteile.append(_gruppe("editor.gruppe_tuer", [
+			_gruppe("editor.gruppe_innentuer", _material_aktionen(feld, "zeichen", "D")),
+			_gruppe("editor.gruppe_aussentuer", _material_aktionen(feld, "eingang_setzen", "")),
+		]))
+		bauteile.append(_gruppe("editor.gruppe_fenster", [
+			_aktion(feld, "zeichen", "F", Texte.t("editor.aktion_fenster")),
+			_aktion(feld, "fenster_sicher", "", Texte.t("editor.aktion_fenster_sicher")),
+		]))
 	if z == "o":
-		bauteile.append(_aktion("fluchtwagen", "", Texte.t("editor.aktion_fluchtwagen")))
+		bauteile.append(_aktion(feld, "fluchtwagen", "", Texte.t("editor.aktion_fluchtwagen")))
 	if z == "." and _treppe_start.x < 0:
-		bauteile.append(_aktion("treppe_start", "", Texte.t("editor.aktion_treppe_start")))
+		bauteile.append(_aktion(feld, "treppe_start", "", Texte.t("editor.aktion_treppe_start")))
 	if _treppe_start.x >= 0 and feld != _treppe_start:
-		bauteile.append(_aktion("treppe_ende", "", Texte.t("editor.aktion_treppe_ende")))
+		bauteile.append(_aktion(feld, "treppe_ende", "", Texte.t("editor.aktion_treppe_ende")))
 	if _treppe_start.x >= 0:
-		bauteile.append(_aktion("treppe_abbrechen", "", Texte.t("editor.aktion_treppe_abbrechen")))
+		bauteile.append(_aktion(feld, "treppe_abbrechen", "", Texte.t("editor.aktion_treppe_abbrechen")))
 	if z == "T":
-		aendern.append(_aktion("treppe_entfernen", "", Texte.t("editor.aktion_treppe_entfernen")))
+		aendern.append(_aktion(feld, "treppe_entfernen", "", Texte.t("editor.aktion_treppe_entfernen")))
 	if z == ".":
 		for code in GebaeudeMoebel.CODES:
-			einrichtung.append(_aktion("moebel", code, Texte.t("editor.aktion_moebel") % Texte.t("moebel.%s" % code.to_lower())))
+			einrichtung.append(_aktion(feld, "moebel", code, Texte.t("editor.aktion_moebel") % Texte.t("moebel.%s" % code.to_lower())))
 	if z in GebaeudeMoebel.CODES:
-		aendern.append(_aktion("moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
+		aendern.append(_aktion(feld, "moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
 	if z == "F":
 		var sicher := GebaeudeFenster.ist_sicher(_daten, feld)
-		aendern.append(_aktion("schalter", "", Texte.t("editor.aktion_schalter") % Texte.t("fenster.sicher_nein" if sicher else "fenster.sicher_ja")))
+		aendern.append(_aktion(feld, "schalter", "", Texte.t("editor.aktion_schalter") % Texte.t("fenster.sicher_nein" if sicher else "fenster.sicher_ja")))
 	if z == "D":
+		var andere := "stahl" if _material_bei(feld) == "holz" else "holz"
+		aendern.append(_aktion(feld, "tuer_material", andere, Texte.t("editor.aktion_material_%s" % andere)))
 		if GebaeudeEingang.ist_eingang(_daten, feld):
-			aendern.append(_aktion("eingang_aufheben", "", Texte.t("editor.aktion_eingang_aufheben")))
+			aendern.append(_aktion(feld, "eingang_aufheben", "", Texte.t("editor.aktion_eingang_aufheben")))
 		else:
-			aendern.append(_aktion("eingang", "", Texte.t("editor.aktion_eingang")))
+			aendern.append(_aktion(feld, "eingang", "", Texte.t("editor.aktion_eingang")))
 	if z == "W" or z == "D" or z == "F":
 		var art := Texte.t("editor.feld_aussentuer") if GebaeudeEingang.ist_eingang(_daten, feld) else _feldart(z)
-		aendern.append(_aktion("zeichen", ".", Texte.t("editor.aktion_loeschen") % art))
+		aendern.append(_aktion(feld, "zeichen", ".", Texte.t("editor.aktion_loeschen") % art))
+	var beute := []
 	if z != "" and not z in GebaeudeBeute.OHNE_BEUTE:
 		if GebaeudeBeute.eintrag_bei(_daten, feld).is_empty():
-			for id in GameData.ITEMS:
-				beute.append(_beute_aktion(id))
+			beute = _beute_gruppen(feld)
 		else:
-			aendern.append(_aktion("beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
-			aendern.append(_aktion("beute_leer", "", Texte.t("editor.aktion_leer_aus" if GebaeudeBeute.eintrag_bei(_daten, feld).get("leer", false) else "editor.aktion_leer_an")))
-	var gruppen := [["editor.gruppe_bauteile", bauteile], ["editor.gruppe_einrichtung", einrichtung], ["editor.gruppe_beute", beute], ["editor.gruppe_aendern", aendern]]
-	var liste := []
-	for gruppe in gruppen:
-		if gruppe[1].is_empty():
-			continue
-		liste.append({"kind": "kopf", "param": "", "name": Texte.t(gruppe[0]), "sperre": true, "grund": "", "hinweis": ""})
-		liste.append_array(gruppe[1].map(func(a: Dictionary) -> Dictionary: return _mit_pruefung(feld, a) if not a.kind.begins_with("treppe_") else a.merged({"sperre": false, "grund": "", "hinweis": ""})))
-	return liste
+			aendern.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
+			aendern.append(_aktion(feld, "beute_leer", "", Texte.t("editor.aktion_leer_aus" if GebaeudeBeute.eintrag_bei(_daten, feld).get("leer", false) else "editor.aktion_leer_an")))
+	var baum := []
+	if not bauteile.is_empty():
+		baum.append(_gruppe("editor.gruppe_bauteile", bauteile))
+	if not einrichtung.is_empty():
+		baum.append(_gruppe("editor.gruppe_einrichtung", einrichtung))
+	if not beute.is_empty():
+		baum.append(_gruppe("editor.gruppe_beute", beute))
+	if not aendern.is_empty():
+		baum.append(_gruppe("editor.gruppe_aendern", aendern))
+	return baum
 
 
-func _aktion(kind: String, param: String, name: String) -> Dictionary:
-	return {"kind": kind, "param": param, "name": name}
+## Eine Tür je Material, Holz und Metall nebeneinander.
+func _material_aktionen(feld: Vector2i, kind: String, param: String) -> Array:
+	return ["holz", "stahl"].map(func(m: String) -> Dictionary: return _aktion(feld, kind, param, Texte.t("editor.material_%s" % m), {"material": m}))
 
 
-## Beute einer Art mit dem Wert, der neben der Auswahl steht.
-func _beute_aktion(id: String) -> Dictionary:
-	return {"kind": "beute_setzen", "param": id, "wert": int(_beute_wert.value), "name": Texte.t("editor.aktion_beute") % Texte.t(GameData.ITEMS[id].name)}
+## Das Material der Tür an diesem Feld. Türen ohne Angabe sind aus Holz.
+func _material_bei(feld: Vector2i) -> String:
+	for t in _daten.get("doors", []):
+		if Sim._v2i(t.pos) == feld:
+			return str(t.get("kind", "holz"))
+	return "holz"
+
+
+func _gruppe(schluessel: String, kinder: Array) -> Dictionary:
+	return {"name": Texte.t(schluessel), "kinder": kinder}
+
+
+## Beute nach Kategorie und Untergruppe aus den Spieldaten. Beute ohne Untergruppe steht direkt unter der Kategorie.
+func _beute_gruppen(feld: Vector2i) -> Array:
+	var kategorien := {}
+	for id in GameData.ITEMS:
+		var it: Dictionary = GameData.ITEMS[id]
+		var teil: Dictionary = kategorien.get_or_add(it.kat, {"direkt": [], "unter": {}})
+		var aktion := _aktion(feld, "beute_setzen", id, Texte.t(it.name), {"wert": int(_beute_wert.value)})
+		if it.unter == "":
+			teil.direkt.append(aktion)
+		else:
+			teil.unter.get_or_add(it.unter, []).append(aktion)
+	return kategorien.keys().map(func(kat: String) -> Dictionary:
+		var teil: Dictionary = kategorien[kat]
+		var kinder: Array = teil.unter.keys().map(func(u: String) -> Dictionary: return _gruppe("beute.unter.%s" % u, teil.unter[u]))
+		kinder.append_array(teil.direkt)
+		return _gruppe("editor.kat_%s" % kat, kinder))
+
+
+## Eine Aktion mit ihrer Prüfung. Treppen werden nicht vorab geprüft, weil sie erst beim zweiten Klick entstehen.
+func _aktion(feld: Vector2i, kind: String, param: String, name: String, zusatz: Dictionary = {}) -> Dictionary:
+	var a := {"kind": kind, "param": param, "name": name, "sperre": false, "grund": "", "hinweis": ""}
+	a.merge(zusatz)
+	return a if kind.begins_with("treppe_") else _mit_pruefung(feld, a)
 
 
 func _mit_pruefung(feld: Vector2i, a: Dictionary) -> Dictionary:
-	a.merge(_pruefe_aktion(feld, a))
+	a.merge(_pruefe_aktion(feld, a), true)
 	return a
 
 
@@ -479,7 +557,7 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 			if alt == a.param:
 				return "editor.keine_aenderung"
 			_setze_zeichen(d, feld, a.param)
-			_tuer_liste_anpassen(d, feld, alt, a.param)
+			_tuer_liste_anpassen(d, feld, alt, a.param, a.get("material", "holz"))
 			if alt == "D" and GebaeudeEingang.ist_eingang(d, feld):
 				GebaeudeEingang.aufheben(d)
 			return ""
@@ -513,10 +591,16 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 			if fehler != "":
 				return fehler
 			_setze_zeichen(d, feld, "D")
-			_tuer_liste_anpassen(d, feld, "W", "D")
+			_tuer_liste_anpassen(d, feld, "W", "D", a.get("material", "holz"))
 			return ""
 		"eingang_aufheben":
 			return GebaeudeEingang.aufheben(d)
+		"tuer_material":
+			for t in d.get("doors", []):
+				if Sim._v2i(t.pos) == feld:
+					t["kind"] = a.param
+					return ""
+			return "editor.keine_aenderung"
 	return "editor.keine_aenderung"
 
 
@@ -565,10 +649,10 @@ func _treppe_klick(feld: Vector2i, links: bool) -> void:
 
 
 ## Türen und Fenster stehen zusätzlich in der Türliste. Entstehen oder verschwinden sie, wird die Liste angepasst.
-func _tuer_liste_anpassen(d: Dictionary, feld: Vector2i, alt: String, neu: String) -> void:
+func _tuer_liste_anpassen(d: Dictionary, feld: Vector2i, alt: String, neu: String, material: String = "holz") -> void:
 	var liste: Array = d.get("doors", [])
 	if neu == "D":
-		liste.append({"cplx": 35, "id": "tuer_%d_%d" % [feld.x, feld.y], "locked": true, "pos": [feld.x, feld.y], "res": 30, "stil": "haus"})
+		liste.append({"cplx": 35, "id": "tuer_%d_%d" % [feld.x, feld.y], "kind": material, "locked": true, "pos": [feld.x, feld.y], "res": 30, "stil": "haus"})
 	elif neu == "F":
 		liste.append({"cplx": 15, "id": "fenster_%d_%d" % [feld.x, feld.y], "kind": "glas", "locked": true, "pos": [feld.x, feld.y], "res": 15, "sicher": false})
 	elif alt == "D" or alt == "F":

@@ -117,5 +117,5 @@ func _aktion_auf(editor: Control, feld: Vector2i, art: String, param: String) ->
 	editor._waehle(feld)
 	for i in range(editor._aktion_liste.size()):
 		if editor._aktion_liste[i].kind == art and editor._aktion_liste[i].param == param:
-			editor._aktion_gewaehlt(i + 1)
+			editor._aktion_gewaehlt(i)
 			return
