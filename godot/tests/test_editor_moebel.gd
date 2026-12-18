@@ -34,17 +34,18 @@ func _pruefe_editor() -> void:
 	await process_frame
 	editor._daten = JSON.parse_string(JSON.stringify(GebaeudeDatei.lade("res://gebaeude/kuriositaet.json")))
 	editor._verlauf.leeren()
-	for i in range(editor._werkzeug.item_count):
-		if editor._werkzeug.get_item_metadata(i) == "moebel":
-			editor._werkzeug.select(i)
-	for i in range(editor._moebel_code.item_count):
-		if editor._moebel_code.get_item_metadata(i) == "E":
-			editor._moebel_code.select(i)
 	var frei := _erstes_freie_feld(editor._daten)
-	editor._klick(frei, true)
-	_pruefe("Editor: Linksklick setzt den Sessel", _zeichen(editor._daten, frei) == "E")
-	editor._klick(frei, false)
-	_pruefe("Editor: Rechtsklick entfernt das Möbel", _zeichen(editor._daten, frei) == ".")
+	editor._waehle(frei)
+	var nr := -1
+	for i in range(editor._aktion_liste.size()):
+		if editor._aktion_liste[i].kind == "moebel" and editor._aktion_liste[i].param == "E":
+			nr = i + 1
+	_pruefe("Auf dem freien Feld steht der Sessel in der Auswahl", nr > 0)
+	editor._aktion_gewaehlt(nr)
+	_pruefe("Editor: Die Auswahl setzt den Sessel", _zeichen(editor._daten, frei) == "E")
+	_pruefe("Editor: Auf dem Möbel ist Entfernen in der Auswahl", editor._aktionen(frei).any(func(a: Dictionary) -> bool: return a.kind == "moebel_entfernen"))
+	editor._fuehre_aus(frei, {"kind": "moebel_entfernen", "param": "", "name": "Entfernen"})
+	_pruefe("Editor: Möbel entfernen nimmt es weg", _zeichen(editor._daten, frei) == ".")
 	editor._rueckgaengig()
 	_pruefe("Editor: Rückgängig bringt das Möbel zurück", _zeichen(editor._daten, frei) == "E")
 	editor.queue_free()

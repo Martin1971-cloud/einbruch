@@ -37,10 +37,7 @@ func _init() -> void:
 	editor._daten = GebaeudeDatei.lade("res://gebaeude/kiosk.json")
 	editor._verlauf.leeren()
 	var karte_vorher := JSON.stringify(editor._daten.map)
-	for i in range(editor._werkzeug.item_count):
-		if editor._werkzeug.get_item_metadata(i) == "wand":
-			editor._werkzeug.select(i)
-	editor._klick(Vector2i(1, 1), true)
+	_aktion_auf(editor, Vector2i(1, 1), "zeichen", "W")
 	var karte_nachher := JSON.stringify(editor._daten.map)
 	_pruefe("Ein Klick ändert die Karte", karte_nachher != karte_vorher)
 	editor._rueckgaengig()
@@ -85,3 +82,12 @@ func _pruefe(name: String, ok: bool) -> void:
 	print(("  ok   " if ok else "  FAIL ") + name)
 	if not ok:
 		_fails += 1
+
+
+## Wählt das Feld und die Aktion mit Art und Parameter aus der Auswahl, wie es der Bauherr tut.
+func _aktion_auf(editor: Control, feld: Vector2i, art: String, param: String) -> void:
+	editor._waehle(feld)
+	for i in range(editor._aktion_liste.size()):
+		if editor._aktion_liste[i].kind == art and editor._aktion_liste[i].param == param:
+			editor._aktion_gewaehlt(i + 1)
+			return

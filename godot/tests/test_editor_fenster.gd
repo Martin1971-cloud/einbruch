@@ -45,20 +45,17 @@ func _pruefe_editor() -> void:
 	editor._zid = "kuriositaet"
 	editor._daten = _kopie("res://gebaeude/kuriositaet.json")
 	editor._verlauf.leeren()
-	for i in range(editor._werkzeug.item_count):
-		if editor._werkzeug.get_item_metadata(i) == "fenster_sicher":
-			editor._werkzeug.select(i)
 	var wand := Vector2i(4, 1)  # Außenwand ohne Ecke in der Nähe: ein Fenster hier ist nach A01/A02 erlaubt
 	_pruefe("Es gibt eine Wand zum Testen", wand.x >= 0)
-	editor._klick(wand, true)
+	_aktion_auf(editor, wand, "fenster_sicher", "")
 	_pruefe("Editor: auf der Wand entsteht ein Fenster", String(editor._daten.map[wand.y])[wand.x] == "F")
 	_pruefe("Editor: das neue Fenster ist einbruchssicher", GebaeudeFenster.ist_sicher(editor._daten, wand))
-	editor._klick(wand, true)
+	_aktion_auf(editor, wand, "schalter", "")
 	_pruefe("Editor: ein zweiter Klick schaltet auf einbrechbar", not GebaeudeFenster.ist_sicher(editor._daten, wand))
 	editor._rueckgaengig()
 	_pruefe("Editor: Rückgängig stellt den Schalter wieder her", GebaeudeFenster.ist_sicher(editor._daten, wand))
-	editor._klick(_freies_feld(editor._daten), true)
-	_pruefe("Editor: auf dem Boden kommt eine Meldung", editor._meldung.text == Texte.t("fenster.keine_wand"))
+	var boden := _freies_feld(editor._daten)
+	_pruefe("Editor: auf dem Boden gibt es keine Fenster-Aktion", editor._aktionen(boden).all(func(a: Dictionary) -> bool: return a.kind != "fenster_sicher"))
 	editor.queue_free()
 
 
@@ -86,3 +83,12 @@ func _pruefe(name: String, ok: bool) -> void:
 	print(("  ok   " if ok else "  FAIL ") + name)
 	if not ok:
 		_fails += 1
+
+
+## Wählt das Feld und die Aktion mit Art und Parameter aus der Auswahl, wie es der Bauherr tut.
+func _aktion_auf(editor: Control, feld: Vector2i, art: String, param: String) -> void:
+	editor._waehle(feld)
+	for i in range(editor._aktion_liste.size()):
+		if editor._aktion_liste[i].kind == art and editor._aktion_liste[i].param == param:
+			editor._aktion_gewaehlt(i + 1)
+			return
