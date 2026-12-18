@@ -261,6 +261,11 @@ static func paint_rows(spec: Dictionary) -> Array:
 
 static var _plan_cache := {}
 
+
+## Leert den Cache der Wandpläne. Der Editor ändert Wände und muss danach neu rechnen.
+static func plan_cache_leeren() -> void:
+	_plan_cache.clear()
+
 static var _route_cache := {}
 
 ## Weg für die Planung (Anzeige): Unterfelder von a nach b. Türen gelten als passierbar, Wände,

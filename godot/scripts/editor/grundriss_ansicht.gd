@@ -18,6 +18,8 @@ const AUSWAHL_FARBE := Color(1.0, 1.0, 1.0)
 const PUNKT_FARBE := Color(0.95, 0.8, 0.2)
 ## Beute liegt im Grundriss als Marker auf ihrem Feld, auch auf einem Möbel. Das Zeichen des Feldes bleibt darunter sichtbar.
 const BEUTE_FARBE := Color(0.85, 0.25, 0.85)
+## Der Pfeil zeigt die Blickrichtung eines gedrehten Möbels. Weiß, damit er auf Holz und Mauer lesbar bleibt.
+const PFEIL_FARBE := Color.WHITE
 
 var zeilen: Array = []
 var von := 0
@@ -28,6 +30,8 @@ var auswahl := OHNE_FELD
 ## damit er nicht mit den Kürzeln der Legende verwechselt wird. Der Name steht in der Infozeile.
 var punkte := {}
 var beute_felder: Array = []
+## Möbel mit gespeicherter Blickrichtung (Einträge aus der Möbel-Liste des Gebäudes).
+var blick_objekte: Array = []
 ## Beschreibung eines Feldes für den Tooltip, vom Editor gesetzt.
 var beschreibe := Callable()
 
@@ -92,6 +96,24 @@ func _draw() -> void:
 		var mitte := Vector2((feld.x + 0.5) * FELD, (feld.y - von + 0.5) * FELD)
 		draw_circle(mitte, FELD * 0.2, BEUTE_FARBE)
 		draw_arc(mitte, FELD * 0.2, 0.0, TAU, 16, Color.BLACK, 1.5)
+	for objekt in blick_objekte:
+		var pfeil := pfeil_punkte(objekt)
+		if pfeil[0].y < von or pfeil[0].y >= bis:
+			continue
+		var start := (pfeil[0] - Vector2(0, von)) * FELD
+		var spitze := (pfeil[1] - Vector2(0, von)) * FELD
+		var richtung := (spitze - start).normalized()
+		var seite := Vector2(-richtung.y, richtung.x) * 5.0
+		draw_line(start, spitze, PFEIL_FARBE, 3.0)
+		draw_colored_polygon(PackedVector2Array([spitze, spitze - richtung * 9.0 + seite, spitze - richtung * 9.0 - seite]), PFEIL_FARBE)
+
+
+## Anfang und Spitze des Blickpfeils in Feldern, vom Mittelpunkt der Grundfläche aus. Die Länge folgt der kleineren Seite,
+## damit der Pfeil auch bei einem schmalen Möbel innerhalb seiner Grundfläche bleibt.
+static func pfeil_punkte(objekt: Dictionary) -> PackedVector2Array:
+	var mitte := Vector2(objekt.pos[0], objekt.pos[1]) + Vector2(objekt.breite, objekt.tiefe) / 2.0
+	var laenge := minf(objekt.breite, objekt.tiefe) * 0.35
+	return PackedVector2Array([mitte, mitte + Vector2(GebaeudeMoebel.RICHTUNG[objekt.blick]) * laenge])
 
 
 ## Umrandet ein Feld, wenn es im sichtbaren Bereich liegt.

@@ -11,6 +11,8 @@ const OHNE_FELD := Vector2i(-1, -1)
 ## Alle Zeichen der Karte, in der Reihenfolge der Legende: Umgebung, Bauteile, Bedienstellen, Einrichtung.
 const MENU_BILD_BREITE := 24
 const VORSCHAU_BREITE := 200
+const MENU_BREITE := 340
+const MENU_HOEHE := 560
 const LEGENDE_ZEICHEN := [".", "o", "W", "D", "F", "T", "H", "K", "C", "S"]
 const FARBE_SPERRE := Color(0.95, 0.25, 0.25)
 
@@ -27,8 +29,8 @@ var _verlauf := EditorVerlauf.new()
 var _treppe_start := Vector2i(-1, -1)
 var _beute_wert: SpinBox
 var _aktion_knopf: Button
-var _aktion_menue: PopupMenu
-var _vorschau: PopupPanel
+var _aktion_menue: PopupPanel
+var _menue_liste: VBoxContainer
 var _vorschau_bild: TextureRect
 var _vorschau_name: Label
 ## Alle Aktionen des markierten Feldes als Blätter, in der Reihenfolge des Menüs. Die Nummer im Menü ist der Index hier.
@@ -114,22 +116,27 @@ func _ready() -> void:
 	_aktion_knopf.tooltip_text = Texte.t("editor.tipp_aktion")
 	_aktion_knopf.pressed.connect(_aktion_oeffnen)
 	_aktionsleiste.add_child(_aktion_knopf)
-	_aktion_menue = PopupMenu.new()
-	_aktion_menue.id_pressed.connect(_aktion_gewaehlt)
-	_aktion_menue.id_focused.connect(_zeige_vorschau.bind(_aktion_menue))
-	add_child(_aktion_menue)
-	_vorschau = PopupPanel.new()
-	var vorschau_spalte := VBoxContainer.new()
-	_vorschau.add_child(vorschau_spalte)
+	_aktion_menue = PopupPanel.new()
+	var zeile := HBoxContainer.new()
+	_aktion_menue.add_child(zeile)
+	var rollbar := ScrollContainer.new()
+	rollbar.custom_minimum_size = Vector2(MENU_BREITE, MENU_HOEHE)
+	zeile.add_child(rollbar)
+	_menue_liste = VBoxContainer.new()
+	_menue_liste.custom_minimum_size = Vector2(MENU_BREITE, 0)
+	rollbar.add_child(_menue_liste)
+	var vorschau := VBoxContainer.new()
+	vorschau.custom_minimum_size = Vector2(VORSCHAU_BREITE, 0)
+	zeile.add_child(vorschau)
 	_vorschau_bild = TextureRect.new()
 	_vorschau_bild.custom_minimum_size = Vector2(VORSCHAU_BREITE, VORSCHAU_BREITE)
 	_vorschau_bild.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_vorschau_bild.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	vorschau_spalte.add_child(_vorschau_bild)
+	vorschau.add_child(_vorschau_bild)
 	_vorschau_name = Label.new()
-	vorschau_spalte.add_child(_vorschau_name)
-	add_child(_vorschau)
-	_aktion_menue.popup_hide.connect(_vorschau.hide)
+	_vorschau_name.autowrap_mode = TextServer.AUTOWRAP_WORD
+	vorschau.add_child(_vorschau_name)
+	add_child(_aktion_menue)
 	_beute_wert = SpinBox.new()
 	_beute_wert.max_value = 100000000
 	_beute_wert.step = 100
@@ -211,24 +218,22 @@ func _baue_legende() -> void:
 		bedeutung.text = " %s  %s   " % [z, _feldart(z)]
 		eintrag.add_child(bedeutung)
 		_legende.add_child(eintrag)
-	var punkt := HBoxContainer.new()
-	var punkt_farbe := ColorRect.new()
-	punkt_farbe.custom_minimum_size = Vector2(14, 14)
-	punkt_farbe.color = GrundrissAnsicht.PUNKT_FARBE
-	punkt.add_child(punkt_farbe)
-	var punkt_text := Label.new()
-	punkt_text.text = " %s   " % Texte.t("editor.legende_punkt")
-	punkt.add_child(punkt_text)
-	_legende.add_child(punkt)
-	var beute := HBoxContainer.new()
-	var beute_farbe := ColorRect.new()
-	beute_farbe.custom_minimum_size = Vector2(14, 14)
-	beute_farbe.color = GrundrissAnsicht.BEUTE_FARBE
-	beute.add_child(beute_farbe)
-	var beute_text := Label.new()
-	beute_text.text = " %s   " % Texte.t("editor.legende_beute")
-	beute.add_child(beute_text)
-	_legende.add_child(beute)
+	_legende_eintrag(GrundrissAnsicht.PUNKT_FARBE, Texte.t("editor.legende_punkt"))
+	_legende_eintrag(GrundrissAnsicht.BEUTE_FARBE, Texte.t("editor.legende_beute"))
+	_legende_eintrag(GrundrissAnsicht.PFEIL_FARBE, Texte.t("editor.legende_blick"))
+
+
+## Ein Eintrag der Legende mit Farbfeld und Erklärung, für Zeichen, die nicht als Buchstabe im Grundriss stehen.
+func _legende_eintrag(farbe: Color, text: String) -> void:
+	var eintrag := HBoxContainer.new()
+	var farbfeld := ColorRect.new()
+	farbfeld.custom_minimum_size = Vector2(14, 14)
+	farbfeld.color = farbe
+	eintrag.add_child(farbfeld)
+	var erklaerung := Label.new()
+	erklaerung.text = " %s   " % text
+	eintrag.add_child(erklaerung)
+	_legende.add_child(eintrag)
 
 
 ## Felder mit Beute, für den Marker im Grundriss.
@@ -333,6 +338,8 @@ func _zeige_etage(nr: int) -> void:
 	_ansicht.zeilen = karte
 	_ansicht.punkte = _daten.get("points", {})
 	_ansicht.beute_felder = _beute_felder()
+	Sim.plan_cache_leeren()
+	_ansicht.blick_objekte = _blick_objekte()
 	_ansicht.von = 0
 	_ansicht.bis = karte.size()
 	if not etagen.is_empty():
@@ -345,54 +352,83 @@ func _zeige_etage(nr: int) -> void:
 ## Die Aktionen des markierten Feldes als Menü. Gruppen werden zu Untermenüs, nicht mögliche Aktionen sind ausgegraut.
 func _zeige_aktionen(feld: Vector2i) -> void:
 	_aktion_liste = []
-	for alt in _aktion_menue.get_children():
+	for alt in _menue_liste.get_children():
+		_menue_liste.remove_child(alt)
 		alt.queue_free()
-	_aktion_menue.clear()
+	_vorschau_leeren()
 	if feld != OHNE_FELD:
-		_baue_menue(_aktion_menue, _aktionen(feld))
+		_baue_liste(_menue_liste, _aktionen(feld), 0)
 	_aktion_knopf.disabled = feld == OHNE_FELD
 
 
-## Baut das Menü aus dem Baum. Jede Aktion bekommt als Nummer ihren Index in _aktion_liste.
-## Untermenü mit Trennstrich vor jeder Gruppe außer der ersten, Bilder links neben dem Namen.
-func _baue_menue(menue: PopupMenu, knoten: Array) -> void:
-	menue.add_theme_constant_override("icon_max_width", MENU_BILD_BREITE)
+## Baut die Liste aus dem Baum. Gruppen klappen auf und zu, Aktionen sind Schaltflächen mit Bild.
+## Jede Aktion bekommt als Nummer ihren Index in _aktion_liste. Gesperrte Aktionen bleiben sichtbar (abgeblendet),
+## damit man sie mit der Vorschau trotzdem sehen kann.
+func _baue_liste(box: VBoxContainer, knoten: Array, tiefe: int) -> void:
 	for i in knoten.size():
 		var k: Dictionary = knoten[i]
 		if k.has("kinder"):
-			if i > 0:
-				menue.add_separator()
-			var untermenue := PopupMenu.new()
-			untermenue.id_pressed.connect(_aktion_gewaehlt)
-			untermenue.id_focused.connect(_zeige_vorschau.bind(untermenue))
-			untermenue.popup_hide.connect(_vorschau.hide)
-			menue.add_child(untermenue)
-			menue.add_submenu_node_item(k.name, untermenue)
-			menue.set_item_icon(menue.item_count - 1, _bild(k.get("bild", "")))
-			_baue_menue(untermenue, k.kinder)
+			if tiefe == 0 and i > 0:
+				box.add_child(HSeparator.new())
+			var kopf := Button.new()
+			kopf.toggle_mode = true
+			kopf.flat = true
+			kopf.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			kopf.text = "▸ %s" % k.name
+			var kinder := VBoxContainer.new()
+			kinder.visible = false
+			var einzug := MarginContainer.new()
+			einzug.add_theme_constant_override("margin_left", 16)
+			einzug.add_child(kinder)
+			kopf.toggled.connect(_gruppe_umschalten.bind(kopf, kinder, k.name))
+			box.add_child(kopf)
+			box.add_child(einzug)
+			_baue_liste(kinder, k.kinder, tiefe + 1)
 		else:
 			_aktion_liste.append(k)
-			menue.add_icon_item(_bild(k.get("bild", "")), k.name, _aktion_liste.size() - 1)
-			var nr := menue.item_count - 1
-			menue.set_item_disabled(nr, k.sperre)
-			menue.set_item_tooltip(nr, k.grund if k.sperre else k.hinweis)
+			var nr := _aktion_liste.size() - 1
+			var zeile := HBoxContainer.new()
+			var bild := TextureRect.new()
+			bild.texture = _bild(k.bild)
+			bild.custom_minimum_size = Vector2(MENU_BILD_BREITE, MENU_BILD_BREITE)
+			bild.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			bild.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			var knopf := Button.new()
+			knopf.flat = true
+			knopf.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			knopf.text = k.name
+			knopf.tooltip_text = k.grund if k.sperre else k.hinweis
+			knopf.modulate = Color(1, 1, 1, 0.45) if k.sperre else Color.WHITE
+			knopf.pressed.connect(_aktion_gewaehlt_aus_liste.bind(nr))
+			knopf.mouse_entered.connect(_zeige_vorschau.bind(k))
+			knopf.mouse_exited.connect(_vorschau_leeren)
+			zeile.add_child(bild)
+			zeile.add_child(knopf)
+			box.add_child(zeile)
 
 
-## Vorschau eines Menüeintrags: wenn der Mauszeiger (oder die Auswahl) auf einem Möbel oder einer Beute steht,
-## erscheint das Bild größer neben dem Menü. Gruppen haben keine Vorschau.
-func _zeige_vorschau(id: int, menue: PopupMenu) -> void:
-	var nr := menue.get_item_index(id)
-	if nr < 0 or menue.get_item_submenu_node(nr) != null or id < 0 or id >= _aktion_liste.size():
-		_vorschau.hide()
+func _gruppe_umschalten(an: bool, kopf: Button, kinder: VBoxContainer, name: String) -> void:
+	kinder.visible = an
+	kopf.text = ("▾ %s" if an else "▸ %s") % name
+
+
+## Eine Aktion aus der Liste: das Menü schließt sich, gesperrte Aktionen tun nichts.
+func _aktion_gewaehlt_aus_liste(nr: int) -> void:
+	if _aktion_liste[nr].sperre:
 		return
-	var a: Dictionary = _aktion_liste[id]
-	if a.bild == "" or not ResourceLoader.exists(a.bild):
-		_vorschau.hide()
-		return
-	_vorschau_bild.texture = load(a.bild)
+	_aktion_menue.hide()
+	_aktion_gewaehlt(nr)
+
+
+## Vorschau: das Bild der Aktion groß neben der Liste, mit Namen. Ohne Bild nur der Name.
+func _zeige_vorschau(a: Dictionary) -> void:
+	_vorschau_bild.texture = load(a.bild) if a.bild != "" and ResourceLoader.exists(a.bild) else null
 	_vorschau_name.text = a.name
-	_vorschau.position = menue.position + Vector2i(menue.size.x + 8, 0)
-	_vorschau.popup()
+
+
+func _vorschau_leeren() -> void:
+	_vorschau_bild.texture = null
+	_vorschau_name.text = ""
 
 
 ## Bild eines Menüeintrags. Fehlt die Datei, bleibt ein neutraler Platzhalter, damit die Namen untereinander stehen.
@@ -469,7 +505,30 @@ func _beschreibe_feld(feld: Vector2i) -> String:
 	for id in _daten.get("points", {}):
 		if Sim._v2i(_daten.points[id]) == feld:
 			text += Texte.t("editor.info_punkt") % id
+	var moebel := GebaeudeMoebel.objekt_bei(_daten, feld)
+	if not moebel.is_empty():
+		text += Texte.t("editor.info_blick") % Texte.t("editor.blick_" + _blick_von(moebel))
 	return text
+
+
+## Alle Möbel mit ihrer Blickrichtung für den Pfeil im Grundriss.
+func _blick_objekte() -> Array:
+	var ergebnis := []
+	for o in _daten.get("moebel", []):
+		var kopie: Dictionary = o.duplicate()
+		kopie["blick"] = _blick_von(o)
+		ergebnis.append(kopie)
+	return ergebnis
+
+
+## Blickrichtung eines Möbels: die gespeicherte, sonst die, die das Spiel nach den Wänden wählt.
+func _blick_von(o: Dictionary) -> String:
+	if o.has("blick"):
+		return o.blick
+	var a := GebaeudeMoebel.anker(o)
+	var b := a + Vector2i(int(o.breite), int(o.tiefe))
+	var sb := Sim.SUB
+	return ExecWelt.blick_name(ExecWelt.moebel_front(_daten, [a.x * sb, a.y * sb, b.x * sb, b.y * sb]))
 
 
 func _feldart(z: String) -> String:
@@ -681,6 +740,10 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 		"moebel_entfernen":
 			return GebaeudeMoebel.entferne(d, feld)
 		"moebel_drehen":
+			# Die Drehung beginnt bei der angezeigten Richtung, nicht bei Süd
+			var gedreht := GebaeudeMoebel.objekt_bei(d, feld)
+			if not gedreht.is_empty() and not gedreht.has("blick"):
+				gedreht["blick"] = _blick_von(gedreht)
 			return GebaeudeMoebel.drehe(d, feld)
 		"fluchtwagen":
 			return GebaeudeFluchtwagen.setze(d, feld)

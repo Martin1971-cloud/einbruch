@@ -20,10 +20,11 @@ func _init() -> void:
 	var legende: Array = editor.LEGENDE_ZEICHEN + GebaeudeMoebel.CODES
 	for z in zeichen.keys():
 		_pruefe("Zeichen %s aus den Karten steht in der Legende" % z, z in legende)
-	_pruefe("Die Legende zeigt je Zeichen einen Eintrag, den Eintrag für Punkte und den für Beute", editor._legende.get_child_count() == legende.size() + 2)
+	_pruefe("Die Legende zeigt je Zeichen einen Eintrag, die Einträge für Punkte, Beute und Blickpfeil", editor._legende.get_child_count() == legende.size() + 3)
 	_pruefe("Die Legende steht unten im Fenster", editor._legende.get_parent().get_index() == editor._wurzel.get_child_count() - 1)
 	var bedeutungen := []
 	var eintraege: Array[Node] = editor._legende.get_children()
+	eintraege.pop_back()
 	eintraege.pop_back()
 	eintraege.pop_back()
 	for eintrag in eintraege:

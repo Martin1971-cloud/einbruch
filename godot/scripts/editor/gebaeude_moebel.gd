@@ -10,6 +10,8 @@ const CODES := ["R", "G", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A"]
 const FREI := "."
 ## Blickrichtungen eines Möbels in der Reihenfolge, in der "Möbel drehen" sie durchschaltet.
 const BLICKE := ["sued", "ost", "nord", "west"]
+## Richtung je Blick in Feldern: Süd zeigt nach unten (höhere Zeile), Ost nach rechts.
+const RICHTUNG := {"sued": Vector2i(0, 1), "ost": Vector2i(1, 0), "nord": Vector2i(0, -1), "west": Vector2i(-1, 0)}
 
 
 ## Setzt ein Möbel mit Anker auf feld. "quer" dreht eine nicht quadratische Grundfläche um.

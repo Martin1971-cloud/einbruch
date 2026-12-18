@@ -1,7 +1,7 @@
 extends SceneTree
-## Aktionsmenü im Editor: Gruppen sind Untermenüs (Bauteile → Tür → Innentür, Beute → Kunst → Gemälde),
-## der Rechtsklick auf ein Feld öffnet dasselbe Menü, und eine Aktion im Untermenü führt sie aus.
-## Es wird nichts gespeichert.
+## Aktionsmenü im Editor: Gruppen enthalten Gruppen (Bauteile → Tür → Innentür, Beute → Kunst → Gemälde), der
+## Rechtsklick auf ein Feld öffnet dasselbe Menü, und eine Schaltfläche in der Liste führt ihre Aktion aus.
+## Gesperrte Aktionen bleiben sichtbar, sind abgeblendet und tun nichts. Es wird nichts gespeichert.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_menue.gd
 var _fails := 0
 
@@ -14,25 +14,25 @@ func _init() -> void:
 	var wand := _feld_mit(editor, "W")
 	var boden := _feld_mit(editor, ".")
 
-	editor._waehle(wand)
-	var tuer := _untermenue(editor._aktion_menue, Texte.t("editor.gruppe_bauteile"))
-	_pruefe("Eine Wand hat im Menü die Gruppe Bauteile", tuer != null)
-	var tuer_gruppe := _untermenue(tuer, Texte.t("editor.gruppe_tuer")) if tuer else null
-	_pruefe("Bauteile enthält die Gruppe Tür", tuer_gruppe != null)
-	var innen := _untermenue(tuer_gruppe, Texte.t("editor.gruppe_innentuer")) if tuer_gruppe else null
-	var aussen := _untermenue(tuer_gruppe, Texte.t("editor.gruppe_aussentuer")) if tuer_gruppe else null
-	_pruefe("Die Tür-Gruppe hat Innentür und Außentür", innen != null and aussen != null)
-	_pruefe("Innentür bietet Holz und Metall an", innen != null and _eintrag(innen, Texte.t("editor.material_holz")) >= 0 and _eintrag(innen, Texte.t("editor.material_stahl")) >= 0)
+	var baum_wand: Array = editor._aktionen(wand)
+	var tuer := _gruppe(baum_wand, Texte.t("editor.gruppe_bauteile"))
+	_pruefe("Eine Wand hat im Menü die Gruppe Bauteile", not tuer.is_empty())
+	var tuer_gruppe := _gruppe(tuer.get("kinder", []), Texte.t("editor.gruppe_tuer"))
+	_pruefe("Bauteile enthält die Gruppe Tür", not tuer_gruppe.is_empty())
+	var innen := _gruppe(tuer_gruppe.get("kinder", []), Texte.t("editor.gruppe_innentuer"))
+	var aussen := _gruppe(tuer_gruppe.get("kinder", []), Texte.t("editor.gruppe_aussentuer"))
+	_pruefe("Die Tür-Gruppe hat Innentür und Außentür", not innen.is_empty() and not aussen.is_empty())
+	_pruefe("Innentür bietet Holz und Metall an", _blatt(innen.get("kinder", []), Texte.t("editor.material_holz")) and _blatt(innen.get("kinder", []), Texte.t("editor.material_stahl")))
 
-	editor._waehle(boden)
-	var beute := _untermenue(editor._aktion_menue, Texte.t("editor.gruppe_beute"))
-	var kunst := _untermenue(beute, Texte.t("editor.kat_kunst")) if beute else null
-	var gemaelde := _untermenue(kunst, Texte.t("beute.unter.gemaelde")) if kunst else null
-	_pruefe("Kunst enthält die Untergruppe Gemälde mit dem Hafenbild", gemaelde != null and _eintrag(gemaelde, Texte.t(GameData.ITEMS.gemaelde.name)) >= 0)
-	_pruefe("Keine Beute steht direkt in der Gruppe Beute", beute != null and _eintrag_ohne_menue(beute) == 0)
-	var einrichtung := _untermenue(editor._aktion_menue, Texte.t("editor.gruppe_einrichtung"))
-	_pruefe("Dekoration steht unter Einrichtung", einrichtung != null and _untermenue(einrichtung, Texte.t("editor.kat_deko")) != null)
-	_pruefe("Dekoration steht nicht unter Beute", beute != null and _untermenue(beute, Texte.t("editor.kat_deko")) == null)
+	var baum_boden: Array = editor._aktionen(boden)
+	var beute := _gruppe(baum_boden, Texte.t("editor.gruppe_beute"))
+	var kunst := _gruppe(beute.get("kinder", []), Texte.t("editor.kat_kunst"))
+	var gemaelde := _gruppe(kunst.get("kinder", []), Texte.t("beute.unter.gemaelde"))
+	_pruefe("Kunst enthält die Untergruppe Gemälde mit dem Hafenbild", _blatt(gemaelde.get("kinder", []), Texte.t(GameData.ITEMS.gemaelde.name)))
+	_pruefe("Keine Beute steht direkt in der Gruppe Beute", _direkte_blaetter(beute.get("kinder", [])).is_empty())
+	var einrichtung := _gruppe(baum_boden, Texte.t("editor.gruppe_einrichtung"))
+	_pruefe("Dekoration steht unter Einrichtung", not _gruppe(einrichtung.get("kinder", []), Texte.t("editor.kat_deko")).is_empty())
+	_pruefe("Dekoration steht nicht unter Beute", _gruppe(beute.get("kinder", []), Texte.t("editor.kat_deko")).is_empty())
 
 	var kategorien := {}
 	for id in GameData.ITEMS:
@@ -44,9 +44,13 @@ func _init() -> void:
 	for kat in kategorien:
 		_pruefe("Kategorie %s hat einen Namen" % kat, Texte.t("editor.kat_%s" % kat) != "editor.kat_%s" % kat)
 
-	var nr := _eintrag(gemaelde, Texte.t(GameData.ITEMS.gemaelde.name))
-	gemaelde.id_pressed.emit(gemaelde.get_item_id(nr))
-	_pruefe("Eine Aktion im Untermenü setzt die Beute", GebaeudeBeute.eintrag_bei(editor._daten, boden).get("id", "") == "gemaelde")
+	editor._waehle(boden)
+	_pruefe("Die Liste hat eine Schaltfläche je Aktion", _knopf_zaehlen(editor._menue_liste) == editor._aktion_liste.size())
+	var knopf := _knopf(editor._menue_liste, Texte.t(GameData.ITEMS.gemaelde.name))
+	_pruefe("Die Schaltfläche des Hafenbilds ist da", knopf != null)
+	if knopf != null:
+		knopf.pressed.emit()
+	_pruefe("Eine Schaltfläche in der Liste setzt die Beute", GebaeudeBeute.eintrag_bei(editor._daten, boden).get("id", "") == "gemaelde")
 
 	editor._waehle(wand)
 	editor._ansicht.feld_rechtsgeklickt.emit(wand, Vector2i(120, 140))
@@ -56,11 +60,15 @@ func _init() -> void:
 	editor._ansicht.feld_rechtsgeklickt.emit(editor.OHNE_FELD, Vector2i(10, 10))
 	_pruefe("Rechtsklick ohne Feld öffnet kein Menü", not editor._aktion_menue.visible)
 
-	editor._waehle(wand)
-	var grau_passt := true
-	for paar in _alle_eintraege(editor._aktion_menue):
-		grau_passt = grau_passt and paar[1] == editor._aktion_liste[paar[0]].sperre
-	_pruefe("Im Menü ist genau das ausgegraut, was gesperrt ist", grau_passt)
+	var gesperrt := 0
+	var passt := true
+	for a in editor._aktion_liste:
+		if not a.sperre:
+			continue
+		gesperrt += 1
+		var b := _knopf(editor._menue_liste, a.name)
+		passt = passt and b != null and b.modulate.a < 1.0
+	_pruefe("Gesperrte Aktionen sind abgeblendet (%d Stück)" % gesperrt, passt)
 
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
@@ -76,40 +84,55 @@ func _feld_mit(editor: Control, zeichen: String) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## Das Untermenü mit diesem Titel, oder null.
-func _untermenue(menue: PopupMenu, titel: String) -> PopupMenu:
-	for i in range(menue.item_count):
-		if menue.get_item_text(i) == titel:
-			return menue.get_item_submenu_node(i)
+## Die Gruppe mit diesem Namen in der Liste der Knoten, oder ein leeres Dictionary.
+func _gruppe(knoten: Array, name: String) -> Dictionary:
+	for k in knoten:
+		if k.has("kinder") and k.name == name:
+			return k
+	return {}
+
+
+## Alle Blätter unter den Knoten, auch in Untergruppen.
+func _blaetter(knoten: Array) -> Array:
+	var ergebnis := []
+	for k in knoten:
+		if k.has("kinder"):
+			ergebnis.append_array(_blaetter(k.kinder))
+		else:
+			ergebnis.append(k)
+	return ergebnis
+
+
+## Nur die Blätter, die direkt in diesen Knoten stehen.
+func _direkte_blaetter(knoten: Array) -> Array:
+	return knoten.filter(func(k: Dictionary) -> bool: return not k.has("kinder"))
+
+
+func _blatt(knoten: Array, name: String) -> bool:
+	for k in _blaetter(knoten):
+		if k.name == name:
+			return true
+	return false
+
+
+## Die Schaltfläche mit diesem Text in der Liste. Gruppen tragen ein Dreieck davor und stimmen daher nie überein.
+func _knopf(wurzel: Node, text: String) -> Button:
+	if wurzel is Button and wurzel.text == text:
+		return wurzel
+	for kind in wurzel.get_children():
+		var gefunden := _knopf(kind, text)
+		if gefunden != null:
+			return gefunden
 	return null
 
 
-## Die Nummer des Eintrags mit diesem Text im Menü, oder -1.
-func _eintrag(menue: PopupMenu, text: String) -> int:
-	for i in range(menue.item_count):
-		if menue.get_item_text(i) == text:
-			return i
-	return -1
-
-
-## Alle Blätter des Menüs als [Nummer, ausgegraut]-Paare, über alle Untermenüs.
-func _alle_eintraege(menue: PopupMenu) -> Array:
-	var paare := []
-	for i in range(menue.item_count):
-		var untermenue := menue.get_item_submenu_node(i)
-		if untermenue:
-			paare.append_array(_alle_eintraege(untermenue))
-		else:
-			paare.append([menue.get_item_id(i), menue.is_item_disabled(i)])
-	return paare
-
-
-## Anzahl der Einträge ohne Untermenü.
-func _eintrag_ohne_menue(menue: PopupMenu) -> int:
+## Anzahl der Aktions-Schaltflächen (ohne die Gruppenköpfe, die einen Schalter haben).
+func _knopf_zaehlen(wurzel: Node) -> int:
 	var anzahl := 0
-	for i in range(menue.item_count):
-		if menue.get_item_submenu_node(i) == null and not menue.is_item_separator(i):
+	for kind in wurzel.get_children():
+		if kind is Button and not kind.toggle_mode:
 			anzahl += 1
+		anzahl += _knopf_zaehlen(kind)
 	return anzahl
 
 

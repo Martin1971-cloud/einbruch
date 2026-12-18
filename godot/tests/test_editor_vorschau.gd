@@ -1,6 +1,6 @@
 extends SceneTree
-## Vorschau im Aktionsmenü: ein Möbel mit Bild zeigt sein Bild größer neben dem Menü, eine Gruppe nicht.
-## Geprüft wird die Anzeige (nicht die Maus selbst); der Editor bleibt unverändert, nichts wird gespeichert.
+## Vorschau im Aktionsmenü: fährt die Maus auf eine Aktion, zeigt das Bild groß neben der Liste, mit Namen.
+## Geprüft wird das Signal der Schaltfläche (nicht die echte Maus); der Editor bleibt unverändert, nichts wird gespeichert.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_vorschau.gd
 var _fails := 0
 
@@ -11,49 +11,29 @@ func _init() -> void:
 	await process_frame
 	editor._daten = JSON.parse_string(JSON.stringify(GebaeudeDatei.lade("res://gebaeude/kuriositaet.json")))
 	editor._verlauf.leeren()
-	var frei := _erstes_freie_feld(editor._daten)
-	editor._waehle(frei)
+	editor._waehle(_erstes_freie_feld(editor._daten))
 
-	var nr := -1
-	for i in range(editor._aktion_liste.size()):
-		if editor._aktion_liste[i].kind == "moebel" and editor._aktion_liste[i].param == "N":
-			nr = i
-	_pruefe("Die Pflanze steht in der Auswahl", nr >= 0)
-	var menue: PopupMenu = _menue_mit(nr, editor._aktion_menue)
-	_pruefe("Der Eintrag im Menü ist gefunden", menue != null)
+	var a := {}
+	for k in editor._aktion_liste:
+		if k.kind == "moebel" and k.param == "N":
+			a = k
+	_pruefe("Die Pflanze steht in der Auswahl", not a.is_empty())
+	var knopf := _knopf(editor._menue_liste, a.name)
+	_pruefe("Die Pflanze hat eine Schaltfläche in der Liste", knopf != null)
 
-	editor._zeige_vorschau(nr, menue)
-	_pruefe("Die Vorschau erscheint bei einem Möbel mit Bild", editor._vorschau.visible)
-	_pruefe("Die Vorschau zeigt das Bild", editor._vorschau_bild.texture != null)
-	_pruefe("Die Vorschau nennt den Namen", editor._vorschau_name.text == editor._aktion_liste[nr].name)
+	knopf.mouse_entered.emit()
+	_pruefe("Fährt die Maus auf die Aktion, erscheint das Bild", editor._vorschau_bild.texture != null)
+	_pruefe("Die Vorschau nennt den Namen", editor._vorschau_name.text == a.name)
 
-	editor._zeige_vorschau(-1, menue)
-	_pruefe("Ohne Eintrag verschwindet die Vorschau", not editor._vorschau.visible)
+	knopf.mouse_exited.emit()
+	_pruefe("Verlässt die Maus die Aktion, ist die Vorschau leer", editor._vorschau_bild.texture == null and editor._vorschau_name.text == "")
 
-	var gruppe := -1
-	for i in range(editor._aktion_menue.item_count):
-		if editor._aktion_menue.get_item_submenu_node(i) != null:
-			gruppe = editor._aktion_menue.get_item_id(i)
-			break
-	editor._zeige_vorschau(gruppe, editor._aktion_menue)
-	_pruefe("Für eine Gruppe gibt es keine Vorschau", not editor._vorschau.visible)
+	editor._zeige_vorschau({"bild": "res://gibt_es_nicht.png", "name": "Ohne Bild"})
+	_pruefe("Fehlt das Bild, bleibt nur der Name", editor._vorschau_bild.texture == null and editor._vorschau_name.text == "Ohne Bild")
 
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
-
-
-## Das Untermenü, in dem der Eintrag mit dieser Id steht (Gruppen werden durchsucht).
-func _menue_mit(id: int, menue: PopupMenu) -> PopupMenu:
-	if menue.get_item_index(id) >= 0:
-		return menue
-	for i in range(menue.item_count):
-		var untermenue: PopupMenu = menue.get_item_submenu_node(i)
-		if untermenue != null:
-			var gefunden := _menue_mit(id, untermenue)
-			if gefunden != null:
-				return gefunden
-	return null
 
 
 func _erstes_freie_feld(daten: Dictionary) -> Vector2i:
@@ -62,6 +42,16 @@ func _erstes_freie_feld(daten: Dictionary) -> Vector2i:
 			if daten.map[y][x] == ".":
 				return Vector2i(x, y)
 	return Vector2i(-1, -1)
+
+
+func _knopf(wurzel: Node, text: String) -> Button:
+	if wurzel is Button and wurzel.text == text:
+		return wurzel
+	for kind in wurzel.get_children():
+		var gefunden := _knopf(kind, text)
+		if gefunden != null:
+			return gefunden
+	return null
 
 
 func _pruefe(name: String, ok: bool) -> void:
