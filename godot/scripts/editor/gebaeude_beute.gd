@@ -46,6 +46,8 @@ static func setze(d: Dictionary, feld: Vector2i, zeichen: String, item_id: Strin
 	var item: Dictionary = GameData.ITEMS[item_id]
 	if item.unter == "gemaelde" and wand_blick(d, feld) == "":
 		return "editor.beute_nur_wand"
+	if item.kat == "deko" and not zeichen in GameData.DEKO_AUF_KACHEL.get(item.unter, []):
+		return "editor.deko_nicht_auf_kachel"
 	var eintrag := {"id": item_id, "name": item.name, "kat": item.kat, "pos": [feld.x, feld.y], "value": wert, "weight": item.gewicht, "size": item.groesse}
 	if item.kat == "deko":
 		eintrag["leer"] = true

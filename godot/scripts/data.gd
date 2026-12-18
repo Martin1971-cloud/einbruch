@@ -387,6 +387,8 @@ const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
 const MOEBEL_TYP_FUER_CODE := {"R": "regal", "G": "kommode", "P": "schreibtisch", "Z": "zeitung", "E": "sessel", "U": "stuhl", "L": "tisch", "M": "rundtisch", "N": "pflanze", "V": "sessel_ph", "X": "stuhl_ph", "Y": "tisch_ph", "A": "schrank_ph", "B": "wertschrank"}
 ## Kategorie eines Möbelcodes im Editor-Menü: "dekoration" steht unter Dekoration, sonst unter Möbel.
 const MOEBEL_KATEGORIE := {"N": "dekoration", "Z": "dekoration"}
+## Dekoration (Art "unter" in ITEMS) steht nur auf diesen Kacheln: dem passenden Möbel oder dem Behälter.
+const DEKO_AUF_KACHEL := {"regal": ["R"], "kommode": ["G"], "zeitung": ["Z"], "schreibtisch": ["P"], "tisch": ["L", "M"], "vitrine": ["C"], "safe": ["S"]}
 ## Grundriss-Codes der Möbel, die der Planer neu einsetzen kann (Sessel, Stuhl, Tisch, Rundtisch, Pflanze).
 ## V, X, Y, A sind die Poly-Haven-Varianten von Sessel, Stuhl, Tisch und Schrank.
 ## Sie blockieren Laufwege und Sicht. Entspricht den neuen Zeichen in tools/openplan_karte.py (MOEBEL_AUS).

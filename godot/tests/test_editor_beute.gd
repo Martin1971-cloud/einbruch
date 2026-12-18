@@ -29,7 +29,9 @@ func _init() -> void:
 	_pruefe("Ein belegtes Feld wird abgewiesen", GebaeudeBeute.setze(d, frei, ".", "diamant", 100) == "editor.beute_belegt")
 
 	var deko := _freies_feld(d, ".")
-	GebaeudeBeute.setze(d, deko, ".", deko_art, 0)
+	var kachel: String = GameData.DEKO_AUF_KACHEL[GameData.ITEMS[deko_art].unter][0]
+	_setze_kachel(d, deko, kachel)
+	GebaeudeBeute.setze(d, deko, kachel, deko_art, 0)
 	_pruefe("Eine Deko-Art ist von Anfang an leer", GebaeudeBeute.eintrag_bei(d, deko).get("leer", false))
 	GebaeudeBeute.leer_umschalten(d, deko)
 	_pruefe("Leer umschalten macht das Objekt voll", not GebaeudeBeute.eintrag_bei(d, deko).has("leer"))
@@ -72,6 +74,12 @@ func _freies_feld(d: Dictionary, zeichen: String) -> Vector2i:
 
 
 ## Eine Deko-Art, die im Gebäude noch nicht vorkommt.
+## Stellt die Kachel auf feld auf zeichen, damit die Dekoration dort passt.
+func _setze_kachel(d: Dictionary, feld: Vector2i, zeichen: String) -> void:
+	var zeile := String(d.map[feld.y])
+	d.map[feld.y] = zeile.substr(0, feld.x) + zeichen + zeile.substr(feld.x + 1)
+
+
 func _unbenutzte_deko_art(d: Dictionary) -> String:
 	var benutzt: Array = d.loot.map(func(l): return l.id)
 	for id in GameData.ITEMS:
