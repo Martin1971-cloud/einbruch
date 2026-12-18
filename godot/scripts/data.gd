@@ -463,7 +463,7 @@ const ITEMS := {
 	"deko_regal_2": {"name": "deko.regal_gross_2.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "gross"},
 	"deko_vitrine_3": {"name": "deko.vitrine_mittel_3.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "mittel"},
 	"safe": {"name": "beute.safe.name", "kat": "bargeld", "unter": "", "gewicht": 2.5, "groesse": "mittel", "icon": "tresor"},
-	"gemaelde": {"name": "beute.gemaelde.name", "kat": "kunst", "unter": "gemaelde", "gewicht": 2, "groesse": "gross"},
+	"gemaelde": {"name": "beute.gemaelde.name", "kat": "kunst", "unter": "gemaelde", "gewicht": 2, "groesse": "gross", "icon": "gemaelde"},
 	"landschaft": {"name": "beute.landschaft.name", "kat": "kunst", "unter": "gemaelde", "gewicht": 2, "groesse": "gross", "icon": "landschaft"},
 	"portraet": {"name": "beute.portraet.name", "kat": "kunst", "unter": "gemaelde", "gewicht": 2, "groesse": "gross", "icon": "portraet"},
 	"skulptur": {"name": "beute.skulptur.name", "kat": "kunst", "unter": "", "gewicht": 7, "groesse": "gross", "icon": "bronzestatue"},

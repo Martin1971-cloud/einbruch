@@ -2,6 +2,7 @@ Icons für das Beute-Menü im Gebäude-Editor. Quellen: OpenGameArt (Lizenz CC0 
 
 landschaft.png      Oil Painting Landscapes, "Cold mountain"    https://opengameart.org/content/oil-painting-landscapes
 portraet.png        Public Domain Portraits (El Greco)          https://opengameart.org/content/public-domain-portraits
+gemaelde.png        Johan Christian Dahl, "Copenhagen Harbour by Moonlight" (1846), Foto gemeinfrei  https://commons.wikimedia.org/wiki/File:Dahl_-_Copenhagen_Harbour_by_Moonlight.jpg
 gemme.png           Gems Pack ("Gema Roja")                     https://opengameart.org/content/gems-pack
 goldbarren.png      CC0 Ingot Icons (gold_bar, 32 px)           https://opengameart.org/content/cc0-ingot-icons
 geldkassette.png    Treasure Chests (64 px)                     https://opengameart.org/content/treasure-chests
