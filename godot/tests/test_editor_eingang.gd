@@ -1,5 +1,5 @@
 extends SceneTree
-## Haupteingang im Editor: eine Tür wird per Rechtsklick Eingangstür, dafür braucht sie ein Außenfeld davor.
+## Haupteingang im Editor: eine Wand oder Tür wird Eingangstür, dafür braucht sie ein Außenfeld davor.
 ## Ohne Haupteingang sagt die Regel A03 das ausdrücklich. Es wird nichts gespeichert.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_eingang.gd
 var _fails := 0
@@ -24,6 +24,17 @@ func _init() -> void:
 	_pruefe("Das Menü der Eingangstür bietet Aufheben an", "eingang_aufheben" in kinds)
 	GebaeudeEingang.aufheben(d)
 	_pruefe("Aufheben nimmt den Haupteingang zurück", not GebaeudeEingang.ist_eingang(d, Vector2i(7, 1)))
+
+	var frisch := GebaeudeDatei.leer(12, 10, 1)
+	editor._daten = frisch
+	var setzen := {"kind": "eingang_setzen", "param": "", "name": "Eingang"}
+	_pruefe("Eine Wand am Außenfeld wird direkt Eingangstür", not editor._pruefe_aktion(Vector2i(7, 1), setzen).sperre)
+	editor._wende_an(frisch, Vector2i(7, 1), setzen)
+	_pruefe("Eingangstür auf der Wand: Feld ist Tür und Tür steht in der Liste", frisch.map[1][7] == "D" and frisch.doors.size() == 1 and GebaeudeEingang.ist_eingang(frisch, Vector2i(7, 1)))
+	var entfernen := {"kind": "zeichen", "param": ".", "name": "Tür entfernen"}
+	_pruefe("Eine Tür lässt sich entfernen, auch wenn sie Eingang ist", not editor._pruefe_aktion(Vector2i(7, 1), entfernen).sperre)
+	editor._wende_an(frisch, Vector2i(7, 1), entfernen)
+	_pruefe("Nach dem Entfernen ist die Tür aus Grundriss und Liste verschwunden", frisch.map[1][7] == "." and frisch.doors.is_empty() and frisch.points.is_empty())
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)

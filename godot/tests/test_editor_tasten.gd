@@ -10,6 +10,8 @@ func _init() -> void:
 	get_root().add_child(editor)
 	await process_frame
 	_pruefe("Ohne Wahl gilt die Auswahl, die Überschrift steht im Kopf", editor._werkzeug_wahl() == "auswahl" and editor._werkzeug.get_item_text(0) == Texte.t("editor.kopf_werkzeug"))
+	_pruefe("Die Möbel-Auswahl steht beim Start auf der Überschrift, nicht auf R Regal", editor._moebel_code.selected == 0 and editor._moebel_code.is_item_disabled(0))
+	_pruefe("Die Beute-Auswahl steht beim Start auf der Überschrift", editor._beute_wahl.selected == 0)
 	_taste(editor, KEY_3)
 	_pruefe("Taste 3 wählt das dritte Werkzeug (Tür)", editor._werkzeug_wahl() == "tuer")
 	_taste(editor, KEY_0)

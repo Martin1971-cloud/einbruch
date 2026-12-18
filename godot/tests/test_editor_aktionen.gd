@@ -1,7 +1,8 @@
 extends SceneTree
 ## Bedienung des Editors: Ein Klick wählt ein Feld aus, das Menü zeigt nur die Aktionen für dieses Feld,
-## gesperrte Aktionen (neue harte Regelverletzung) lassen sich nicht ausführen, die Vorschau zeigt beim Malen
-## Rot, Gelb oder Grün, und Rückgängig stellt die Änderung wieder her. Nichts wird gespeichert.
+## nur nicht mögliche Aktionen (etwa ein belegtes Feld) sind gesperrt; Regelverletzungen erscheinen als Hinweis und
+## die Aktion läuft trotzdem. Die Vorschau zeigt beim Malen Rot, Gelb oder Grün, und Rückgängig stellt die Änderung wieder her.
+## Nichts wird gespeichert.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_aktionen.gd
 var _fails := 0
 
@@ -41,11 +42,13 @@ func _pruefe_ablauf() -> void:
 	var tuer := _aktion(editor, Vector2i(13, 1), "zeichen", "D")
 	_pruefe("Wand an der Außenfläche: Tür setzen ist möglich", not tuer.is_empty() and not tuer.sperre)
 	var ecke := _aktion(editor, Vector2i(2, 1), "zeichen", "D")
-	_pruefe("Gebäudeecke: Tür setzen ist gesperrt", not ecke.is_empty() and ecke.sperre)
-	_pruefe("Die Sperre nennt die Regel A01", ecke.grund.contains("A01"))
+	_pruefe("Gebäudeecke: Tür setzen ist möglich, die Regel steht als Hinweis dabei", not ecke.is_empty() and not ecke.sperre)
+	_pruefe("Der Hinweis nennt die Regel A01", ecke.hinweis.contains("A01"))
 
 	editor._fuehre_aus(Vector2i(2, 1), ecke)
-	_pruefe("Eine gesperrte Aktion ändert nichts", String(editor._daten.map[1]) == vorher)
+	_pruefe("Eine Regelverletzung hindert die Aktion nicht", editor._daten.map[1][2] == "D")
+	editor._rueckgaengig()
+	_pruefe("Rückgängig stellt die Wand an der Ecke wieder her", String(editor._daten.map[1]) == vorher)
 
 	editor._fuehre_aus(Vector2i(13, 1), tuer)
 	_pruefe("Eine erlaubte Aktion setzt die Tür", editor._daten.map[1][13] == "D")
@@ -55,7 +58,7 @@ func _pruefe_ablauf() -> void:
 
 	_werkzeug(editor, "tuer")
 	editor._vorschau_bei(Vector2i(2, 1))
-	_pruefe("Vorschau in der Ecke ist rot", editor._ansicht.vorschau_farbe == editor.FARBE_SPERRE)
+	_pruefe("Vorschau in der Ecke ist gelb (Hinweis)", editor._ansicht.vorschau_farbe == editor.FARBE_HINWEIS)
 	editor._vorschau_bei(Vector2i(13, 1))
 	_pruefe("Vorschau an der Wand ist nicht rot", editor._ansicht.vorschau_farbe != editor.FARBE_SPERRE)
 	_werkzeug(editor, "auswahl")

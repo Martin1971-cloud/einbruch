@@ -69,6 +69,7 @@ func _ready() -> void:
 	for code in GebaeudeMoebel.CODES:
 		_moebel_code.add_item("%s %s" % [code, Texte.t("moebel.%s" % code.to_lower())])
 		_moebel_code.set_item_metadata(_moebel_code.item_count - 1, code)
+	_moebel_code.select(0)
 	kopf.add_child(_moebel_code)
 	_beute_wahl = OptionButton.new()
 	_beute_wahl.add_item(Texte.t("editor.kopf_beute"))
@@ -133,15 +134,16 @@ func _ready() -> void:
 	zeile_info.add_child(_info)
 	_hinweis = Label.new()
 	zeile_info.add_child(_hinweis)
+	var spalte := VBoxContainer.new()
+	spalte.position = Vector2(0, 92)
+	add_child(spalte)
+	_aktionsleiste = HFlowContainer.new()
+	spalte.add_child(_aktionsleiste)
 	_ansicht = GrundrissAnsicht.new()
-	_ansicht.position = Vector2(0, 130)
 	_ansicht.feld_geklickt.connect(_klick)
 	_ansicht.beschreibe = _beschreibe_feld
 	_ansicht.feld_bewegt.connect(_vorschau_bei)
-	add_child(_ansicht)
-	_aktionsleiste = HFlowContainer.new()
-	_aktionsleiste.position = Vector2(0, 92)
-	add_child(_aktionsleiste)
+	spalte.add_child(_ansicht)
 	# Beim Start steht die Überschrift in der Auswahl, angezeigt wird trotzdem das erste Gebäude.
 	if _auswahl.item_count > 1:
 		_lade(_auswahl.get_item_metadata(1))
@@ -431,10 +433,11 @@ func _aktionen(feld: Vector2i) -> Array:
 		kandidaten.append(_aktion("zeichen", "W", Texte.t("editor.aktion_wand")))
 	if z == "W":
 		kandidaten.append(_aktion("zeichen", "D", Texte.t("editor.aktion_tuer")))
+		kandidaten.append(_aktion("eingang_setzen", "", Texte.t("editor.aktion_eingang_neu")))
 		kandidaten.append(_aktion("zeichen", "F", Texte.t("editor.aktion_fenster")))
 		kandidaten.append(_aktion("fenster_sicher", "", Texte.t("editor.aktion_fenster_sicher")))
 	if z == "W" or z == "D" or z == "F":
-		kandidaten.append(_aktion("zeichen", ".", Texte.t("editor.aktion_loeschen") % _feldart(z)))
+		kandidaten.append(_aktion("zeichen", ".", Texte.t("editor.aktion_loeschen") % (Texte.t("editor.feld_aussentuer") if GebaeudeEingang.ist_eingang(_daten, feld) else _feldart(z))))
 	if z == "F":
 		var sicher := GebaeudeFenster.ist_sicher(_daten, feld)
 		kandidaten.append(_aktion("schalter", "", Texte.t("editor.aktion_schalter") % Texte.t("fenster.sicher_nein" if sicher else "fenster.sicher_ja")))
@@ -482,8 +485,8 @@ func _mit_pruefung(feld: Vector2i, a: Dictionary) -> Dictionary:
 	return a
 
 
-## Probiert eine Aktion auf einer Kopie aus. Ergebnis: sperre (verboten), grund (Text) und hinweis (Warnung, sonst leer).
-## Verboten ist, was den Befehl selbst scheitern lässt oder neue harte Regeln verletzt.
+## Probiert eine Aktion auf einer Kopie aus. Ergebnis: sperre (nicht möglich), grund (Text) und hinweis (Regelmeldung, sonst leer).
+## Gesperrt ist nur, was der Befehl selbst nicht ausführen kann. Regelverletzungen erscheinen als Hinweis; der Bauherr entscheidet.
 func _pruefe_aktion(feld: Vector2i, a: Dictionary) -> Dictionary:
 	var basis := Regeln.lokal(_zid, _daten)
 	var probe := EditorVerlauf.kopie(_daten)
@@ -491,9 +494,6 @@ func _pruefe_aktion(feld: Vector2i, a: Dictionary) -> Dictionary:
 	if fehler != "":
 		return {"sperre": true, "grund": Texte.t(fehler), "hinweis": ""}
 	var neu := Regeln.neu_gegen(basis, Regeln.lokal(_zid, probe))
-	var harte := Regeln.harte(neu)
-	if not harte.is_empty():
-		return {"sperre": true, "grund": Regeln.beschreibe(harte[0]), "hinweis": ""}
 	return {"sperre": false, "grund": "", "hinweis": Regeln.beschreibe(neu[0]) if not neu.is_empty() else ""}
 
 
@@ -550,6 +550,13 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 			return GebaeudeBeute.leer_umschalten(d, feld)
 		"eingang":
 			return GebaeudeEingang.setze(d, feld)
+		"eingang_setzen":
+			var fehler := GebaeudeEingang.setze(d, feld)
+			if fehler != "":
+				return fehler
+			_setze_zeichen(d, feld, "D")
+			_tuer_liste_anpassen(d, feld, "W", "D")
+			return ""
 		"eingang_aufheben":
 			return GebaeudeEingang.aufheben(d)
 	return "editor.keine_aenderung"
@@ -653,7 +660,7 @@ func _tuer_liste_anpassen(d: Dictionary, feld: Vector2i, alt: String, neu: Strin
 		liste.append({"cplx": 15, "id": "fenster_%d_%d" % [feld.x, feld.y], "kind": "glas", "locked": true, "pos": [feld.x, feld.y], "res": 15, "sicher": false})
 	elif alt == "D" or alt == "F":
 		for i in range(liste.size() - 1, -1, -1):
-			if liste[i].pos == [feld.x, feld.y]:
+			if Sim._v2i(liste[i].pos) == feld:
 				liste.remove_at(i)
 	d["doors"] = liste
 
