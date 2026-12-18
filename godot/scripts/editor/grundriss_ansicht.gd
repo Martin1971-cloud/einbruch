@@ -20,11 +20,20 @@ var von := 0
 var bis := 0
 ## Das markierte Feld (Auswahl) und das Feld der Vorschau mit ihrer Farbe.
 var auswahl := OHNE_FELD
+## Beschreibung eines Feldes für den Tooltip, vom Editor gesetzt.
+var beschreibe := Callable()
 var vorschau := OHNE_FELD
 var vorschau_farbe := Color.WHITE
 var _zieht := false
 var _links := true
 var _letztes := OHNE_FELD
+
+
+func _get_tooltip(at_position: Vector2) -> String:
+	var feld := _feld_bei(at_position)
+	if feld == OHNE_FELD or not beschreibe.is_valid():
+		return ""
+	return beschreibe.call(feld)
 
 
 func _gui_input(event: InputEvent) -> void:

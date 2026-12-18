@@ -42,6 +42,7 @@ func _ready() -> void:
 	var kopf := HBoxContainer.new()
 	add_child(kopf)
 	_auswahl = OptionButton.new()
+	_auswahl.tooltip_text = Texte.t("editor.tipp_gebaeude")
 	_fuelle_auswahl()
 	_auswahl.item_selected.connect(func(i: int): _lade(_auswahl.get_item_text(i)))
 	kopf.add_child(_auswahl)
@@ -55,6 +56,7 @@ func _ready() -> void:
 		_werkzeug.add_item(Texte.t(w[0]))
 		_werkzeug.set_item_metadata(_werkzeug.item_count - 1, w[1])
 	_werkzeug.select(0)
+	_werkzeug.tooltip_text = Texte.t("editor.tipp_werkzeug")
 	_werkzeug.item_selected.connect(func(_i: int): _vorschau_leeren())
 	kopf.add_child(_werkzeug)
 	_moebel_code = OptionButton.new()
@@ -65,25 +67,30 @@ func _ready() -> void:
 	var speichern := Button.new()
 	speichern.text = Texte.t("editor.speichern")
 	speichern.pressed.connect(_speichern)
+	speichern.tooltip_text = Texte.t("editor.tipp_speichern")
 	kopf.add_child(speichern)
 	var neu := Button.new()
 	neu.text = Texte.t("editor.neu")
 	neu.pressed.connect(_neu_oeffnen)
+	neu.tooltip_text = Texte.t("editor.tipp_neu")
 	kopf.add_child(neu)
 	var legende := Button.new()
 	legende.text = Texte.t("editor.legende")
 	legende.pressed.connect(func(): _legende_dialog.popup_centered())
+	legende.tooltip_text = Texte.t("editor.tipp_legende")
 	kopf.add_child(legende)
 	_baue_neu_dialog()
 	_baue_legende()
 	var pruefen := Button.new()
 	pruefen.text = Texte.t("editor.pruefen")
 	pruefen.pressed.connect(_pruefen)
+	pruefen.tooltip_text = Texte.t("editor.tipp_pruefen")
 	kopf.add_child(pruefen)
-	for verlauf in [["editor.rueckgaengig", _rueckgaengig], ["editor.wiederholen", _wiederholen]]:
+	for verlauf in [["editor.rueckgaengig", _rueckgaengig, "editor.tipp_rueckgaengig"], ["editor.wiederholen", _wiederholen, "editor.tipp_wiederholen"]]:
 		var knopf := Button.new()
 		knopf.text = Texte.t(verlauf[0])
 		knopf.pressed.connect(verlauf[1])
+		knopf.tooltip_text = Texte.t(verlauf[2])
 		kopf.add_child(knopf)
 	_meldung = Label.new()
 	kopf.add_child(_meldung)
@@ -113,6 +120,7 @@ func _ready() -> void:
 	_ansicht = GrundrissAnsicht.new()
 	_ansicht.position = Vector2(0, 92)
 	_ansicht.feld_geklickt.connect(_klick)
+	_ansicht.beschreibe = _beschreibe_feld
 	_ansicht.feld_bewegt.connect(_vorschau_bei)
 	add_child(_ansicht)
 	_menue = PopupMenu.new()
@@ -585,6 +593,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if taste.keycode == KEY_ESCAPE:
 		_waehle(OHNE_FELD)
+		return
+	if taste.keycode == KEY_F1:
+		_legende_dialog.popup_centered()
+		return
+	## Die Ziffern 0 bis 8 wählen die Werkzeuge der Leiste in ihrer Reihenfolge (0 ist die Auswahl).
+	if not taste.ctrl_pressed and taste.keycode >= KEY_0 and taste.keycode <= KEY_8:
+		_werkzeug.select(taste.keycode - KEY_0)
+		_vorschau_leeren()
 		return
 	if not taste.ctrl_pressed:
 		return
