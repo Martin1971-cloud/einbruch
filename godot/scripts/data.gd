@@ -398,11 +398,11 @@ const MOEBEL_MODELL := {
 }
 const MOEBEL_NEU_CODES := ["E", "U", "L", "M", "N", "V", "X", "Y", "A"]
 ## Grundfläche je Möbelcode in Feldern (Breite × Tiefe, unverdreht). Maße auf ganze Zentimeter runden, dann auf ganze Meter aufrunden.
-## Tische 2 × 2 (Y), Schränke mindestens 1 × 2, Kleiderschrank 2 × 2 (A). Y und A sind ohne Messung gesetzt, auf der sicheren Seite.
+## Tische 2 × 2 (Y, ohne Messung, auf der sicheren Seite). A ist vintage_cabinet_01 (2,02 × 0,67 m), lang und schmal: 3 × 1.
 const MOEBEL_GROESSE := {
 	"R": Vector2i(2, 1), "G": Vector2i(2, 1), "P": Vector2i(2, 1), "Z": Vector2i(1, 1), "E": Vector2i(2, 2),
 	"U": Vector2i(1, 1), "L": Vector2i(2, 1), "M": Vector2i(2, 2), "N": Vector2i(1, 1), "V": Vector2i(1, 1),
-	"X": Vector2i(1, 1), "Y": Vector2i(2, 2), "A": Vector2i(2, 2),
+	"X": Vector2i(1, 1), "Y": Vector2i(2, 2), "A": Vector2i(3, 1),
 }
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
