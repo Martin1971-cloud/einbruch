@@ -1,12 +1,25 @@
 extends Control
 ## Gebäude-Editor: Eigenständige Szene, die dieselben Gebäudedateien wie das Spiel bearbeitet.
 ## Starten: godot --path godot res://scenes/editor/gebaeude_editor.tscn
-## Werkzeuge: Wand (Feld zur Wand machen), Boden (Wand entfernen), Tür, Fenster. Rechtsklick wirkt wie Boden.
+## Bedienung: Ein Klick auf ein Feld wählt es aus und zeigt, was dort liegt. Rechtsklick öffnet das Menü mit den
+## Aktionen für dieses Feld. Nicht mögliche Aktionen sind ausgegraut, mit Grund. Die Werkzeuge in der Leiste malen
+## über mehrere Felder. Jede Änderung wird vor dem Ausführen geprüft (docs/RAUMREGELN.md, Abschnitt 7a).
+
+const AUSWAHL := "auswahl"
+const MAL_WERKZEUGE := ["wand", "boden", "tuer", "fenster"]
+const OHNE_FELD := Vector2i(-1, -1)
+const FARBE_OK := Color(0.3, 0.9, 0.4)
+const FARBE_HINWEIS := Color(1.0, 0.85, 0.2)
+const FARBE_SPERRE := Color(0.95, 0.25, 0.25)
 
 var _auswahl: OptionButton
 var _ansicht: GrundrissAnsicht
 var _meldung: Label
+var _info: Label
+var _hinweis: Label
 var _werkzeug: OptionButton
+var _menue: PopupMenu
+var _menue_aktionen: Array = []
 var _zid := ""
 var _daten := {}
 var _etage := 0
@@ -14,6 +27,7 @@ var _rand: Array[SpinBox] = []
 var _verlauf := EditorVerlauf.new()
 var _treppe_start := Vector2i(-1, -1)
 var _moebel_code: OptionButton
+var _markiert := OHNE_FELD
 
 
 func _ready() -> void:
@@ -30,9 +44,11 @@ func _ready() -> void:
 		knopf.pressed.connect(func(): _zeige_etage(etage[1]))
 		kopf.add_child(knopf)
 	_werkzeug = OptionButton.new()
-	for w in [["editor.wand", "wand"], ["editor.boden", "boden"], ["editor.tuer", "tuer"], ["editor.fenster", "fenster"], ["editor.fenster_sicher", "fenster_sicher"], ["editor.treppe", "treppe"], ["editor.moebel", "moebel"], ["editor.fluchtwagen", "fluchtwagen"]]:
+	for w in [["editor.auswahl", AUSWAHL], ["editor.wand", "wand"], ["editor.boden", "boden"], ["editor.tuer", "tuer"], ["editor.fenster", "fenster"], ["editor.fenster_sicher", "fenster_sicher"], ["editor.treppe", "treppe"], ["editor.moebel", "moebel"], ["editor.fluchtwagen", "fluchtwagen"]]:
 		_werkzeug.add_item(Texte.t(w[0]))
 		_werkzeug.set_item_metadata(_werkzeug.item_count - 1, w[1])
+	_werkzeug.select(0)
+	_werkzeug.item_selected.connect(func(_i: int): _vorschau_leeren())
 	kopf.add_child(_werkzeug)
 	_moebel_code = OptionButton.new()
 	for code in GebaeudeMoebel.CODES:
@@ -70,10 +86,21 @@ func _ready() -> void:
 	anwenden.text = Texte.t("editor.grundflaeche")
 	anwenden.pressed.connect(_grundflaeche_anwenden)
 	rand.add_child(anwenden)
+	var zeile_info := HBoxContainer.new()
+	zeile_info.position = Vector2(0, 62)
+	add_child(zeile_info)
+	_info = Label.new()
+	zeile_info.add_child(_info)
+	_hinweis = Label.new()
+	zeile_info.add_child(_hinweis)
 	_ansicht = GrundrissAnsicht.new()
-	_ansicht.position = Vector2(0, 76)
+	_ansicht.position = Vector2(0, 92)
 	_ansicht.feld_geklickt.connect(_klick)
+	_ansicht.feld_bewegt.connect(_vorschau_bei)
 	add_child(_ansicht)
+	_menue = PopupMenu.new()
+	_menue.id_pressed.connect(_menue_gewaehlt)
+	add_child(_menue)
 	if _auswahl.item_count > 0:
 		_lade(_auswahl.get_item_text(0))
 
@@ -101,95 +128,271 @@ func _lade(zid: String) -> void:
 	_verlauf.leeren()
 	_treppe_start = Vector2i(-1, -1)
 	_daten = GebaeudeDatei.lade(_pfad(zid))
-	_zeige_etage(_etage)
+	_waehle(OHNE_FELD)
+	_vorschau_leeren()
+	_zeige_etage(0)
 	_meldung.text = Texte.t("editor.geladen") % zid
 
 
+## Zeigt eine Etage. Ohne Angabe "floors" ist die ganze Karte ein Stockwerk (EG). Eine fehlende Etage leert die Ansicht,
+## damit kein Grundriss des vorherigen Gebäudes stehen bleibt.
 func _zeige_etage(nr: int) -> void:
 	_etage = nr
 	var etagen: Array = _daten.get("floors", [])
-	if etagen.size() <= nr:
+	var karte: Array = _daten.get("map", [])
+	if nr >= maxi(etagen.size(), 1):
+		_ansicht.zeilen = []
+		_ansicht.custom_minimum_size = Vector2.ZERO
+		_ansicht.queue_redraw()
 		return
-	_ansicht.zeilen = _daten.get("map", [])
-	_ansicht.von = int(etagen[nr].rows[0])
-	_ansicht.bis = int(etagen[nr].rows[1])
-	_ansicht.custom_minimum_size = Vector2(_ansicht.zeilen[0].length() * GrundrissAnsicht.FELD, (_ansicht.bis - _ansicht.von) * GrundrissAnsicht.FELD) if _ansicht.zeilen.size() > 0 else Vector2.ZERO
+	_ansicht.zeilen = karte
+	_ansicht.von = 0
+	_ansicht.bis = karte.size()
+	if not etagen.is_empty():
+		_ansicht.von = int(etagen[nr].rows[0])
+		_ansicht.bis = int(etagen[nr].rows[1])
+	_ansicht.custom_minimum_size = Vector2(karte[0].length() * GrundrissAnsicht.FELD, (_ansicht.bis - _ansicht.von) * GrundrissAnsicht.FELD) if karte.size() > 0 else Vector2.ZERO
 	_ansicht.queue_redraw()
 
 
+func _werkzeug_wahl() -> String:
+	return _werkzeug.get_item_metadata(_werkzeug.selected) if _werkzeug.selected >= 0 else AUSWAHL
+
+
 func _klick(feld: Vector2i, links: bool) -> void:
-	var werk: String = _werkzeug.get_item_metadata(_werkzeug.selected) if _werkzeug.selected >= 0 else "wand"
+	var werk := _werkzeug_wahl()
+	if werk == AUSWAHL:
+		_waehle(feld)
+		if not links:
+			_oeffne_menue()
+		return
 	if werk == "treppe":
 		_treppe_klick(feld, links)
 		return
 	if werk == "moebel":
-		_moebel_klick(feld, links)
+		if links:
+			_fuehre_aus(feld, _aktion("moebel", _moebel_code.get_item_metadata(_moebel_code.selected), Texte.t("editor.moebel")))
+		else:
+			_fuehre_aus(feld, _aktion("moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
 		return
 	if werk == "fenster_sicher" and links:
-		_fenster_sicher_klick(feld)
+		_fuehre_aus(feld, _aktion("fenster_sicher" if _zeichen_bei(feld) == "W" else "schalter", "", Texte.t("editor.fenster_sicher")))
 		return
 	if werk == "fluchtwagen" and links:
-		_fluchtwagen_klick(feld)
+		_fuehre_aus(feld, _aktion("fluchtwagen", "", Texte.t("editor.fluchtwagen")))
 		return
 	if not links:
 		werk = "boden"
-	var zeilen: Array = _daten.map
-	var zeile: String = zeilen[feld.y]
-	var alt := zeile[feld.x]
+	var alt := _zeichen_bei(feld)
+	var neu := _neues_zeichen(alt, werk)
+	if neu != alt:
+		_fuehre_aus(feld, _aktion("zeichen", neu, Texte.t("editor.%s" % werk)))
+
+
+## Auswahl: Das Feld wird markiert und sein Inhalt steht in der Infozeile.
+func _waehle(feld: Vector2i) -> void:
+	_markiert = feld
+	_ansicht.auswahl = feld
+	_ansicht.queue_redraw()
+	_info.text = _beschreibe_feld(feld) if feld != OHNE_FELD else ""
+
+
+func _beschreibe_feld(feld: Vector2i) -> String:
+	var z := _zeichen_bei(feld)
+	if z == "":
+		return ""
+	var text := Texte.t("editor.info") % [feld.x, feld.y, _feldart(z)]
+	for l in _daten.get("loot", []):
+		if Sim._v2i(l.pos) == feld:
+			text += Texte.t("editor.info_beute") % Texte.t(str(l.get("name", l.id)))
+	for id in _daten.get("points", {}):
+		if Sim._v2i(_daten.points[id]) == feld:
+			text += Texte.t("editor.info_punkt") % id
+	return text
+
+
+func _feldart(z: String) -> String:
+	match z:
+		".":
+			return Texte.t("editor.feld_boden")
+		"o":
+			return Texte.t("editor.feld_aussen")
+		"W":
+			return Texte.t("editor.feld_wand")
+		"D":
+			return Texte.t("editor.feld_tuer")
+		"F":
+			return Texte.t("editor.feld_fenster")
+		"T":
+			return Texte.t("editor.feld_treppe")
+	if z in GebaeudeMoebel.CODES:
+		return Texte.t("moebel.%s" % z.to_lower())
+	return Texte.t("editor.feld_objekt") % z
+
+
+## Das Menü zeigt nur die Aktionen für das markierte Feld. Nicht mögliche sind ausgegraut, mit Grund.
+func _oeffne_menue() -> void:
+	if _markiert == OHNE_FELD:
+		return
+	_menue_aktionen = _aktionen(_markiert)
+	if _menue_aktionen.is_empty():
+		_meldung.text = Texte.t("editor.keine_aktion")
+		return
+	_menue.clear()
+	for i in _menue_aktionen.size():
+		var a: Dictionary = _menue_aktionen[i]
+		var text: String = a.name
+		if a.sperre:
+			text = Texte.t("editor.nicht_moeglich") % [a.name, a.grund]
+		elif a.hinweis != "":
+			text = Texte.t("editor.hinweis") % [a.name, a.hinweis]
+		_menue.add_item(text, i)
+		_menue.set_item_disabled(i, a.sperre)
+	var position := get_screen_transform() * get_local_mouse_position()
+	_menue.popup(Rect2i(Vector2i(position), Vector2i(1, 1)))
+
+
+func _menue_gewaehlt(id: int) -> void:
+	_fuehre_aus(_markiert, _menue_aktionen[id])
+
+
+## Alle Aktionen, die auf diesem Feld in Frage kommen, jede mit ihrem Prüfergebnis.
+func _aktionen(feld: Vector2i) -> Array:
+	var z := _zeichen_bei(feld)
+	var kandidaten := []
+	if z == "." or z == "o":
+		kandidaten.append(_aktion("zeichen", "W", Texte.t("editor.aktion_wand")))
+	if z == "W":
+		kandidaten.append(_aktion("zeichen", "D", Texte.t("editor.aktion_tuer")))
+		kandidaten.append(_aktion("zeichen", "F", Texte.t("editor.aktion_fenster")))
+		kandidaten.append(_aktion("fenster_sicher", "", Texte.t("editor.aktion_fenster_sicher")))
+	if z == "W" or z == "D" or z == "F":
+		kandidaten.append(_aktion("zeichen", ".", Texte.t("editor.aktion_loeschen") % _feldart(z)))
+	if z == "F":
+		var sicher := GebaeudeFenster.ist_sicher(_daten, feld)
+		kandidaten.append(_aktion("schalter", "", Texte.t("editor.aktion_schalter") % Texte.t("fenster.sicher_nein" if sicher else "fenster.sicher_ja")))
+	if z == ".":
+		for code in GebaeudeMoebel.CODES:
+			kandidaten.append(_aktion("moebel", code, Texte.t("editor.aktion_moebel") % Texte.t("moebel.%s" % code.to_lower())))
+	if z == "o":
+		kandidaten.append(_aktion("fluchtwagen", "", Texte.t("editor.aktion_fluchtwagen")))
+	if z in GebaeudeMoebel.CODES:
+		kandidaten.append(_aktion("moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
+	return kandidaten.map(func(a: Dictionary) -> Dictionary: return _mit_pruefung(feld, a))
+
+
+func _aktion(kind: String, param: String, name: String) -> Dictionary:
+	return {"kind": kind, "param": param, "name": name}
+
+
+func _mit_pruefung(feld: Vector2i, a: Dictionary) -> Dictionary:
+	a.merge(_pruefe_aktion(feld, a))
+	return a
+
+
+## Probiert eine Aktion auf einer Kopie aus. Ergebnis: sperre (verboten), grund (Text) und hinweis (Warnung, sonst leer).
+## Verboten ist, was den Befehl selbst scheitern lässt oder neue harte Regeln verletzt.
+func _pruefe_aktion(feld: Vector2i, a: Dictionary) -> Dictionary:
+	var basis := Regeln.lokal(_zid, _daten)
+	var probe := EditorVerlauf.kopie(_daten)
+	var fehler := _wende_an(probe, feld, a)
+	if fehler != "":
+		return {"sperre": true, "grund": Texte.t(fehler), "hinweis": ""}
+	var neu := Regeln.neu_gegen(basis, Regeln.lokal(_zid, probe))
+	var harte := Regeln.harte(neu)
+	if not harte.is_empty():
+		return {"sperre": true, "grund": Regeln.beschreibe(harte[0]), "hinweis": ""}
+	return {"sperre": false, "grund": "", "hinweis": Regeln.beschreibe(neu[0]) if not neu.is_empty() else ""}
+
+
+## Führt eine Aktion aus, wenn sie nicht verboten ist. Die Änderung landet im Verlauf (Rückgängig).
+func _fuehre_aus(feld: Vector2i, a: Dictionary) -> void:
+	var pruefung := _pruefe_aktion(feld, a)
+	if pruefung.sperre:
+		_meldung.text = pruefung.grund
+		return
+	var neu := EditorVerlauf.kopie(_daten)
+	_wende_an(neu, feld, a)
+	_verlauf.merken(EditorVerlauf.kopie(_daten))
+	_daten = neu
+	_zeige_etage(_etage)
+	_meldung.text = Texte.t("editor.hinweis") % [a.name, pruefung.hinweis] if pruefung.hinweis != "" else a.name
+
+
+## Ändert die Daten einer Kopie. Liefert "" bei Erfolg, sonst einen Textschlüssel.
+func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
+	match a.kind:
+		"zeichen":
+			var alt := _zeichen_in(d, feld)
+			if alt == a.param:
+				return "editor.keine_aenderung"
+			_setze_zeichen(d, feld, a.param)
+			_tuer_liste_anpassen(d, feld, alt, a.param)
+			return ""
+		"fenster_sicher":
+			if _zeichen_in(d, feld) != "W":
+				return "fenster.keine_wand"
+			_setze_zeichen(d, feld, "F")
+			_tuer_liste_anpassen(d, feld, "W", "F")
+			GebaeudeFenster.setze_sicher(d, feld, true)
+			return ""
+		"schalter":
+			if _zeichen_in(d, feld) != "F":
+				return "fenster.keine_wand"
+			return GebaeudeFenster.setze_sicher(d, feld, not GebaeudeFenster.ist_sicher(d, feld))
+		"moebel":
+			return GebaeudeMoebel.setze(d, feld, a.param)
+		"moebel_entfernen":
+			return GebaeudeMoebel.entferne(d, feld)
+		"fluchtwagen":
+			return GebaeudeFluchtwagen.setze(d, feld)
+	return "editor.keine_aenderung"
+
+
+## Vorschau beim Überfahren: Mit einem Malwerkzeug zeigt der Rahmen, ob die Änderung auf diesem Feld passt.
+func _vorschau_bei(feld: Vector2i) -> void:
+	var werk := _werkzeug_wahl()
+	if not werk in MAL_WERKZEUGE:
+		_vorschau_leeren()
+		return
+	var alt := _zeichen_bei(feld)
 	var neu := _neues_zeichen(alt, werk)
 	if neu == alt:
+		_vorschau_leeren()
 		return
-	_verlauf.merken(EditorVerlauf.kopie(_daten))
-	zeilen[feld.y] = zeile.substr(0, feld.x) + neu + zeile.substr(feld.x + 1)
-	_tuer_liste_anpassen(feld, alt, neu)
-	_zeige_etage(_etage)
-
-
-## Fluchtwagen: Linksklick setzt ihn auf ein Außenfeld, sonst bleibt er an seinem Platz.
-func _fluchtwagen_klick(feld: Vector2i) -> void:
-	var vorher := EditorVerlauf.kopie(_daten)
-	var fehler := GebaeudeFluchtwagen.setze(_daten, feld)
-	if fehler != "":
-		_meldung.text = Texte.t(fehler)
-		return
-	_verlauf.merken(vorher)
-	_meldung.text = Texte.t("editor.fluchtwagen_gesetzt")
-
-
-## Einbruchssicheres Glas: auf einer Wand wird ein sicheres Fenster gesetzt, auf einem Fenster wird der Schalter umgeschaltet.
-func _fenster_sicher_klick(feld: Vector2i) -> void:
-	var zeile: String = _daten.map[feld.y]
-	var alt := zeile[feld.x]
-	var vorher := EditorVerlauf.kopie(_daten)
-	if alt == "W":
-		_daten.map[feld.y] = zeile.substr(0, feld.x) + "F" + zeile.substr(feld.x + 1)
-		_tuer_liste_anpassen(feld, alt, "F")
-		GebaeudeFenster.setze_sicher(_daten, feld, true)
-	elif alt == "F":
-		GebaeudeFenster.setze_sicher(_daten, feld, not GebaeudeFenster.ist_sicher(_daten, feld))
+	var p := _pruefe_aktion(feld, {"kind": "zeichen", "param": neu})
+	_ansicht.vorschau = feld
+	_ansicht.vorschau_farbe = FARBE_SPERRE if p.sperre else (FARBE_HINWEIS if p.hinweis != "" else FARBE_OK)
+	_ansicht.queue_redraw()
+	if p.sperre:
+		_hinweis.text = Texte.t("editor.vorschau_sperre") % p.grund
+	elif p.hinweis != "":
+		_hinweis.text = Texte.t("editor.vorschau_hinweis") % p.hinweis
 	else:
-		_meldung.text = Texte.t("fenster.keine_wand")
-		return
-	_verlauf.merken(vorher)
-	_zeige_etage(_etage)
-	_meldung.text = Texte.t("fenster.sicher_ja" if GebaeudeFenster.ist_sicher(_daten, feld) else "fenster.sicher_nein")
+		_hinweis.text = Texte.t("editor.vorschau_ok")
 
 
-## Möbel: Linksklick setzt das gewählte Möbel auf ein freies Feld, Rechtsklick entfernt es.
-func _moebel_klick(feld: Vector2i, links: bool) -> void:
-	var vorher := EditorVerlauf.kopie(_daten)
-	var fehler: String
-	if links:
-		var code: String = _moebel_code.get_item_metadata(_moebel_code.selected)
-		fehler = GebaeudeMoebel.setze(_daten, feld, code)
-	else:
-		fehler = GebaeudeMoebel.entferne(_daten, feld)
-	if fehler != "":
-		_meldung.text = Texte.t(fehler)
-		return
-	_verlauf.merken(vorher)
-	_zeige_etage(_etage)
-	_meldung.text = Texte.t("editor.moebel_gesetzt" if links else "editor.moebel_entfernt")
+func _vorschau_leeren() -> void:
+	_ansicht.vorschau = OHNE_FELD
+	_ansicht.queue_redraw()
+	_hinweis.text = ""
+
+
+func _zeichen_in(d: Dictionary, feld: Vector2i) -> String:
+	var karte: Array = d.get("map", [])
+	if feld.y < 0 or feld.y >= karte.size():
+		return ""
+	var zeile: String = karte[feld.y]
+	return zeile[feld.x] if feld.x >= 0 and feld.x < zeile.length() else ""
+
+
+func _zeichen_bei(feld: Vector2i) -> String:
+	return _zeichen_in(_daten, feld)
+
+
+func _setze_zeichen(d: Dictionary, feld: Vector2i, zeichen: String) -> void:
+	var zeile: String = d.map[feld.y]
+	d.map[feld.y] = zeile.substr(0, feld.x) + zeichen + zeile.substr(feld.x + 1)
 
 
 ## Treppe: Linksklick setzt die erste Stufe, danach die Stufe auf der anderen Etage. Rechtsklick entfernt die Treppe.
@@ -236,8 +439,8 @@ func _neues_zeichen(alt: String, werk: String) -> String:
 
 
 ## Türen und Fenster stehen zusätzlich in der Türliste. Entstehen oder verschwinden sie, wird die Liste angepasst.
-func _tuer_liste_anpassen(feld: Vector2i, alt: String, neu: String) -> void:
-	var liste: Array = _daten.get("doors", [])
+func _tuer_liste_anpassen(d: Dictionary, feld: Vector2i, alt: String, neu: String) -> void:
+	var liste: Array = d.get("doors", [])
 	if neu == "D":
 		liste.append({"cplx": 35, "id": "tuer_%d_%d" % [feld.x, feld.y], "locked": true, "pos": [feld.x, feld.y], "res": 30, "stil": "haus"})
 	elif neu == "F":
@@ -246,7 +449,7 @@ func _tuer_liste_anpassen(feld: Vector2i, alt: String, neu: String) -> void:
 		for i in range(liste.size() - 1, -1, -1):
 			if liste[i].pos == [feld.x, feld.y]:
 				liste.remove_at(i)
-	_daten["doors"] = liste
+	d["doors"] = liste
 
 
 ## Grundfläche um die eingetragenen Felder je Seite ändern. Bei Fehler bleibt die Datei unverändert.
@@ -277,10 +480,15 @@ func _wiederholen() -> void:
 	_zeige_etage(_etage)
 
 
-## Strg+Z nimmt zurück, Strg+Y oder Strg+Umschalt+Z wiederholt.
+## Escape hebt die Auswahl auf. Strg+Z nimmt zurück, Strg+Y oder Strg+Umschalt+Z wiederholt.
 func _unhandled_key_input(event: InputEvent) -> void:
 	var taste := event as InputEventKey
-	if taste == null or not taste.pressed or not taste.ctrl_pressed:
+	if taste == null or not taste.pressed:
+		return
+	if taste.keycode == KEY_ESCAPE:
+		_waehle(OHNE_FELD)
+		return
+	if not taste.ctrl_pressed:
 		return
 	if taste.keycode == KEY_Z and not taste.shift_pressed:
 		_rueckgaengig()

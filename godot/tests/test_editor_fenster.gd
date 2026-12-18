@@ -48,7 +48,7 @@ func _pruefe_editor() -> void:
 	for i in range(editor._werkzeug.item_count):
 		if editor._werkzeug.get_item_metadata(i) == "fenster_sicher":
 			editor._werkzeug.select(i)
-	var wand := _erste_wand(editor._daten)
+	var wand := Vector2i(4, 1)  # Außenwand ohne Ecke in der Nähe: ein Fenster hier ist nach A01/A02 erlaubt
 	_pruefe("Es gibt eine Wand zum Testen", wand.x >= 0)
 	editor._klick(wand, true)
 	_pruefe("Editor: auf der Wand entsteht ein Fenster", String(editor._daten.map[wand.y])[wand.x] == "F")
@@ -71,15 +71,6 @@ func _anzahl_glas(daten: Dictionary) -> int:
 	for y in range(daten.map.size()):
 		n += String(daten.map[y]).count("F")
 	return n
-
-
-func _erste_wand(daten: Dictionary) -> Vector2i:
-	for y in range(daten.map.size()):
-		var zeile: String = daten.map[y]
-		for x in range(zeile.length()):
-			if zeile[x] == "W":
-				return Vector2i(x, y)
-	return Vector2i(-1, -1)
 
 
 func _freies_feld(daten: Dictionary) -> Vector2i:

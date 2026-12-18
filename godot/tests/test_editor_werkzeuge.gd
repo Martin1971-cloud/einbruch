@@ -23,17 +23,20 @@ func _init() -> void:
 
 	var liste: Array = editor._daten.doors
 	var anzahl := liste.size()
-	editor._tuer_liste_anpassen(Vector2i(20, 5), "W", "D")
+	editor._tuer_liste_anpassen(editor._daten, Vector2i(20, 5), "W", "D")
 	_pruefe("Tür legt Eintrag an", liste.size() == anzahl + 1 and liste[-1].pos == [20, 5])
-	editor._tuer_liste_anpassen(Vector2i(20, 5), "D", "W")
+	editor._tuer_liste_anpassen(editor._daten, Vector2i(20, 5), "D", "W")
 	_pruefe("Tür ohne Wand entfernt Eintrag", liste.size() == anzahl)
-	editor._tuer_liste_anpassen(Vector2i(20, 5), "W", "F")
+	editor._tuer_liste_anpassen(editor._daten, Vector2i(20, 5), "W", "F")
 	_pruefe("Fenster legt Eintrag an", liste.size() == anzahl + 1 and liste[-1].kind == "glas")
-	editor._tuer_liste_anpassen(Vector2i(20, 5), "F", "W")
+	editor._tuer_liste_anpassen(editor._daten, Vector2i(20, 5), "F", "W")
 	_pruefe("Fenster ohne Glas entfernt Eintrag", liste.size() == anzahl)
 
 	editor._daten.map = ["WWW", "W.W"]
 	editor._daten.floors = [{"id": "eg", "name": "EG", "rows": [0, 2]}]
+	for i in range(editor._werkzeug.item_count):
+		if editor._werkzeug.get_item_metadata(i) == "wand":
+			editor._werkzeug.select(i)
 	editor._klick(Vector2i(1, 1), true)
 	_pruefe("Klick mit Wand-Werkzeug setzt Wand", editor._daten.map[1] == "WWW")
 

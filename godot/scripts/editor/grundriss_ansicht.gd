@@ -1,22 +1,30 @@
 class_name GrundrissAnsicht
 extends Control
-## Grundriss im Editor: zeichnet die Felder einer Etage und meldet Klicks als Feldkoordinaten.
-## Die Ansicht ändert nichts selbst; der Editor entscheidet, was ein Klick bewirkt.
+## Grundriss im Editor: zeichnet die Felder einer Etage, meldet Klicks und das Überfahren mit der Maus als
+## Feldkoordinaten und zeigt die markierte Auswahl und eine Vorschau in Farbe. Entscheiden tut der Editor.
 
 signal feld_geklickt(feld: Vector2i, links: bool)
+signal feld_bewegt(feld: Vector2i)
 
 const FELD := 32.0
+const OHNE_FELD := Vector2i(-1, -1)
 const FARBEN := {
 	"W": Color(0.2, 0.24, 0.34), "D": Color(0.48, 0.3, 0.16), "F": Color(0.55, 0.8, 0.95),
 	".": Color(0.72, 0.6, 0.42), "o": Color(0.1, 0.12, 0.16),
 }
 const MOEBEL_FARBE := Color(0.42, 0.34, 0.26)
+const AUSWAHL_FARBE := Color(1.0, 1.0, 1.0)
 
 var zeilen: Array = []
 var von := 0
 var bis := 0
+## Das markierte Feld (Auswahl) und das Feld der Vorschau mit ihrer Farbe.
+var auswahl := OHNE_FELD
+var vorschau := OHNE_FELD
+var vorschau_farbe := Color.WHITE
 var _zieht := false
 var _links := true
+var _letztes := OHNE_FELD
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -28,15 +36,33 @@ func _gui_input(event: InputEvent) -> void:
 		_links = m.button_index == MOUSE_BUTTON_LEFT
 		if m.pressed:
 			_klick(m.position)
-	elif event is InputEventMouseMotion and _zieht:
-		_klick((event as InputEventMouseMotion).position)
+	elif event is InputEventMouseMotion:
+		var bewegung := event as InputEventMouseMotion
+		if _zieht:
+			_klick(bewegung.position)
+		else:
+			_bewegt(bewegung.position)
+
+
+func _feld_bei(p: Vector2) -> Vector2i:
+	var feld := Vector2i(floori(p.x / FELD), floori(p.y / FELD) + von)
+	if feld.y < von or feld.y >= bis:
+		return OHNE_FELD
+	return feld
 
 
 func _klick(p: Vector2) -> void:
-	var feld := Vector2i(floori(p.x / FELD), floori(p.y / FELD) + von)
-	if feld.y < von or feld.y >= bis:
-		return
-	feld_geklickt.emit(feld, _links)
+	var feld := _feld_bei(p)
+	if feld != OHNE_FELD:
+		feld_geklickt.emit(feld, _links)
+
+
+func _bewegt(p: Vector2) -> void:
+	var feld := _feld_bei(p)
+	if feld != _letztes:
+		_letztes = feld
+		if feld != OHNE_FELD:
+			feld_bewegt.emit(feld)
 
 
 func _draw() -> void:
@@ -54,3 +80,12 @@ func _draw() -> void:
 	if zeilen.size() > 0:
 		for x in range(zeilen[0].length() + 1):
 			draw_line(Vector2(x * FELD, 0), Vector2(x * FELD, (bis - von) * FELD), Color(0, 0, 0, 0.15))
+	_rahmen(vorschau, vorschau_farbe, 3.0)
+	_rahmen(auswahl, AUSWAHL_FARBE, 2.0)
+
+
+## Umrandet ein Feld, wenn es im sichtbaren Bereich liegt.
+func _rahmen(feld: Vector2i, farbe: Color, breite: float) -> void:
+	if feld == OHNE_FELD or feld.y < von or feld.y >= bis:
+		return
+	draw_rect(Rect2(feld.x * FELD, (feld.y - von) * FELD, FELD, FELD), farbe, false, breite)

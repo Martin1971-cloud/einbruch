@@ -37,7 +37,9 @@ func _init() -> void:
 	editor._daten = GebaeudeDatei.lade("res://gebaeude/kiosk.json")
 	editor._verlauf.leeren()
 	var karte_vorher := JSON.stringify(editor._daten.map)
-	editor._werkzeug.select(0)
+	for i in range(editor._werkzeug.item_count):
+		if editor._werkzeug.get_item_metadata(i) == "wand":
+			editor._werkzeug.select(i)
 	editor._klick(Vector2i(1, 1), true)
 	var karte_nachher := JSON.stringify(editor._daten.map)
 	_pruefe("Ein Klick ändert die Karte", karte_nachher != karte_vorher)

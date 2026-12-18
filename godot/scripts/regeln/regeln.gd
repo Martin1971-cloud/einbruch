@@ -26,6 +26,11 @@ const STANDARD_BEUTE := {"name": "", "value": 0, "kat": "deko", "weight": 0.0, "
 
 ## Alle Befunde für ein Gebäude. Leer heißt: alle Regeln eingehalten.
 static func pruefe(zid: String, daten: Dictionary) -> Array:
+	return lokal(zid, daten) + laufwege(zid, daten)
+
+
+## Die Befunde ohne Laufwegsuche. Schnell genug für die Vorschau beim Setzen eines Objekts.
+static func lokal(zid: String, daten: Dictionary) -> Array:
 	var karte: Array = daten.map
 	var befunde := []
 	befunde.append_array(ecken(karte, "D", "A01", "regel.a01"))
@@ -34,7 +39,6 @@ static func pruefe(zid: String, daten: Dictionary) -> Array:
 	befunde.append_array(treppen(karte, daten))
 	befunde.append_array(tueren_passen(karte, daten))
 	befunde.append_array(punkte(karte, daten))
-	befunde.append_array(laufwege(zid, daten))
 	befunde.append_array(beute_abstand(karte, daten))
 	befunde.append_array(alarm_einstieg(karte, daten))
 	befunde.append_array(bedienstellen_frei(karte))
@@ -43,6 +47,18 @@ static func pruefe(zid: String, daten: Dictionary) -> Array:
 	if not polizei_gesetzt(zid):
 		befunde.append(_befund("B03", WARNUNG, "regel.b03", OHNE_FELD))
 	return befunde
+
+
+## Die Befunde aus "nachher", die es vorher nicht gab. Zeigt, was eine Änderung neu verletzt.
+static func neu_gegen(vorher: Array, nachher: Array) -> Array:
+	var bekannt := {}
+	for b in vorher:
+		bekannt[_schluessel(b)] = true
+	return nachher.filter(func(b): return not bekannt.has(_schluessel(b)))
+
+
+static func _schluessel(befund: Dictionary) -> String:
+	return "%s@%d,%d:%s" % [befund.id, befund.feld.x, befund.feld.y, befund.teil]
 
 
 ## Nur die Befunde, die das Speichern sperren.
