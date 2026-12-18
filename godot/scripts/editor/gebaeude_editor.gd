@@ -8,6 +8,8 @@ extends Control
 const AUSWAHL := "auswahl"
 const MAL_WERKZEUGE := ["wand", "boden", "tuer", "fenster"]
 const OHNE_FELD := Vector2i(-1, -1)
+## Alle Zeichen der Karte, in der Reihenfolge der Legende: Umgebung, Bauteile, Bedienstellen, Einrichtung.
+const LEGENDE_ZEICHEN := [".", "o", "W", "D", "F", "T", "H", "K", "C", "S"]
 const FARBE_OK := Color(0.3, 0.9, 0.4)
 const FARBE_HINWEIS := Color(1.0, 0.85, 0.2)
 const FARBE_SPERRE := Color(0.95, 0.25, 0.25)
@@ -28,14 +30,19 @@ var _verlauf := EditorVerlauf.new()
 var _treppe_start := Vector2i(-1, -1)
 var _moebel_code: OptionButton
 var _markiert := OHNE_FELD
+var _neu_dialog: AcceptDialog
+var _legende_dialog: AcceptDialog
+var _legende_liste: GridContainer
+var _neu_id: LineEdit
+var _neu_breite: SpinBox
+var _neu_hoehe: SpinBox
 
 
 func _ready() -> void:
 	var kopf := HBoxContainer.new()
 	add_child(kopf)
 	_auswahl = OptionButton.new()
-	for zid in _gebaeude_ids():
-		_auswahl.add_item(zid)
+	_fuelle_auswahl()
 	_auswahl.item_selected.connect(func(i: int): _lade(_auswahl.get_item_text(i)))
 	kopf.add_child(_auswahl)
 	for etage in [["EG", 0], ["OG", 1]]:
@@ -59,6 +66,16 @@ func _ready() -> void:
 	speichern.text = Texte.t("editor.speichern")
 	speichern.pressed.connect(_speichern)
 	kopf.add_child(speichern)
+	var neu := Button.new()
+	neu.text = Texte.t("editor.neu")
+	neu.pressed.connect(_neu_oeffnen)
+	kopf.add_child(neu)
+	var legende := Button.new()
+	legende.text = Texte.t("editor.legende")
+	legende.pressed.connect(func(): _legende_dialog.popup_centered())
+	kopf.add_child(legende)
+	_baue_neu_dialog()
+	_baue_legende()
 	var pruefen := Button.new()
 	pruefen.text = Texte.t("editor.pruefen")
 	pruefen.pressed.connect(_pruefen)
@@ -106,6 +123,85 @@ func _ready() -> void:
 
 
 ## Alle Gebäudedateien. Fehlt der Ordner neben der EXE, gelten die mitgelieferten Dateien.
+func _fuelle_auswahl() -> void:
+	_auswahl.clear()
+	for zid in _gebaeude_ids():
+		_auswahl.add_item(zid)
+
+
+func _baue_neu_dialog() -> void:
+	_neu_dialog = AcceptDialog.new()
+	_neu_dialog.title = Texte.t("editor.neu_titel")
+	_neu_dialog.confirmed.connect(_neu_bestaetigt)
+	add_child(_neu_dialog)
+	var zeilen := VBoxContainer.new()
+	_neu_dialog.add_child(zeilen)
+	_neu_id = LineEdit.new()
+	_neu_id.placeholder_text = Texte.t("editor.neu_id")
+	zeilen.add_child(_neu_id)
+	_neu_breite = _zahlfeld(zeilen, Texte.t("editor.neu_breite"), 12)
+	_neu_hoehe = _zahlfeld(zeilen, Texte.t("editor.neu_hoehe"), 10)
+
+
+## Legende: je Zeichen ein Farbfeld wie in der Ansicht und die Bedeutung. Möbel kommen aus GebaeudeMoebel.CODES.
+func _baue_legende() -> void:
+	_legende_dialog = AcceptDialog.new()
+	_legende_dialog.title = Texte.t("editor.legende_titel")
+	add_child(_legende_dialog)
+	_legende_liste = GridContainer.new()
+	_legende_liste.columns = 3
+	_legende_dialog.add_child(_legende_liste)
+	for z in LEGENDE_ZEICHEN + GebaeudeMoebel.CODES:
+		var farbfeld := ColorRect.new()
+		farbfeld.custom_minimum_size = Vector2(18, 18)
+		farbfeld.color = GrundrissAnsicht.FARBEN.get(z, GrundrissAnsicht.MOEBEL_FARBE)
+		_legende_liste.add_child(farbfeld)
+		var kurz := Label.new()
+		kurz.text = z
+		_legende_liste.add_child(kurz)
+		var bedeutung := Label.new()
+		bedeutung.text = _feldart(z)
+		_legende_liste.add_child(bedeutung)
+
+
+func _zahlfeld(eltern: Node, beschriftung: String, wert: int) -> SpinBox:
+	var zeile := HBoxContainer.new()
+	var etikett := Label.new()
+	etikett.text = beschriftung
+	zeile.add_child(etikett)
+	var feld := SpinBox.new()
+	feld.min_value = 1
+	feld.max_value = 60
+	feld.value = wert
+	zeile.add_child(feld)
+	eltern.add_child(zeile)
+	return feld
+
+
+func _neu_oeffnen() -> void:
+	_neu_id.text = ""
+	_neu_dialog.popup_centered()
+
+
+## Legt eine leere Gebäudedatei im Gebäudeordner an und öffnet sie. Name und Größe werden hier geprüft.
+func _neu_bestaetigt() -> void:
+	var zid := _neu_id.text.strip_edges()
+	if not GebaeudeDatei.id_gueltig(zid):
+		_meldung.text = Texte.t("editor.neu_id_ungueltig")
+		return
+	if zid in _gebaeude_ids():
+		_meldung.text = Texte.t("editor.neu_vorhanden") % zid
+		return
+	DirAccess.make_dir_recursive_absolute(GebaeudeDatei.ordner())
+	var leer := GebaeudeDatei.leer(int(_neu_breite.value), int(_neu_hoehe.value))
+	if not GebaeudeDatei.speichere(GebaeudeDatei.ordner().path_join("%s.json" % zid), leer):
+		_meldung.text = Texte.t("editor.speichern_fehlschlag")
+		return
+	_fuelle_auswahl()
+	_lade(zid)
+	_meldung.text = Texte.t("editor.neu_angelegt") % zid
+
+
 func _gebaeude_ids() -> Array:
 	var ordner := GebaeudeDatei.ordner() if DirAccess.dir_exists_absolute(GebaeudeDatei.ordner()) else "res://gebaeude"
 	var ids := []
@@ -225,6 +321,8 @@ func _feldart(z: String) -> String:
 			return Texte.t("editor.feld_fenster")
 		"T":
 			return Texte.t("editor.feld_treppe")
+		"H", "K", "C", "S":
+			return Texte.t("code.%s" % z.to_lower())
 	if z in GebaeudeMoebel.CODES:
 		return Texte.t("moebel.%s" % z.to_lower())
 	return Texte.t("editor.feld_objekt") % z

@@ -45,3 +45,32 @@ static func paint_aus_karte(karte: Array) -> Array:
 			paint.append([x * 16, y * 16, (x1 + 1) * 16, (y + 1) * 16, c])
 			x = x1 + 1
 	return paint
+
+
+## Name eines Gebäudes: klein, ohne Umlaute und Leerzeichen, Anfang mit einem Buchstaben (CLAUDE.md, IDs).
+static func id_gueltig(id: String) -> bool:
+	return RegEx.create_from_string("^[a-z][a-z0-9_]*$").search(id) != null
+
+
+## Leeres Gebäude mit Innenmaß breite x hoehe: außen ein Ring aus o, dann Wand, innen Boden.
+## Ohne Eingang, Türen und Beute, damit der Editor von Null an bearbeitet werden kann.
+static func leer(breite: int, hoehe: int) -> Dictionary:
+	var karte := []
+	for y in range(hoehe + 4):
+		var zeile := ""
+		for x in range(breite + 4):
+			var rand := x == 0 or y == 0 or x == breite + 3 or y == hoehe + 3
+			var wand := x == 1 or y == 1 or x == breite + 2 or y == hoehe + 2
+			zeile += "o" if rand else ("W" if wand else ".")
+		karte.append(zeile)
+	return {
+		"deko": [],
+		"doors": [],
+		"fine": {"bg": "o", "h": (hoehe + 4) * 16, "paint": paint_aus_karte(karte), "sub": 16, "w": (breite + 4) * 16},
+		"loot": [],
+		"map": karte,
+		"points": {},
+		"rooms": [],
+		"sensors": [],
+		"treppen": [],
+	}

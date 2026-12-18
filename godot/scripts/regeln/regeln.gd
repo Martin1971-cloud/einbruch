@@ -230,6 +230,9 @@ static func punkte(karte: Array, daten: Dictionary) -> Array:
 ## R02: Vom Eingang aus erreicht man die Treppe EG und jede Beute und jedes Dekoobjekt.
 ## Grundlage ist das Ziel, wie das Spiel es baut (GameData.TARGETS), überlagert mit den Daten des Editors.
 static func laufwege(zid: String, daten: Dictionary) -> Array:
+	# Ohne Außeneingang gibt es keinen Weg zu prüfen; so bleibt ein neues Gebäude ein Entwurf.
+	if not daten.get("points", {}).has("aussen_eingang"):
+		return []
 	var t: Dictionary = GameData.TARGETS[zid].duplicate(true) if GameData.TARGETS.has(zid) else {}
 	var kopie: Dictionary = JSON.parse_string(JSON.stringify(daten))
 	for k in kopie:

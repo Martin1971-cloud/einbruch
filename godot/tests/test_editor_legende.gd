@@ -1,0 +1,32 @@
+extends SceneTree
+## Legende im Editor: jedes Zeichen einer echten Karte hat eine Bedeutung, nie nur "Objekt X".
+## Aufruf: godot --headless --path . --script res://tests/test_editor_legende.gd
+var _fails := 0
+
+
+func _init() -> void:
+	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
+	get_root().add_child(editor)
+	await process_frame
+	var unbekannt := Texte.t("editor.feld_objekt")
+	for z in ["H", "K", "C", "S"]:
+		var bedeutung: String = editor._feldart(z)
+		_pruefe("%s hat eine Bedeutung" % z, bedeutung != unbekannt % z and bedeutung != "")
+	var zeichen := {}
+	for name in ["kiosk", "kuriositaet", "kuriositaet2", "testhaus"]:
+		for zeile in GebaeudeDatei.lade("res://gebaeude/%s.json" % name).map:
+			for c in String(zeile):
+				zeichen[c] = true
+	var legende: Array = editor.LEGENDE_ZEICHEN + GebaeudeMoebel.CODES
+	for z in zeichen.keys():
+		_pruefe("Zeichen %s aus den Karten steht in der Legende" % z, z in legende)
+	_pruefe("Die Legende zeigt Farbfeld, Zeichen und Bedeutung je Eintrag", editor._legende_liste.get_child_count() == 3 * legende.size())
+	editor.queue_free()
+	print("Ergebnis: %d Fehler" % _fails)
+	quit(_fails)
+
+
+func _pruefe(name: String, ok: bool) -> void:
+	print(("  ok   " if ok else "  FAIL ") + name)
+	if not ok:
+		_fails += 1
