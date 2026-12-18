@@ -299,6 +299,22 @@ static func plan_route(target: Dictionary, a: Vector2i, b: Vector2i) -> Array:
 
 static var _fine_cache := {}
 
+## Einbruchssicheres Glas: für Weg und Sicht eine Wand. Die Zeichnung bleibt Glas (sie kommt aus den Paint-Daten).
+func versiegle_fenster(p: Vector2i) -> void:
+	for y in range(p.y * SUB, (p.y + 1) * SUB):
+		var row: PackedByteArray = fine_rows[y]
+		for x in range(p.x * SUB, (p.x + 1) * SUB):
+			if char(int(row[x])) == "F":
+				row[x] = "W".unicode_at(0)
+		fine_rows[y] = row
+
+## Ist das Feld ein einbruchssicheres Fenster im Ziel? Für Tooltip, Planung und Tests.
+static func sicheres_fenster_bei(target: Dictionary, cell: Vector2i) -> bool:
+	for d in target.get("doors", []):
+		if Sim._v2i(d.pos) == cell and bool(d.get("sicher", false)):
+			return true
+	return false
+
 ## Welches Werkzeug an einer Tür: Glas = Glasschneider, Stahltür = Tresor-Werkzeug (Schneidbrenner, Stethoskop), sonst Schloss.
 static func door_tool(d: Dictionary) -> String:
 	match str(d.get("kind", "")):
@@ -427,6 +443,16 @@ func passable_f(f: Vector2i) -> bool:
 		return open_cells.has(door_key(f))
 	return not _case_cells.has(anchor_of(f))
 
+## Zu Fuß von start aus erreichbar, auch über eine Treppe: Die Person geht zur Treppe, steigt und geht weiter.
+func erreicht(start: Vector2i, feld: Vector2i) -> bool:
+	if feld == start or not path_to(center(start), feld).is_empty():
+		return true
+	for a in stairs:
+		var b: Vector2i = stairs[a]
+		if not path_to(center(start), a).is_empty() and not path_to(center(b), feld).is_empty():
+			return true
+	return false
+
 ## Weg von einer Position (Unterfelder) zur Mitte eines Feldes. Leer, wenn schon dort oder kein Weg.
 func path_to(pos: Vector2, cell: Vector2i) -> Array:
 	return bfs(Vector2i(floori(pos.x), floori(pos.y)), center_i(cell))
@@ -518,6 +544,8 @@ func _obj_states() -> Dictionary:
 	var out := {}
 	for p in doors:
 		var d: Dictionary = doors[p]
+		if d.sicher:  # einbruchssicheres Glas: keine Aktion, nur eine Wand
+			continue
 		out["%d,%d" % [p.x, p.y]] = {"kind": "door", "id": d.id, "name": d.name, "locked": d.locked, "open": open_cells.has(p), "glas": str(d.get("kind", "")) == "glas", "needs": door_tool(d), "destroyed": bool(d.destroyed), "res": float(d.res), "cplx": float(d.cplx)}
 	for lid in loot_order:
 		var l: Dictionary = loot[lid]

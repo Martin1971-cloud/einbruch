@@ -875,7 +875,7 @@ func _on_map_click(cell: Vector2i) -> void:
 		_setze_person(Game.team[0].id)
 	# Hinweise: Schaufenster und Treppe beim ersten Anklicken
 	for d in target.get("doors", []):
-		if Sim._v2i(d.pos) == cell and str(d.get("kind", "")) == "glas":
+		if Sim._v2i(d.pos) == cell and str(d.get("kind", "")) == "glas" and not bool(d.get("sicher", false)):
 			_show_hint.call_deferred("glas")
 	for pr in target.get("treppen", []):
 		if cell == Vector2i(int(pr[0]), int(pr[1])) or cell == Vector2i(int(pr[2]), int(pr[3])):

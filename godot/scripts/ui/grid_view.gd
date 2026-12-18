@@ -288,6 +288,8 @@ func _get_tooltip(at_position: Vector2) -> String:
 	for pr in target.get("treppen", []):
 		if cell == Vector2i(int(pr[0]), int(pr[1])) or cell == Vector2i(int(pr[2]), int(pr[3])):
 			return Texte.t("grid.treppe")
+	if Sim.sicheres_fenster_bei(target, cell):
+		return Texte.t("fenster.sicher_ja")
 	for d in target.doors:
 		if Sim._v2i(d.pos) == cell:
 			return "%s – verschlossen (Dietrich, Brecheisen oder Bypass)" % Texte.t(d.name)

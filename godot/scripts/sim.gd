@@ -73,7 +73,10 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 	escape_cell = points.get("fluchtwagen", Vector2i.ZERO)
 	for d in target.doors:
 		var p := _v2i(d.pos)
-		doors[p] = {"id": d.id, "name": Texte.t(d.name), "res": float(d.res), "cplx": float(d.cplx), "destroyed": false, "locked": bool(d.get("locked", true)), "kind": str(d.get("kind", "tuer"))}
+		var sicher := bool(d.get("sicher", false))
+		doors[p] = {"id": d.id, "name": Texte.t(d.name), "res": float(d.res), "cplx": float(d.cplx), "destroyed": false, "locked": bool(d.get("locked", true)), "kind": str(d.get("kind", "tuer")), "sicher": sicher}
+		if use_fine and sicher:
+			versiegle_fenster(p)
 	for pair in target.get("treppen", []):
 		var sa := Vector2i(int(pair[0]), int(pair[1]))
 		var sb := Vector2i(int(pair[2]), int(pair[3]))
