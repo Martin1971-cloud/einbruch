@@ -441,7 +441,7 @@ func _aktionen(feld: Vector2i) -> Array:
 		aendern.append(_aktion(feld, "treppe_entfernen", "", Texte.t("editor.aktion_treppe_entfernen")))
 	if z == ".":
 		for code in GebaeudeMoebel.CODES:
-			einrichtung.append(_aktion(feld, "moebel", code, Texte.t("editor.aktion_moebel") % Texte.t("moebel.%s" % code.to_lower())))
+			einrichtung.append_array(_moebel_aktionen(feld, code))
 	if z in GebaeudeMoebel.CODES:
 		aendern.append(_aktion(feld, "moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
 	if z == "F":
@@ -550,6 +550,20 @@ func _fuehre_aus(feld: Vector2i, a: Dictionary) -> void:
 
 
 ## Ändert die Daten einer Kopie. Liefert "" bei Erfolg, sonst einen Textschlüssel.
+## Eine Aktion je Möbel und Drehung. Nicht quadratische Möbel gibt es waagerecht und senkrecht, mit Maßen im Namen.
+func _moebel_aktionen(feld: Vector2i, code: String) -> Array:
+	var out := []
+	var art := Texte.t("moebel.%s" % code.to_lower())
+	var drehungen := [false, true] if GebaeudeMoebel.dreibar(code) else [false]
+	for quer in drehungen:
+		var g := GebaeudeMoebel.groesse_von(code, quer)
+		var name := Texte.t("editor.aktion_moebel_mass") % [art, g.x, g.y]
+		if GebaeudeMoebel.dreibar(code):
+			name = Texte.t("editor.aktion_moebel_mass_dreh") % [art, g.x, g.y, Texte.t("editor.drehung_senkrecht" if quer else "editor.drehung_waagerecht")]
+		out.append(_aktion(feld, "moebel", code, name, {"quer": quer}))
+	return out
+
+
 func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 	match a.kind:
 		"zeichen":
@@ -573,7 +587,7 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 				return "fenster.keine_wand"
 			return GebaeudeFenster.setze_sicher(d, feld, not GebaeudeFenster.ist_sicher(d, feld))
 		"moebel":
-			return GebaeudeMoebel.setze(d, feld, a.param)
+			return GebaeudeMoebel.setze(d, feld, a.param, a.get("quer", false))
 		"moebel_entfernen":
 			return GebaeudeMoebel.entferne(d, feld)
 		"fluchtwagen":

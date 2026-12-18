@@ -623,7 +623,7 @@ func _build_fine(spec: Dictionary) -> void:
 					dsz.z = 1.0
 				var along_x: bool = dsz.x > dsz.z
 				# Zarge und Blatt kommen aus dem Modell; das Blatt schwingt am Scharnier (siehe _tuer_scharnier)
-				_door_nodes[anc] = _tuer_scharnier(p, along_x, _tuer_stil(anc))
+				_door_nodes[anc] = _tuer_scharnier(p, along_x, _tuer_eintrag(anc))
 				# Wand über der Tür bis zur Decke: ohne sie sähe man in den Hohlraum über dem Blatt
 				var sturz_h := WALL_H - (0.1 + DOOR_H + 0.09)
 				# Der Sturz ist so tief wie die Wand, sonst bleibt die Oberkante über der Tür offen
@@ -644,7 +644,7 @@ func _build_fine(spec: Dictionary) -> void:
 				_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
 			"G", "R", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A":
 				# Möbel ohne Beute wie die Vitrine: Bild in der Blickrichtung der Vorderseite, steht auf der Mitte des Grundrisses
-				_moebel_darstellen(_typ_fuer_code(code), r)
+				_moebel_zeile(r, code)
 			"H":
 				# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
 				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, BODEN_OBEN + GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
@@ -771,6 +771,21 @@ func _typ_fuer_code(code: String) -> String:
 	if eigene.has(code):
 		return str(eigene[code])
 	return GameData.MOEBEL_TYP_FUER_CODE[code]
+
+## Möbel auf einem Streifen gleicher Zeichen. Ein Objekt aus der Liste steht einmal über seine ganze Grundfläche,
+## seine übrigen Felder werden übersprungen. Felder ohne Objekt (Altbestand, je Feld ein Möbel) bekommen je ein Stück.
+func _moebel_zeile(r: Array, code: String) -> void:
+	var sb := Sim.SUB
+	for fy in range(int(r[1]) / sb, int(r[3]) / sb):
+		for fx in range(int(r[0]) / sb, int(r[2]) / sb):
+			var feld := Vector2i(fx, fy)
+			var objekt := GebaeudeMoebel.objekt_bei(cfg.target, feld)
+			if objekt.is_empty():
+				_moebel_darstellen(_typ_fuer_code(code), [fx * sb, fy * sb, (fx + 1) * sb, (fy + 1) * sb, code])
+			elif GebaeudeMoebel.anker(objekt) == feld:
+				var a := GebaeudeMoebel.anker(objekt)
+				var b := a + Vector2i(int(objekt.breite), int(objekt.tiefe))
+				_moebel_darstellen(_typ_fuer_code(code), [a.x * sb, a.y * sb, b.x * sb, b.y * sb, code])
 
 ## Ein Möbelstück: als 3D-Modell, wenn der Typ eines hat, sonst als Bild.
 func _moebel_darstellen(typ: String, r: Array) -> void:
@@ -988,7 +1003,7 @@ func _fenster_modell(p: Vector3, entlang_x: bool, fsz: Vector3) -> Node3D:
 
 ## Tür: Zarge und Blatt aus dem Modell. Die Zarge steht fest und reicht bis zur Sturzunterkante.
 ## Das Blatt wird an seiner Angelkante in ein Scharnier gehängt, das beim Öffnen schwingt.
-func _tuer_scharnier(p: Vector3, entlang_x: bool, stil: String) -> Node3D:
+func _tuer_scharnier(p: Vector3, entlang_x: bool, eintrag: Dictionary) -> Node3D:
 	var halter := _modell_halter(p, entlang_x)
 	var sturz_unten := 0.1 + DOOR_H + 0.09
 	var modell := _lade_modell(GameData.TUER_MODELL.pfad)
@@ -1001,20 +1016,23 @@ func _tuer_scharnier(p: Vector3, entlang_x: bool, stil: String) -> Node3D:
 	blatt.reparent(scharnier, true)
 	blatt.material_override = _mat(GameData.TUER_BLATT_FARBE, 0.6)
 	modell.find_child("door_body", true, false).material_override = _mat(GameData.TUER_RAHMEN_FARBE, 0.6)
-	if stil == "haus":
+	if str(eintrag.get("stil", "innen")) == "haus":
 		_haustuer_ausstatten(halter, scharnier, blatt, sturz_unten)
+	# Die Metalltür wird nach dem Haus-Stil gesetzt, sonst überdeckt ihr das Holz
+	if str(eintrag.get("kind", "holz")) == "stahl":
+		blatt.material_override = _textur_mat("stahl_tuer", GameData.STAHLTUER_TOENUNG)
 	return scharnier
 
-## Ordnet einer Tür ihren Stil zu. Der Stil steht im Türeintrag der Daten, sonst gilt die Innentür.
-func _tuer_stil(anc: Vector2i) -> String:
+## Der Türeintrag der Daten zu diesem Feld. Stil und Material stehen darin, leer wenn es keinen gibt.
+func _tuer_eintrag(anc: Vector2i) -> Dictionary:
 	for d in cfg.target.get("doors", []):
 		if Vector2i(int(d.pos[0]), int(d.pos[1])) == anc:
-			return str(d.get("stil", "innen"))
-	return "innen"
+			return d
+	return {}
 
 ## Haustür: dunkles Blatt mit Eisenbändern (am Blatt, schwingen mit) und Steinpfosten neben der Öffnung.
 func _haustuer_ausstatten(halter: Node3D, scharnier: Node3D, blatt: MeshInstance3D, sturz_unten: float) -> void:
-	blatt.material_override = _holz_mat("ambient_holz_tuer", GameData.HAUSTUER_HOLZ_TOENUNG)
+	blatt.material_override = _textur_mat("ambient_holz_tuer", GameData.HAUSTUER_HOLZ_TOENUNG)
 	# Maße des Blatts im Scharnier-Koordinatensystem, damit die Bänder auf dem Blatt liegen
 	var box: AABB = blatt.get_aabb()
 	var mitte: Vector3 = blatt.position + box.get_center()
@@ -1182,7 +1200,7 @@ func _treppe_steigend(p: Vector3, breite: float, laenge: float, nordwaerts: bool
 	# senkrechte Flächen unter der Schräge sonst nicht zu sehen.
 	var holz := SurfaceTool.new()
 	holz.begin(Mesh.PRIMITIVE_TRIANGLES)
-	holz.set_material(_holz_mat("ambient_holz_treppe", GameData.TREPPE_HOLZ_TOENUNG))
+	holz.set_material(_textur_mat("ambient_holz_treppe", GameData.TREPPE_HOLZ_TOENUNG))
 	var ueber := GameData.TREPPE_VERKLEIDUNG_UEBER
 	for x in [links, rechts]:
 		var zur_treppe := Vector3.LEFT if x > p.x else Vector3.RIGHT
@@ -1325,8 +1343,8 @@ func _build_gehwege(rechtecke: Array) -> void:
 		_box_m(Vector3(x1 - x0, 0.1, y1 - y0), p + Vector3(0, 0.06, 0), _belag_mat("vorplatz", 0.97), false)
 
 ## Holz mit Holzkachel aus ambientCG (CC0). Triplanar: die Maserung läuft ohne Naht über Blatt und Stufen.
-func _holz_mat(art: String, tonung: Color) -> StandardMaterial3D:
-	var key := "holz_%s_%s" % [art, tonung.to_html()]
+func _textur_mat(art: String, tonung: Color) -> StandardMaterial3D:
+	var key := "textur_%s_%s" % [art, tonung.to_html()]
 	if _wand_cache.has(key):
 		return _wand_cache[key]
 	var m := StandardMaterial3D.new()

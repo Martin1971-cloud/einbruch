@@ -12,6 +12,7 @@ Gebäude verweisen nur auf diese IDs (`oberflaeche` je Ziel). Der Test `tests/te
 | boden_eiche | boden | boden_eiche.png | Kuriositätenladen bis zur Umstellung auf Dielen |
 | laminate_floor_02 | boden | laminate_floor_02.png | im Spiel (Kuriositätenladen), Laminat von Poly Haven (CC0) |
 | ambient_holz_tuer | holz | ambient_holz_tuer.png | Blatt der Haustür, ambientCG (CC0), triplanar mit Tönung |
+| stahl_tuer | metall | stahl_tuer.png | Blatt der Metalltür, ambientCG Metal041A (CC0), triplanar mit Tönung |
 | ambient_holz_treppe | holz | ambient_holz_treppe.png | rechte Treppenseite, ambientCG (CC0), triplanar mit Tönung |
 | boden_schachbrett | boden | boden_schachbrett.png | im Spiel (Juwelier) |
 | boden_marmor | boden | boden_marmor.png | vorhanden, noch nicht genutzt |

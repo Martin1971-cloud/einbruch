@@ -252,6 +252,7 @@ const OBERFLAECHEN := {
 	"boden_paket_eiche": {"art": "boden", "datei": "boden_paket_eiche"},
 	"laminate_floor_02": {"art": "boden", "datei": "laminate_floor_02"},
 	"ambient_holz_tuer": {"art": "holz", "datei": "ambient_holz_tuer"},
+	"stahl_tuer": {"art": "metall", "datei": "stahl_tuer"},
 	"ambient_holz_treppe": {"art": "holz", "datei": "ambient_holz_treppe"},
 	"vorplatz_granit": {"art": "boden", "datei": "vorplatz_granit"},
 	"vorplatz_klinker": {"art": "boden", "datei": "vorplatz_klinker"},
@@ -286,6 +287,7 @@ const TUER_RAHMEN_FARBE := Color(0.36, 0.24, 0.14)
 ## Haustür (Tür mit stil "haus"): schweres dunkles Holz, Eisenbänder und eine Steinzarge
 ## Tönung über der Holztextur des Blatts: dunkler als die Vorlage, damit es wie eine schwere Haustür wirkt
 const HAUSTUER_HOLZ_TOENUNG := Color(1.0, 0.8, 0.56)
+const STAHLTUER_TOENUNG := Color(0.8, 0.82, 0.86)
 const HAUSTUER_BAND_FARBE := Color(0.12, 0.12, 0.13)
 const HAUSTUER_STEIN_FARBE := Color(0.52, 0.47, 0.40)
 ## Höhe der Eisenbänder als Anteil der Blatthöhe
@@ -395,6 +397,13 @@ const MOEBEL_MODELL := {
 	"schreibtisch_glb": {"pfad": "res://assets/objekte/moebel/metal_office_desk.glb", "front": "sued"},
 }
 const MOEBEL_NEU_CODES := ["E", "U", "L", "M", "N", "V", "X", "Y", "A"]
+## Grundfläche je Möbelcode in Feldern (Breite × Tiefe, unverdreht). Maße auf ganze Zentimeter runden, dann auf ganze Meter aufrunden.
+## Y und A sind nicht gemessen (Schätzung auf der sicheren Seite), G, Z, V, X folgen den Modellen der Quellen.
+const MOEBEL_GROESSE := {
+	"R": Vector2i(2, 1), "G": Vector2i(2, 1), "P": Vector2i(2, 1), "Z": Vector2i(1, 1), "E": Vector2i(2, 2),
+	"U": Vector2i(1, 1), "L": Vector2i(2, 1), "M": Vector2i(2, 2), "N": Vector2i(1, 1), "V": Vector2i(1, 1),
+	"X": Vector2i(1, 1), "Y": Vector2i(2, 1), "A": Vector2i(2, 1),
+}
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
 const GEMAELDE_BILD := "res://assets/objekte/einrichtung/wandbild_landschaft.png"
@@ -430,22 +439,22 @@ const SIZE_RANK := {"klein": 0, "mittel": 1, "gross": 2}
 const ITEMS := {
 	"kasse": {"name": "beute.kasse.name", "kat": "bargeld", "unter": "", "gewicht": 0.5, "groesse": "mittel", "icon": "kasse"},
 	# Dekoration: nichts drin, nur zum Öffnen und Durchsuchen (kein Wert)
-	"deko_regal": {"name": "deko.regal.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "klein"},
+	"deko_regal": {"name": "deko.regal_klein.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "klein"},
 	"deko_kommode_2": {"name": "deko.kommode.name", "kat": "deko", "unter": "kommode", "gewicht": 0, "groesse": "klein"},
-	"deko_regal_3": {"name": "deko.regal.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "klein"},
+	"deko_regal_3": {"name": "deko.regal_klein.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "klein"},
 	"deko_zeitung": {"name": "deko.zeitung.name", "kat": "deko", "unter": "zeitung", "gewicht": 0, "groesse": "klein"},
-	"deko_vitrine": {"name": "deko.vitrine.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "klein"},
+	"deko_vitrine": {"name": "deko.vitrine_klein.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "klein"},
 	"deko_zeitung_2": {"name": "deko.zeitung.name", "kat": "deko", "unter": "zeitung", "gewicht": 0, "groesse": "klein"},
 	"deko_tisch": {"name": "deko.tisch.name", "kat": "deko", "unter": "tisch", "gewicht": 0, "groesse": "klein"},
-	"deko_regal_4": {"name": "deko.regal.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "klein"},
+	"deko_regal_4": {"name": "deko.regal_klein.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "klein"},
 	# Grundriss Kuriositätenladen 2.0: Möbel ohne Beute, Beute folgt später
-	"deko_regal_1": {"name": "deko.regal.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "gross"},
-	"deko_vitrine_1": {"name": "deko.vitrine.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "mittel"},
-	"deko_vitrine_2": {"name": "deko.vitrine.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "mittel"},
+	"deko_regal_1": {"name": "deko.regal_gross.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "gross"},
+	"deko_vitrine_1": {"name": "deko.vitrine_mittel.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "mittel"},
+	"deko_vitrine_2": {"name": "deko.vitrine_mittel.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "mittel"},
 	"deko_safe_1": {"name": "deko.safe.name", "kat": "deko", "unter": "safe", "gewicht": 0, "groesse": "klein"},
 	"deko_schreibtisch_1": {"name": "deko.schreibtisch.name", "kat": "deko", "unter": "schreibtisch", "gewicht": 0, "groesse": "mittel"},
-	"deko_regal_2": {"name": "deko.regal.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "gross"},
-	"deko_vitrine_3": {"name": "deko.vitrine.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "mittel"},
+	"deko_regal_2": {"name": "deko.regal_gross.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "gross"},
+	"deko_vitrine_3": {"name": "deko.vitrine_mittel.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "mittel"},
 	"safe": {"name": "beute.safe.name", "kat": "bargeld", "unter": "", "gewicht": 2.5, "groesse": "mittel", "icon": "tresor"},
 	"gemaelde": {"name": "beute.gemaelde.name", "kat": "kunst", "unter": "gemaelde", "gewicht": 2, "groesse": "gross"},
 	"landschaft": {"name": "beute.landschaft.name", "kat": "kunst", "unter": "gemaelde", "gewicht": 2, "groesse": "gross"},
