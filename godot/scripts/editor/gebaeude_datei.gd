@@ -31,6 +31,11 @@ static func speichere(pfad: String, daten: Dictionary) -> bool:
 	return true
 
 
+## Zeichnung aus der Karte neu bauen, bevor gespeichert wird. Sonst zeigt das Spiel die alten Felder.
+static func aktualisiere_zeichnung(daten: Dictionary) -> void:
+	daten["fine"]["paint"] = paint_aus_karte(daten.map)
+
+
 ## Zeichnung aus der Karte: je Zeile zusammenhängende Felder gleicher Art, Tür und Fenster je Feld.
 ## Dasselbe Verfahren wie der Gebäude-Generator, damit Karte und Zeichnung zusammenpassen.
 static func paint_aus_karte(karte: Array) -> Array:

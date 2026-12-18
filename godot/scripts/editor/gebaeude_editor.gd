@@ -9,6 +9,7 @@ const AUSWAHL := "auswahl"
 const OHNE_FELD := Vector2i(-1, -1)
 ## Die Werkzeuge der Ziffern 0 bis 8 in der Reihenfolge der Leiste.
 ## Alle Zeichen der Karte, in der Reihenfolge der Legende: Umgebung, Bauteile, Bedienstellen, Einrichtung.
+const MENU_BILD_BREITE := 24
 const LEGENDE_ZEICHEN := [".", "o", "W", "D", "F", "T", "H", "K", "C", "S"]
 const FARBE_SPERRE := Color(0.95, 0.25, 0.25)
 
@@ -321,20 +322,50 @@ func _zeige_aktionen(feld: Vector2i) -> void:
 
 
 ## Baut das Menü aus dem Baum. Jede Aktion bekommt als Nummer ihren Index in _aktion_liste.
+## Untermenü mit Trennstrich vor jeder Gruppe außer der ersten, Bilder links neben dem Namen.
 func _baue_menue(menue: PopupMenu, knoten: Array) -> void:
-	for k in knoten:
+	menue.add_theme_constant_override("icon_max_width", MENU_BILD_BREITE)
+	for i in knoten.size():
+		var k: Dictionary = knoten[i]
 		if k.has("kinder"):
+			if i > 0:
+				menue.add_separator()
 			var untermenue := PopupMenu.new()
 			untermenue.id_pressed.connect(_aktion_gewaehlt)
 			menue.add_child(untermenue)
 			menue.add_submenu_node_item(k.name, untermenue)
+			menue.set_item_icon(menue.item_count - 1, _bild(k.get("bild", "")))
 			_baue_menue(untermenue, k.kinder)
 		else:
 			_aktion_liste.append(k)
-			menue.add_item(k.name, _aktion_liste.size() - 1)
+			menue.add_icon_item(_bild(k.get("bild", "")), k.name, _aktion_liste.size() - 1)
 			var nr := menue.item_count - 1
 			menue.set_item_disabled(nr, k.sperre)
 			menue.set_item_tooltip(nr, k.grund if k.sperre else k.hinweis)
+
+
+## Bild eines Menüeintrags. Fehlt die Datei, bleibt ein neutraler Platzhalter, damit die Namen untereinander stehen.
+func _bild(pfad: String) -> Texture2D:
+	if ResourceLoader.exists(pfad):
+		return load(pfad)
+	var platz := PlaceholderTexture2D.new()
+	platz.size = Vector2(MENU_BILD_BREITE, MENU_BILD_BREITE)
+	return platz
+
+
+## Bildpfad je Aktion: Möbel und Beute aus ihren Daten, Türen und Fenster aus der Draufsicht.
+func _bild_fuer(feld: Vector2i, kind: String, param: String) -> String:
+	match kind:
+		"moebel":
+			return GameData.MOEBEL_BILD.get(GameData.MOEBEL_TYP_FUER_CODE[param], {}).get("sued", "")
+		"beute_setzen":
+			var icon: String = GameData.ITEMS.get(param, {}).get("icon", "")
+			return "res://assets/icons/loot/%s.png" % icon if icon != "" else ""
+		"zeichen":
+			return {"D": "res://assets/objekte/zustand/2d/tuer_zu.png", "F": "res://assets/objekte/zustand/2d/fenster_intakt.png"}.get(param, "")
+		"eingang_setzen", "eingang":
+			return "res://assets/objekte/zustand/2d/tuer_zu.png"
+	return ""
 
 
 func _aktion_oeffnen() -> void:
@@ -422,8 +453,8 @@ func _aktionen(feld: Vector2i) -> Array:
 		bauteile.append(_aktion(feld, "zeichen", "W", Texte.t("editor.aktion_wand")))
 	if z == "W":
 		bauteile.append(_gruppe("editor.gruppe_tuer", [
-			_gruppe("editor.gruppe_innentuer", _material_aktionen(feld, "zeichen", "D")),
 			_gruppe("editor.gruppe_aussentuer", _material_aktionen(feld, "eingang_setzen", "")),
+			_gruppe("editor.gruppe_innentuer", _material_aktionen(feld, "zeichen", "D")),
 		]))
 		bauteile.append(_gruppe("editor.gruppe_fenster", [
 			_aktion(feld, "zeichen", "F", Texte.t("editor.aktion_fenster")),
@@ -440,8 +471,10 @@ func _aktionen(feld: Vector2i) -> Array:
 	if z == "T":
 		aendern.append(_aktion(feld, "treppe_entfernen", "", Texte.t("editor.aktion_treppe_entfernen")))
 	if z == ".":
+		var moebel := []
 		for code in GebaeudeMoebel.CODES:
-			einrichtung.append_array(_moebel_aktionen(feld, code))
+			moebel.append_array(_moebel_aktionen(feld, code))
+		einrichtung.append(_gruppe("editor.gruppe_moebel", moebel))
 	if z in GebaeudeMoebel.CODES:
 		aendern.append(_aktion(feld, "moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
 	if z == "F":
@@ -513,7 +546,7 @@ func _beute_gruppen(feld: Vector2i) -> Array:
 
 ## Eine Aktion mit ihrer Prüfung. Treppen werden nicht vorab geprüft, weil sie erst beim zweiten Klick entstehen.
 func _aktion(feld: Vector2i, kind: String, param: String, name: String, zusatz: Dictionary = {}) -> Dictionary:
-	var a := {"kind": kind, "param": param, "name": name, "sperre": false, "grund": "", "hinweis": ""}
+	var a := {"kind": kind, "param": param, "name": name, "sperre": false, "grund": "", "hinweis": "", "bild": _bild_fuer(feld, kind, param)}
 	a.merge(zusatz)
 	return a if kind.begins_with("treppe_") else _mit_pruefung(feld, a)
 
@@ -743,7 +776,7 @@ func _pruefen() -> void:
 ## Speichert immer. Regelverletzungen stehen danach als Hinweis in der Meldung; der Bauherr entscheidet.
 func _speichern() -> void:
 	var befunde := Regeln.pruefe(_zid, _daten)
-	_daten["fine"]["paint"] = GebaeudeDatei.paint_aus_karte(_daten.map)
+	GebaeudeDatei.aktualisiere_zeichnung(_daten)
 	DirAccess.make_dir_recursive_absolute(GebaeudeDatei.ordner())
 	if not GebaeudeDatei.speichere(GebaeudeDatei.ordner().path_join("%s.json" % _zid), _daten):
 		_meldung.text = Texte.t("editor.speichern_fehlschlag")

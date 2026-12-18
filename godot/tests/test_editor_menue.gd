@@ -105,7 +105,7 @@ func _alle_eintraege(menue: PopupMenu) -> Array:
 func _eintrag_ohne_menue(menue: PopupMenu) -> int:
 	var anzahl := 0
 	for i in range(menue.item_count):
-		if menue.get_item_submenu_node(i) == null:
+		if menue.get_item_submenu_node(i) == null and not menue.is_item_separator(i):
 			anzahl += 1
 	return anzahl
 
