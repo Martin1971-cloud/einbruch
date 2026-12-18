@@ -29,6 +29,8 @@ var _rand: Array[SpinBox] = []
 var _verlauf := EditorVerlauf.new()
 var _treppe_start := Vector2i(-1, -1)
 var _moebel_code: OptionButton
+var _beute_wahl: OptionButton
+var _beute_wert: SpinBox
 var _markiert := OHNE_FELD
 var _neu_dialog: AcceptDialog
 var _legende_dialog: AcceptDialog
@@ -52,7 +54,7 @@ func _ready() -> void:
 		knopf.pressed.connect(func(): _zeige_etage(etage[1]))
 		kopf.add_child(knopf)
 	_werkzeug = OptionButton.new()
-	for w in [["editor.auswahl", AUSWAHL], ["editor.wand", "wand"], ["editor.boden", "boden"], ["editor.tuer", "tuer"], ["editor.fenster", "fenster"], ["editor.fenster_sicher", "fenster_sicher"], ["editor.treppe", "treppe"], ["editor.moebel", "moebel"], ["editor.fluchtwagen", "fluchtwagen"]]:
+	for w in [["editor.auswahl", AUSWAHL], ["editor.wand", "wand"], ["editor.boden", "boden"], ["editor.tuer", "tuer"], ["editor.fenster", "fenster"], ["editor.fenster_sicher", "fenster_sicher"], ["editor.treppe", "treppe"], ["editor.moebel", "moebel"], ["editor.fluchtwagen", "fluchtwagen"], ["editor.beute", "beute"]]:
 		_werkzeug.add_item(Texte.t(w[0]))
 		_werkzeug.set_item_metadata(_werkzeug.item_count - 1, w[1])
 	_werkzeug.select(0)
@@ -64,6 +66,19 @@ func _ready() -> void:
 		_moebel_code.add_item("%s %s" % [code, Texte.t("moebel.%s" % code.to_lower())])
 		_moebel_code.set_item_metadata(_moebel_code.item_count - 1, code)
 	kopf.add_child(_moebel_code)
+	_beute_wahl = OptionButton.new()
+	for id in GameData.ITEMS:
+		_beute_wahl.add_item(Texte.t(GameData.ITEMS[id].name))
+		_beute_wahl.set_item_metadata(_beute_wahl.item_count - 1, id)
+	_beute_wahl.select(0)
+	_beute_wahl.tooltip_text = Texte.t("editor.tipp_beute")
+	kopf.add_child(_beute_wahl)
+	_beute_wert = SpinBox.new()
+	_beute_wert.max_value = 100000000
+	_beute_wert.step = 100
+	_beute_wert.value = 1000
+	_beute_wert.tooltip_text = Texte.t("editor.tipp_beute_wert")
+	kopf.add_child(_beute_wert)
 	var speichern := Button.new()
 	speichern.text = Texte.t("editor.speichern")
 	speichern.pressed.connect(_speichern)
@@ -279,6 +294,12 @@ func _klick(feld: Vector2i, links: bool) -> void:
 		else:
 			_fuehre_aus(feld, _aktion("moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
 		return
+	if werk == "beute":
+		if links:
+			_fuehre_aus(feld, _beute_setzen_aktion())
+		else:
+			_fuehre_aus(feld, _aktion("beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
+		return
 	if werk == "fenster_sicher" and links:
 		_fuehre_aus(feld, _aktion("fenster_sicher" if _zeichen_bei(feld) == "W" else "schalter", "", Texte.t("editor.fenster_sicher")))
 		return
@@ -308,7 +329,9 @@ func _beschreibe_feld(feld: Vector2i) -> String:
 	var text := Texte.t("editor.info") % [feld.x, feld.y, _feldart(z)]
 	for l in _daten.get("loot", []):
 		if Sim._v2i(l.pos) == feld:
-			text += Texte.t("editor.info_beute") % Texte.t(str(l.get("name", l.id)))
+			text += Texte.t("editor.info_beute") % Texte.t(str(l.get("name", GameData.ITEMS.get(l.id, {}).get("name", l.id))))
+			if l.get("leer", false):
+				text += Texte.t("editor.info_leer")
 	for id in _daten.get("points", {}):
 		if Sim._v2i(_daten.points[id]) == feld:
 			text += Texte.t("editor.info_punkt") % id
@@ -384,11 +407,24 @@ func _aktionen(feld: Vector2i) -> Array:
 		kandidaten.append(_aktion("fluchtwagen", "", Texte.t("editor.aktion_fluchtwagen")))
 	if z in GebaeudeMoebel.CODES:
 		kandidaten.append(_aktion("moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
+	if z != "" and not z in GebaeudeBeute.OHNE_BEUTE:
+		var eintrag := GebaeudeBeute.eintrag_bei(_daten, feld)
+		if eintrag.is_empty():
+			kandidaten.append(_beute_setzen_aktion())
+		else:
+			kandidaten.append(_aktion("beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
+			kandidaten.append(_aktion("beute_leer", "", Texte.t("editor.aktion_leer_aus" if eintrag.get("leer", false) else "editor.aktion_leer_an")))
 	return kandidaten.map(func(a: Dictionary) -> Dictionary: return _mit_pruefung(feld, a))
 
 
 func _aktion(kind: String, param: String, name: String) -> Dictionary:
 	return {"kind": kind, "param": param, "name": name}
+
+
+## Beute setzen mit der Art und dem Wert, die im Kopf gewählt sind.
+func _beute_setzen_aktion() -> Dictionary:
+	var id := String(_beute_wahl.get_item_metadata(_beute_wahl.selected))
+	return {"kind": "beute_setzen", "param": id, "wert": int(_beute_wert.value), "name": Texte.t("editor.aktion_beute") % Texte.t(GameData.ITEMS[id].name)}
 
 
 func _mit_pruefung(feld: Vector2i, a: Dictionary) -> Dictionary:
@@ -452,6 +488,12 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 			return GebaeudeMoebel.entferne(d, feld)
 		"fluchtwagen":
 			return GebaeudeFluchtwagen.setze(d, feld)
+		"beute_setzen":
+			return GebaeudeBeute.setze(d, feld, _zeichen_in(d, feld), a.param, int(a.get("wert", 0)))
+		"beute_entfernen":
+			return GebaeudeBeute.entferne(d, feld)
+		"beute_leer":
+			return GebaeudeBeute.leer_umschalten(d, feld)
 	return "editor.keine_aenderung"
 
 
