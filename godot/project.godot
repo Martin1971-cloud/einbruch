@@ -5,6 +5,7 @@ config_version=5
 config/name="Der Einbruch (Arbeitstitel)"
 config/version="rc125"
 run/main_scene="res://scenes/main.tscn"
+run/main_scene.gebaeude_editor="res://scenes/editor/gebaeude_editor.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]
