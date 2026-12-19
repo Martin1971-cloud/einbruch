@@ -3,13 +3,15 @@
 
 Im Repository liegt nur die Auswahl. Die GLB-Dateien stehen in assets/moebel/deko/ und sind von git ausgeschlossen.
 Quellen: Mint.gg (GLB direkt), Poly Haven (gltf, Umwandlung mit Blender), Poly Haven Lite (blend, Blender 5.3 oder neuer).
-Vorhandene Dateien werden übersprungen. Fehler bei einem Modell brechen die anderen nicht ab.
+Vorhandene Dateien werden übersprungen. Jede Datei wird gegen die Prüfsumme (sha256) aus der Auswahl geprüft.
+Fehler bei einem Modell brechen die anderen nicht ab.
 
 Aufruf (aus dem Ordner godot/):
     BLENDER=/pfad/zu/blender python3 tools/deko_holen.py              # alle
     BLENDER=/pfad/zu/blender python3 tools/deko_holen.py "Anubis Statue" chess_set
 """
 import csv
+import hashlib
 import io
 import json
 import os
@@ -48,6 +50,16 @@ def mint_katalog() -> dict:
         for zeile in csv.DictReader(io.StringIO(text)):
             karte.setdefault(zeile["model"], zeile)
     return karte
+
+
+def pruefe_summe(pfad: str, erwartet: str) -> None:
+    # Ohne Eintrag in der Auswahl gibt es nichts zu vergleichen
+    if not erwartet:
+        return
+    with open(pfad, "rb") as datei:
+        tatsaechlich = hashlib.sha256(datei.read()).hexdigest()
+    if tatsaechlich != erwartet:
+        raise SystemExit(f"Prüfsumme stimmt nicht ({os.path.basename(pfad)}). Datei prüfen oder löschen und neu laden.")
 
 
 def blender_version(blender: str) -> tuple:
@@ -124,20 +136,21 @@ def main() -> None:
     fehler = 0
     for zeile, datei in zip(eintraege, dateien):
         ziel = os.path.join(ZIEL, datei)
-        if os.path.exists(ziel):
-            print("vorhanden:", datei)
-            continue
         try:
-            if zeile["quelle"] == "Mint.gg":
-                karte = karte or mint_katalog()
-                mint(zeile, karte, ziel)
-            elif zeile["quelle"] == "Poly Haven":
-                poly_haven(zeile, blender, ziel)
-            elif zeile["quelle"].startswith("Poly Haven Lite"):
-                poly_haven_lite(zeile, blender, ziel)
+            if os.path.exists(ziel):
+                print("vorhanden:", datei)
             else:
-                raise SystemExit(f"Quelle '{zeile['quelle']}' wird nicht geladen")
-            print("fertig:", datei)
+                if zeile["quelle"] == "Mint.gg":
+                    karte = karte or mint_katalog()
+                    mint(zeile, karte, ziel)
+                elif zeile["quelle"] == "Poly Haven":
+                    poly_haven(zeile, blender, ziel)
+                elif zeile["quelle"].startswith("Poly Haven Lite"):
+                    poly_haven_lite(zeile, blender, ziel)
+                else:
+                    raise SystemExit(f"Quelle '{zeile['quelle']}' wird nicht geladen")
+                print("fertig:", datei)
+            pruefe_summe(ziel, zeile["sha256"])
         except SystemExit as stopp:
             fehler += 1
             print("FEHLER:", zeile["name"], "-", stopp)
