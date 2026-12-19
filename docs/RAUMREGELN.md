@@ -74,6 +74,7 @@ Diese Regeln folgen dem, wie ein Architekt ein Gebäude plant. Sie gelten für E
 - Ein Raum hat Zonen mit Funktion: Eingangsbereich, Verkauf, Sicherung (Tresor, Wertschrank), Fluchtweg.
 - Der Innenraum ist rechteckig oder L-förmig, Innenmaße in ganzen Feldern. Jede Außenwand liegt auf einer Feldgrenze.
 - Dekoration und Beute werden nach Zonen verteilt, nicht zufällig.
+- Ein Gebäude ohne Wache: Die Polizei kommt nur über Streifen, wenn eine Tür oder ein Fenster zu lange offen steht. Ein Dietrich-Einsatz allein löst keinen Alarm aus (Kuriositätenladen).
 
 ## 5b. Objekte
 

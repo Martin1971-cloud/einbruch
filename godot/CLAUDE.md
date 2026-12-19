@@ -23,7 +23,7 @@
 - Sauber heißt: keine toten Funktionen, Variablen, Schlüssel oder Dateien; keine auskommentierten Blöcke; keine Debug-Reste.
 - Eine Quelle der Wahrheit: Spielwerte in `scripts/data.gd`, Texte in `scripts/texte.gd`. Keine Zahl oder Text doppelt im Code.
 - Keine Sonderfälle über einzelne IDs im Code (also kein `if id == "deko_vitrine"`). Verhalten kommt aus Eigenschaften wie `leer` oder dem Kachel-Typ.
-- Kleine Funktionen mit klaren Namen. Kommentare erklären das Warum, nicht das Was.
+- Kleine Funktionen mit klaren Namen. Keine Funktion ist länger als 60 Zeilen; längere Funktionen werden in benannte Helfer aufgeteilt. Kommentare erklären das Warum, nicht das Was.
 - Godot-Log ohne Fehler und Parse-Warnungen. Warnungen gelten als Fehler.
 - Neue Funktion oder neues Verhalten: passender Test dazu.
 

@@ -1,4 +1,4 @@
-# Gebäude-Editor: Konzept
+# Gebäude-Editor: Konzept und Stand
 
 ## Ziel
 Ein eigenständiges Programm (EXE), mit dem jedes Gebäude vollständig bearbeitet werden kann:
@@ -7,7 +7,8 @@ Es soll später wieder in das Spiel integrierbar sein, ohne dass die Daten oder 
 
 ## Grundsatz
 - **Eine Quelle der Wahrheit:** Der Editor liest und schreibt dieselben Dateien `godot/gebaeude/<id>.json`,
-  die das Spiel benutzt. Keine zweite Datenform.
+  die das Spiel benutzt. Keine zweite Datenform. Das Format beschreibt `godot/daten/schema/gebaeude.schema.json`,
+  die Doku dazu ist `docs/GEBAEUDE_FORMAT.md`.
 - **Eine Regelbasis:** Die Prüfungen (Feldraster, Wandregeln, Türen, Abstände, Erreichbarkeit) sind dieselben
   Funktionen wie im Spiel. Der Editor implementiert keine eigenen Regeln.
 - **Universell:** Jedes Gebäude, nicht nur Kuriositätenladen 2.0. Keine Sonderfälle über einzelne IDs.
@@ -16,38 +17,36 @@ Es soll später wieder in das Spiel integrierbar sein, ohne dass die Daten oder 
 
 ## Umsetzung
 - Gleiches Godot-Projekt (`godot/`). Eine zweite Projektkopie würde die Regeln doppeln.
-- Eigene Szene `scenes/editor/gebaeude_editor.tscn` mit eigenem Hauptskript.
-- Eigenes Export-Preset "Gebäude-Editor" mit dieser Szene als Hauptszene. Ergebnis: eine EXE, die nur den
-  Editor startet.
-- Das Spiel-Preset bleibt unverändert.
+- Szene `scenes/editor/gebaeude_editor.tscn` mit Hauptskript `scripts/editor/gebaeude_editor.gd`.
+- Export-Preset "Gebäude-Editor" mit dieser Szene als Hauptszene. Ergebnis: eine Anwendung, die nur den
+  Editor startet. Das Spiel-Preset ist davon unberührt.
+- Gemeinsame Werte für Möbel, Bilder, Regeln, Oberflächen, Ziele und Gegenstände liegen in `godot/daten/`.
+  Gebäudedateien verweisen nur über IDs darauf.
 
-## Bedienung (Umfang)
-1. **Gebäude öffnen:** Auswahl aus `gebaeude/`, neues Gebäude anlegen (Name, Grundfläche).
-2. **Grundfläche:** Breite und Tiefe in ganzen Feldern. Außenwände werden um die Grundfläche gelegt.
-3. **Wände:** Wandlinien ziehen (Feldkante zu Feldkante), löschen, verschieben. Innenwände und Außenwände.
-4. **Öffnungen:** Tür (1 Feld, Wand links und rechts oder oben und unten) und Fenster setzen. Glasfronten als
-   Reihe von Fensterfeldern zwischen Wandenden.
-5. **Treppen:** Stufenfeld setzen, Verbindung EG/OG festlegen.
-6. **Möbel und Deko:** Platzieren, drehen, verschieben, entfernen. Abmessungen in ganzen Feldern.
-7. **Beute:** Beutestück einem Objekt zuordnen (später).
-8. **Lichter, Punkte:** Lichtquellen und Punkte (Eingang, Fluchtwagen, Kasse, Treppe) setzen.
-9. **Ebenen:** EG und OG getrennt bearbeiten, gemeinsam ansehen.
-10. **Prüfen:** Jede Änderung läuft durch die Regelbasis. Ungültige Stellen werden markiert.
-    Speichern nur mit gültigem Stand.
-11. **Rückgängig/Wiederholen** für alle Änderungen.
+## Bedienung (Stand)
+Der Editor deckt die Punkte ab, die im Editor-Menü und in der Flächenleiste zu sehen sind:
+- Gebäude öffnen, Grundfläche ändern.
+- Wände, Türen, Fenster, Treppen, Etagen (EG und OG).
+- Möbel und Deko platzieren, drehen, verschieben, entfernen.
+- Beute und Deko mit Wert oder ohne Wert.
+- Oberflächen (Boden, Vorplatz, Außen, Wand) über die Flächenleiste.
+- Lichter, Punkte (Eingang, Fluchtwagen, Kasse, Treppe).
+- Rückgängig und Wiederholen für alle Änderungen.
+- Speichern ist immer möglich. Verstößt der Stand gegen eine Regel, zeigt der Editor den ersten Befund als Hinweis an.
+
+Abmessungen der Möbel kommen aus `daten/moebel.json`. Sie werden im Editor nicht eingegeben.
 
 ## Regelbasis
 Zu prüfen sind mindestens die Regeln aus `docs/RAUMREGELN.md`: Feldraster, Wände als volle Felder,
 Türen 1 Feld, Stellfläche ganzzahlig, Gehweg, Bedienstelle, Erreichbarkeit vom Eingang und zwischen den Etagen.
 
 ## Tests
-- Die Regelbasis bleibt durch die bestehenden Tests abgesichert.
-- Für den Editor: Tests für Laden/Speichern (Roundtrip ohne Änderung), für jede Bedienhandlung und für die
-  Ablehnung ungültiger Stellen.
-- Sichtprüfung: Bilder vom Editor für jedes Gebäude, bevor ich sie Ihnen zeige.
+- Die Regelbasis bleibt durch die bestehenden Tests abgesichert (`tests/test_bezuege.gd`, `tests/test_gebaeude_format.gd`,
+  `tests/test_deko_abstand.gd`, `tests/test_ueberlappung_2d.gd`).
+- Für den Editor: Tests für Laden und Speichern, für die Bedienhandlungen und für die Ablehnung ungültiger Stellen
+  (`tests/test_editor_*.gd`).
+- Die Gebäudedaten gegen das Schema prüft `tools/schema_pruefen.py`. Die Doku prüft `tools/schema_doku.py --pruefen`.
 
-## Offene Punkte (vor dem Bauen zu klären)
-- **Zeichnen:** Wände per Maus ziehen, oder über Zahlenfelder eingeben? Ich empfehle beides.
-- **Abmessungen der Möbel:** Liegen in den Daten bereits vor oder sollen sie im Editor eingegeben werden?
-- **Speicherformat:** Die Datei bleibt `gebaeude/<id>.json`. Änderungen am Format brauchen eine
-  Versionsnummer nach `CLAUDE.md`.
+## Änderungen am Format
+Änderungen am Speicherformat brauchen eine Versionsnummer nach `godot/CLAUDE.md` und eine Anpassung des Schemas.
+Danach die Doku mit `tools/schema_doku.py` neu erzeugen.
