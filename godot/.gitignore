@@ -1,2 +1,4 @@
 .godot/
 *.import~
+# Dekoobjekte: nur die Auswahl ist im Repository, die GLB-Dateien lädt tools/deko_holen.py
+assets/moebel/deko/
