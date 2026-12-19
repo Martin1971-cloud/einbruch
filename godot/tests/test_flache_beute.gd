@@ -21,9 +21,11 @@ func _init() -> void:
 	welt._beute_auf_platte(lid, Vector3(13.5, 0, 16.5), 1.27)
 	_check(welt._auf_platte.has(lid), "Blatt ist unter der Beute-Id registriert")
 	var blatt: MeshInstance3D = welt._auf_platte[lid]
-	# Die Anhebung der Etage übernimmt die Zuordnung der festen Teile, das Blatt bleibt auf Plattenhöhe
-	_check(absf(blatt.position.y - (welt.BODEN_OBEN + 1.27 * GameData.MOEBEL_PLATTE_ANTEIL + 0.005)) < 0.001, "Blatt liegt auf der Platte des Bildes")
-	_check(blatt.position.z > 16.5, "Blatt liegt vor dem Tischbild zur Kamera hin")
+	# Das Blatt liegt auf Plattenhöhe und wird mit dem Obergeschoss angehoben wie alle Teile dort
+	var hoehe: float = welt.BODEN_OBEN + 1.27 * GameData.MOEBEL_PLATTE_ANTEIL + 0.005
+	var erwartet: Vector3 = welt._L(Vector3(13.5, hoehe, 16.5 + GameData.FLACHE_BEUTE_VOR_BILD))
+	_check(blatt.position.distance_to(erwartet) < 0.001, "Blatt liegt auf der Platte des Bildes")
+	_check(blatt.position.z > welt._L(Vector3(13.5, 0, 16.5)).z, "Blatt liegt vor dem Tischbild zur Kamera hin")
 	var rollen := 0
 	for ch in blatt.get_children():
 		if ch is MeshInstance3D and ch.mesh is CylinderMesh:

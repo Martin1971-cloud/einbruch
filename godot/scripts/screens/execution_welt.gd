@@ -329,6 +329,10 @@ func _baue_beute(fine_on: bool) -> void:
 	# Beute: mit feinem Grundriss ist die Vitrine selbst ein Rechteck, sonst ein Sockel mit Absperrung
 	for l in cfg.target.loot:
 		var lp := Vector3(l.pos[0] + 0.5, 0, l.pos[1] + 0.5)
+		if l.get("wall", false):
+			continue  # Gemälde hängt als Bild an der Wand (_baue_gemaelde)
+		if cfg.target.get("bild_unter", {}).has(l.id):
+			continue  # Beute auf einer Platte: das Modell baut _baue_tisch_mit_beute
 		if l.get("leer", false):
 			# Dekoobjekt: genau wie eine Vitrine gebaut (Kachel im Grundriss, ohne feinen Grundriss der Sockel), aber ohne Beute-Würfel
 			if not fine_on:
@@ -338,13 +342,27 @@ func _baue_beute(fine_on: bool) -> void:
 			continue
 		if not fine_on:
 			_box(Vector3(0.7, 0.9, 0.7), lp + Vector3(0, 0.45, 0), Color(0.93, 0.9, 0.86), 0.25)
-		# Beutewürfel auf dem Samt der Vitrine, ohne Umriss (sonst ragt der dunkle Rand über das Vitrinenbild)
-		var n := _box_m(Vector3(0.3, 0.3, 0.3), lp + Vector3(0, 0.8, 0), _mat(Color(1.0, 0.82, 0.25), 0.2, 1.0, 1.4), false)
+		# Beute auf dem Samt der Vitrine: ihr Icon, zur Kamera gedreht
+		var n := _beute_icon(str(GameData.ITEMS[l.id].icon), lp + Vector3(0, 0.8, 0))
 		_in_etage_heben(n)
 		_loot_nodes[l.id] = n
 		if not fine_on:
 			for off in [Vector3(0.6, 0, 0.6), Vector3(-0.6, 0, 0.6), Vector3(0.6, 0, -0.6), Vector3(-0.6, 0, -0.6)]:
 				_cyl(0.04, 0.9, lp + off + Vector3(0, 0.45, 0), Color(0.85, 0.7, 0.3), 0.2, 1.0)
+
+
+## Beute-Icon: ein Bild, das immer zur Kamera zeigt. Die Icons stammen aus den Gegenständen (gegenstaende.json).
+func _beute_icon(icon: String, pos: Vector3) -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.42, 0.42)
+	var mat := _bild_mat("res://assets/icons/loot/%s.png" % icon)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var mi := MeshInstance3D.new()
+	mi.mesh = quad
+	mi.material_override = mat
+	mi.position = pos
+	add_child(mi)
+	return mi
 
 
 ## Etagen: feste Teile den Etagen zuordnen, obere Etagen anheben und die Kamera auf die Mitte setzen.
@@ -361,7 +379,7 @@ func _baue_etagen() -> void:
 				_bx1 = maxf(_bx1, float(mx + 1))
 	# Feste Teile des Gebäudes der Etage zuordnen und die oberen Etagen anheben (gestapelter Grundriss -> Höhe)
 	for ch in get_children():
-		if not (ch is Node3D) or ch is Light3D or ch is Camera3D or _loot_nodes.values().has(ch) or _paint_nodes.values().has(ch) or ch == _siren:
+		if not (ch is Node3D) or ch is Light3D or ch is Camera3D or _loot_nodes.values().has(ch) or _paint_nodes.values().has(ch) or _auf_platte.values().has(ch) or ch == _siren:
 			continue
 		var fi := -1
 		var cp: Vector3 = (ch as Node3D).position
@@ -546,14 +564,20 @@ func _baue_gemaelde(l: Dictionary) -> void:
 	quad.size = Vector2(breite, breite / _seitenverhaeltnis(bild))
 	gemaelde.mesh = quad
 	gemaelde.material_override = _bild_mat(bild)
-	# Die Bildfläche liegt an der Wand, die an seinem Feld steht: Westwand (Fläche zeigt nach +X) oder Nordwand (nach +Z).
-	# Ohne Wand im Westen, aber mit freiem Feld im Norden, hängt es an der Nordwand.
+	# Die Bildfläche hängt an der Wand, die der Editor für das Feld bestimmt hat (wand_blick), und zeigt in den Raum
 	var feld := Vector2i(int(l.pos[0]), int(l.pos[1]))
-	if _ist_wand(feld + Vector2i(-1, 0)) or not _ist_wand(feld + Vector2i(0, -1)):
-		gemaelde.rotation.y = PI * 0.5
-		gemaelde.position = Vector3(pp.x - 0.46, 1.5, pp.z)
-	else:
-		gemaelde.position = Vector3(pp.x, 1.5, pp.z - 0.46)
+	match GebaeudeBeute.wand_blick(cfg.target, feld):
+		"ost":
+			gemaelde.rotation.y = PI * 0.5
+			gemaelde.position = Vector3(pp.x - 0.46, 1.5, pp.z)
+		"west":
+			gemaelde.rotation.y = -PI * 0.5
+			gemaelde.position = Vector3(pp.x + 0.46, 1.5, pp.z)
+		"nord":
+			gemaelde.rotation.y = PI
+			gemaelde.position = Vector3(pp.x, 1.5, pp.z + 0.46)
+		_:
+			gemaelde.position = Vector3(pp.x, 1.5, pp.z - 0.46)
 	add_child(gemaelde)
 	_paint_nodes[l.id] = gemaelde
 	_in_etage_heben(gemaelde)
@@ -880,14 +904,20 @@ func _moebel_zeile(r: Array, code: String) -> void:
 ## Ohne Blickrichtung des Möbels (blick leer) folgt die Ansicht den Wänden.
 func _moebel_darstellen(typ: String, r: Array, blick := "") -> void:
 	var richtung := blick if blick != "" else blick_name(moebel_front(cfg.target, r))
+	var hoehe := 0.0
 	if GameData.MOEBEL_MODELL.has(typ):
-		_moebel_modell(typ, r, richtung)
+		hoehe = _moebel_modell(typ, r, richtung)
 	else:
 		_moebel_sprite(typ, richtung, _moebel_grund(r, 0.0, 0.0).get_center())
+		hoehe = float(load(GameData.MOEBEL_BILD[typ][richtung]).get_height()) / GameData.MOEBEL_PX_PRO_M
+	# Beute, die flach auf diesem Möbel liegt, bekommt ihre Platte in dessen Höhe
+	var lid := _bild_unter_beute(r)
+	if lid != "":
+		_beute_auf_platte(lid, _moebel_grund(r, 0.0, 0.0).get_center(), hoehe)
 
 ## 3D-Modell auf der Grundrissfläche: gleichmäßig so skaliert, dass es hineinpasst, zur Blickrichtung gedreht
 ## und auf dem Boden stehend. Die Maße kommen aus dem Modell selbst, damit Einheiten (m oder cm) keine Rolle spielen.
-func _moebel_modell(typ: String, r: Array, blick: String) -> void:
+func _moebel_modell(typ: String, r: Array, blick: String) -> float:
 	var eintrag: Dictionary = GameData.MOEBEL_MODELL[typ]
 	var grund := _moebel_grund(r, 0.0, 0.0)
 	var modell := _lade_modell(eintrag.pfad)
@@ -901,6 +931,7 @@ func _moebel_modell(typ: String, r: Array, blick: String) -> void:
 	var gestellt := Transform3D(basis, Vector3.ZERO) * box
 	var mitte := gestellt.get_center()
 	modell.transform = Transform3D(basis, Vector3(grund.get_center().x - mitte.x, -gestellt.position.y, grund.get_center().z - mitte.z))
+	return gestellt.size.y
 
 ## Drehwinkel um die Hochachse, der eine Blickrichtung (sued, nord, ost, west) auf die Modellvorderseite legt.
 static func _blick_winkel(blick: String) -> float:
@@ -913,7 +944,7 @@ func _modell_box(modell: Node3D) -> AABB:
 	var erster := true
 	for m in modell.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
-		var teil := (modell.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
+		var teil := _lage_relativ(mi, modell) * mi.get_aabb()
 		box = teil if erster else box.merge(teil)
 		erster = false
 	return box
@@ -925,21 +956,28 @@ func _moebel_sprite(typ: String, blick: String, p: Vector3) -> void:
 
 ## Id der Beute, die auf dieser Fläche liegt und ein eigenes Möbelbild hat (Zieldaten "bild_unter"); leer, wenn keine.
 func _bild_unter_beute(r: Array) -> String:
-	var feld := Vector2i(floori(float(r[0]) / Sim.SUB), floori(float(r[1]) / Sim.SUB))
+	# Beute auf einer Platte: jedes Feld des Möbels zählt, nicht nur das Eck
+	var sb := float(Sim.SUB)
 	var bilder: Dictionary = cfg.target.get("bild_unter", {})
 	for l in cfg.target.loot:
 		var lage := Vector2i(int(l.pos[0]), int(l.pos[1]))
-		if lage == feld and bilder.has(l.id):
+		var im_moebel := lage.x >= floori(float(r[0]) / sb) and lage.x < ceili(float(r[2]) / sb)
+		im_moebel = im_moebel and lage.y >= floori(float(r[1]) / sb) and lage.y < ceili(float(r[3]) / sb)
+		if im_moebel and bilder.has(l.id):
 			return l.id
 	return ""
 
 ## Beute, die flach auf der Möbelplatte liegt: ein Blatt mit zwei Rollen an den Schmalseiten. Das Blatt ist Kind
 ## der Platte-Position; Anzeige blendet es aus, sobald die Beute entwendet ist (state != ROOM).
 func _beute_auf_platte(lid: String, p: Vector3, bild_hoehe: float) -> void:
-	# Das Möbelbild ist eine Fläche, die zur Kamera steht, und verdeckt ein Blatt in ihrer Mitte. Das Blatt rückt deshalb
-	# zur Kamera hin (Ansicht von Süden, +z) vor die Fläche. Seine Höhe folgt der Platte im Bild, nicht der Maßangabe des Möbels.
-	var vor_bild := Vector3(0, 0, GameData.FLACHE_BEUTE_VOR_BILD)
 	var hoehe := BODEN_OBEN + bild_hoehe * GameData.MOEBEL_PLATTE_ANTEIL + 0.005
+	var modell := str(GameData.ITEMS[lid].get("modell", ""))
+	if modell != "":
+		var m := _modell_auf_platte(modell, Vector3(p.x, hoehe, p.z))
+		_in_etage_heben(m)
+		_auf_platte[lid] = m
+		return
+	var vor_bild := Vector3(0, 0, GameData.FLACHE_BEUTE_VOR_BILD)
 	var blatt := _box_m(Vector3(0.22, 0.01, 0.3), Vector3(p.x, hoehe, p.z) + vor_bild, _mat(GameData.FLACHE_BEUTE_FARBE, 0.8), false)
 	for dz in [-0.14, 0.14]:
 		var rolle := MeshInstance3D.new()
@@ -952,8 +990,20 @@ func _beute_auf_platte(lid: String, p: Vector3, bild_hoehe: float) -> void:
 		rolle.rotation = Vector3(0, 0, PI * 0.5)
 		rolle.position = Vector3(0, 0.02, dz)
 		blatt.add_child(rolle)
-	# Keine eigene Anhebung: die Zuordnung der festen Teile hebt das Blatt mit seiner Etage (siehe _build_extras)
+	_in_etage_heben(blatt)
 	_auf_platte[lid] = blatt
+
+## Beute-Modell auf der Platte: Fuß auf der Platte, Mitte über dem Punkt, größte Kante BEUTE_MODELL_GROESSE.
+func _modell_auf_platte(pfad: String, fuss: Vector3) -> Node3D:
+	var m := _lade_modell(pfad)
+	add_child(m)
+	var box := _modell_box(m)
+	var kante := maxf(box.size.x, maxf(box.size.y, box.size.z))
+	var f := GameData.BEUTE_MODELL_GROESSE / maxf(kante, 0.001)
+	m.scale = Vector3.ONE * f
+	var mitte := box.get_center()
+	m.position = Vector3(fuss.x - mitte.x * f, fuss.y - box.position.y * f, fuss.z - mitte.z * f)
+	return m
 
 ## Unsichtbarer Kollisionskörper der Vitrine: ohne Umriss und ohne Zeichnung (layers 0). Die Sichtbarkeit
 ## wird jeden Frame gesetzt, deshalb steuert hier die Ebene und nicht das Flag "visible".
@@ -1082,10 +1132,27 @@ func _fenster_modell(p: Vector3, entlang_x: bool, fsz: Vector3) -> Node3D:
 	glas_mat.roughness = 0.02
 	glas_mat.metallic_specular = 0.8
 	for scheibe: Node in modell.find_children("*_glass", "MeshInstance3D", true, false):
-		scheibe.reparent(glas, true)
+		_umhaengen(scheibe, glas, halter)
 		scheibe.material_override = glas_mat
 	# Fensterrahmen und Glas bleiben ohne Röntgen-Shader: der Rahmen behält seinen Holzton, das Glas bleibt klar.
 	return glas
+
+## Hängt einen Knoten um, ohne ihn zu verschieben. Die Lage wird relativ zum Halter übernommen: Beim Bau hängt der
+## Halter noch nicht im Baum, globale Transformationen sind dort nicht gültig.
+func _umhaengen(knoten: Node3D, neuer_vater: Node3D, halter: Node3D) -> void:
+	var rel := _lage_relativ(knoten, halter)
+	knoten.reparent(neuer_vater, false)
+	knoten.transform = neuer_vater.transform.affine_inverse() * rel
+
+
+## Transformation des Knotens relativ zum Vorfahren, über die Kette der lokalen Transformationen.
+func _lage_relativ(knoten: Node3D, vorfahr: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n: Node3D = knoten
+	while n != vorfahr:
+		t = n.transform * t
+		n = n.get_parent() as Node3D
+	return t
 
 ## Tür: Zarge und Blatt aus dem Modell. Die Zarge steht fest und reicht bis zur Sturzunterkante.
 ## Das Blatt wird an seiner Angelkante in ein Scharnier gehängt, das beim Öffnen schwingt.
@@ -1099,7 +1166,7 @@ func _tuer_scharnier(p: Vector3, entlang_x: bool, eintrag: Dictionary) -> Node3D
 	var scharnier := Node3D.new()
 	scharnier.position = Vector3(blatt.position.x + blatt.get_aabb().position.x, 0.0, 0.0)
 	halter.add_child(scharnier)
-	blatt.reparent(scharnier, true)
+	_umhaengen(blatt, scharnier, halter)
 	blatt.material_override = _mat(GameData.TUER_BLATT_FARBE, 0.6)
 	modell.find_child("door_body", true, false).material_override = _mat(GameData.TUER_RAHMEN_FARBE, 0.6)
 	if str(eintrag.get("stil", "innen")) == "haus":

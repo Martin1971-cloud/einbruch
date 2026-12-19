@@ -372,6 +372,10 @@ static var FENSTER_MODELL: Dictionary = BILDER_DATEN.bilder.FENSTER_MODELL
 const FLACHE_BEUTE_FARBE := Color(0.9, 0.84, 0.66)
 # Abstand des Blatts vor dem Möbelbild, in Richtung Kamera (m): groß genug, dass die Fläche des Bildes es nicht verdeckt
 const FLACHE_BEUTE_VOR_BILD := 0.15
+# Größte Kante eines Beute-Modells, das auf einer Platte steht (m)
+const BEUTE_MODELL_GROESSE := 0.3
+# Möbeltypen mit Platte: darauf kann Beute flach liegen (bild_unter)
+const PLATTEN_TYPEN := ["tisch", "rundtisch", "schreibtisch"]
 ## Innenansicht des offenen Safes (3D), erscheint bei geöffneter Tresortür.
 static var SAFE_OFFEN_BILD: String = BILDER_DATEN.bilder.SAFE_OFFEN_BILD
 

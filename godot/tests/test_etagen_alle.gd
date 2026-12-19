@@ -29,18 +29,20 @@ func _find(n: Node, m: String) -> Node:
 
 
 func _pruefe() -> void:
-	var beute: Node3D = _ex._loot_nodes["pergamente"]
+	var beute: Node3D = _ex._auf_platte["pergamente"]  # liegt auf einer Platte, hat kein Icon
 	var zugeordnet := 0
 	for n in _ex._etagen_versatz:
 		if _ex._etagen_versatz[n] == 1:
 			zugeordnet += 1
 	_check(zugeordnet > 0, "OG-Teile sind der Etage zugeordnet (%d)" % zugeordnet)
+	var y_gestapelt: float = beute.position.y
+	var hub: Vector3 = _ex._lift_for_floor(1)
 	_ex._on_floor_pick("alle")
 	_check(_ex._alle_ansicht, "Alle schaltet die Ansicht um")
 	var x_alle := beute.position.x
 	var y_alle := beute.position.y
 	_check(x_alle > float(_ex._bx1) + 1.0, "OG-Beute steht rechts neben dem EG (x %.2f)" % x_alle)
-	_check(absf(y_alle - 0.8) < 0.3, "OG-Beute bleibt auf Tischhöhe, nicht gestapelt (y %.2f)" % y_alle)
+	_check(absf(y_alle - (y_gestapelt - hub.y)) < 0.01, "OG-Beute liegt in der Alle-Ansicht ohne Etagenhub auf ihrer Platte (y %.2f)" % y_alle)
 	_ex._on_floor_pick("eg")
 	_check(not _ex._alle_ansicht, "EG schaltet zurück auf gestapelt")
 	_check(beute.position.y > 2.0, "OG-Beute ist nach dem Zurückschalten wieder oben (y %.2f)" % beute.position.y)

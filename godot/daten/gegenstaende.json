@@ -230,7 +230,8 @@
   "unter": "",
   "gewicht": 5,
   "groesse": "mittel",
-  "icon": "geldkassette"
+  "icon": "geldkassette",
+  "modell": "res://assets/moebel/polyhaven_lite/Dekoration/treasure_chest.glb"
  },
  "pergamente": {
   "name": "beute.pergamente.name",

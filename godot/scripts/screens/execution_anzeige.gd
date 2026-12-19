@@ -328,9 +328,12 @@ func _sync_beute() -> void:
 		var l: Dictionary = sim.loot[lid]
 		if l.get("leer", false):
 			continue  # Dekoobjekt: bleibt als Möbelstück stehen
-		var n: MeshInstance3D = _loot_nodes[lid]
+		if _paint_nodes.has(lid):
+			continue  # Gemälde an der Wand: eigene Anzeige über _paint_nodes
 		if _auf_platte.has(lid):
 			_auf_platte[lid].visible = l.state == "ROOM"
+			continue  # Beute auf der Platte: nur das Modell zählt
+		var n: MeshInstance3D = _loot_nodes[lid]
 		if l.state == "ROOM":
 			# Wie im Original: Beute steckt im Objekt (Kasse, Wertschrank), es schwebt nichts im Raum
 			n.visible = false
@@ -397,7 +400,9 @@ func _sync_bearbeitung() -> void:
 		var on_id := str(c.plan[c.idx].get("on", ""))
 		for lid in sim.loot:
 			if str(sim.loot[lid].get("id", "")) == on_id and sim.loot[lid].state == "ROOM" and not sim.loot[lid].get("leer", false):
-				_loot_nodes[lid].scale = Vector3.ONE * (1.0 + 0.15 * absf(sin(t_now * 10.0)))
+				var knoten: Node3D = _loot_nodes.get(lid, _auf_platte.get(lid))
+				if knoten:
+					knoten.scale = Vector3.ONE * (1.0 + 0.15 * absf(sin(t_now * 10.0)))
 
 func _alarm_light(delta: float) -> void:
 	if not sim.alarm_active:

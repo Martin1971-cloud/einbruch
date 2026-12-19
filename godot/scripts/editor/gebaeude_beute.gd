@@ -52,9 +52,26 @@ static func setze(d: Dictionary, feld: Vector2i, zeichen: String, item_id: Strin
 	if item.kat == "deko" and not zeichen in GameData.DEKO_AUF_KACHEL.get(item.unter, []):
 		return "editor.deko_nicht_auf_kachel"
 	var eintrag := {"id": item_id, "name": item.name, "kat": item.kat, "pos": [feld.x, feld.y], "value": wert, "weight": item.gewicht, "size": item.groesse}
+	# Gemälde hängen an der Wand: die 3D-Welt braucht das Kennzeichen, sonst wird es als Würfel gebaut
+	if item.unter == "gemaelde":
+		eintrag["wall"] = true
+	if not deko and not d.get("bild_unter", {}).has(item_id):
+		var platte := _platte_unter(d, feld)
+		if platte != "":
+			d.get_or_add("bild_unter", {})[item_id] = platte
 	if deko:
 		eintrag["leer"] = true
 	d.get_or_add("loot", []).append(eintrag)
+	return ""
+
+
+## Möbeltyp mit Platte, der das Feld belegt. Leer, wenn auf dem Feld keine Platte liegt.
+static func _platte_unter(d: Dictionary, feld: Vector2i) -> String:
+	for o in d.get("moebel", []):
+		if feld in GebaeudeMoebel.belegt(o):
+			var typ: String = GameData.MOEBEL_TYP_FUER_CODE.get(o.code, "")
+			if typ in GameData.PLATTEN_TYPEN:
+				return typ
 	return ""
 
 

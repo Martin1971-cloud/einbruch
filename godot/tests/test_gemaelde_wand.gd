@@ -18,6 +18,7 @@ func _init() -> void:
 
 	_pruefe("Ohne Wand lässt sich kein Gemälde setzen", GebaeudeBeute.setze(daten, mitten, "N", "landschaft", 1000) == "editor.beute_nur_wand")
 	_pruefe("An der Wand lässt sich ein Gemälde setzen", GebaeudeBeute.setze(daten, links, "N", "landschaft", 1000) == "")
+	_pruefe("Das Gemälde wird als Wandobjekt gespeichert", daten.loot[-1].get("wall", false) == true)
 	_pruefe("Die Wand links zeigt nach Osten, in den Raum", GebaeudeBeute.wand_blick(daten, links) == "ost")
 	_pruefe("Ohne Wand gibt es keine Blickrichtung", GebaeudeBeute.wand_blick(daten, mitten) == "")
 
