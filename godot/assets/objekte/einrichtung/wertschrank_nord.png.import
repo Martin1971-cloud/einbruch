@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clxtx8624uiir"
-path="res://.godot/imported/stahlschrank.png-191dca0d42988daa5d5bb8c698863148.ctex"
+uid="uid://nbfns3xs47mf"
+path="res://.godot/imported/wertschrank_nord.png-b19ecb7f898b2231fa1801bc1a7d46cb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/einrichtung/stahlschrank.png"
-dest_files=["res://.godot/imported/stahlschrank.png-191dca0d42988daa5d5bb8c698863148.ctex"]
+source_file="res://assets/objekte/einrichtung/wertschrank_nord.png"
+dest_files=["res://.godot/imported/wertschrank_nord.png-b19ecb7f898b2231fa1801bc1a7d46cb.ctex"]
 
 [params]
 

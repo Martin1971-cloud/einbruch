@@ -22,6 +22,7 @@ const PUNKT_FARBE := Color(0.95, 0.8, 0.2)
 const BEUTE_FARBE := Color(0.85, 0.25, 0.85)
 ## Der Pfeil zeigt die Blickrichtung eines gedrehten Möbels. Weiß, damit er auf Holz und Mauer lesbar bleibt.
 const PFEIL_FARBE := Color.WHITE
+const PFEIL_RAND_FARBE := Color.BLACK
 
 var zeilen: Array = []
 var von := 0
@@ -117,8 +118,12 @@ func _draw() -> void:
 		var spitze := (pfeil[1] - Vector2(0, von)) * FELD
 		var richtung := (spitze - start).normalized()
 		var seite := Vector2(-richtung.y, richtung.x) * 5.0
+		var kopf := PackedVector2Array([spitze, spitze - richtung * 12.0 + seite * 1.4, spitze - richtung * 12.0 - seite * 1.4])
+		# Dunkler Rand, damit der weiße Pfeil auch auf hellem Boden und Holz zu sehen ist.
+		draw_line(start, spitze, PFEIL_RAND_FARBE, 7.0)
 		draw_line(start, spitze, PFEIL_FARBE, 4.0)
-		draw_colored_polygon(PackedVector2Array([spitze, spitze - richtung * 12.0 + seite * 1.4, spitze - richtung * 12.0 - seite * 1.4]), PFEIL_FARBE)
+		draw_colored_polygon(kopf, PFEIL_FARBE)
+		draw_polyline(PackedVector2Array([kopf[0], kopf[1], kopf[2], kopf[0]]), PFEIL_RAND_FARBE, 2.0)
 
 
 ## Anfang und Spitze des Blickpfeils in Feldern, vom Mittelpunkt der Grundfläche aus. Die Länge folgt der kleineren Seite,
