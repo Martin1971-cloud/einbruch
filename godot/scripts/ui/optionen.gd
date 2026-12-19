@@ -31,20 +31,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UI.card_style(Color(0.06, 0.08, 0.13, 0.98)))
-	card.custom_minimum_size = Vector2(520, 0)
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	add_child(card)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	card.add_child(box)
+	var box := UI.karte_mitte(self, 520, 0, 14)
 	var head := HBoxContainer.new()
 	head.add_child(UI.label(Texte.t("optionen.titel"), 22, Color(0.97, 0.82, 0.42)))
 	var sp := Control.new()

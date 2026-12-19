@@ -103,6 +103,25 @@ static func backdrop(path := "res://assets/art/bg_default.jpg") -> TextureRect:
 	return tr
 
 
+## Abgedunkelte Vollbildfläche mit einer Karte in der Mitte. Gibt die Box zurück, in die der Inhalt kommt.
+static func karte_mitte(fenster: Control, breite: float, hoehe: float, abstand: int) -> VBoxContainer:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fenster.add_child(dim)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", card_style(Color(0.06, 0.08, 0.13, 0.98)))
+	card.custom_minimum_size = Vector2(breite, hoehe)
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	fenster.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", abstand)
+	card.add_child(box)
+	return box
+
+
 static func card_style(color := Color(0.07, 0.1, 0.16, 0.72)) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color
