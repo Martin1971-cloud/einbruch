@@ -37,6 +37,7 @@ var _vorschau_name: Label
 var _aktion_liste: Array = []
 var _markiert := OHNE_FELD
 var _neu_dialog: AcceptDialog
+var _grund_dialog: AcceptDialog
 var _legende: HFlowContainer
 var _neu_id: LineEdit
 var _neu_breite: SpinBox
@@ -72,6 +73,12 @@ func _ready() -> void:
 	neu.tooltip_text = Texte.t("editor.tipp_neu")
 	kopf.add_child(neu)
 	_baue_neu_dialog()
+	_baue_grund_dialog()
+	var grund := Button.new()
+	grund.text = Texte.t("editor.grundflaeche_oeffnen")
+	grund.tooltip_text = Texte.t("editor.tipp_grundflaeche")
+	grund.pressed.connect(_grundflaeche_oeffnen)
+	kopf.add_child(grund)
 	kopf.add_child(VSeparator.new())
 	for verlauf in [["editor.rueckgaengig", _rueckgaengig, "editor.tipp_rueckgaengig"], ["editor.wiederholen", _wiederholen, "editor.tipp_wiederholen"]]:
 		var knopf := Button.new()
@@ -88,33 +95,13 @@ func _ready() -> void:
 	pruefen.tooltip_text = Texte.t("editor.tipp_pruefen")
 	kopf.add_child(pruefen)
 	_meldung = Label.new()
-	kopf.add_child(_meldung)
-	var rand := HBoxContainer.new()
-	_wurzel.add_child(rand)
-	for seite in ["editor.links", "editor.oben", "editor.rechts", "editor.unten"]:
-		var beschriftung := Label.new()
-		beschriftung.text = Texte.t(seite)
-		rand.add_child(beschriftung)
-		var feld := SpinBox.new()
-		feld.min_value = -20
-		feld.max_value = 20
-		_rand.append(feld)
-		rand.add_child(feld)
-	var anwenden := Button.new()
-	anwenden.text = Texte.t("editor.grundflaeche")
-	anwenden.pressed.connect(_grundflaeche_anwenden)
-	rand.add_child(anwenden)
-	_groesse_info = Label.new()
-	rand.add_child(_groesse_info)
-	var zeile_info := HBoxContainer.new()
-	_wurzel.add_child(zeile_info)
 	_info = Label.new()
-	zeile_info.add_child(_info)
 	var spalte := VBoxContainer.new()
 	spalte.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_wurzel.add_child(spalte)
 	_aktionsleiste = HFlowContainer.new()
 	spalte.add_child(_aktionsleiste)
+	_aktionsleiste.add_child(_info)
 	_aktion_knopf = Button.new()
 	_aktion_knopf.text = Texte.t("editor.aktion_waehlen")
 	_aktion_knopf.tooltip_text = Texte.t("editor.tipp_aktion")
@@ -150,6 +137,7 @@ func _ready() -> void:
 	wert_etikett.text = Texte.t("editor.beute_wert_label")
 	_aktionsleiste.add_child(wert_etikett)
 	_aktionsleiste.add_child(_beute_wert)
+	_aktionsleiste.add_child(_meldung)
 	var mitte := CenterContainer.new()
 	mitte.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spalte.add_child(mitte)
@@ -888,6 +876,35 @@ func _tuer_liste_anpassen(d: Dictionary, feld: Vector2i, alt: String, neu: Strin
 			if Sim._v2i(liste[i].pos) == feld:
 				liste.remove_at(i)
 	d["doors"] = liste
+
+
+## Dialog für die Grundfläche: Felder je Seite hinzufügen oder abschneiden. Bestätigt wird mit dem Knopf unten.
+func _baue_grund_dialog() -> void:
+	_grund_dialog = AcceptDialog.new()
+	_grund_dialog.title = Texte.t("editor.grundflaeche_titel")
+	_grund_dialog.ok_button_text = Texte.t("editor.grundflaeche")
+	_grund_dialog.confirmed.connect(_grundflaeche_anwenden)
+	add_child(_grund_dialog)
+	var zeilen := VBoxContainer.new()
+	_grund_dialog.add_child(zeilen)
+	_groesse_info = Label.new()
+	zeilen.add_child(_groesse_info)
+	var rand := HBoxContainer.new()
+	zeilen.add_child(rand)
+	for seite in ["editor.links", "editor.oben", "editor.rechts", "editor.unten"]:
+		var beschriftung := Label.new()
+		beschriftung.text = Texte.t(seite)
+		rand.add_child(beschriftung)
+		var feld := SpinBox.new()
+		feld.min_value = -20
+		feld.max_value = 20
+		_rand.append(feld)
+		rand.add_child(feld)
+
+
+func _grundflaeche_oeffnen() -> void:
+	_aktualisiere_groesse()
+	_grund_dialog.popup_centered()
 
 
 ## Grundfläche um die eingetragenen Felder je Seite ändern. Bei Fehler bleibt die Datei unverändert.
