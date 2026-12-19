@@ -121,6 +121,7 @@ func _baue_aktionsleiste(spalte: VBoxContainer) -> void:
 	_beute_wert.step = 100
 	_beute_wert.value = 1000
 	_beute_wert.tooltip_text = Texte.t("editor.tipp_beute_wert")
+	_beute_wert.value_changed.connect(_wert_geaendert)
 	var wert_etikett := Label.new()
 	wert_etikett.text = Texte.t("editor.beute_wert_label")
 	_aktionsleiste.add_child(wert_etikett)
@@ -523,10 +524,27 @@ func _aktion_gewaehlt(nr: int) -> void:
 ## Auswahl: Das Feld wird markiert und sein Inhalt steht in der Infozeile.
 func _waehle(feld: Vector2i) -> void:
 	_markiert = feld
+	_zeige_wert(feld)
 	_zeige_aktionen(feld)
 	_ansicht.auswahl = feld
 	_ansicht.queue_redraw()
 	_info.text = _beschreibe_feld(feld) if feld != OHNE_FELD else ""
+
+
+## Zeigt den Wert des Gegenstands auf dem Feld in der Leiste. Ohne Beute bleibt der Wert für den nächsten Gegenstand stehen.
+func _zeige_wert(feld: Vector2i) -> void:
+	var eintrag := GebaeudeBeute.eintrag_bei(_daten, feld)
+	if not eintrag.is_empty() and not eintrag.get("leer", false):
+		_beute_wert.set_value_no_signal(int(eintrag.value))
+
+
+## Ändert den Wert des markierten Gegenstands. Deko hat keinen Wert, daher bleibt sie unverändert.
+func _wert_geaendert(neu: float) -> void:
+	var eintrag := GebaeudeBeute.eintrag_bei(_daten, _markiert)
+	if eintrag.is_empty() or eintrag.get("leer", false) or int(eintrag.value) == int(neu):
+		return
+	_fuehre_aus(_markiert, _aktion(_markiert, "beute_wert", "", Texte.t("editor.aktion_beute_wert") % int(neu), {"wert": int(neu)}))
+	_waehle(_markiert)
 
 
 func _beschreibe_feld(feld: Vector2i) -> String:
@@ -611,7 +629,6 @@ func _aktionen(feld: Vector2i) -> Array:
 			deko = _beute_gruppen(feld, true)
 	elif traegt:
 		aendern.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
-		aendern.append(_aktion(feld, "beute_wert", "", Texte.t("editor.aktion_beute_wert") % int(_beute_wert.value), {"wert": int(_beute_wert.value)}))
 	var baum := []
 	if not bauteile.is_empty():
 		baum.append(_gruppe("editor.gruppe_bauteile", bauteile))
