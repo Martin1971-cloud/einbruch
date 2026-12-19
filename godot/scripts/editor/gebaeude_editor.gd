@@ -59,8 +59,8 @@ func _ready() -> void:
 	_fuelle_auswahl()
 	_auswahl.item_selected.connect(func(i: int): _lade(_auswahl.get_item_text(i)))
 	kopf.add_child(_auswahl)
-	_etagen_knoepfe = HBoxContainer.new()
-	kopf.add_child(_etagen_knoepfe)
+	# Drei Gruppen: Datei (Speichern, Neu), Bearbeiten (Rückgängig, Wiederholen), Ansicht (Etagen, Prüfen)
+	kopf.add_child(VSeparator.new())
 	var speichern := Button.new()
 	speichern.text = Texte.t("editor.speichern")
 	speichern.pressed.connect(_speichern)
@@ -72,17 +72,21 @@ func _ready() -> void:
 	neu.tooltip_text = Texte.t("editor.tipp_neu")
 	kopf.add_child(neu)
 	_baue_neu_dialog()
-	var pruefen := Button.new()
-	pruefen.text = Texte.t("editor.pruefen")
-	pruefen.pressed.connect(_pruefen)
-	pruefen.tooltip_text = Texte.t("editor.tipp_pruefen")
-	kopf.add_child(pruefen)
+	kopf.add_child(VSeparator.new())
 	for verlauf in [["editor.rueckgaengig", _rueckgaengig, "editor.tipp_rueckgaengig"], ["editor.wiederholen", _wiederholen, "editor.tipp_wiederholen"]]:
 		var knopf := Button.new()
 		knopf.text = Texte.t(verlauf[0])
 		knopf.pressed.connect(verlauf[1])
 		knopf.tooltip_text = Texte.t(verlauf[2])
 		kopf.add_child(knopf)
+	kopf.add_child(VSeparator.new())
+	_etagen_knoepfe = HBoxContainer.new()
+	kopf.add_child(_etagen_knoepfe)
+	var pruefen := Button.new()
+	pruefen.text = Texte.t("editor.pruefen")
+	pruefen.pressed.connect(_pruefen)
+	pruefen.tooltip_text = Texte.t("editor.tipp_pruefen")
+	kopf.add_child(pruefen)
 	_meldung = Label.new()
 	kopf.add_child(_meldung)
 	var rand := HBoxContainer.new()
@@ -447,14 +451,32 @@ func _bild_fuer(feld: Vector2i, kind: String, param: String) -> String:
 		"moebel":
 			return GameData.MOEBEL_BILD.get(GameData.MOEBEL_TYP_FUER_CODE[param], {}).get("sued", "")
 		"beute_setzen":
-			var icon: String = GameData.ITEMS.get(param, {}).get("icon", "")
-			return "res://assets/icons/loot/%s.png" % icon if icon != "" else ""
+			var it: Dictionary = GameData.ITEMS.get(param, {})
+			if it.get("icon", "") != "":
+				return "res://assets/icons/loot/%s.png" % it.icon
+			if it.kat == "deko":
+				return GameData.DEKO_BILD.get(it.unter, GameData.MOEBEL_BILD.get(it.unter, {}).get("sued", ""))
+			return ""
 		"zeichen":
-			return {"D": "res://assets/objekte/zustand/2d/tuer_zu.png", "F": "res://assets/objekte/zustand/2d/fenster_intakt.png", "W": GameData.WAND_BILD}.get(param, "")
+			# Löschen zeigt das Bauteil, das dort steht.
+			var zeichen := _zeichen_bei(feld) if param == "." else param
+			return {"D": "res://assets/objekte/zustand/2d/tuer_zu.png", "F": "res://assets/objekte/zustand/2d/fenster_intakt.png", "W": GameData.WAND_BILD}.get(zeichen, "")
 		"eingang_setzen", "eingang":
 			return "res://assets/objekte/zustand/2d/tuer_zu.png"
-		"treppe_start", "treppe_ende":
-			return GameData.TREPPE_LAEUFER
+		"tuer_material":
+			return "res://assets/objekte/zustand/2d/stahltuer_zu.png" if param == "stahl" else "res://assets/objekte/zustand/2d/tuer_zu.png"
+		"fenster_sicher", "schalter":
+			return "res://assets/objekte/zustand/2d/fenster_intakt.png"
+		"fluchtwagen":
+			return "res://assets/icons/car.png"
+		"treppe_start", "treppe_entfernen":
+			return GameData.TREPPE_AUFWAERTS
+		"treppe_ende":
+			return GameData.TREPPE_ABWAERTS
+		"beute_entfernen", "beute_leer":
+			return _bild_fuer(feld, "beute_setzen", GebaeudeBeute.eintrag_bei(_daten, feld).get("id", ""))
+		"moebel_drehen", "moebel_entfernen":
+			return GameData.MOEBEL_BILD.get(GameData.MOEBEL_TYP_FUER_CODE[_zeichen_bei(feld)], {}).get("sued", "")
 	return ""
 
 

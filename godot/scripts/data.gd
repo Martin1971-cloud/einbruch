@@ -335,6 +335,9 @@ const TREPPE_BILD_STUFEN := 2
 const TREPPE_TRITTTIEFE := 0.3
 const TREPPE_GELAENDER_HOEHE := 0.9
 const TREPPE_LAEUFER := "res://assets/objekte/einrichtung/treppe_laeufer.png"
+## Vorschaubilder im Editor-Menü: Draufsicht mit Pfeil nach oben bzw. unten
+const TREPPE_AUFWAERTS := "res://assets/objekte/einrichtung/treppe_aufwaerts.png"
+const TREPPE_ABWAERTS := "res://assets/objekte/einrichtung/treppe_abwaerts.png"
 ## Bild für Wand im Editor-Menü (Mauerstein, wie die Wandtextur im Spiel)
 const WAND_BILD := "res://assets/tiles/mauer.png"
 ## Geländer: warmes Messing
@@ -382,6 +385,8 @@ const MOEBEL_BILD := {
 	"schrank_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/schrank_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/schrank_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/schrank_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/schrank_ost.png"},
 	"zeitung": {"sued": "res://assets/objekte/einrichtung/moebel_neu/zeitung_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/zeitung_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/zeitung_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/zeitung_ost.png"},
 }
+## Vorschaubild für Dekoration in Vitrinen und Tresoren, die kein Möbelbild haben. Die übrigen Dekotypen nehmen das Möbelbild.
+const DEKO_BILD := {"vitrine": "res://assets/objekte/zustand/2d/vitrine_zu.png", "safe": "res://assets/objekte/zustand/2d/safe_zu.png"}
 ## 3D-Bild des Tresors im geschlossenen Zustand (freigestellt, aufrecht stehend, Tür im Bild).
 const SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
 ## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
@@ -472,13 +477,13 @@ const ITEMS := {
 	"perlen": {"name": "beute.perlen.name", "kat": "schmuck", "unter": "", "gewicht": 1, "groesse": "klein", "icon": "perlenkette"},
 	"gemmen": {"name": "beute.gemmen.name", "kat": "schmuck", "unter": "", "gewicht": 1, "groesse": "klein", "icon": "gemme"},
 	"muenzen": {"name": "beute.muenzen.name", "kat": "metall", "unter": "muenzen", "gewicht": 3, "groesse": "mittel", "icon": "muenzsammlung"},
-	"muenzen_og": {"name": "beute.muenzen_og.name", "kat": "metall", "unter": "muenzen", "gewicht": 3, "groesse": "mittel"},
+	"muenzen_og": {"name": "beute.muenzen_og.name", "kat": "metall", "unter": "muenzen", "gewicht": 3, "groesse": "mittel", "icon": "muenzsammlung"},
 	"goldbarren": {"name": "beute.goldbarren.name", "kat": "metall", "unter": "", "gewicht": 6, "groesse": "mittel", "icon": "goldbarren"},
 	"uhren": {"name": "beute.uhren.name", "kat": "schmuck", "unter": "", "gewicht": 3, "groesse": "mittel", "icon": "uhr"},
 	"besteck": {"name": "beute.besteck.name", "kat": "metall", "unter": "", "gewicht": 4, "groesse": "mittel", "icon": "silbergeschirr"},
 	"kassette": {"name": "beute.kassette.name", "kat": "bargeld", "unter": "", "gewicht": 5, "groesse": "mittel", "icon": "geldkassette"},
 	"pergamente": {"name": "beute.pergamente.name", "kat": "kunst", "unter": "", "gewicht": 2, "groesse": "mittel", "icon": "pergamente"},
-	"tresor": {"name": "beute.tresor.name", "kat": "bargeld", "unter": "", "gewicht": 6, "groesse": "mittel"},
+	"tresor": {"name": "beute.tresor.name", "kat": "bargeld", "unter": "", "gewicht": 6, "groesse": "mittel", "icon": "geldkassette"},
 }
 
 

@@ -1,0 +1,4 @@
+Treppen-Vorschau im Editor (treppe_aufwaerts.png, treppe_abwaerts.png):
+Grundlage ist "Wooden Stairs" von OpenGameArt, Lizenz CC0 1.0 (gemeinfrei),
+https://opengameart.org/content/wooden-stairs (hochgeladen von Nutzer "bier").
+Die Pfeile sind eigene Ergänzung. Abwärts ist die Vorlage gespiegelt.
