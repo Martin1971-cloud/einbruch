@@ -220,6 +220,16 @@ const TABELLE := {
 		"editor.grundflaeche": "Grundfläche anwenden",
 		"editor.grundflaeche_oeffnen": "Grundfläche…",
 		"editor.grundflaeche_titel": "Grundfläche der Karte",
+		"editor.flaechen_titel": "Flächen des Gebäudes",
+		"editor.flaeche_boden": "Welcher Boden liegt im Gebäude?",
+		"editor.flaeche_vorplatz": "Welches Pflaster liegt vor dem Haus?",
+		"editor.flaeche_aussen": "Welche Außenwand hat das Gebäude?",
+		"editor.flaeche_wand": "Welche Innenwand hat das Gebäude?",
+		"editor.flaeche_standard": "Standard",
+		"editor.flaeche_gesetzt": "Fläche geändert.",
+		"editor.flaeche_falsch": "Diese Kachel passt nicht zu dieser Fläche.",
+		"editor.flaeche_unbekannt": "Unbekannte Fläche.",
+		"editor.tipp_flaeche": "Die Wahl steht in der Gebäudedatei. Standard heißt: keine Angabe, im Spiel gilt die Vorgabe.",
 		"editor.tipp_grundflaeche": "Karte an allen vier Seiten vergrößern oder verkleinern.",
 		"editor.grundflaeche_neu": "Grundfläche geändert",
 		"editor.groesse_karte": "Karte %d × %d Felder",
@@ -238,9 +248,8 @@ const TABELLE := {
 		"editor.neu_vorhanden": "%s gibt es schon",
 		"editor.neu_angelegt": "%s angelegt",
 		"editor.aktion_beute_entfernen": "Beute entfernen",
-		"editor.aktion_leer_an": "Als leer markieren",
 		"editor.aktion_beute_wert": "Beutewert auf %d € setzen",
-		"editor.aktion_leer_aus": "Als voll markieren",
+		"editor.deko_nur_deko": "Als Deko kann nur ein Deko-Gegenstand stehen.",
 		"editor.beute_feld": "Auf diesem Feld liegt keine Beute.",
 		"editor.beute_belegt": "Hier liegt schon eine Beute.",
 		"editor.beute_doppelt": "Diese Beute gibt es schon in diesem Gebäude.",
@@ -1353,6 +1362,16 @@ const TABELLE := {
 		"editor.grundflaeche": "Apply footprint",
 		"editor.grundflaeche_oeffnen": "Footprint…",
 		"editor.grundflaeche_titel": "Map footprint",
+		"editor.flaechen_titel": "Surfaces of the building",
+		"editor.flaeche_boden": "Which floor is inside the building?",
+		"editor.flaeche_vorplatz": "Which paving lies in front of the building?",
+		"editor.flaeche_aussen": "Which outer wall does the building have?",
+		"editor.flaeche_wand": "Which inner wall does the building have?",
+		"editor.flaeche_standard": "Default",
+		"editor.flaeche_gesetzt": "Surface changed.",
+		"editor.flaeche_falsch": "This tile does not fit this surface.",
+		"editor.flaeche_unbekannt": "Unknown surface.",
+		"editor.tipp_flaeche": "The choice is stored in the building file. Default means no entry; the game then uses its default.",
 		"editor.tipp_grundflaeche": "Enlarge or shrink the map on all four sides.",
 		"editor.grundflaeche_neu": "Footprint changed",
 		"editor.groesse_karte": "Map %d × %d fields",
@@ -1371,9 +1390,8 @@ const TABELLE := {
 		"editor.neu_vorhanden": "%s already exists",
 		"editor.neu_angelegt": "%s created",
 		"editor.aktion_beute_entfernen": "Remove loot",
-		"editor.aktion_leer_an": "Mark as empty",
 		"editor.aktion_beute_wert": "Set loot value to %d €",
-		"editor.aktion_leer_aus": "Mark as holding loot",
+		"editor.deko_nur_deko": "Only a decoration item can stand as decoration.",
 		"editor.beute_feld": "No loot can lie on this tile.",
 		"editor.beute_belegt": "There is already loot here.",
 		"editor.beute_doppelt": "This loot already exists in this building.",
@@ -2323,6 +2341,18 @@ static func t(schluessel: String) -> String:
 	var tab: Dictionary = TABELLE.get(sprache, TABELLE["de"])
 	if tab.has(schluessel):
 		return str(tab[schluessel])
+	var aus_datei: Dictionary = aus_gebaeuden.get(sprache, aus_gebaeuden["de"])
+	if aus_datei.has(schluessel):
+		return str(aus_datei[schluessel])
 	if TABELLE["de"].has(schluessel):
 		return str(TABELLE["de"][schluessel])
 	return schluessel
+
+
+## Texte aus den Gebäudedateien (Abschnitt namen). Sie ergänzen die Tabelle, ein Schlüssel steht nur einmal.
+static var aus_gebaeuden := {"de": {}, "en": {}}
+
+
+static func ergaenze(schluessel: String, de: String, en: String) -> void:
+	aus_gebaeuden["de"][schluessel] = de
+	aus_gebaeuden["en"][schluessel] = en

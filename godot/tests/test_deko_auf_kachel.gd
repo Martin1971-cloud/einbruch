@@ -47,7 +47,7 @@ func _setze(basis: Dictionary, feld: Vector2i, zeichen: String, id: String) -> S
 	var kopie: Dictionary = basis.duplicate(true)
 	var zeile := String(kopie.map[feld.y])
 	kopie.map[feld.y] = zeile.substr(0, feld.x) + zeichen + zeile.substr(feld.x + 1)
-	return GebaeudeBeute.setze(kopie, feld, zeichen, id, 0)
+	return GebaeudeBeute.setze(kopie, feld, zeichen, id, 0, true)
 
 
 func _feld_mit(daten: Dictionary, zeichen: String) -> Vector2i:

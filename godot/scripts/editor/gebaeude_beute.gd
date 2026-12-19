@@ -1,6 +1,6 @@
 class_name GebaeudeBeute
 extends RefCounted
-## Beute in der Gebäudedatei. Ein Eintrag liegt auf einem Feld. Ist "leer" gesetzt, hat das Objekt dort keine Beute.
+## Beute in der Gebäudedatei. Ein Eintrag liegt auf einem Feld. Ist "leer" gesetzt, ist der Gegenstand Deko: ohne Wert, nicht mitnehmbar.
 ## Name, Kategorie, Gewicht und Größe kommen aus GameData.ITEMS; Wert legt der Editor fest.
 
 ## Auf diesen Zeichen liegt keine Beute: außen, Wand, Tür und Fenster.
@@ -34,8 +34,9 @@ static func eintrag_bei(d: Dictionary, feld: Vector2i) -> Dictionary:
 	return {}
 
 
-## Setzt eine Beuteart auf das Feld. Deko-Arten sind von Anfang an leer, alle anderen tragen Beute.
-static func setze(d: Dictionary, feld: Vector2i, zeichen: String, item_id: String, wert: int) -> String:
+## Setzt einen Gegenstand auf das Feld. Als Beute (deko false) hat er den Wert und ist mitnehmbar.
+## Als Deko (deko true) hat er keinen Wert und ist nicht mitnehmbar; dann muss es ein Deko-Gegenstand sein.
+static func setze(d: Dictionary, feld: Vector2i, zeichen: String, item_id: String, wert: int, deko: bool = false) -> String:
 	if zeichen == "" or zeichen in OHNE_BEUTE:
 		return "editor.beute_feld"
 	if not eintrag_bei(d, feld).is_empty():
@@ -44,12 +45,14 @@ static func setze(d: Dictionary, feld: Vector2i, zeichen: String, item_id: Strin
 		if l.id == item_id:
 			return "editor.beute_doppelt"
 	var item: Dictionary = GameData.ITEMS[item_id]
+	if deko and item.kat != "deko":
+		return "editor.deko_nur_deko"
 	if item.unter == "gemaelde" and wand_blick(d, feld) == "":
 		return "editor.beute_nur_wand"
 	if item.kat == "deko" and not zeichen in GameData.DEKO_AUF_KACHEL.get(item.unter, []):
 		return "editor.deko_nicht_auf_kachel"
 	var eintrag := {"id": item_id, "name": item.name, "kat": item.kat, "pos": [feld.x, feld.y], "value": wert, "weight": item.gewicht, "size": item.groesse}
-	if item.kat == "deko":
+	if deko:
 		eintrag["leer"] = true
 	d.get_or_add("loot", []).append(eintrag)
 	return ""
@@ -68,16 +71,4 @@ static func setze_wert(d: Dictionary, feld: Vector2i, wert: int) -> String:
 	if eintrag.is_empty():
 		return "editor.beute_keine"
 	eintrag["value"] = wert
-	return ""
-
-
-## Schaltet "leer" um: leer heißt, das Objekt hat keine Beute.
-static func leer_umschalten(d: Dictionary, feld: Vector2i) -> String:
-	var eintrag := eintrag_bei(d, feld)
-	if eintrag.is_empty():
-		return "editor.beute_keine"
-	if eintrag.get("leer", false):
-		eintrag.erase("leer")
-	else:
-		eintrag["leer"] = true
 	return ""

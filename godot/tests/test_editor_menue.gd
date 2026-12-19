@@ -31,8 +31,8 @@ func _init() -> void:
 	_pruefe("Kunst enthält die Untergruppe Gemälde mit dem Hafenbild", _blatt(gemaelde.get("kinder", []), Texte.t(GameData.ITEMS.gemaelde.name)))
 	_pruefe("Keine Beute steht direkt in der Gruppe Beute", _direkte_blaetter(beute.get("kinder", [])).is_empty())
 	var einrichtung := _gruppe(baum_boden, Texte.t("editor.gruppe_einrichtung"))
-	_pruefe("Dekoration steht unter Einrichtung", not _gruppe(einrichtung.get("kinder", []), Texte.t("editor.kat_deko")).is_empty())
-	_pruefe("Dekoration steht nicht unter Beute", _gruppe(beute.get("kinder", []), Texte.t("editor.kat_deko")).is_empty())
+	_pruefe("Dekoration ist eine eigene Wahl neben Beute, nicht unter Einrichtung", _gruppe(einrichtung.get("kinder", []), Texte.t("editor.kat_deko")).is_empty() and not _gruppe(baum_boden, Texte.t("editor.kat_deko")).is_empty())
+	_pruefe("Beute enthält alle Gegenstände, also auch die Deko-Gegenstände", not _gruppe(beute.get("kinder", []), Texte.t("editor.kat_deko")).is_empty())
 
 	var kategorien := {}
 	for id in GameData.ITEMS:

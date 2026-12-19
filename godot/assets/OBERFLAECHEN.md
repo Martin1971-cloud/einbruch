@@ -24,7 +24,7 @@ Gebäude verweisen nur auf diese IDs (`oberflaeche` je Ziel). Der Test `tests/te
 | mauer | wand | mauer.png | Standard im Grundriss |
 | wand_quader | wand | aussen_quader.png (gleiche Datei wie aussen_quader) | im Spiel (Kuriositätenladen, Innenseite der Vorderwand über `wand_vorn`) |
 | fenster | fenster | fenster.png | Standard im Grundriss |
-| rasen | aussen | rasen.png | Standard im Grundriss (außen) |
+| rasen | gelaende | rasen.png | Standard im Grundriss (außen) |
 
 | aussen_backstein | aussen | aussen_backstein.png | im Spiel (Kiosk) |
 | aussen_quader | aussen | aussen_quader.png | im Spiel (Juwelier) |

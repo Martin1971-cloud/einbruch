@@ -13,6 +13,7 @@ const MENU_BILD_BREITE := 24
 const VORSCHAU_BREITE := 200
 const MENU_BREITE := 340
 const MENU_HOEHE := 560
+const FLAECHEN_BREITE := 240
 const LEGENDE_ZEICHEN := [".", "o", "W", "D", "F", "T", "H", "K", "C", "S"]
 const FARBE_SPERRE := Color(0.95, 0.25, 0.25)
 
@@ -38,6 +39,7 @@ var _aktion_liste: Array = []
 var _markiert := OHNE_FELD
 var _neu_dialog: AcceptDialog
 var _grund_dialog: AcceptDialog
+var _flaechen: Dictionary = {}
 var _legende: HFlowContainer
 var _neu_id: LineEdit
 var _neu_breite: SpinBox
@@ -138,15 +140,19 @@ func _ready() -> void:
 	_aktionsleiste.add_child(wert_etikett)
 	_aktionsleiste.add_child(_beute_wert)
 	_aktionsleiste.add_child(_meldung)
-	var mitte := CenterContainer.new()
+	var mitte := HBoxContainer.new()
 	mitte.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spalte.add_child(mitte)
+	mitte.add_child(_baue_flaechen_rahmen())
+	var zentrum := CenterContainer.new()
+	zentrum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mitte.add_child(zentrum)
 	_ansicht = GrundrissAnsicht.new()
 	_ansicht.feld_geklickt.connect(_waehle)
 	_ansicht.feld_rechtsgeklickt.connect(_rechtsklick)
 	_ansicht.feld_verschoben.connect(_verschieben_gewaehlt)
 	_ansicht.beschreibe = _beschreibe_feld
-	mitte.add_child(_ansicht)
+	zentrum.add_child(_ansicht)
 	_baue_legende()
 	# Beim Start steht die Überschrift in der Auswahl, angezeigt wird trotzdem das erste Gebäude.
 	if _auswahl.item_count > 1:
@@ -300,6 +306,7 @@ func _lade(zid: String) -> void:
 	_waehle(OHNE_FELD)
 	_baue_etagen_knoepfe()
 	_zeige_etage(0)
+	_zeige_flaechen()
 	_aktualisiere_groesse()
 	_meldung.text = Texte.t("editor.geladen") % zid
 
@@ -461,7 +468,7 @@ func _bild_fuer(feld: Vector2i, kind: String, param: String) -> String:
 			return _treppen_bild()
 		"treppe_ende":
 			return GameData.TREPPE_ABWAERTS if _treppen_bild() == GameData.TREPPE_AUFWAERTS else GameData.TREPPE_AUFWAERTS
-		"beute_entfernen", "beute_leer", "beute_wert":
+		"beute_entfernen", "beute_wert":
 			return _bild_fuer(feld, "beute_setzen", GebaeudeBeute.eintrag_bei(_daten, feld).get("id", ""))
 		"moebel_drehen", "moebel_entfernen":
 			return GameData.MOEBEL_BILD.get(GameData.MOEBEL_TYP_FUER_CODE[_zeichen_bei(feld)], {}).get("sued", "")
@@ -606,15 +613,10 @@ func _aktionen(feld: Vector2i) -> Array:
 		bauteile.append(_aktion(feld, "treppe_abbrechen", "", Texte.t("editor.aktion_treppe_abbrechen")))
 	if z == "T":
 		aendern.append(_aktion(feld, "treppe_entfernen", "", Texte.t("editor.aktion_treppe_entfernen")))
-	var dekoration := []
 	if z == ".":
 		var moebel := []
 		for code in GebaeudeMoebel.CODES:
-			var zeilen := _moebel_aktionen(feld, code)
-			if GameData.MOEBEL_KATEGORIE.get(code, "") == "dekoration":
-				dekoration.append_array(zeilen)
-			else:
-				moebel.append_array(zeilen)
+			moebel.append_array(_moebel_aktionen(feld, code))
 		einrichtung.append(_gruppe("editor.gruppe_moebel", moebel))
 	if z in GebaeudeMoebel.CODES:
 		aendern.append(_aktion(feld, "moebel_drehen", "", Texte.t("editor.aktion_moebel_drehen")))
@@ -632,19 +634,17 @@ func _aktionen(feld: Vector2i) -> Array:
 	if z == "W" or z == "D" or z == "F":
 		var art := Texte.t("editor.feld_aussentuer") if GebaeudeEingang.ist_eingang(_daten, feld) else _feldart(z)
 		aendern.append(_aktion(feld, "zeichen", ".", Texte.t("editor.aktion_loeschen") % art))
+	# Auf einem Objekt liegt entweder Beute (mit Wert, mitnehmbar) oder Deko (ohne Wert). Beide Listen zeigen jeden Gegenstand einmal.
 	var beute := []
+	var deko := []
 	if z != "" and not z in GebaeudeBeute.OHNE_BEUTE:
 		if GebaeudeBeute.eintrag_bei(_daten, feld).is_empty():
 			beute = _beute_gruppen(feld, false)
-			if z == ".":
-				for gruppe in _beute_gruppen(feld, true):
-					dekoration.append_array(gruppe.kinder)
+			if z == "." or z in GebaeudeMoebel.CODES:
+				deko = _beute_gruppen(feld, true)
 		else:
 			aendern.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
-			aendern.append(_aktion(feld, "beute_leer", "", Texte.t("editor.aktion_leer_aus" if GebaeudeBeute.eintrag_bei(_daten, feld).get("leer", false) else "editor.aktion_leer_an")))
 			aendern.append(_aktion(feld, "beute_wert", "", Texte.t("editor.aktion_beute_wert") % int(_beute_wert.value), {"wert": int(_beute_wert.value)}))
-	if not dekoration.is_empty():
-		einrichtung.append(_gruppe("editor.kat_deko", dekoration))
 	var baum := []
 	if not bauteile.is_empty():
 		baum.append(_gruppe("editor.gruppe_bauteile", bauteile))
@@ -652,6 +652,7 @@ func _aktionen(feld: Vector2i) -> Array:
 		baum.append(_gruppe("editor.gruppe_einrichtung", einrichtung))
 	if not beute.is_empty():
 		baum.append(_gruppe("editor.gruppe_beute", beute))
+	baum.append_array(deko)
 	if not aendern.is_empty():
 		baum.append(_gruppe("editor.gruppe_aendern", aendern))
 	return baum
@@ -674,16 +675,17 @@ func _gruppe(schluessel: String, kinder: Array) -> Dictionary:
 	return {"name": Texte.t(schluessel), "kinder": kinder}
 
 
-## Beute nach Kategorie und Untergruppe aus den Spieldaten. Beute ohne Untergruppe steht direkt unter der Kategorie.
-## Gegenstände mit oder ohne Dekoration (Kategorie deko), je nach Wunsch. Dekoration steht unter Einrichtung.
+## Gegenstände nach Kategorie und Untergruppe aus den Spieldaten. Ohne deko: alle Gegenstände (Beute).
+## Mit deko: nur Deko-Gegenstände, ohne Wert. Gegenstand ohne Untergruppe steht direkt unter der Kategorie.
 func _beute_gruppen(feld: Vector2i, deko: bool) -> Array:
 	var kategorien := {}
 	for id in GameData.ITEMS:
 		var it: Dictionary = GameData.ITEMS[id]
-		if (it.kat == "deko") != deko:
+		if deko and it.kat != "deko":
 			continue
 		var teil: Dictionary = kategorien.get_or_add(it.kat, {"direkt": [], "unter": {}})
-		var aktion := _aktion(feld, "beute_setzen", id, Texte.t(it.name), {"wert": int(_beute_wert.value)})
+		var zusatz := {"wert": 0, "deko": true} if deko else {"wert": int(_beute_wert.value), "deko": false}
+		var aktion := _aktion(feld, "beute_setzen", id, Texte.t(it.name), zusatz)
 		if it.unter == "":
 			teil.direkt.append(aktion)
 		else:
@@ -796,11 +798,9 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 		"fluchtwagen":
 			return GebaeudeFluchtwagen.setze(d, feld)
 		"beute_setzen":
-			return GebaeudeBeute.setze(d, feld, _zeichen_in(d, feld), a.param, int(a.get("wert", 0)))
+			return GebaeudeBeute.setze(d, feld, _zeichen_in(d, feld), a.param, int(a.get("wert", 0)), bool(a.get("deko", false)))
 		"beute_entfernen":
 			return GebaeudeBeute.entferne(d, feld)
-		"beute_leer":
-			return GebaeudeBeute.leer_umschalten(d, feld)
 		"beute_wert":
 			return GebaeudeBeute.setze_wert(d, feld, int(a.get("wert", 0)))
 		"eingang":
@@ -905,6 +905,53 @@ func _baue_grund_dialog() -> void:
 		rand.add_child(feld)
 
 
+## Rahmen links neben dem Grundriss: je Fläche des Gebäudes eine Frage mit der Auswahl darunter.
+func _baue_flaechen_rahmen() -> PanelContainer:
+	var rahmen := PanelContainer.new()
+	rahmen.custom_minimum_size = Vector2(FLAECHEN_BREITE, 0)
+	var zeilen := VBoxContainer.new()
+	rahmen.add_child(zeilen)
+	var titel := Label.new()
+	titel.text = Texte.t("editor.flaechen_titel")
+	zeilen.add_child(titel)
+	for rolle in GebaeudeOberflaeche.ROLLEN:
+		var frage := Label.new()
+		frage.text = Texte.t("editor.flaeche_" + rolle)
+		frage.autowrap_mode = TextServer.AUTOWRAP_WORD
+		zeilen.add_child(frage)
+		var wahl := OptionButton.new()
+		wahl.tooltip_text = Texte.t("editor.tipp_flaeche")
+		wahl.add_item(Texte.t("editor.flaeche_standard"))
+		wahl.set_item_metadata(0, "")
+		for id in GebaeudeOberflaeche.auswahl(rolle):
+			wahl.add_item(id)
+			wahl.set_item_metadata(wahl.item_count - 1, id)
+		wahl.item_selected.connect(func(i: int): _setze_flaeche(rolle, wahl.get_item_metadata(i)))
+		zeilen.add_child(wahl)
+		_flaechen[rolle] = wahl
+	return rahmen
+
+
+## Zeigt die Auswahl der vier Flächen für das geladene Gebäude. Fehlt eine Angabe, steht "Standard".
+func _zeige_flaechen() -> void:
+	var angaben: Dictionary = _daten.get("oberflaeche", {})
+	for rolle in _flaechen:
+		var wahl: OptionButton = _flaechen[rolle]
+		wahl.select(0)
+		_waehle_eintrag(wahl, str(angaben.get(rolle, "")))
+
+
+func _setze_flaeche(rolle: String, id: String) -> void:
+	var vorher := EditorVerlauf.kopie(_daten)
+	var fehler := GebaeudeOberflaeche.setze(_daten, rolle, id)
+	if fehler != "":
+		_meldung.text = Texte.t(fehler)
+		_zeige_flaechen()
+		return
+	_verlauf.merken(vorher)
+	_meldung.text = Texte.t("editor.flaeche_gesetzt")
+
+
 func _grundflaeche_oeffnen() -> void:
 	_aktualisiere_groesse()
 	_grund_dialog.popup_centered()
@@ -938,6 +985,7 @@ func _rueckgaengig() -> void:
 		return
 	_daten = _verlauf.rueckgaengig(_daten)
 	_zeige_etage(_etage)
+	_zeige_flaechen()
 
 
 func _wiederholen() -> void:
@@ -946,6 +994,7 @@ func _wiederholen() -> void:
 		return
 	_daten = _verlauf.wiederholen(_daten)
 	_zeige_etage(_etage)
+	_zeige_flaechen()
 
 
 ## Escape hebt die Auswahl auf. Strg+Z nimmt zurück, Strg+Y oder Strg+Umschalt+Z wiederholt.

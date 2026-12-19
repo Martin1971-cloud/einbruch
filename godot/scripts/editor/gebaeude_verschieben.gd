@@ -22,13 +22,7 @@ static func verschiebe(d: Dictionary, von: Vector2i, nach: Vector2i) -> String:
 	if fehler != "":
 		return fehler
 	var zeichen := String(d.map[nach.y]).substr(nach.x, 1) if nach.y >= 0 and nach.y < d.map.size() else ""
-	fehler = GebaeudeBeute.setze(d, nach, zeichen, beute.id, int(beute.value))
-	if fehler != "":
-		return fehler
-	# Setzen legt "leer" nur für Dekoration an; den alten Zustand übernehmen wir, damit er nicht verloren geht.
-	if bool(beute.get("leer", false)) != bool(GebaeudeBeute.eintrag_bei(d, nach).get("leer", false)):
-		return GebaeudeBeute.leer_umschalten(d, nach)
-	return ""
+	return GebaeudeBeute.setze(d, nach, zeichen, beute.id, int(beute.value), bool(beute.get("leer", false)))
 
 
 static func _moebel(d: Dictionary, moebel: Dictionary, nach: Vector2i) -> String:

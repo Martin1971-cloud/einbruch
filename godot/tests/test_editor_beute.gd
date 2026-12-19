@@ -17,7 +17,7 @@ func _init() -> void:
 	var deko_art := _unbenutzte_deko_art(d)
 
 	editor._waehle(frei)
-	var beute_angebote: Array = editor._aktion_liste.filter(func(a: Dictionary) -> bool: return a.kind == "beute_setzen")
+	var beute_angebote: Array = editor._aktion_liste.filter(func(a: Dictionary) -> bool: return a.kind == "beute_setzen" and not a.deko)
 	_pruefe("Ein Bodenfeld ohne Beute bietet jede Beuteart in der Auswahl an", beute_angebote.size() == GameData.ITEMS.size())
 	_pruefe("Eine Wand bietet keine Beute an", not _bietet(editor, wand, "beute_setzen"))
 	_pruefe("Beute auf eine Wand wird abgewiesen", GebaeudeBeute.setze(d, wand, "W", "tresor", 500) == "editor.beute_feld")
@@ -31,13 +31,16 @@ func _init() -> void:
 	var deko := _freies_feld(d, ".")
 	var kachel: String = GameData.DEKO_AUF_KACHEL[GameData.ITEMS[deko_art].unter][0]
 	_setze_kachel(d, deko, kachel)
-	GebaeudeBeute.setze(d, deko, kachel, deko_art, 0)
-	_pruefe("Eine Deko-Art ist von Anfang an leer", GebaeudeBeute.eintrag_bei(d, deko).get("leer", false))
-	GebaeudeBeute.leer_umschalten(d, deko)
-	_pruefe("Leer umschalten macht das Objekt voll", not GebaeudeBeute.eintrag_bei(d, deko).has("leer"))
-	GebaeudeBeute.leer_umschalten(d, deko)
-	_pruefe("Ein zweites Umschalten macht es wieder leer", GebaeudeBeute.eintrag_bei(d, deko).get("leer", false))
-	_pruefe("Ohne Beute gibt es nichts umzuschalten", GebaeudeBeute.leer_umschalten(d, _freies_feld(d, ".")) == "editor.beute_keine")
+	GebaeudeBeute.setze(d, deko, kachel, deko_art, 0, true)
+	_pruefe("Ein Deko-Gegenstand ist leer, also ohne Beute", GebaeudeBeute.eintrag_bei(d, deko).get("leer", false))
+	_pruefe("Ein Deko-Gegenstand hat keinen Wert", int(GebaeudeBeute.eintrag_bei(d, deko).value) == 0)
+	var kein_deko := ""
+	for id in GameData.ITEMS:
+		if GameData.ITEMS[id].kat != "deko" and GebaeudeBeute.setze(d.duplicate(true), _freies_feld(d, "."), ".", id, 0) == "":
+			kein_deko = id
+			break
+	_pruefe("Als Deko ist nur ein Deko-Gegenstand erlaubt", GebaeudeBeute.setze(d, _freies_feld(d, "."), ".", kein_deko, 0, true) == "editor.deko_nur_deko")
+	_pruefe("Eine Beute ist nicht leer", not GebaeudeBeute.eintrag_bei(d, frei).has("leer"))
 	_pruefe("Der Wert einer gesetzten Beute lässt sich nachträglich ändern", GebaeudeBeute.setze_wert(d, frei, 2000) == "" and int(GebaeudeBeute.eintrag_bei(d, frei).value) == 2000)
 	_pruefe("Ohne Beute gibt es keinen Wert zu ändern", GebaeudeBeute.setze_wert(d, _freies_feld(d, "."), 100) == "editor.beute_keine")
 
