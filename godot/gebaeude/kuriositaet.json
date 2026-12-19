@@ -1168,7 +1168,7 @@
     "boden": "laminate_floor_02",
     "vorplatz": "vorplatz_sandstein",
     "wand": "vertaefelung",
-    "wand_vorn": "wand_quader"
+    "wand_vorn": "mauer"
   },
   "points": {
     "aussen_eingang": [

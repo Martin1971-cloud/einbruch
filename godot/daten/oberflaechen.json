@@ -123,10 +123,6 @@
     "art": "wand",
     "datei": "wand_putz"
   },
-  "wand_quader": {
-    "art": "wand",
-    "datei": "aussen_quader"
-  },
   "wand_streifen": {
     "art": "wand",
     "datei": "wand_streifen"
