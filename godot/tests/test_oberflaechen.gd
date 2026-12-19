@@ -23,6 +23,10 @@ func _initialize() -> void:
 			_check(GameData.OBERFLAECHEN.has(ob.wand) and GameData.OBERFLAECHEN[ob.wand].art == "wand", "%s: Wand gültig" % tid)
 		if ob.has("wand_vorn"):
 			_check(GameData.OBERFLAECHEN.has(ob.wand_vorn) and GameData.OBERFLAECHEN[ob.wand_vorn].art == "wand", "%s: Wand der Vorderseite gültig" % tid)
+	# Die Standardkacheln greifen, wenn ein Gebäude keine Angabe macht: sie müssen gültig sein
+	for art in GameData.OBERFLAECHE_STANDARD:
+		var id: String = GameData.OBERFLAECHE_STANDARD[art]
+		_check(GameData.OBERFLAECHEN.has(id) and GameData.OBERFLAECHEN[id].art == art, "Standard %s gültig: %s" % [art, id])
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(1 if _fails > 0 else 0)
 

@@ -1,0 +1,134 @@
+{
+  "ambient_holz_treppe": {
+    "art": "holz",
+    "datei": "ambient_holz_treppe"
+  },
+  "ambient_holz_tuer": {
+    "art": "holz",
+    "datei": "ambient_holz_tuer"
+  },
+  "aussen_backstein": {
+    "art": "aussen",
+    "datei": "aussen_backstein"
+  },
+  "aussen_naturstein": {
+    "art": "aussen",
+    "datei": "aussen_naturstein"
+  },
+  "aussen_putz": {
+    "art": "aussen",
+    "datei": "aussen_putz"
+  },
+  "aussen_quader": {
+    "art": "aussen",
+    "datei": "aussen_quader"
+  },
+  "boden_dielen": {
+    "art": "boden",
+    "datei": "boden_dielen"
+  },
+  "boden_eiche": {
+    "art": "boden",
+    "datei": "boden_eiche"
+  },
+  "boden_marmor": {
+    "art": "boden",
+    "datei": "boden_marmor"
+  },
+  "boden_paket_eiche": {
+    "art": "boden",
+    "datei": "boden_paket_eiche"
+  },
+  "boden_schachbrett": {
+    "art": "boden",
+    "datei": "boden_schachbrett"
+  },
+  "fenster": {
+    "art": "fenster",
+    "datei": "fenster"
+  },
+  "fliese_quadrat_beige": {
+    "art": "boden",
+    "datei": "fliese_quadrat_beige"
+  },
+  "kalkputz": {
+    "art": "wand",
+    "datei": "kalkputz"
+  },
+  "laeufer": {
+    "art": "boden",
+    "datei": "laeufer"
+  },
+  "laminate_floor_02": {
+    "art": "boden",
+    "datei": "laminate_floor_02"
+  },
+  "mauer": {
+    "art": "wand",
+    "datei": "mauer"
+  },
+  "parkett": {
+    "art": "boden",
+    "datei": "parkett"
+  },
+  "rasen": {
+    "art": "gelaende",
+    "datei": "rasen"
+  },
+  "schiffsboden": {
+    "art": "boden",
+    "datei": "schiffsboden"
+  },
+  "stahl_tuer": {
+    "art": "metall",
+    "datei": "stahl_tuer"
+  },
+  "teppich": {
+    "art": "boden",
+    "datei": "teppich"
+  },
+  "vertaefelung": {
+    "art": "wand",
+    "datei": "vertaefelung"
+  },
+  "vorplatz_gehweg": {
+    "art": "boden",
+    "datei": "vorplatz_gehweg"
+  },
+  "vorplatz_granit": {
+    "art": "boden",
+    "datei": "vorplatz_granit"
+  },
+  "vorplatz_klinker": {
+    "art": "boden",
+    "datei": "vorplatz_klinker"
+  },
+  "vorplatz_kopfstein": {
+    "art": "boden",
+    "datei": "vorplatz_kopfstein"
+  },
+  "vorplatz_sandstein": {
+    "art": "boden",
+    "datei": "vorplatz_sandstein"
+  },
+  "wand_damast_gruen": {
+    "art": "wand",
+    "datei": "wand_damast_gruen"
+  },
+  "wand_damast_rot": {
+    "art": "wand",
+    "datei": "wand_damast_rot"
+  },
+  "wand_putz": {
+    "art": "wand",
+    "datei": "wand_putz"
+  },
+  "wand_quader": {
+    "art": "wand",
+    "datei": "aussen_quader"
+  },
+  "wand_streifen": {
+    "art": "wand",
+    "datei": "wand_streifen"
+  }
+}

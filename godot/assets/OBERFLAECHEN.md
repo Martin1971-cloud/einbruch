@@ -1,6 +1,6 @@
 # Oberflächen (Quelle der Wahrheit)
 
-Jede Kachel liegt als PNG in `assets/tiles/`. Die Tabelle steht in `scripts/data.gd` (`OBERFLAECHEN`).
+Jede Kachel liegt als PNG in `assets/tiles/`. Die Tabelle steht in `daten/oberflaechen.json`.
 Gebäude verweisen nur auf diese IDs (`oberflaeche` je Ziel). Der Test `tests/test_oberflaechen.gd` prüft die Bezüge.
 
 | ID | Art | Datei | Status |

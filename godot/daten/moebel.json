@@ -1,0 +1,252 @@
+{
+  "codes": {
+    "A": {
+      "groesse": [
+        3,
+        1
+      ],
+      "typ": "schrank_ph"
+    },
+    "B": {
+      "groesse": [
+        1,
+        2
+      ],
+      "typ": "wertschrank"
+    },
+    "E": {
+      "groesse": [
+        2,
+        2
+      ],
+      "typ": "sessel"
+    },
+    "G": {
+      "groesse": [
+        2,
+        1
+      ],
+      "typ": "kommode"
+    },
+    "L": {
+      "groesse": [
+        3,
+        1
+      ],
+      "typ": "tisch"
+    },
+    "M": {
+      "groesse": [
+        3,
+        3
+      ],
+      "typ": "rundtisch"
+    },
+    "N": {
+      "groesse": [
+        1,
+        1
+      ],
+      "typ": "pflanze"
+    },
+    "P": {
+      "groesse": [
+        3,
+        1
+      ],
+      "typ": "schreibtisch"
+    },
+    "R": {
+      "groesse": [
+        2,
+        1
+      ],
+      "typ": "regal"
+    },
+    "U": {
+      "groesse": [
+        1,
+        1
+      ],
+      "typ": "stuhl"
+    },
+    "V": {
+      "groesse": [
+        1,
+        1
+      ],
+      "typ": "sessel_ph"
+    },
+    "X": {
+      "groesse": [
+        1,
+        1
+      ],
+      "typ": "stuhl_ph"
+    },
+    "Y": {
+      "groesse": [
+        2,
+        2
+      ],
+      "typ": "tisch_ph"
+    },
+    "Z": {
+      "groesse": [
+        1,
+        1
+      ],
+      "typ": "zeitung"
+    }
+  },
+  "modelle": {
+    "regal_glb": {
+      "front": "sued",
+      "pfad": "res://assets/objekte/moebel/wooden_bookshelf_worn.glb"
+    },
+    "schreibtisch_glb": {
+      "front": "sued",
+      "pfad": "res://assets/objekte/moebel/metal_office_desk.glb"
+    },
+    "sessel_glb": {
+      "front": "sued",
+      "pfad": "res://assets/objekte/moebel/mid_century_lounge_chair.glb"
+    },
+    "theke_glb": {
+      "front": "sued",
+      "pfad": "res://assets/objekte/moebel/checkout_counter.glb"
+    },
+    "tisch_glb": {
+      "front": "sued",
+      "pfad": "res://assets/objekte/moebel/WoodenTable_03.glb"
+    }
+  },
+  "typen": {
+    "kommode": {
+      "nord": "res://assets/objekte/einrichtung/moebel_neu/kommode_nord.png",
+      "ost": "res://assets/objekte/einrichtung/moebel_neu/kommode_ost.png",
+      "sued": "res://assets/objekte/einrichtung/moebel_neu/kommode_sued.png",
+      "west": "res://assets/objekte/einrichtung/moebel_neu/kommode_west.png"
+    },
+    "pflanze": {
+      "nord": "res://assets/objekte/einrichtung/moebel_neu/pflanze_nord.png",
+      "ost": "res://assets/objekte/einrichtung/moebel_neu/pflanze_ost.png",
+      "sued": "res://assets/objekte/einrichtung/moebel_neu/pflanze_sued.png",
+      "west": "res://assets/objekte/einrichtung/moebel_neu/pflanze_west.png"
+    },
+    "pflanze_echt": {
+      "nord": "res://assets/objekte/einrichtung/kurio_echt/pflanze_nord.png",
+      "ost": "res://assets/objekte/einrichtung/kurio_echt/pflanze_ost.png",
+      "sued": "res://assets/objekte/einrichtung/kurio_echt/pflanze_sued.png",
+      "west": "res://assets/objekte/einrichtung/kurio_echt/pflanze_west.png"
+    },
+    "regal": {
+      "nord": "res://assets/objekte/einrichtung/moebel_neu/regal_nord.png",
+      "ost": "res://assets/objekte/einrichtung/moebel_neu/regal_ost.png",
+      "sued": "res://assets/objekte/einrichtung/moebel_neu/regal_sued.png",
+      "west": "res://assets/objekte/einrichtung/moebel_neu/regal_west.png"
+    },
+    "regal_echt": {
+      "nord": "res://assets/objekte/einrichtung/kurio_echt/regal_nord.png",
+      "ost": "res://assets/objekte/einrichtung/kurio_echt/regal_ost.png",
+      "sued": "res://assets/objekte/einrichtung/kurio_echt/regal_sued.png",
+      "west": "res://assets/objekte/einrichtung/kurio_echt/regal_west.png"
+    },
+    "rundtisch": {
+      "nord": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_nord.png",
+      "ost": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_ost.png",
+      "sued": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_sued.png",
+      "west": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_west.png"
+    },
+    "schrank_echt": {
+      "nord": "res://assets/objekte/einrichtung/kurio_echt/schrank_nord.png",
+      "ost": "res://assets/objekte/einrichtung/kurio_echt/schrank_ost.png",
+      "sued": "res://assets/objekte/einrichtung/kurio_echt/schrank_sued.png",
+      "west": "res://assets/objekte/einrichtung/kurio_echt/schrank_west.png"
+    },
+    "schrank_ph": {
+      "nord": "res://assets/objekte/einrichtung/poly_haven/schrank_nord.png",
+      "ost": "res://assets/objekte/einrichtung/poly_haven/schrank_ost.png",
+      "sued": "res://assets/objekte/einrichtung/poly_haven/schrank_sued.png",
+      "west": "res://assets/objekte/einrichtung/poly_haven/schrank_west.png"
+    },
+    "schreibtisch": {
+      "nord": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_nord.png",
+      "ost": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_ost.png",
+      "sued": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_sued.png",
+      "west": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_west.png"
+    },
+    "sessel": {
+      "nord": "res://assets/objekte/einrichtung/moebel_neu/sessel_nord.png",
+      "ost": "res://assets/objekte/einrichtung/moebel_neu/sessel_ost.png",
+      "sued": "res://assets/objekte/einrichtung/moebel_neu/sessel_sued.png",
+      "west": "res://assets/objekte/einrichtung/moebel_neu/sessel_west.png"
+    },
+    "sessel_echt": {
+      "nord": "res://assets/objekte/einrichtung/kurio_echt/sessel_nord.png",
+      "ost": "res://assets/objekte/einrichtung/kurio_echt/sessel_ost.png",
+      "sued": "res://assets/objekte/einrichtung/kurio_echt/sessel_sued.png",
+      "west": "res://assets/objekte/einrichtung/kurio_echt/sessel_west.png"
+    },
+    "sessel_ph": {
+      "nord": "res://assets/objekte/einrichtung/poly_haven/sessel_nord.png",
+      "ost": "res://assets/objekte/einrichtung/poly_haven/sessel_ost.png",
+      "sued": "res://assets/objekte/einrichtung/poly_haven/sessel_sued.png",
+      "west": "res://assets/objekte/einrichtung/poly_haven/sessel_west.png"
+    },
+    "stuhl": {
+      "nord": "res://assets/objekte/einrichtung/moebel_neu/stuhl_nord.png",
+      "ost": "res://assets/objekte/einrichtung/moebel_neu/stuhl_ost.png",
+      "sued": "res://assets/objekte/einrichtung/moebel_neu/stuhl_sued.png",
+      "west": "res://assets/objekte/einrichtung/moebel_neu/stuhl_west.png"
+    },
+    "stuhl_echt": {
+      "nord": "res://assets/objekte/einrichtung/kurio_echt/stuhl_nord.png",
+      "ost": "res://assets/objekte/einrichtung/kurio_echt/stuhl_ost.png",
+      "sued": "res://assets/objekte/einrichtung/kurio_echt/stuhl_sued.png",
+      "west": "res://assets/objekte/einrichtung/kurio_echt/stuhl_west.png"
+    },
+    "stuhl_ph": {
+      "nord": "res://assets/objekte/einrichtung/poly_haven/stuhl_nord.png",
+      "ost": "res://assets/objekte/einrichtung/poly_haven/stuhl_ost.png",
+      "sued": "res://assets/objekte/einrichtung/poly_haven/stuhl_sued.png",
+      "west": "res://assets/objekte/einrichtung/poly_haven/stuhl_west.png"
+    },
+    "theke_echt": {
+      "nord": "res://assets/objekte/einrichtung/kurio_echt/theke_nord.png",
+      "ost": "res://assets/objekte/einrichtung/kurio_echt/theke_ost.png",
+      "sued": "res://assets/objekte/einrichtung/kurio_echt/theke_sued.png",
+      "west": "res://assets/objekte/einrichtung/kurio_echt/theke_west.png"
+    },
+    "tisch": {
+      "nord": "res://assets/objekte/einrichtung/moebel_neu/tisch_nord.png",
+      "ost": "res://assets/objekte/einrichtung/moebel_neu/tisch_ost.png",
+      "sued": "res://assets/objekte/einrichtung/moebel_neu/tisch_sued.png",
+      "west": "res://assets/objekte/einrichtung/moebel_neu/tisch_west.png"
+    },
+    "tisch_echt": {
+      "nord": "res://assets/objekte/einrichtung/kurio_echt/tisch_nord.png",
+      "ost": "res://assets/objekte/einrichtung/kurio_echt/tisch_ost.png",
+      "sued": "res://assets/objekte/einrichtung/kurio_echt/tisch_sued.png",
+      "west": "res://assets/objekte/einrichtung/kurio_echt/tisch_west.png"
+    },
+    "tisch_ph": {
+      "nord": "res://assets/objekte/einrichtung/poly_haven/tisch_nord.png",
+      "ost": "res://assets/objekte/einrichtung/poly_haven/tisch_ost.png",
+      "sued": "res://assets/objekte/einrichtung/poly_haven/tisch_sued.png",
+      "west": "res://assets/objekte/einrichtung/poly_haven/tisch_west.png"
+    },
+    "wertschrank": {
+      "nord": "res://assets/objekte/einrichtung/wertschrank_nord.png",
+      "ost": "res://assets/objekte/einrichtung/wertschrank_ost.png",
+      "sued": "res://assets/objekte/einrichtung/wertschrank_sued.png",
+      "west": "res://assets/objekte/einrichtung/wertschrank_west.png"
+    },
+    "zeitung": {
+      "nord": "res://assets/objekte/einrichtung/moebel_neu/zeitung_nord.png",
+      "ost": "res://assets/objekte/einrichtung/moebel_neu/zeitung_ost.png",
+      "sued": "res://assets/objekte/einrichtung/moebel_neu/zeitung_sued.png",
+      "west": "res://assets/objekte/einrichtung/moebel_neu/zeitung_west.png"
+    }
+  }
+}

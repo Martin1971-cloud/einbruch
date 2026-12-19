@@ -1,0 +1,60 @@
+{
+  "bilder": {
+    "FENSTER_MODELL": {
+      "breite": 1.1,
+      "hoehe": 1.23,
+      "pfad": "res://assets/objekte/tueren/fenster.glb"
+    },
+    "GEMAELDE_BILD": "res://assets/objekte/einrichtung/wandbild_landschaft.png",
+    "KASSE_AUFSATZ_BILD": "res://assets/objekte/einrichtung/kasse_aufsatz.png",
+    "SAFE_KORPUS_BILD": "res://assets/objekte/einrichtung/safe_korpus.png",
+    "SAFE_OFFEN_BILD": "res://assets/objekte/zustand/3d/safe_offen.png",
+    "THEKE_BILD": "res://assets/objekte/einrichtung/theke_draufsicht.png",
+    "THEKE_FRONT_BILD": "res://assets/objekte/einrichtung/theke_front.png",
+    "TREPPE_ABWAERTS": "res://assets/objekte/einrichtung/treppe_abwaerts.png",
+    "TREPPE_AUFWAERTS": "res://assets/objekte/einrichtung/treppe_aufwaerts.png",
+    "TREPPE_LAEUFER": "res://assets/objekte/einrichtung/treppe_laeufer.png",
+    "TUER_MODELL": {
+      "hoehe": 2.073,
+      "pfad": "res://assets/objekte/tueren/tuer.glb"
+    },
+    "VITRINE_DECKEL_BILD": {
+      "nord": "res://assets/objekte/einrichtung/vitrine_a/deckel_nord.png",
+      "ost": "res://assets/objekte/einrichtung/vitrine_a/deckel_ost.png",
+      "sued": "res://assets/objekte/einrichtung/vitrine_a/deckel_sued.png",
+      "west": "res://assets/objekte/einrichtung/vitrine_a/deckel_west.png"
+    },
+    "VITRINE_KORPUS_BILD": {
+      "nord": "res://assets/objekte/einrichtung/vitrine_a/korpus_nord.png",
+      "ost": "res://assets/objekte/einrichtung/vitrine_a/korpus_ost.png",
+      "sued": "res://assets/objekte/einrichtung/vitrine_a/korpus_sued.png",
+      "west": "res://assets/objekte/einrichtung/vitrine_a/korpus_west.png"
+    },
+    "VITRINE_LANG_DECKEL_BILD": {
+      "nord": "res://assets/objekte/einrichtung/vitrine_lang/deckel_nord.png",
+      "ost": "res://assets/objekte/einrichtung/vitrine_lang/deckel_ost.png",
+      "sued": "res://assets/objekte/einrichtung/vitrine_lang/deckel_sued.png",
+      "west": "res://assets/objekte/einrichtung/vitrine_lang/deckel_west.png"
+    },
+    "VITRINE_LANG_KORPUS_BILD": {
+      "nord": "res://assets/objekte/einrichtung/vitrine_lang/korpus_nord.png",
+      "ost": "res://assets/objekte/einrichtung/vitrine_lang/korpus_ost.png",
+      "sued": "res://assets/objekte/einrichtung/vitrine_lang/korpus_sued.png",
+      "west": "res://assets/objekte/einrichtung/vitrine_lang/korpus_west.png"
+    },
+    "WAND_BILD": "res://assets/tiles/mauer.png"
+  },
+  "deko_bilder": {
+    "safe": "res://assets/objekte/zustand/2d/safe_zu.png",
+    "vitrine": "res://assets/objekte/zustand/2d/vitrine_zu.png"
+  },
+  "hoehen": {
+    "H": 1.15,
+    "kasse": 0.5,
+    "pflanze": 1.2,
+    "rundtisch": 0.75,
+    "sessel": 1.0,
+    "stuhl": 0.9,
+    "tisch": 0.75
+  }
+}

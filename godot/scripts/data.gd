@@ -5,6 +5,15 @@ extends RefCounted
 ## (Planung mit Aktions-Timelines, Wachrouten, Lärm, Spuren, Fahndung).
 
 
+## Gemeinsame Daten aus daten/: Möbel, Bilder und Regeln. Die Gebäudedateien verweisen nur auf deren IDs.
+static var MOEBEL_DATEN: Dictionary = _lade_daten("moebel")
+static var BILDER_DATEN: Dictionary = _lade_daten("bilder")
+static var REGELN_DATEN: Dictionary = _lade_daten("regeln")
+## Oberflächen: Kacheln mit ID, Art (boden, wand, fenster, aussen, holz, metall, gelaende) und Datei in assets/tiles/.
+## Gebäude verweisen nur auf diese IDs (siehe oberflaeche()).
+static var OBERFLAECHEN: Dictionary = _lade_daten("oberflaechen")
+static var ZIELE_BASIS: Dictionary = _lade_daten("ziele")
+
 const TOOLS := {
 	# Fähigkeit laut Quelle (tcGetNecessaryAbility): "Schlösser", "Kampf", "Elektronik", "Safes", "Sprengstoff" oder "" (jeder).
 	# min = Mindeststufe der Fähigkeit (Vorkenntnisse). obj = was damit geöffnet wird: schloss, alarm, glas, tresor, wache.
@@ -239,47 +248,10 @@ const PORTRAIT := {
 }
 
 
-## Oberflächen: eine Quelle der Wahrheit. Jede Kachel hat eine ID, eine Art (boden, wand, fenster, aussen)
-## und die Datei in assets/tiles/. Gebäude verweisen nur auf diese IDs (siehe oberflaeche()).
-const OBERFLAECHEN := {
-	"parkett": {"art": "boden", "datei": "parkett"},
-	"teppich": {"art": "boden", "datei": "teppich"},
-	"laeufer": {"art": "boden", "datei": "laeufer"},
-	"boden_dielen": {"art": "boden", "datei": "boden_dielen"},
-	"boden_eiche": {"art": "boden", "datei": "boden_eiche"},
-	"boden_schachbrett": {"art": "boden", "datei": "boden_schachbrett"},
-	"boden_marmor": {"art": "boden", "datei": "boden_marmor"},
-	"boden_paket_eiche": {"art": "boden", "datei": "boden_paket_eiche"},
-	"laminate_floor_02": {"art": "boden", "datei": "laminate_floor_02"},
-	"ambient_holz_tuer": {"art": "holz", "datei": "ambient_holz_tuer"},
-	"stahl_tuer": {"art": "metall", "datei": "stahl_tuer"},
-	"ambient_holz_treppe": {"art": "holz", "datei": "ambient_holz_treppe"},
-	"vorplatz_granit": {"art": "boden", "datei": "vorplatz_granit"},
-	"vorplatz_klinker": {"art": "boden", "datei": "vorplatz_klinker"},
-	"vorplatz_kopfstein": {"art": "boden", "datei": "vorplatz_kopfstein"},
-	"vorplatz_gehweg": {"art": "boden", "datei": "vorplatz_gehweg"},
-	"vorplatz_sandstein": {"art": "boden", "datei": "vorplatz_sandstein"},
-	"wand_putz": {"art": "wand", "datei": "wand_putz"},
-	"schiffsboden": {"art": "boden", "datei": "schiffsboden"},
-	"fliese_quadrat_beige": {"art": "boden", "datei": "fliese_quadrat_beige"},
-	"kalkputz": {"art": "wand", "datei": "kalkputz"},
-	"vertaefelung": {"art": "wand", "datei": "vertaefelung"},
-	"wand_streifen": {"art": "wand", "datei": "wand_streifen"},
-	"wand_damast_gruen": {"art": "wand", "datei": "wand_damast_gruen"},
-	"wand_damast_rot": {"art": "wand", "datei": "wand_damast_rot"},
-	"mauer": {"art": "wand", "datei": "mauer"},
-	"wand_quader": {"art": "wand", "datei": "aussen_quader"},
-	"fenster": {"art": "fenster", "datei": "fenster"},
-	"rasen": {"art": "gelaende", "datei": "rasen"},
-	"aussen_backstein": {"art": "aussen", "datei": "aussen_backstein"},
-	"aussen_quader": {"art": "aussen", "datei": "aussen_quader"},
-	"aussen_putz": {"art": "aussen", "datei": "aussen_putz"},
-	"aussen_naturstein": {"art": "aussen", "datei": "aussen_naturstein"},
-}
 
 ## Kachel für Boden oder Wand eines Gebäudes; ohne Angabe bleibt es beim Standard (parkett, mauer).
 ## Türmodell (Grab3D, CC0): Zarge "door_body" und Blatt "door_leaf". Die Höhe ist die Modellhöhe in Metern; die Zarge wird auf die Öffnung gestreckt.
-static var TUER_MODELL := {"pfad": "res://assets/objekte/tueren/tuer.glb", "hoehe": 2.073}
+static var TUER_MODELL: Dictionary = BILDER_DATEN.bilder.TUER_MODELL
 # Holzfarbe des Blatts: die Blatt-Textur des Modells ist violett (Platzhalter im Download), das Blatt bekommt deshalb diese Farbe
 const TUER_BLATT_FARBE := Color(0.42, 0.28, 0.16)
 # Holzfarbe der Zarge: auch die Zargen-Textur des Modells ist nur eine Platzhalter-Vorlage (creme-weißes UV-Layout)
@@ -300,46 +272,26 @@ const FENSTER_GLAS_FARBE := Color(0.25, 0.33, 0.38, 0.12)
 ## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
 ## 3D-Bilder der Vitrine: Körper ohne Deckel (aufrecht) und Deckel (flach, schwenkt an der Rückkante).
 ## Vitrine nach Blickrichtung (Blender-Rendering, Variante A). Gleiche Box je Richtung, damit der Maßstab überall passt.
-static var VITRINE_KORPUS_BILD := {
-	"west": "res://assets/objekte/einrichtung/vitrine_a/korpus_west.png",
-	"ost": "res://assets/objekte/einrichtung/vitrine_a/korpus_ost.png",
-	"nord": "res://assets/objekte/einrichtung/vitrine_a/korpus_nord.png",
-	"sued": "res://assets/objekte/einrichtung/vitrine_a/korpus_sued.png",
-}
-static var VITRINE_DECKEL_BILD := {
-	"west": "res://assets/objekte/einrichtung/vitrine_a/deckel_west.png",
-	"ost": "res://assets/objekte/einrichtung/vitrine_a/deckel_ost.png",
-	"nord": "res://assets/objekte/einrichtung/vitrine_a/deckel_nord.png",
-	"sued": "res://assets/objekte/einrichtung/vitrine_a/deckel_sued.png",
-}
+static var VITRINE_KORPUS_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_KORPUS_BILD
+static var VITRINE_DECKEL_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_DECKEL_BILD
 ## Stehende Treppenbilder: Erdgeschoss (steigt) und Obergeschoss (Abgang nach unten).
 # Lange Vitrine: fünf Felder, eine Fläche ohne Trennwände. Die Bilder sind mit PX_PRO_M skaliert, nicht auf Felder.
 const VITRINE_LANG_LAENGE := 5
 const VITRINE_LANG_PX_PRO_M := 1024.0 / 5.6
-static var VITRINE_LANG_KORPUS_BILD := {
-	"sued": "res://assets/objekte/einrichtung/vitrine_lang/korpus_sued.png",
-	"west": "res://assets/objekte/einrichtung/vitrine_lang/korpus_west.png",
-	"nord": "res://assets/objekte/einrichtung/vitrine_lang/korpus_nord.png",
-	"ost": "res://assets/objekte/einrichtung/vitrine_lang/korpus_ost.png",
-}
-static var VITRINE_LANG_DECKEL_BILD := {
-	"sued": "res://assets/objekte/einrichtung/vitrine_lang/deckel_sued.png",
-	"west": "res://assets/objekte/einrichtung/vitrine_lang/deckel_west.png",
-	"nord": "res://assets/objekte/einrichtung/vitrine_lang/deckel_nord.png",
-	"ost": "res://assets/objekte/einrichtung/vitrine_lang/deckel_ost.png",
-}
+static var VITRINE_LANG_KORPUS_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_LANG_KORPUS_BILD
+static var VITRINE_LANG_DECKEL_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_LANG_DECKEL_BILD
 # Treppe als Geometrie: Steigung je Stufe und Trittlänge in m, Höhe des Geländers über der Stufe
 const TREPPE_STUFENHOEHE := 0.2
 ## Das Läuferbild zeigt zwei Stufen, es wiederholt sich entlang der Treppe.
 const TREPPE_BILD_STUFEN := 2
 const TREPPE_TRITTTIEFE := 0.3
 const TREPPE_GELAENDER_HOEHE := 0.9
-static var TREPPE_LAEUFER := "res://assets/objekte/einrichtung/treppe_laeufer.png"
+static var TREPPE_LAEUFER: String = BILDER_DATEN.bilder.TREPPE_LAEUFER
 ## Vorschaubilder im Editor-Menü: Draufsicht mit Pfeil nach oben bzw. unten
-static var TREPPE_AUFWAERTS := "res://assets/objekte/einrichtung/treppe_aufwaerts.png"
-static var TREPPE_ABWAERTS := "res://assets/objekte/einrichtung/treppe_abwaerts.png"
+static var TREPPE_AUFWAERTS: String = BILDER_DATEN.bilder.TREPPE_AUFWAERTS
+static var TREPPE_ABWAERTS: String = BILDER_DATEN.bilder.TREPPE_ABWAERTS
 ## Bild für Wand im Editor-Menü (Mauerstein, wie die Wandtextur im Spiel)
-static var WAND_BILD := "res://assets/tiles/mauer.png"
+static var WAND_BILD: String = BILDER_DATEN.bilder.WAND_BILD
 ## Geländer: warmes Messing
 const TREPPE_GELAENDER_FARBE := Color(0.92, 0.66, 0.25)
 ## Warmer Farbton über dem Läuferbild. Werte über 1 hellen es auf.
@@ -350,75 +302,62 @@ const TREPPE_HOLZ_TOENUNG := Color(1.9, 1.55, 1.2)
 const TREPPE_VERKLEIDUNG_UEBER := 0.6
 ## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
 ## 3D-Bild der Theke von oben (freigestellt, flach): liegt auf der Oberkante, Breite zu Länge wie der Grundriss 1 zu 3.
-static var THEKE_BILD := "res://assets/objekte/einrichtung/theke_draufsicht.png"
+static var THEKE_BILD: String = BILDER_DATEN.bilder.THEKE_BILD
 ## 3D-Bild der Frontseite der Theke (Schubladenfronten, drei Felder nebeneinander), liegt an der Raumseite.
-static var THEKE_FRONT_BILD := "res://assets/objekte/einrichtung/theke_front.png"
-static var KASSE_AUFSATZ_BILD := "res://assets/objekte/einrichtung/kasse_aufsatz.png"
+static var THEKE_FRONT_BILD: String = BILDER_DATEN.bilder.THEKE_FRONT_BILD
+static var KASSE_AUFSATZ_BILD: String = BILDER_DATEN.bilder.KASSE_AUFSATZ_BILD
 ## Echte Höhe der Einrichtung in Metern (Oberkante des Bildes). Die Breite folgt aus dem Bild,
 ## damit kein Möbelstück gestreckt wird. Gleiche Größen wie in der Raumbeschreibung.
-static var OBJEKT_HOEHE := {"H": 1.15, "stuhl": 0.9, "sessel": 1.0, "pflanze": 1.2, "kasse": 0.5, "rundtisch": 0.75, "tisch": 0.75}
+static var OBJEKT_HOEHE: Dictionary = BILDER_DATEN.hoehen
 ## Möbel und Deko in vier Blickrichtungen (Sitz, Vorderseite und Front zeigen dorthin), gerendert im Stil der Vitrine A.
 ## Alle Bilder haben denselben Maßstab (MOEBEL_PX_PRO_M Pixel je Meter), die Breite folgt aus dem Bild.
 const MOEBEL_PX_PRO_M := 512.0 / 3.4
 # Anteil der Bildhöhe, auf dem die Tischplatte im Möbelbild liegt (von unten): dort liegt Beute, die auf dem Möbel steht
 const MOEBEL_PLATTE_ANTEIL := 0.65
-static var MOEBEL_BILD := {
-	"kommode": {"sued": "res://assets/objekte/einrichtung/moebel_neu/kommode_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/kommode_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/kommode_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/kommode_ost.png"},
-	"regal": {"sued": "res://assets/objekte/einrichtung/moebel_neu/regal_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/regal_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/regal_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/regal_ost.png"},
-	"schreibtisch": {"sued": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_ost.png"},
-	"tisch": {"sued": "res://assets/objekte/einrichtung/moebel_neu/tisch_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/tisch_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/tisch_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/tisch_ost.png"},
-	"rundtisch": {"sued": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_ost.png"},
-	"stuhl": {"sued": "res://assets/objekte/einrichtung/moebel_neu/stuhl_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/stuhl_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/stuhl_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/stuhl_ost.png"},
-	"sessel": {"sued": "res://assets/objekte/einrichtung/moebel_neu/sessel_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/sessel_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/sessel_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/sessel_ost.png"},
-	"pflanze": {"sued": "res://assets/objekte/einrichtung/moebel_neu/pflanze_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/pflanze_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/pflanze_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/pflanze_ost.png"},
-	"sessel_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/sessel_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/sessel_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/sessel_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/sessel_ost.png"},
-	"stuhl_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/stuhl_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/stuhl_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/stuhl_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/stuhl_ost.png"},
-	"tisch_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/tisch_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/tisch_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/tisch_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/tisch_ost.png"},
-	"wertschrank": {"sued": "res://assets/objekte/einrichtung/wertschrank_sued.png", "west": "res://assets/objekte/einrichtung/wertschrank_west.png", "nord": "res://assets/objekte/einrichtung/wertschrank_nord.png", "ost": "res://assets/objekte/einrichtung/wertschrank_ost.png"},
-	"regal_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/regal_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/regal_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/regal_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/regal_ost.png"},
-	"sessel_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/sessel_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/sessel_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/sessel_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/sessel_ost.png"},
-	"stuhl_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/stuhl_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/stuhl_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/stuhl_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/stuhl_ost.png"},
-	"theke_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/theke_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/theke_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/theke_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/theke_ost.png"},
-	"tisch_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/tisch_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/tisch_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/tisch_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/tisch_ost.png"},
-	"schrank_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/schrank_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/schrank_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/schrank_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/schrank_ost.png"},
-	"pflanze_echt": {"sued": "res://assets/objekte/einrichtung/kurio_echt/pflanze_sued.png", "west": "res://assets/objekte/einrichtung/kurio_echt/pflanze_west.png", "nord": "res://assets/objekte/einrichtung/kurio_echt/pflanze_nord.png", "ost": "res://assets/objekte/einrichtung/kurio_echt/pflanze_ost.png"},
-	"schrank_ph": {"sued": "res://assets/objekte/einrichtung/poly_haven/schrank_sued.png", "west": "res://assets/objekte/einrichtung/poly_haven/schrank_west.png", "nord": "res://assets/objekte/einrichtung/poly_haven/schrank_nord.png", "ost": "res://assets/objekte/einrichtung/poly_haven/schrank_ost.png"},
-	"zeitung": {"sued": "res://assets/objekte/einrichtung/moebel_neu/zeitung_sued.png", "west": "res://assets/objekte/einrichtung/moebel_neu/zeitung_west.png", "nord": "res://assets/objekte/einrichtung/moebel_neu/zeitung_nord.png", "ost": "res://assets/objekte/einrichtung/moebel_neu/zeitung_ost.png"},
-}
-## Vorschaubild für Dekoration in Vitrinen und Tresoren, die kein Möbelbild haben. Die übrigen Dekotypen nehmen das Möbelbild.
-static var DEKO_BILD := {"vitrine": "res://assets/objekte/zustand/2d/vitrine_zu.png", "safe": "res://assets/objekte/zustand/2d/safe_zu.png"}
-## 3D-Bild des Tresors im geschlossenen Zustand (freigestellt, aufrecht stehend, Tür im Bild).
-static var SAFE_KORPUS_BILD := "res://assets/objekte/einrichtung/safe_korpus.png"
-## 3D-Bild des Regals (freigestellt, aufrecht stehend) und sein Verhältnis Breite zu Höhe.
 ## Grundriss-Code eines Möbelstücks ohne Beute und sein Typ im Bildschlüssel MOEBEL_BILD.
-static var MOEBEL_TYP_FUER_CODE := {"R": "regal", "G": "kommode", "P": "schreibtisch", "Z": "zeitung", "E": "sessel", "U": "stuhl", "L": "tisch", "M": "rundtisch", "N": "pflanze", "V": "sessel_ph", "X": "stuhl_ph", "Y": "tisch_ph", "A": "schrank_ph", "B": "wertschrank"}
-## Kategorie eines Möbelcodes im Editor-Menü: "dekoration" steht unter Dekoration, sonst unter Möbel.
-const MOEBEL_KATEGORIE := {"N": "dekoration", "Z": "dekoration"}
+static var MOEBEL_BILD: Dictionary = MOEBEL_DATEN.typen
+## Vorschaubild für Dekoration in Vitrinen und Tresoren, die kein Möbelbild haben. Die übrigen Dekotypen nehmen das Möbelbild.
+static var DEKO_BILD: Dictionary = BILDER_DATEN.deko_bilder
+## 3D-Bild des Tresors im geschlossenen Zustand (freigestellt, aufrecht stehend, Tür im Bild).
+static var SAFE_KORPUS_BILD: String = BILDER_DATEN.bilder.SAFE_KORPUS_BILD
+
+static func _lade_daten(name: String) -> Dictionary:
+	return JsonLesen.new().lies(FileAccess.get_file_as_string("res://daten/%s.json" % name))
+
+
+static func _groessen(codes: Dictionary) -> Dictionary:
+	var out := {}
+	for code in codes:
+		out[code] = Vector2i(int(codes[code].groesse[0]), int(codes[code].groesse[1]))
+	return out
+
+
+static func _typen_fuer_code(codes: Dictionary) -> Dictionary:
+	var out := {}
+	for code in codes:
+		out[code] = str(codes[code].typ)
+	return out
+
+
+## Gegenstände (Beute und Deko) aus daten/gegenstaende.json. Gebäude verweisen über die ID darauf.
+## Deko hat keinen Wert und ist nicht mitnehmbar; die Art "unter" bestimmt, auf welchen Kacheln sie steht.
+static var ITEMS: Dictionary = JsonLesen.new().lies(FileAccess.get_file_as_string("res://daten/gegenstaende.json"))
+static var MOEBEL_TYP_FUER_CODE: Dictionary = _typen_fuer_code(MOEBEL_DATEN.codes)
 ## Dekoration (Art "unter" in ITEMS) steht nur auf diesen Kacheln: dem passenden Möbel oder dem Behälter.
-const DEKO_AUF_KACHEL := {"regal": ["R"], "kommode": ["G"], "zeitung": ["Z"], "schreibtisch": ["P"], "tisch": ["L", "M"], "vitrine": ["C"], "safe": ["S"]}
+static var DEKO_AUF_KACHEL: Dictionary = REGELN_DATEN.deko_auf_kachel
 ## Grundriss-Codes der Möbel, die der Planer neu einsetzen kann (Sessel, Stuhl, Tisch, Rundtisch, Pflanze).
 ## V, X, Y, A sind die Poly-Haven-Varianten von Sessel, Stuhl, Tisch und Schrank.
 ## Sie blockieren Laufwege und Sicht. Entspricht den neuen Zeichen in tools/openplan_karte.py (MOEBEL_AUS).
 ## 3D-Modelle für Möbel (GLB, Poly Haven, CC0). "front": Blickrichtung des Modells ohne Drehung.
 ## Typen ohne Eintrag werden als Bild gezeichnet.
-static var MOEBEL_MODELL := {
-	"regal_glb": {"pfad": "res://assets/objekte/moebel/wooden_bookshelf_worn.glb", "front": "sued"},
-	"tisch_glb": {"pfad": "res://assets/objekte/moebel/WoodenTable_03.glb", "front": "sued"},
-	"sessel_glb": {"pfad": "res://assets/objekte/moebel/mid_century_lounge_chair.glb", "front": "sued"},
-	"theke_glb": {"pfad": "res://assets/objekte/moebel/checkout_counter.glb", "front": "sued"},
-	"schreibtisch_glb": {"pfad": "res://assets/objekte/moebel/metal_office_desk.glb", "front": "sued"},
-}
-const MOEBEL_NEU_CODES := ["E", "U", "L", "M", "N", "V", "X", "Y", "A"]
+static var MOEBEL_MODELL: Dictionary = MOEBEL_DATEN.modelle
+static var MOEBEL_NEU_CODES: Array = REGELN_DATEN.moebel_neu_codes
 ## Grundfläche je Möbelcode in Feldern (Breite × Tiefe, unverdreht). Maße auf ganze Zentimeter runden, dann auf ganze Meter aufrunden.
 ## Tische 3 × 3 (M, rund) und 3 × 1 (L, P), damit ein Stuhl mittig davor passt. Y ist ohne Messung 2 × 2 (auf der sicheren Seite). A ist vintage_cabinet_01 (2,02 × 0,67 m), lang und schmal: 3 × 1.
-static var MOEBEL_GROESSE := {
-	"R": Vector2i(2, 1), "G": Vector2i(2, 1), "P": Vector2i(3, 1), "Z": Vector2i(1, 1), "E": Vector2i(2, 2),
-	"U": Vector2i(1, 1), "L": Vector2i(3, 1), "M": Vector2i(3, 3), "N": Vector2i(1, 1), "V": Vector2i(1, 1),
-	"X": Vector2i(1, 1), "Y": Vector2i(2, 2), "A": Vector2i(3, 1), "B": Vector2i(1, 2),
-}
+static var MOEBEL_GROESSE: Dictionary = _groessen(MOEBEL_DATEN.codes)
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
-static var GEMAELDE_BILD := "res://assets/objekte/einrichtung/wandbild_landschaft.png"
+static var GEMAELDE_BILD: String = BILDER_DATEN.bilder.GEMAELDE_BILD
 const TUER_ZUSTAND_2D := {
 	"eingangstuer": "tuer",
 	"stahltuer": "stahltuer",
@@ -428,16 +367,21 @@ const TUER_ZUSTAND_2D := {
 const FENSTER_BRUSTHOEHE := 0.45
 const FENSTER_STURZHOEHE := 2.15
 # Modellmaße in Metern (Breite und Höhe des unverzerrten Modells); es wird auf die Öffnung gestreckt
-static var FENSTER_MODELL := {"pfad": "res://assets/objekte/tueren/fenster.glb", "breite": 1.1, "hoehe": 1.23}
+static var FENSTER_MODELL: Dictionary = BILDER_DATEN.bilder.FENSTER_MODELL
 # Beute, die flach auf einer Möbelplatte liegt (Zieldaten "bild_unter"): Pergament-Farbe des Blatts und der Rollen
 const FLACHE_BEUTE_FARBE := Color(0.9, 0.84, 0.66)
 # Abstand des Blatts vor dem Möbelbild, in Richtung Kamera (m): groß genug, dass die Fläche des Bildes es nicht verdeckt
 const FLACHE_BEUTE_VOR_BILD := 0.15
 ## Innenansicht des offenen Safes (3D), erscheint bei geöffneter Tresortür.
-static var SAFE_OFFEN_BILD := "res://assets/objekte/zustand/3d/safe_offen.png"
+static var SAFE_OFFEN_BILD: String = BILDER_DATEN.bilder.SAFE_OFFEN_BILD
 
-static func oberflaeche(target: Dictionary, art: String, standard: String) -> String:
-	return str(target.get("oberflaeche", {}).get(art, standard))
+## Standardkacheln, wenn ein Gebäude für eine Art keine Angabe macht. Die IDs müssen in OBERFLAECHEN stehen.
+const OBERFLAECHE_STANDARD := {"boden": "parkett", "wand": "mauer", "aussen": "aussen_quader"}
+
+## Kachel-ID einer Art (boden, wand, aussen, wand_vorn, vorplatz). Ohne Angabe im Gebäude gilt der übergebene Wert, sonst die Standardkachel.
+static func oberflaeche(target: Dictionary, art: String, standard := "") -> String:
+	var fallback := standard if standard != "" else str(OBERFLAECHE_STANDARD.get(art, ""))
+	return str(target.get("oberflaeche", {}).get(art, fallback))
 
 static func portrait_path(id: String) -> String:
 	var key: String = PORTRAIT.get(id, "")
@@ -448,43 +392,6 @@ static func portrait_path(id: String) -> String:
 ## Größe für den Fluchtwagen: klein, mittel, gross. Ein Stück passt in den Wagen, wenn seine Größe nicht über
 ## dem Laderaum liegt (CARS.laderaum). Icons: assets/icons/loot/.
 const SIZE_RANK := {"klein": 0, "mittel": 1, "gross": 2}
-const ITEMS := {
-	"kasse": {"name": "beute.kasse.name", "kat": "bargeld", "unter": "", "gewicht": 0.5, "groesse": "mittel", "icon": "kasse"},
-	# Dekoration: nichts drin, nur zum Öffnen und Durchsuchen (kein Wert)
-	"deko_regal": {"name": "deko.regal_klein_1.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "klein"},
-	"deko_kommode_2": {"name": "deko.kommode.name", "kat": "deko", "unter": "kommode", "gewicht": 0, "groesse": "klein"},
-	"deko_regal_3": {"name": "deko.regal_klein_2.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "klein"},
-	"deko_zeitung": {"name": "deko.zeitung_1.name", "kat": "deko", "unter": "zeitung", "gewicht": 0, "groesse": "klein"},
-	"deko_vitrine": {"name": "deko.vitrine_klein.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "klein"},
-	"deko_zeitung_2": {"name": "deko.zeitung_2.name", "kat": "deko", "unter": "zeitung", "gewicht": 0, "groesse": "klein"},
-	"deko_tisch": {"name": "deko.tisch.name", "kat": "deko", "unter": "tisch", "gewicht": 0, "groesse": "klein"},
-	"deko_regal_4": {"name": "deko.regal_klein_3.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "klein"},
-	# Grundriss Kuriositätenladen 2.0: Möbel ohne Beute, Beute folgt später
-	"deko_regal_1": {"name": "deko.regal_gross_1.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "gross"},
-	"deko_vitrine_1": {"name": "deko.vitrine_mittel_1.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "mittel"},
-	"deko_vitrine_2": {"name": "deko.vitrine_mittel_2.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "mittel"},
-	"deko_safe_1": {"name": "deko.safe.name", "kat": "deko", "unter": "safe", "gewicht": 0, "groesse": "klein"},
-	"deko_schreibtisch_1": {"name": "deko.schreibtisch.name", "kat": "deko", "unter": "schreibtisch", "gewicht": 0, "groesse": "mittel"},
-	"deko_regal_2": {"name": "deko.regal_gross_2.name", "kat": "deko", "unter": "regal", "gewicht": 0, "groesse": "gross"},
-	"deko_vitrine_3": {"name": "deko.vitrine_mittel_3.name", "kat": "deko", "unter": "vitrine", "gewicht": 0, "groesse": "mittel"},
-	"safe": {"name": "beute.safe.name", "kat": "bargeld", "unter": "", "gewicht": 2.5, "groesse": "mittel", "icon": "tresor"},
-	"gemaelde": {"name": "beute.gemaelde.name", "kat": "kunst", "unter": "gemaelde", "gewicht": 2, "groesse": "gross", "icon": "gemaelde"},
-	"landschaft": {"name": "beute.landschaft.name", "kat": "kunst", "unter": "gemaelde", "gewicht": 2, "groesse": "gross", "icon": "landschaft"},
-	"portraet": {"name": "beute.portraet.name", "kat": "kunst", "unter": "gemaelde", "gewicht": 2, "groesse": "gross", "icon": "portraet"},
-	"skulptur": {"name": "beute.skulptur.name", "kat": "kunst", "unter": "", "gewicht": 7, "groesse": "gross", "icon": "bronzestatue"},
-	"diamant": {"name": "beute.diamant.name", "kat": "schmuck", "unter": "diamanten", "gewicht": 1, "groesse": "klein", "icon": "diamantkette"},
-	"diamantring": {"name": "beute.diamantring.name", "kat": "schmuck", "unter": "diamanten", "gewicht": 1, "groesse": "klein", "icon": "goldring"},
-	"perlen": {"name": "beute.perlen.name", "kat": "schmuck", "unter": "", "gewicht": 1, "groesse": "klein", "icon": "perlenkette"},
-	"gemmen": {"name": "beute.gemmen.name", "kat": "schmuck", "unter": "", "gewicht": 1, "groesse": "klein", "icon": "gemme"},
-	"muenzen": {"name": "beute.muenzen.name", "kat": "metall", "unter": "muenzen", "gewicht": 3, "groesse": "mittel", "icon": "muenzsammlung"},
-	"muenzen_og": {"name": "beute.muenzen_og.name", "kat": "metall", "unter": "muenzen", "gewicht": 3, "groesse": "mittel", "icon": "muenzsammlung"},
-	"goldbarren": {"name": "beute.goldbarren.name", "kat": "metall", "unter": "", "gewicht": 6, "groesse": "mittel", "icon": "goldbarren"},
-	"uhren": {"name": "beute.uhren.name", "kat": "schmuck", "unter": "", "gewicht": 3, "groesse": "mittel", "icon": "uhr"},
-	"besteck": {"name": "beute.besteck.name", "kat": "metall", "unter": "", "gewicht": 4, "groesse": "mittel", "icon": "silbergeschirr"},
-	"kassette": {"name": "beute.kassette.name", "kat": "bargeld", "unter": "", "gewicht": 5, "groesse": "mittel", "icon": "geldkassette"},
-	"pergamente": {"name": "beute.pergamente.name", "kat": "kunst", "unter": "", "gewicht": 2, "groesse": "mittel", "icon": "pergamente"},
-	"tresor": {"name": "beute.tresor.name", "kat": "bargeld", "unter": "", "gewicht": 6, "groesse": "mittel", "icon": "geldkassette"},
-}
 
 
 ## Setzt Name, Gewicht, Größe und Icon aus ITEMS in die Beute jedes Ziels ein. Die Ziele enthalten nur ID, Position, Wert.
@@ -539,45 +446,17 @@ static func layout(zid: String) -> Dictionary:
 	return JsonLesen.new().lies(FileAccess.get_file_as_string(layout_pfad(zid)))
 
 
+## Angaben der Gebäudedatei, die nicht in das Ziel kopiert werden, sondern in eigene Tabellen wandern.
+const NICHT_INS_ZIEL := ["deko"]
+
 static func _mit_layout(basis: Dictionary) -> Dictionary:
 	var out := {}
 	for zid in basis:
 		var z: Dictionary = basis[zid].duplicate(true)
 		var daten := layout(zid)
 		for k in daten:
-			if k != "deko" and k != "namen" and k != "moebel_katalog" and k != "modelle" and k != "hoehen" and k != "deko_bilder":
+			if not NICHT_INS_ZIEL.has(k):
 				z[k] = daten[k]
-		for schluessel in daten.get("namen", {}):
-			Texte.ergaenze(schluessel, daten.namen[schluessel].de, daten.namen[schluessel].en)
-		var b: Dictionary = daten.get("bilder", {})
-		if not b.is_empty():
-			TREPPE_LAEUFER = str(b.TREPPE_LAEUFER)
-			TREPPE_AUFWAERTS = str(b.TREPPE_AUFWAERTS)
-			TREPPE_ABWAERTS = str(b.TREPPE_ABWAERTS)
-			WAND_BILD = str(b.WAND_BILD)
-			THEKE_BILD = str(b.THEKE_BILD)
-			THEKE_FRONT_BILD = str(b.THEKE_FRONT_BILD)
-			KASSE_AUFSATZ_BILD = str(b.KASSE_AUFSATZ_BILD)
-			SAFE_KORPUS_BILD = str(b.SAFE_KORPUS_BILD)
-			GEMAELDE_BILD = str(b.GEMAELDE_BILD)
-			SAFE_OFFEN_BILD = str(b.SAFE_OFFEN_BILD)
-			VITRINE_KORPUS_BILD = b.VITRINE_KORPUS_BILD
-			VITRINE_DECKEL_BILD = b.VITRINE_DECKEL_BILD
-			VITRINE_LANG_KORPUS_BILD = b.VITRINE_LANG_KORPUS_BILD
-			VITRINE_LANG_DECKEL_BILD = b.VITRINE_LANG_DECKEL_BILD
-			TUER_MODELL = b.TUER_MODELL
-			FENSTER_MODELL = b.FENSTER_MODELL
-		for art in daten.get("hoehen", {}):
-			OBJEKT_HOEHE[art] = float(daten.hoehen[art])
-		for art in daten.get("deko_bilder", {}):
-			DEKO_BILD[art] = str(daten.deko_bilder[art])
-		for typ in daten.get("modelle", {}):
-			MOEBEL_MODELL[typ] = daten.modelle[typ]
-		for code in daten.get("moebel_katalog", {}):
-			var eintrag: Dictionary = daten.moebel_katalog[code]
-			MOEBEL_GROESSE[code] = Vector2i(int(eintrag.groesse[0]), int(eintrag.groesse[1]))
-			MOEBEL_TYP_FUER_CODE[code] = str(eintrag.typ)
-			MOEBEL_BILD[str(eintrag.typ)] = eintrag.bild
 		out[zid] = z
 	return out
 
@@ -597,136 +476,6 @@ static var DEKO := _deko_aus_layout(ZIELE_BASIS)
 static var TARGETS := _mit_beute(ZIELE_ROH)
 
 
-const ZIELE_BASIS := {
-	"kiosk": {
-		"id": "kiosk",
-		"karte": [0.3, 0.62],  # Ort auf dem Stadtplan (Anteil Breite, Anteil Höhe)
-		"sprecher": "karl_oster",
-		"hauptweg": ["eingangstuer"],  # Haupteingang und Schwachstelle: Schutz der Streife bis zum Schließen
-		# Original (TCBUILD.DAT, Nr. 10): Polizeizeit 600 s, Lautstärkegrenze 200, keine Wache
-		"guard_rate": 10.0,   # Wachrate (Original GRate): bestimmt das Polizeitempo
-		"escape_km": 10.0,    # Fluchtweg in km (Original EscapeRouteLength)
-		"max_volume": 200.0,
-		"name": "ziel.kiosk.name",
-		"info": "ziel.kiosk.info",
-		"desc": "ziel.kiosk.desc",
-		# Grundriss aus den Originaldaten (tools/make_kiosk_grundriss.py, TOBAETA0.DAT / TCBUILD.DAT).
-		# Pixel des Originals = Unterfelder (SUB 16). Ein Feld = 16 Pixel.
-		"guards": [],
-		"facts": [
-			["Lage", "ziel.kiosk.fakt.Lage"],
-			["oeffnung", "ziel.kiosk.fakt.oeffnung"],
-			["wache", "ziel.kiosk.fakt.wache"],
-			["ueberwachung", "ziel.kiosk.fakt.ueberwachung"],
-			["besonderheit", "ziel.kiosk.fakt.besonderheit"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 25, "grund": "ziel.kiosk.grund.TECH"},
-			"FORCE": {"wert": 25, "grund": "ziel.kiosk.grund.FORCE"},
-			"FAHREN": {"wert": 20, "grund": "ziel.kiosk.grund.FAHREN"},
-		},
-		"dialog": "ziel.kiosk.dialog",
-		"fence": 0.6,
-		"price_intel": 200,
-	},
-	"kuriositaet": {
-		"id": "kuriositaet",
-		"karte": [0.45, 0.66],  # Ort auf dem Stadtplan (Anteil Breite, Anteil Höhe)
-		"sprecher": "paul_renner",
-		"guard_rate": 10.0,   # keine Wache: die Polizei kommt nur über Streifen, wenn eine Tür oder ein Fenster zu lange offen steht (ein Dietrich-Einsatz allein löst nichts aus)
-		"escape_km": 10.0,
-		"max_volume": 200.0,
-		"vorplatz_ab": 160,
-		# Helligkeit des Innenbodens (1 = Standard 0,97). Holzdielen brauchen mehr Licht als die dunkle Kachel.
-		"boden_helligkeit": 1.3,
-		# Gehweg westlich des Gebäudes (Felder x0, y0, x1, y1), mit dem Belag des Vorplatzes
-		# Warme Lichtinseln im Erdgeschoss (Feld, Höhe über dem Boden in m, Helligkeit, Reichweite in m). Ohne Schatten.
-		"name": "ziel.kuriositaet.name",
-		"info": "ziel.kuriositaet.info",
-		"desc": "ziel.kuriositaet.desc",
-		# Möbelbilder dieses Gebäudes: alte Möbelcodes zeigen auf die realistischen Bilder (Poly Haven, Cycles)
-		# Grundriss nach dem Schema (Raster nach docs/RAUMREGELN.md). Erdgeschoss oben, Obergeschoss ab Zeile 12.
-		"guards": [],
-		"facts": [
-			["Lage", "ziel.kuriositaet.fakt.Lage"],
-			["oeffnung", "ziel.kuriositaet.fakt.oeffnung"],
-			["wache", "ziel.kuriositaet.fakt.wache"],
-			["ueberwachung", "ziel.kuriositaet.fakt.ueberwachung"],
-			["besonderheit", "ziel.kuriositaet.fakt.besonderheit"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 35, "grund": "ziel.kuriositaet.grund.TECH"},
-			"FORCE": {"wert": 25, "grund": "ziel.kuriositaet.grund.FORCE"},
-			"FAHREN": {"wert": 20, "grund": "ziel.kuriositaet.grund.FAHREN"},
-		},
-		"dialog": "ziel.kuriositaet.dialog",
-		"fence": 0.6,
-		"price_intel": 200,
-	},
-	# Testgebäude Kuriositätenladen 2.0 (Parallelfassung zum Kuriositätenladen): Grundriss in gebaeude/kuriositaet2.json
-	"kuriositaet2": {
-		"id": "kuriositaet2",
-		"karte": [0.2, 0.45],  # Ort auf dem Stadtplan (Anteil Breite, Anteil Höhe): freie Stelle links neben dem Theater
-		"sprecher": "paul_renner",
-		"guard_rate": 10.0,
-		"escape_km": 10.0,
-		"max_volume": 200.0,
-		"vorplatz_ab": 176,
-		"boden_helligkeit": 1.3,
-		"name": "ziel.kuriositaet2.name",
-		"info": "ziel.kuriositaet2.info",
-		"desc": "ziel.kuriositaet2.desc",
-		"guards": [],
-		"facts": [
-			["Lage", "ziel.kuriositaet2.fakt.Lage"],
-			["oeffnung", "ziel.kuriositaet2.fakt.oeffnung"],
-			["wache", "ziel.kuriositaet2.fakt.wache"],
-			["ueberwachung", "ziel.kuriositaet2.fakt.ueberwachung"],
-			["besonderheit", "ziel.kuriositaet2.fakt.besonderheit"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 35, "grund": "ziel.kuriositaet2.grund.TECH"},
-			"FORCE": {"wert": 25, "grund": "ziel.kuriositaet2.grund.FORCE"},
-			"FAHREN": {"wert": 20, "grund": "ziel.kuriositaet2.grund.FAHREN"},
-		},
-		"dialog": "ziel.kuriositaet2.dialog",
-		"fence": 0.6,
-		"price_intel": 200,
-	},
-	# Testgebäude (Prüfstand, nicht auf der Stadtkarte): Stahltür, Alarmpanel, Ausstellungskästen.
-	# Dient dazu, Animationen und Abläufe zu prüfen. Im Spiel nicht erreichbar.
-	"testhaus": {
-		"id": "testhaus",
-		"sprecher": "stefan_krall",
-		"guard_rate": 60.0,
-		"escape_km": 15.0,
-		"max_volume": 150.0,
-		"name": "ziel.testhaus.name",
-		"info": "ziel.testhaus.info",
-		"desc": "ziel.testhaus.desc",
-		 "panel": {"id": "alarmpanel", "pos": [3, 3], "res": 45, "cplx": 40},
-		# Treppe: EG-Feld [4, 8] und OG-Feld [4, 20] sind verbunden
-		# Etagen: Kartenzeilen von bis (ohne Ende). Ohne "floors" gibt es nur einen Grundriss.
-		"guards": [
-			{"id": "g_tres", "name": "ziel.testhaus.wache.g_tres.name", "kampf": 50, "type": "INDOOR", "bild": "wache_innen", "start": [11, 8], "route": [[11, 8], [13, 8], [13, 4], [11, 4]], "vision": 6.0, "hearing": 15.0, "reaction": 4.0, "effizienz": 1.0, "dwell": 2.0},
-		],
-		"facts": [
-			["Lage", "ziel.testhaus.fakt.Lage"],
-			["oeffnung", "ziel.testhaus.fakt.oeffnung"],
-			["wache", "ziel.testhaus.fakt.wache"],
-			["ueberwachung", "ziel.testhaus.fakt.ueberwachung"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 40, "grund": "ziel.testhaus.grund.TECH"},
-			"FORCE": {"wert": 50, "grund": "ziel.testhaus.grund.FORCE"},
-			"ELECTRONICS": {"wert": 50, "grund": "ziel.testhaus.grund.ELECTRONICS"},
-			"FAHREN": {"wert": 40, "grund": "ziel.testhaus.grund.FAHREN"},
-		},
-		"dialog": "ziel.testhaus.dialog",
-		"fence": 0.6,
-		"price_intel": 0,
-	},
-}
 
 ## Beutewert-Spanne: Abweichung je Stufe (0 = genau)
 const STAGE_LOOT_SPREAD := {0: 0.4, 1: 0.15, 2: 0.0}
@@ -1016,5 +765,3 @@ static func target_now(stufe: int, id: String) -> Dictionary:
 	return t
 
 
-## Einrichtung ohne Beute (Deko): nur zur Ansicht, nicht anklickbar, blockiert keine Wege.
-## rect in Unterfeldern (1 Feld = 16), kind: tisch, stuhl, regal, bild, pflanze, kiste.

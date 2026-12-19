@@ -1,0 +1,37 @@
+{
+  "deko_auf_kachel": {
+    "kommode": [
+      "G"
+    ],
+    "regal": [
+      "R"
+    ],
+    "safe": [
+      "S"
+    ],
+    "schreibtisch": [
+      "P"
+    ],
+    "tisch": [
+      "L",
+      "M"
+    ],
+    "vitrine": [
+      "C"
+    ],
+    "zeitung": [
+      "Z"
+    ]
+  },
+  "moebel_neu_codes": [
+    "E",
+    "U",
+    "L",
+    "M",
+    "N",
+    "V",
+    "X",
+    "Y",
+    "A"
+  ]
+}
