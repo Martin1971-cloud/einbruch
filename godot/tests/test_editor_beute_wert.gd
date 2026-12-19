@@ -27,6 +27,11 @@ func _init() -> void:
 	_pruefe("Der geänderte Wert bleibt am Gegenstand", editor._beute_wert.value == 900)
 	editor._rueckgaengig()
 	_pruefe("Rückgängig stellt den alten Wert wieder her", _wert(editor._daten, eins) == 500)
+	editor._wiederholen()
+	editor._beute_wert.value = 950
+	editor._beute_wert.value = 980
+	editor._rueckgaengig()
+	_pruefe("Mehrere Eingaben am selben Gegenstand sind ein Rückgängig-Schritt", _wert(editor._daten, eins) == 900)
 
 	var deko := _freies_feld(editor._daten, ".")
 	GebaeudeBeute.setze(editor._daten, deko, ".", _unbenutzte_beuteart(editor._daten), 500)

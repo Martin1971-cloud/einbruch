@@ -543,7 +543,7 @@ func _wert_geaendert(neu: float) -> void:
 	var eintrag := GebaeudeBeute.eintrag_bei(_daten, _markiert)
 	if eintrag.is_empty() or eintrag.get("leer", false) or int(eintrag.value) == int(neu):
 		return
-	_fuehre_aus(_markiert, _aktion(_markiert, "beute_wert", "", Texte.t("editor.aktion_beute_wert") % int(neu), {"wert": int(neu)}))
+	_fuehre_aus(_markiert, _aktion(_markiert, "beute_wert", "", Texte.t("editor.aktion_beute_wert") % int(neu), {"wert": int(neu)}), "beute_wert:%s" % _markiert)
 	_waehle(_markiert)
 
 
@@ -773,14 +773,14 @@ func _verschieben_gewaehlt(von: Vector2i, nach: Vector2i) -> void:
 
 
 ## Führt eine Aktion aus, wenn sie nicht verboten ist. Die Änderung landet im Verlauf (Rückgängig).
-func _fuehre_aus(feld: Vector2i, a: Dictionary) -> void:
+func _fuehre_aus(feld: Vector2i, a: Dictionary, schluessel := "") -> void:
 	var pruefung := _pruefe_aktion(feld, a)
 	if pruefung.sperre:
 		_meldung.text = pruefung.grund
 		return
 	var neu := EditorVerlauf.kopie(_daten)
 	_wende_an(neu, feld, a)
-	_verlauf.merken(EditorVerlauf.kopie(_daten))
+	_verlauf.merken(EditorVerlauf.kopie(_daten), schluessel)
 	_daten = neu
 	_zeige_etage(_etage)
 	var erfolg: String = a.get("erfolg", a.name)
