@@ -470,14 +470,22 @@ func _bild_fuer(feld: Vector2i, kind: String, param: String) -> String:
 		"fluchtwagen":
 			return "res://assets/icons/car.png"
 		"treppe_start", "treppe_entfernen":
-			return GameData.TREPPE_AUFWAERTS
+			return _treppen_bild()
 		"treppe_ende":
-			return GameData.TREPPE_ABWAERTS
+			return GameData.TREPPE_ABWAERTS if _treppen_bild() == GameData.TREPPE_AUFWAERTS else GameData.TREPPE_AUFWAERTS
 		"beute_entfernen", "beute_leer":
 			return _bild_fuer(feld, "beute_setzen", GebaeudeBeute.eintrag_bei(_daten, feld).get("id", ""))
 		"moebel_drehen", "moebel_entfernen":
 			return GameData.MOEBEL_BILD.get(GameData.MOEBEL_TYP_FUER_CODE[_zeichen_bei(feld)], {}).get("sued", "")
 	return ""
+
+
+## Die Treppe zeigt vom Start aus: auf dem obersten Stockwerk nach unten, sonst nach oben.
+func _treppen_bild() -> String:
+	var stockwerke: int = _daten.get("floors", []).size()
+	if stockwerke > 1 and _etage == stockwerke - 1:
+		return GameData.TREPPE_ABWAERTS
+	return GameData.TREPPE_AUFWAERTS
 
 
 func _aktion_oeffnen() -> void:

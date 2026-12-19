@@ -10,8 +10,13 @@ func _init() -> void:
 	await process_frame
 	var wand: String = editor._bild_fuer(Vector2i.ZERO, "zeichen", "W")
 	_pruefe("Die Wand hat ein Bild", wand != "" and ResourceLoader.exists(wand))
-	_pruefe("Die erste Stufe zeigt die Treppe aufwärts", editor._bild_fuer(Vector2i.ZERO, "treppe_start", "") == GameData.TREPPE_AUFWAERTS)
-	_pruefe("Das Treppenende zeigt die Treppe abwärts", editor._bild_fuer(Vector2i.ZERO, "treppe_ende", "") == GameData.TREPPE_ABWAERTS)
+	editor._daten = {"floors": [{}, {}]}
+	editor._etage = 0
+	_pruefe("Eine Treppe im EG zeigt aufwärts", editor._bild_fuer(Vector2i.ZERO, "treppe_start", "") == GameData.TREPPE_AUFWAERTS)
+	_pruefe("Das Treppenende im EG zeigt abwärts", editor._bild_fuer(Vector2i.ZERO, "treppe_ende", "") == GameData.TREPPE_ABWAERTS)
+	editor._etage = 1
+	_pruefe("Eine Treppe im OG zeigt abwärts", editor._bild_fuer(Vector2i.ZERO, "treppe_start", "") == GameData.TREPPE_ABWAERTS)
+	_pruefe("Das Treppenende im OG zeigt aufwärts", editor._bild_fuer(Vector2i.ZERO, "treppe_ende", "") == GameData.TREPPE_AUFWAERTS)
 	for bild in [GameData.TREPPE_AUFWAERTS, GameData.TREPPE_ABWAERTS]:
 		_pruefe("%s ist eine vorhandene Datei" % bild, ResourceLoader.exists(bild))
 	var ohne_bild := []
