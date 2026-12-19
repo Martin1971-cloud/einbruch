@@ -24,7 +24,7 @@ func _process(_d: float) -> bool:
 		root.add_child(_main)
 		_main.go("planner")
 	elif _frames == 8:
-		_main.current._on_map_click(Vector2i(6, 4))
+		_main.current._on_map_click(Vector2i(5, 4))
 	elif _frames == 30:
 		root.get_texture().get_image().save_png(_out.path_join("hinweis_glas.png"))
 		quit(0)

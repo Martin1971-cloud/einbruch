@@ -21,21 +21,21 @@ func team_of(id: String) -> Array:
 
 func _init() -> void:
 	print("Ausschalten neben der Wache:")
-	var plans := {"teo": [{"t": "NEUTRALIZE", "guard": "g_gal"}]}
-	var s := Sim.create(GameData.TARGETS.museum, team_of("teo"), plans, GameData.car_now("limo", 85.0))
-	s.guards[1].state = "PATROL"
-	s.guards[1].dwell = 999.0
-	s.crew[0].pos = Vector2(s.guards[1].pos) + Vector2(Sim.SUB, 0)
+	var plans := {"teo": [{"t": "NEUTRALIZE", "guard": "g_tres"}]}
+	var s := Sim.create(GameData.TARGETS.testhaus, team_of("teo"), plans, GameData.car_now("limo", 85.0))
+	s.guards[0].state = "PATROL"
+	s.guards[0].dwell = 999.0
+	s.crew[0].pos = Vector2(s.guards[0].pos) + Vector2(Sim.SUB, 0)
 	s.crew[0]["facing"] = Vector2(-1, 0)  # blickt auf die Wache (Original: Blickrichtung)
 	for i in range(200):
 		s.step(Sim.DT)
-	_check(s.guards[1].state == "OUT", "Galerie-Wache ist ausgeschaltet")
+	_check(s.guards[0].state == "OUT", "Tresor-Wache ist ausgeschaltet")
 	print("Zu weit weg:")
-	var s2 := Sim.create(GameData.TARGETS.museum, team_of("teo"), plans, GameData.car_now("limo", 85.0))
-	s2.guards[1].state = "PATROL"
-	s2.guards[1].dwell = 999.0
+	var s2 := Sim.create(GameData.TARGETS.testhaus, team_of("teo"), plans, GameData.car_now("limo", 85.0))
+	s2.guards[0].state = "PATROL"
+	s2.guards[0].dwell = 999.0
 	for i in range(20):
 		s2.step(Sim.DT)
-	_check(s2.guards[1].state != "OUT", "Aus der Ferne geht es nicht")
+	_check(s2.guards[0].state != "OUT", "Aus der Ferne geht es nicht")
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)

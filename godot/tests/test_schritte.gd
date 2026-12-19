@@ -1,0 +1,115 @@
+extends SceneTree
+## Prüft das Datenmodell des Ablaufplans: jeder Simulationsschritt erscheint genau einmal, zeitlich sortiert, mit Person.
+## Aufruf: godot --headless --path . --script res://tests/test_schritte.gd
+var _fails := 0
+var _frames := 0
+var _main: Node
+var _G: Node
+
+
+func _check(cond: bool, label: String) -> void:
+	print(("  ok   " if cond else "  FAIL ") + label)
+	if not cond:
+		_fails += 1
+
+
+func _finde(n: Node, klasse: String) -> Array:
+	var out: Array = []
+	if n.get_class() == klasse:
+		out.append(n)
+	for c in n.get_children():
+		out.append_array(_finde(c, klasse))
+	return out
+
+
+func _process(_d: float) -> bool:
+	_frames += 1
+	if _frames == 2:
+		_G = root.get_node("/root/Game")
+		_G.reset()
+		_G.intel["kiosk"] = 1
+		for tid in GameData.TOOLS:
+			_G.tools_owned[tid] = true
+		_G.target_id = "kiosk"
+		_G.team = []
+		for c in GameData.CREW:
+			if c.id == "teo":
+				var d: Dictionary = c.duplicate(true)
+				d["gear"] = []
+				_G.team.append(d)
+		_G.car_id = "limo"
+		_main = load("res://scenes/main.tscn").instantiate()
+		root.add_child(_main)
+		_main.go("planner")
+	elif _frames == 6:
+		var p = _main.current
+		p._on_example()
+		var res: Dictionary = p._res
+		var schritte: Array = p._schritte(res)
+		var anzahl := 0
+		for c in _G.team:
+			anzahl += res.segments.get(c.id, []).size()
+		print("Schritte")
+		_check(schritte.size() == anzahl, "jeder Simulationsschritt ist genau einmal drin (%d von %d)" % [schritte.size(), anzahl])
+		var sortiert := true
+		for i in range(1, schritte.size()):
+			if schritte[i].start < schritte[i - 1].start:
+				sortiert = false
+		_check(sortiert, "zeitlich sortiert")
+		_check(schritte.size() > 0 and schritte[0].who == "Teodor", "Person steht im Schritt (%s)" % str(schritte[0].who) if schritte.size() > 0 else "keine Schritte")
+		_check(schritte.size() > 0 and str(schritte[0].text) != "", "jeder Schritt hat einen Text")
+		print("Auswahl")
+		var erster = schritte[0]
+		p._select_step(erster.id, int(res.segments[erster.id][0].i))
+		_check(p._detail_btn.visible, "Bearbeiten ist nach der Auswahl sichtbar")
+		print("Liste")
+		p._refresh_timeline(res)
+		_check(p._liste_nach_person, "Standard: nach Person")
+		_check(str(p._steps_rt.text).contains("Teodor"), "Liste nach Person nennt die Person im Kopf")
+		p._toggle_liste()
+		_check(not p._liste_nach_person, "Umschalter wechselt zur zeitlichen Ansicht")
+		_check(not str(p._steps_rt.text).contains("im Auto ab"), "zeitliche Ansicht zeigt keinen Personenkopf")
+		p._toggle_liste()
+		print("Kanban")
+		p._phasen_btn.button_pressed = true
+		_check(p._kanban.visible and not p._gantt.visible, "Phasen-Knopf zeigt nur die Phasen")
+		p._zeit_btn.button_pressed = true
+		_check(p._gantt.visible and not p._kanban.visible, "Zeitleisten-Knopf zeigt nur die Zeitleiste")
+		_check(p._kanban.get_child_count() == 4, "vier Phasen-Spalten")
+		var karten := 0
+		for spalte in p._kanban.get_children():
+			karten += _finde(spalte, "Button").size()
+		_check(karten == schritte.size(), "jeder Schritt ist genau eine Karte (%d von %d)" % [karten, schritte.size()])
+		var phasen := {}
+		for sch in schritte:
+			phasen[sch.phase] = true
+		_check(phasen.has("eingang") and phasen.has("beute") and phasen.has("flucht"), "Schritte verteilen sich auf Eingang, Beute und Flucht")
+		print("Vorbedingungen")
+		var mit_vorbedingung := 0
+		for sch in schritte:
+			if str(sch.text).contains("braucht:"):
+				mit_vorbedingung += 1
+		_check(mit_vorbedingung > 0, "Schritte ins Gebäude zeigen die Vorbedingung Haupttür offen (%d)" % mit_vorbedingung)
+		var draussen_ohne := true
+		for sch in schritte:
+			if str(sch.text).begins_with("Gehen nach Außen") and str(sch.text).contains("braucht:"):
+				draussen_ohne = false
+		_check(draussen_ohne, "Schritte draußen brauchen keine Tür")
+		print("Meilensteine")
+		var ms: Array = p._meilensteine(res)
+		var namen: Array = []
+		for m in ms:
+			namen.append(str(m.text))
+		_check(namen.has(Texte.t("ms.tuer_offen")), "Meilenstein Haupttür offen ist gesetzt")
+		_check(namen.has(Texte.t("ms.alle_im_auto")), "Meilenstein alle im Auto ist gesetzt, wenn alle einsteigen")
+		var zeiten_ok := true
+		for m in ms:
+			if float(m.t) < 0.0:
+				zeiten_ok = false
+		_check(zeiten_ok, "Meilensteine haben gültige Zeiten")
+		print("Probelauf")
+		var probe: String = p._probelauf(p.plans)
+		_check(probe == p._status_text("ENTKOMMEN"), "Probelauf des Beispielplans meldet Entkommen (%s)" % probe)
+		print("Ergebnis: %d Fehler" % _fails)
+		quit(1 if _fails > 0 else 0)
+	return false

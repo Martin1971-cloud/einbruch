@@ -25,7 +25,7 @@ func _run() -> void:
 	cfg.save(G.SETTINGS_PATH)
 	Telemetrie.clear()
 	G.reset()
-	G.apply_result({"status": "ENTKOMMEN", "payout": 1000, "time": 60.0, "log": [], "segments": {}})
+	G.apply_result({"status": "ENTKOMMEN", "schaetzung": 1000, "time": 60.0, "log": [], "segments": {}})
 	_check(Telemetrie.export_text() == "", "Ohne Einschalten wird nichts aufgezeichnet")
 	cfg.set_value("telemetrie", "an", true)
 	cfg.save(G.SETTINGS_PATH)

@@ -5,6 +5,15 @@ extends RefCounted
 ## (Planung mit Aktions-Timelines, Wachrouten, Lärm, Spuren, Fahndung).
 
 
+## Gemeinsame Daten aus daten/: Möbel, Bilder und Regeln. Die Gebäudedateien verweisen nur auf deren IDs.
+static var MOEBEL_DATEN: Dictionary = _lade_daten("moebel")
+static var BILDER_DATEN: Dictionary = _lade_daten("bilder")
+static var REGELN_DATEN: Dictionary = _lade_daten("regeln")
+## Oberflächen: Kacheln mit ID, Art (boden, wand, fenster, aussen, holz, metall, gelaende) und Datei in assets/tiles/.
+## Gebäude verweisen nur auf diese IDs (siehe oberflaeche()).
+static var OBERFLAECHEN: Dictionary = _lade_daten("oberflaechen")
+static var ZIELE_BASIS: Dictionary = _lade_daten("ziele")
+
 const TOOLS := {
 	# Fähigkeit laut Quelle (tcGetNecessaryAbility): "Schlösser", "Kampf", "Elektronik", "Safes", "Sprengstoff" oder "" (jeder).
 	# min = Mindeststufe der Fähigkeit (Vorkenntnisse). obj = was damit geöffnet wird: schloss, alarm, glas, tresor, wache.
@@ -14,7 +23,7 @@ const TOOLS := {
 	"crowbar": {"name": "werkzeug.crowbar.name", "type": "FORCE", "ability": "", "min": 0, "obj": "schloss", "max": 75, "time": 4.0, "noise": 65.0, "destroys": true, "evidence": 20.0, "price": 200, "stufe": 0},
 	"hammer": {"name": "werkzeug.hammer.name", "type": "FORCE", "ability": "", "min": 0, "obj": "schloss", "max": 70, "time": 5.0, "noise": 60.0, "destroys": true, "evidence": 20.0, "price": 60, "stufe": 0},
 	"axt": {"name": "werkzeug.axt.name", "type": "FORCE", "ability": "", "min": 0, "obj": "schloss", "max": 80, "time": 5.0, "noise": 70.0, "destroys": true, "evidence": 25.0, "price": 120, "stufe": 1},
-	"glasschneider": {"name": "werkzeug.glasschneider.name", "type": "FORCE", "ability": "", "min": 10, "obj": "glas", "max": 40, "time": 8.0, "noise": 5.0, "destroys": true, "evidence": 3.0, "price": 120, "stufe": 0},
+	"glasschneider": {"name": "werkzeug.glasschneider.name", "type": "FORCE", "ability": "", "min": 10, "obj": "glas", "max": 40, "time": 8.0, "noise": 5.0, "destroys": false, "evidence": 3.0, "price": 120, "stufe": 0},
 	"chloroform": {"name": "werkzeug.chloroform.name", "type": "FORCE", "ability": "Kampf", "min": 30, "obj": "wache", "max": 100, "time": 4.0, "noise": 0.0, "destroys": false, "evidence": 3.0, "price": 250, "stufe": 3},
 	"bypass": {"name": "werkzeug.bypass.name", "type": "ELECTRONICS", "ability": "Elektronik", "min": 30, "obj": "alarm", "max": 85, "time": 12.0, "noise": 2.0, "destroys": false, "evidence": 5.0, "price": 900, "stufe": 2},
 	"stethoskop": {"name": "werkzeug.stethoskop.name", "type": "TECH", "ability": "Safes", "min": 40, "obj": "tresor", "max": 100, "time": 20.0, "noise": 1.0, "destroys": false, "evidence": 3.0, "price": 500, "stufe": 2},
@@ -34,6 +43,13 @@ const GEAR := {
 ## Erfolgreiche Einbrüche steigern die genutzten Fähigkeiten (siehe Game.apply_result).
 const BUDGET := 150
 const SKILL_CAP := 100
+## Tragkraft einer Person in kg: Grundlast ohne Stärke plus Zuschlag je Stärkepunkt.
+const TRAGLAST_GRUND_KG := 5.0
+const TRAGLAST_JE_STAERKE_KG := 0.13
+
+## Tragkraft einer Person aus ihren Fertigkeiten (kg).
+static func tragkraft_kg(skills: Dictionary) -> float:
+	return TRAGLAST_GRUND_KG + float(skills.get("FORCE", 0)) * TRAGLAST_JE_STAERKE_KG
 const CREW := [
 	{"id": "mira", "name": "Mira Calder", "role": "rolle.mira.role", "skills": {"TECH": 60, "FORCE": 35, "ELECTRONICS": 55}, "fee": 4000, "start": [0, 4]},
 	{"id": "ilja", "name": "Ilja Brandt", "role": "rolle.ilja.role", "skills": {"TECH": 30, "FORCE": 20, "ELECTRONICS": 100}, "fee": 6000, "start": [0, 6]},
@@ -70,6 +86,12 @@ const LEXIKON := [
 	{"term": "lex.21.term", "text": "lex.21.text"},
 	{"term": "lex.22.term", "text": "lex.22.text"},
 	{"term": "lex.23.term", "text": "lex.23.text"},
+	{"term": "lex.24.term", "text": "lex.24.text"},
+	{"term": "lex.25.term", "text": "lex.25.text"},
+	{"term": "lex.26.term", "text": "lex.26.text"},
+	{"term": "lex.27.term", "text": "lex.27.text"},
+	{"term": "lex.28.term", "text": "lex.28.text"},
+	{"term": "lex.29.term", "text": "lex.29.text"},
 ]
 
 ## Hinweise beim ersten Auftreten einer Mechanik (Text als Daten, nicht im Code).
@@ -79,35 +101,44 @@ const HINTS := {
 	"laut": {"title": "hinweis.laut.title", "text": "hinweis.laut.text"},
 }
 
+## Einführung im Grundriss: die Schritte in Reihenfolge. Jeder Schritt gilt als erledigt, sobald die Handlung passiert (siehe planner_aktion.gd).
+const EINFUEHRUNG := ["person", "feld", "menue", "zeitleiste", "einsteigen"]
+## Zusätzliche Erklärungen bei der Hilfe-Stufe Ausführlich. Sie werden mit „Weiter“ bestätigt, nicht durch eine Handlung.
+const EINFUEHRUNG_AUSF := ["werkzeug", "wache", "beute", "auto", "lexikon"]
+## Erste Schritte in der Stadt, in dieser Reihenfolge; jeder Schritt erscheint einmal.
+const STADT_EINFUEHRUNG := ["karte", "umsehen", "informant"]
+
 ## Reihenfolge der Gebäude: jedes erfolgreiche Gebäude schaltet die Werkzeuge und Autos der nächsten Stufe frei.
 ## Testhilfen (Beispielteam, Beispielplan) im Spiel anzeigen. Im Spiel ausgeblendet; zum Testen auf true setzen.
 const TESTHILFEN := false
 
-const ORDER := ["kiosk", "curiosity", "juwelier", "museum"]
+const ORDER := ["kiosk", "kuriositaet", "kuriositaet2"]  # auswählbare Gebäude in Reihenfolge; jeder Erfolg schaltet das nächste frei
+## Gebäude für die Sicherungsstufen: das Testgebäude zählt mit, ist aber nicht auf der Karte wählbar.
+const STUFEN_GEBAEUDE := ["kiosk", "testhaus"]
 
 ## Fahrzeuge: gemietet (Limousine, Miete je Einbruch) oder gekauft. "stufe" = Anzahl erfolgreicher Gebäude, ab der es zu haben ist.
 const CARS := {
-	"limo": {"id": "limo", "name": "fahrzeug.limo.name", "bild": "res://assets/art/fz_leihwagen.webp", "seite": "res://assets/art/seite_leihwagen.webp", "rent": 1500, "price": 0, "eta_base": 20.0, "speed": 145.0, "ps": 150.0, "laderaum": "mittel", "stufe": 0,
+	"limo": {"id": "limo", "name": "fahrzeug.limo.name", "bild": "res://assets/fahrzeuge/limo_seite.png", "seite": "res://assets/fahrzeuge/limo_seite.png", "rent": 1500, "price": 0, "eta_base": 20.0, "speed": 145.0, "ps": 150.0, "laderaum": "mittel", "auffaelligkeit": 1.0, "stufe": 0,
 		"info": "fahrzeug.limo.info"},
-	"kleinwagen": {"id": "kleinwagen", "name": "fahrzeug.kleinwagen.name", "bild": "res://assets/art/fz_kleinwagen.webp", "seite": "res://assets/art/seite_kleiner_pkw.webp", "rent": 0, "price": 8000, "eta_base": 18.0, "speed": 130.0, "ps": 120.0, "laderaum": "klein", "stufe": 0,
+	"kleinwagen": {"id": "kleinwagen", "name": "fahrzeug.kleinwagen.name", "bild": "res://assets/fahrzeuge/kleinwagen_seite.png", "seite": "res://assets/fahrzeuge/kleinwagen_seite.png", "rent": 0, "price": 8000, "eta_base": 18.0, "speed": 130.0, "ps": 120.0, "laderaum": "klein", "auffaelligkeit": 0.7, "stufe": 0,
 		"info": "fahrzeug.kleinwagen.info"},
-	"kleinlaster": {"id": "kleinlaster", "name": "fahrzeug.kleinlaster.name", "bild": "res://assets/art/fz_kleinlaster.webp", "seite": "res://assets/art/seite_kleinlaster.webp", "rent": 0, "price": 12000, "eta_base": 18.0, "speed": 140.0, "ps": 130.0, "laderaum": "gross", "stufe": 1,
+	"kleinlaster": {"id": "kleinlaster", "name": "fahrzeug.kleinlaster.name", "bild": "res://assets/fahrzeuge/kleinlaster_seite.png", "seite": "res://assets/fahrzeuge/kleinlaster_seite.png", "rent": 0, "price": 12000, "eta_base": 18.0, "speed": 140.0, "ps": 130.0, "laderaum": "gross", "auffaelligkeit": 0.9, "stufe": 1,
 		"info": "fahrzeug.kleinlaster.info"},
-	"kombi": {"id": "kombi", "name": "fahrzeug.kombi.name", "bild": "res://assets/art/fz_kombi_modern.webp", "seite": "res://assets/art/seite_kombi.webp", "rent": 0, "price": 15000, "eta_base": 16.0, "speed": 160.0, "ps": 200.0, "laderaum": "gross", "stufe": 1,
+	"kombi": {"id": "kombi", "name": "fahrzeug.kombi.name", "bild": "res://assets/fahrzeuge/kombi_seite.png", "seite": "res://assets/fahrzeuge/kombi_seite.png", "rent": 0, "price": 15000, "eta_base": 16.0, "speed": 160.0, "ps": 200.0, "laderaum": "gross", "auffaelligkeit": 1.0, "stufe": 1,
 		"info": "fahrzeug.kombi.info"},
-	"sport": {"id": "sport", "name": "fahrzeug.sport.name", "bild": "res://assets/art/fz_sportwagen.webp", "seite": "res://assets/art/seite_sportwagen.webp", "rent": 0, "price": 42000, "eta_base": 12.0, "speed": 220.0, "ps": 400.0, "laderaum": "klein", "stufe": 2,
+	"sport": {"id": "sport", "name": "fahrzeug.sport.name", "bild": "res://assets/fahrzeuge/sport_seite.png", "seite": "res://assets/fahrzeuge/sport_seite.png", "rent": 0, "price": 42000, "eta_base": 12.0, "speed": 220.0, "ps": 400.0, "laderaum": "klein", "auffaelligkeit": 1.8, "stufe": 2,
 		"info": "fahrzeug.sport.info"},
 }
 
 ## Polizeifahrzeuge: die Szene wählt pro Einbruch zufällig eines.
 const POLIZEI_SEITE := ["res://assets/art/seite_polizeiauto.webp", "res://assets/art/seite_polizeivan.webp"]
 
-## Was man für eine Stufe braucht (Hinweis im Laden).
+## Hinweis, wie eine Stufe zu erreichen ist. Ohne auswählbares Gebäude für die Stufe (das zweite
+## richtige Gebäude fehlt noch) ist der Hinweis leer. Was man für eine Stufe braucht (Hinweis im Laden).
 static func stufe_hint(stufe: int) -> String:
-	if stufe <= 0:
+	if stufe <= 0 or stufe > ORDER.size():
 		return ""
-	var idx := clampi(stufe - 1, 0, ORDER.size() - 1)
-	return Texte.t("stufe.hint") % Texte.t(TARGETS[ORDER[idx]].name)
+	return Texte.t("stufe.hint") % Texte.t(TARGETS[ORDER[stufe - 1]].name)
 
 
 ## Geldbetrag mit Tausendertrennzeichen in der Sprache des Spiels (de: 1.500 €, en: 1,500 €).
@@ -141,6 +172,12 @@ static func wache_chance(method: String, k: float, gk: float) -> float:
 	return 0.0
 
 ## Fahrzeug mit Abholzeit: die Zeit richtet sich nach dem Fahren des Fahrers und dem Fahrzeug.
+## Auffälligkeit des Wagens in Stufen (Anzeige): gering, mittel, hoch
+static func auffaelligkeit_stufe(wert: float) -> String:
+	if wert < 0.9:
+		return "gering"
+	return "mittel" if wert < 1.5 else "hoch"
+
 static func car_now(cid: String, skill: float) -> Dictionary:
 	var c: Dictionary = CARS.get(cid, CARS.limo).duplicate(true)
 	c["eta"] = car_eta(skill) * float(c.eta_base) / 20.0
@@ -183,21 +220,172 @@ const ACTION_NAMES := {
 	"CLOSE": "aktion.CLOSE",
 	"TAKE": "aktion.TAKE",
 	"WAIT": "aktion.WAIT",
+	"POSTEN": "aktion.POSTEN",
 	"CALL_CAR": "aktion.CALL_CAR",
 	"FLAG_SET": "aktion.FLAG_SET",
 	"FLAG_WAIT": "aktion.FLAG_WAIT",
 	"NEUTRALIZE": "aktion.NEUTRALIZE",
 }
 
-## Zielgebäude: "Museum Varenhafen". Karte 20 x 12 Zellen.
-## o = Außen, . = Boden, W = Wand, F = Fenster (blockiert, Sicht durch Glas möglich), D = verschlossene Tür.
+## Grundriss-Codes: o = Außen, . = Boden, W = Wand, F = Fenster (blockiert Bewegung und Sicht wie eine Wand), D = verschlossene Tür.
 ## Porträts (2D, Krimi-Stil) je Figur, nach Geschlecht und Rolle (weiblich: Mira, Ilja, Rosa, Greta). Dateien in assets/portraits/.
+## Sprecherinnen und Sprecher der Stadtansicht: jede Anzeige wechselt zwischen weiblich und männlich.
+const SPRECHER := [
+	{"id": "mira_calder", "name": "Mira Calder", "bild": "beobachterin", "weiblich": true},
+	{"id": "lena_hartmann", "name": "Lena Hartmann", "bild": "rezeptionistin", "weiblich": true},
+	{"id": "vera_lind", "name": "Vera Lind", "bild": "hehlerin", "weiblich": true},
+	{"id": "marta_quell", "name": "Marta Quell", "bild": "einbrecherin", "weiblich": true},
+	{"id": "jonas_berg", "name": "Jonas Berg", "bild": "wachmann", "weiblich": false},
+	{"id": "karl_oster", "name": "Karl Oster", "bild": "hausmeister", "weiblich": false},
+	{"id": "paul_renner", "name": "Paul Renner", "bild": "planer", "weiblich": false},
+	{"id": "stefan_krall", "name": "Stefan Krall", "bild": "kraeftige", "weiblich": false},
+]
+
 const PORTRAIT := {
-	"mira": "beobachterin", "ilja": "technikerin", "teo": "hacker", "rosa": "einbrecherin",
-	"greta": "besucher", "otto": "fahrer",
+	"mira": "mira", "ilja": "ilja", "teo": "teo", "rosa": "rosa",
+	"greta": "greta", "otto": "otto",
 	"informant": "informant", "hehlerin": "hehlerin", "auftraggeber": "auftraggeber", "polizist": "polizist",
 }
 
+
+
+## Kachel für Boden oder Wand eines Gebäudes; ohne Angabe bleibt es beim Standard (parkett, mauer).
+## Türmodell (Grab3D, CC0): Zarge "door_body" und Blatt "door_leaf". Die Höhe ist die Modellhöhe in Metern; die Zarge wird auf die Öffnung gestreckt.
+static var TUER_MODELL: Dictionary = BILDER_DATEN.bilder.TUER_MODELL
+# Holzfarbe des Blatts: die Blatt-Textur des Modells ist violett (Platzhalter im Download), das Blatt bekommt deshalb diese Farbe
+const TUER_BLATT_FARBE := Color(0.42, 0.28, 0.16)
+# Holzfarbe der Zarge: auch die Zargen-Textur des Modells ist nur eine Platzhalter-Vorlage (creme-weißes UV-Layout)
+const TUER_RAHMEN_FARBE := Color(0.36, 0.24, 0.14)
+## Haustür (Tür mit stil "haus"): schweres dunkles Holz, Eisenbänder und eine Steinzarge
+## Tönung über der Holztextur des Blatts: dunkler als die Vorlage, damit es wie eine schwere Haustür wirkt
+const HAUSTUER_HOLZ_TOENUNG := Color(1.0, 0.8, 0.56)
+const STAHLTUER_TOENUNG := Color(0.8, 0.82, 0.86)
+const HAUSTUER_BAND_FARBE := Color(0.12, 0.12, 0.13)
+const HAUSTUER_STEIN_FARBE := Color(0.52, 0.47, 0.40)
+## Höhe der Eisenbänder als Anteil der Blatthöhe
+const HAUSTUER_BAENDER := [0.2, 0.5, 0.8]
+## Breite der Steinpfosten neben der Öffnung, in m
+const HAUSTUER_PFOSTEN_BREITE := 0.24
+## Fenster: Holzrahmen und Flügel, Glas leicht blau und durchsichtig
+const FENSTER_RAHMEN_FARBE := Color(0.6, 0.42, 0.26)
+const FENSTER_GLAS_FARBE := Color(0.25, 0.33, 0.38, 0.12)
+## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
+## 3D-Bilder der Vitrine: Körper ohne Deckel (aufrecht) und Deckel (flach, schwenkt an der Rückkante).
+## Vitrine nach Blickrichtung (Blender-Rendering, Variante A). Gleiche Box je Richtung, damit der Maßstab überall passt.
+static var VITRINE_KORPUS_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_KORPUS_BILD
+static var VITRINE_DECKEL_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_DECKEL_BILD
+## Stehende Treppenbilder: Erdgeschoss (steigt) und Obergeschoss (Abgang nach unten).
+# Lange Vitrine: fünf Felder, eine Fläche ohne Trennwände. Die Bilder sind mit PX_PRO_M skaliert, nicht auf Felder.
+const VITRINE_LANG_LAENGE := 5
+const VITRINE_LANG_PX_PRO_M := 1024.0 / 5.6
+static var VITRINE_LANG_KORPUS_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_LANG_KORPUS_BILD
+static var VITRINE_LANG_DECKEL_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_LANG_DECKEL_BILD
+# Treppe als Geometrie: Steigung je Stufe und Trittlänge in m, Höhe des Geländers über der Stufe
+const TREPPE_STUFENHOEHE := 0.2
+## Das Läuferbild zeigt zwei Stufen, es wiederholt sich entlang der Treppe.
+const TREPPE_BILD_STUFEN := 2
+const TREPPE_TRITTTIEFE := 0.3
+const TREPPE_GELAENDER_HOEHE := 0.9
+static var TREPPE_LAEUFER: String = BILDER_DATEN.bilder.TREPPE_LAEUFER
+## Vorschaubilder im Editor-Menü: Draufsicht mit Pfeil nach oben bzw. unten
+static var TREPPE_AUFWAERTS: String = BILDER_DATEN.bilder.TREPPE_AUFWAERTS
+static var TREPPE_ABWAERTS: String = BILDER_DATEN.bilder.TREPPE_ABWAERTS
+## Bild für Wand im Editor-Menü (Mauerstein, wie die Wandtextur im Spiel)
+static var WAND_BILD: String = BILDER_DATEN.bilder.WAND_BILD
+## Geländer: warmes Messing
+const TREPPE_GELAENDER_FARBE := Color(0.92, 0.66, 0.25)
+## Warmer Farbton über dem Läuferbild. Werte über 1 hellen es auf.
+const TREPPE_LAEUFER_TOENUNG := Color(1.55, 1.3, 1.0)
+## Tönung über der Holzkachel der rechten Treppenseite
+const TREPPE_HOLZ_TOENUNG := Color(1.9, 1.55, 1.2)
+## Holzwand an den Seiten der Treppe: so hoch über der Schräge (Meter), damit sie von oben sichtbar bleibt.
+const TREPPE_VERKLEIDUNG_UEBER := 0.6
+## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
+## 3D-Bild der Theke von oben (freigestellt, flach): liegt auf der Oberkante, Breite zu Länge wie der Grundriss 1 zu 3.
+static var THEKE_BILD: String = BILDER_DATEN.bilder.THEKE_BILD
+## 3D-Bild der Frontseite der Theke (Schubladenfronten, drei Felder nebeneinander), liegt an der Raumseite.
+static var THEKE_FRONT_BILD: String = BILDER_DATEN.bilder.THEKE_FRONT_BILD
+static var KASSE_AUFSATZ_BILD: String = BILDER_DATEN.bilder.KASSE_AUFSATZ_BILD
+## Echte Höhe der Einrichtung in Metern (Oberkante des Bildes). Die Breite folgt aus dem Bild,
+## damit kein Möbelstück gestreckt wird. Gleiche Größen wie in der Raumbeschreibung.
+static var OBJEKT_HOEHE: Dictionary = BILDER_DATEN.hoehen
+## Möbel und Deko in vier Blickrichtungen (Sitz, Vorderseite und Front zeigen dorthin), gerendert im Stil der Vitrine A.
+## Alle Bilder haben denselben Maßstab (MOEBEL_PX_PRO_M Pixel je Meter), die Breite folgt aus dem Bild.
+const MOEBEL_PX_PRO_M := 512.0 / 3.4
+# Anteil der Bildhöhe, auf dem die Tischplatte im Möbelbild liegt (von unten): dort liegt Beute, die auf dem Möbel steht
+const MOEBEL_PLATTE_ANTEIL := 0.65
+## Grundriss-Code eines Möbelstücks ohne Beute und sein Typ im Bildschlüssel MOEBEL_BILD.
+static var MOEBEL_BILD: Dictionary = MOEBEL_DATEN.typen
+## Vorschaubild für Dekoration in Vitrinen und Tresoren, die kein Möbelbild haben. Die übrigen Dekotypen nehmen das Möbelbild.
+static var DEKO_BILD: Dictionary = BILDER_DATEN.deko_bilder
+## 3D-Bild des Tresors im geschlossenen Zustand (freigestellt, aufrecht stehend, Tür im Bild).
+static var SAFE_KORPUS_BILD: String = BILDER_DATEN.bilder.SAFE_KORPUS_BILD
+
+static func _lade_daten(name: String) -> Dictionary:
+	return JsonLesen.new().lies(FileAccess.get_file_as_string("res://daten/%s.json" % name))
+
+
+static func _groessen(codes: Dictionary) -> Dictionary:
+	var out := {}
+	for code in codes:
+		out[code] = Vector2i(int(codes[code].groesse[0]), int(codes[code].groesse[1]))
+	return out
+
+
+static func _typen_fuer_code(codes: Dictionary) -> Dictionary:
+	var out := {}
+	for code in codes:
+		out[code] = str(codes[code].typ)
+	return out
+
+
+## Gegenstände (Beute und Deko) aus daten/gegenstaende.json. Gebäude verweisen über die ID darauf.
+## Deko hat keinen Wert und ist nicht mitnehmbar; die Art "unter" bestimmt, auf welchen Kacheln sie steht.
+static var ITEMS: Dictionary = JsonLesen.new().lies(FileAccess.get_file_as_string("res://daten/gegenstaende.json"))
+static var MOEBEL_TYP_FUER_CODE: Dictionary = _typen_fuer_code(MOEBEL_DATEN.codes)
+## Dekoration (Art "unter" in ITEMS) steht nur auf diesen Kacheln: dem passenden Möbel oder dem Behälter.
+static var DEKO_AUF_KACHEL: Dictionary = REGELN_DATEN.deko_auf_kachel
+## Grundriss-Codes der Möbel, die der Planer neu einsetzen kann (Sessel, Stuhl, Tisch, Rundtisch, Pflanze).
+## V, X, Y, A sind die Poly-Haven-Varianten von Sessel, Stuhl, Tisch und Schrank.
+## Sie blockieren Laufwege und Sicht. Entspricht den neuen Zeichen in tools/openplan_karte.py (MOEBEL_AUS).
+## 3D-Modelle für Möbel (GLB, Poly Haven, CC0). "front": Blickrichtung des Modells ohne Drehung.
+## Typen ohne Eintrag werden als Bild gezeichnet.
+static var MOEBEL_MODELL: Dictionary = MOEBEL_DATEN.modelle
+static var MOEBEL_NEU_CODES: Array = REGELN_DATEN.moebel_neu_codes
+## Grundfläche je Möbelcode in Feldern (Breite × Tiefe, unverdreht). Maße auf ganze Zentimeter runden, dann auf ganze Meter aufrunden.
+## Tische 3 × 3 (M, rund) und 3 × 1 (L, P), damit ein Stuhl mittig davor passt. Y ist ohne Messung 2 × 2 (auf der sicheren Seite). A ist vintage_cabinet_01 (2,02 × 0,67 m), lang und schmal: 3 × 1.
+static var MOEBEL_GROESSE: Dictionary = _groessen(MOEBEL_DATEN.codes)
+## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
+## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
+static var GEMAELDE_BILD: String = BILDER_DATEN.bilder.GEMAELDE_BILD
+const TUER_ZUSTAND_2D := {
+	"eingangstuer": "tuer",
+	"stahltuer": "stahltuer",
+}
+## Fenster in 3D: Öffnung und Fenstermodell (Grab3D, CC0, Flügel mit Glas).
+# Fensteröffnung in Metern über dem Boden: Brüstung (Unterkante) und Sturz (Oberkante). Das Modell füllt sie, darüber und darunter ist Wand.
+const FENSTER_BRUSTHOEHE := 0.45
+const FENSTER_STURZHOEHE := 2.15
+# Modellmaße in Metern (Breite und Höhe des unverzerrten Modells); es wird auf die Öffnung gestreckt
+static var FENSTER_MODELL: Dictionary = BILDER_DATEN.bilder.FENSTER_MODELL
+# Beute, die flach auf einer Möbelplatte liegt (Zieldaten "bild_unter"): Pergament-Farbe des Blatts und der Rollen
+const FLACHE_BEUTE_FARBE := Color(0.9, 0.84, 0.66)
+# Abstand des Blatts vor dem Möbelbild, in Richtung Kamera (m): groß genug, dass die Fläche des Bildes es nicht verdeckt
+const FLACHE_BEUTE_VOR_BILD := 0.15
+# Größte Kante eines Beute-Modells, das auf einer Platte steht (m)
+const BEUTE_MODELL_GROESSE := 0.3
+# Möbeltypen mit Platte: darauf kann Beute flach liegen (bild_unter)
+const PLATTEN_TYPEN := ["tisch", "rundtisch", "schreibtisch"]
+## Innenansicht des offenen Safes (3D), erscheint bei geöffneter Tresortür.
+static var SAFE_OFFEN_BILD: String = BILDER_DATEN.bilder.SAFE_OFFEN_BILD
+
+## Standardkacheln, wenn ein Gebäude für eine Art keine Angabe macht. Die IDs müssen in OBERFLAECHEN stehen.
+const OBERFLAECHE_STANDARD := {"boden": "parkett", "wand": "mauer", "aussen": "aussen_quader"}
+
+## Kachel-ID einer Art (boden, wand, aussen, wand_vorn, vorplatz). Ohne Angabe im Gebäude gilt der übergebene Wert, sonst die Standardkachel.
+static func oberflaeche(target: Dictionary, art: String, standard := "") -> String:
+	var fallback := standard if standard != "" else str(OBERFLAECHE_STANDARD.get(art, ""))
+	return str(target.get("oberflaeche", {}).get(art, fallback))
 
 static func portrait_path(id: String) -> String:
 	var key: String = PORTRAIT.get(id, "")
@@ -208,32 +396,12 @@ static func portrait_path(id: String) -> String:
 ## Größe für den Fluchtwagen: klein, mittel, gross. Ein Stück passt in den Wagen, wenn seine Größe nicht über
 ## dem Laderaum liegt (CARS.laderaum). Icons: assets/icons/loot/.
 const SIZE_RANK := {"klein": 0, "mittel": 1, "gross": 2}
-const ITEMS := {
-	"kasse": {"name": "beute.kasse.name", "gewicht": 0.5, "groesse": "mittel", "icon": "kasse"},
-	"safe": {"name": "beute.safe.name", "gewicht": 2.5, "groesse": "mittel", "icon": "tresor"},
-	"gemaelde": {"name": "beute.gemaelde.name", "gewicht": 2, "groesse": "gross"},
-	"landschaft": {"name": "beute.landschaft.name", "gewicht": 2, "groesse": "gross"},
-	"portraet": {"name": "beute.portraet.name", "gewicht": 2, "groesse": "gross"},
-	"skulptur": {"name": "beute.skulptur.name", "gewicht": 7, "groesse": "gross", "icon": "bronzestatue"},
-	"diamant": {"name": "beute.diamant.name", "gewicht": 1, "groesse": "klein"},
-	"diamantring": {"name": "beute.diamantring.name", "gewicht": 1, "groesse": "klein"},
-	"perlen": {"name": "beute.perlen.name", "gewicht": 1, "groesse": "klein"},
-	"gemmen": {"name": "beute.gemmen.name", "gewicht": 1, "groesse": "klein"},
-	"muenzen": {"name": "beute.muenzen.name", "gewicht": 3, "groesse": "mittel", "icon": "muenzsammlung"},
-	"muenzen_og": {"name": "beute.muenzen_og.name", "gewicht": 3, "groesse": "mittel"},
-	"goldbarren": {"name": "beute.goldbarren.name", "gewicht": 6, "groesse": "mittel"},
-	"uhren": {"name": "beute.uhren.name", "gewicht": 3, "groesse": "mittel"},
-	"besteck": {"name": "beute.besteck.name", "gewicht": 4, "groesse": "mittel"},
-	"kassette": {"name": "beute.kassette.name", "gewicht": 5, "groesse": "mittel"},
-	"pergamente": {"name": "beute.pergamente.name", "gewicht": 2, "groesse": "mittel"},
-	"tresor": {"name": "beute.tresor.name", "gewicht": 6, "groesse": "mittel"},
-}
 
 
 ## Setzt Name, Gewicht, Größe und Icon aus ITEMS in die Beute jedes Ziels ein. Die Ziele enthalten nur ID, Position, Wert.
 ## Anzeigenamen der Türen, des Alarmpanels und der Orte. Beute steht in ITEMS, Wachen und Figuren bei ihren Listen.
 const NAMEN := {
-	"eingangstuer": "name.eingangstuer", "stahltuer": "name.stahltuer", "schaufenster": "name.schaufenster", "tresortuer": "name.tresortuer",
+	"eingangstuer": "name.eingangstuer", "stahltuer": "name.stahltuer", "schaufenster": "name.schaufenster", "schaufenster_1": "name.schaufenster", "schaufenster_2": "name.schaufenster", "schaufenster_3": "name.schaufenster", "schaufenster_4": "name.schaufenster", "schaufenster_5": "name.schaufenster", "schaufenster_6": "name.schaufenster", "schaufenster_7": "name.schaufenster", "schaufenster_8": "name.schaufenster", "schaufenster_9": "name.schaufenster", "schaufenster_10": "name.schaufenster", "schaufenster_11": "name.schaufenster", "fenster_ost_2": "name.fenster", "fenster_og_ost_1": "name.fenster", "fenster_og_ost_2": "name.fenster", "fenster_og_ost_3": "name.fenster", "lagertuer": "name.lagertuer", "fenster_ost_1": "name.fenster", "fenster_ost_3": "name.fenster", "fenster_sued_1": "name.fenster", "tresortuer": "name.tresortuer",
 	"mitteltuer": "name.mitteltuer", "hintertuer": "name.hintertuer", "alarmpanel": "name.alarmpanel",
 	"aussen_eingang": "name.aussen_eingang", "aussen_schaufenster": "name.aussen_schaufenster",
 	"fluchtwagen": "name.fluchtwagen", "halle": "name.halle", "mittelraum": "name.mittelraum", "tresorraum": "name.tresorraum",
@@ -260,11 +428,8 @@ static func _mit_beute(ziele: Dictionary) -> Dictionary:
 		var z: Dictionary = ziele[zid].duplicate(true)
 		var liste: Array = []
 		for e in z.loot:
-			var it: Dictionary = ITEMS[e.id]
 			var m: Dictionary = e.duplicate(true)
-			m["name"] = it.name
-			m["weight"] = float(it.gewicht)
-			m["size"] = it.groesse
+			m["name"] = ITEMS[e.id].name
 			liste.append(m)
 		z["loot"] = liste
 		for d in z.doors:
@@ -275,506 +440,46 @@ static func _mit_beute(ziele: Dictionary) -> Dictionary:
 	return out
 
 
+## Gebäude-Layouts (Grundriss, Türen, Beute, Deko usw.) liegen als JSON in gebaeude/<id>.json.
+## Die Datei fügt sich in den Eintrag des Gebäudes ein. Die Deko-Liste steht nur bei Gebäuden mit Deko.
+static func layout_pfad(zid: String) -> String:
+	return "res://gebaeude/%s.json" % zid
+
+
+static func layout(zid: String) -> Dictionary:
+	return JsonLesen.new().lies(FileAccess.get_file_as_string(layout_pfad(zid)))
+
+
+## Angaben der Gebäudedatei, die nicht in das Ziel kopiert werden, sondern in eigene Tabellen wandern.
+const NICHT_INS_ZIEL := ["deko"]
+
+static func _mit_layout(basis: Dictionary) -> Dictionary:
+	var out := {}
+	for zid in basis:
+		var z: Dictionary = basis[zid].duplicate(true)
+		var daten := layout(zid)
+		for k in daten:
+			if not NICHT_INS_ZIEL.has(k):
+				z[k] = daten[k]
+		out[zid] = z
+	return out
+
+
+static func _deko_aus_layout(basis: Dictionary) -> Dictionary:
+	var out := {}
+	for zid in basis:
+		var deko: Array = layout(zid).get("deko", [])
+		if not deko.is_empty():
+			out[zid] = deko
+	return out
+
+
+static var ZIELE_ROH := _mit_layout(ZIELE_BASIS)
+static var DEKO := _deko_aus_layout(ZIELE_BASIS)
+
 static var TARGETS := _mit_beute(ZIELE_ROH)
 
 
-const ZIELE_ROH := {
-	"museum": {
-		"id": "museum",
-		"glasvitrinen": true,  # Ausstellungskästen aus Glas: Glasschneider nötig (auch wenn man aufbrechen könnte)
-		"name": "ziel.museum.name",
-		"guard_rate": 170.0,  # Wachrate (Richtwert nach Original, vergleichbares Museum)
-		"escape_km": 38.0,    # Fluchtweg in km (Richtwert nach Original)
-		"info": "ziel.museum.info",
-		"desc": "ziel.museum.desc",
-		"map": [
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWWWWWWWWWWWoo",
-			"ooF.....W...W....Woo",
-			"ooF.....D...D....Woo",
-			"ooD.....W...W....Woo",
-			"ooF.....W...WWWWWWoo",
-			"ooF..............Woo",
-			"ooW..............Woo",
-			"ooWWWWWWWWWWWWWWWWoo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-		],
-		"doors": [
-			{"pos": [8, 4], "id": "mitteltuer", "res": 35, "cplx": 45, "locked": true},
-			{"pos": [12, 4], "id": "tresortuer", "res": 70, "cplx": 55, "locked": true},
-			{"pos": [2, 5], "id": "eingangstuer", "res": 25, "cplx": 35, "locked": true},
-		],
-		"points": {
-			"aussen_eingang": [1, 5],
-			"eingangstuer": [2, 5],
-			"halle": [5, 5],
-			"mitteltuer": [8, 4],
-			"mittelraum": [10, 4],
-			"tresortuer": [12, 4],
-			"tresorraum": [14, 4],
-			"korridor": [10, 7],
-			"alarmpanel": [10, 7],
-			"gemaelde": [5, 3],
-			"skulptur": [4, 8],
-			"diamant": [15, 3],
-			"muenzen": [14, 5],
-			"fluchtwagen": [19, 6],
-		},
-		"rooms": [
-			{"name": "ziel.museum.raum.1.name", "pos": [5, 5]},
-			{"name": "ziel.museum.raum.2.name", "pos": [10, 4]},
-			{"name": "ziel.museum.raum.3.name", "pos": [14, 4]},
-			{"name": "ziel.museum.raum.4.name", "pos": [10, 8]},
-			{"name": "ziel.museum.raum.5.name", "pos": [1, 7]},
-		],
-		 "panel": {"id": "alarmpanel", "pos": [10, 7], "res": 50, "cplx": 45},
-		# Gesichert: Türen (Name) und Vitrinen (Objekt-ID). Öffnen bei eingeschalteter Anlage löst Alarm aus.
-		"gesichert": ["mitteltuer", "tresortuer", "eingangstuer"],
-		"sensors": [
-			{"name": "ziel.museum.sensor.1.name", "pos": [13, 8], "threshold": 20.0},
-		],
-		"loot": [
-			{"id": "gemaelde", "pos": [5, 3], "value": 60000},
-			{"id": "skulptur", "pos": [4, 8], "value": 90000},
-			{"id": "diamant", "pos": [15, 3], "value": 150000},
-			{"id": "muenzen", "pos": [14, 5], "value": 90000},
-		],
-		"guards": [
-			{"id": "g_ost", "name": "ziel.museum.wache.g_ost.name", "kampf": 45, "type": "INDOOR", "start": [9, 8], "route": [[9, 8], [15, 8], [15, 7], [9, 7]], "vision": 6.0, "hearing": 15.0, "reaction": 4.0, "dwell": 2.0},
-			{"id": "g_gal", "name": "ziel.museum.wache.g_gal.name", "kampf": 60, "type": "INDOOR", "start": [4, 3], "route": [[4, 3], [7, 3], [7, 6], [4, 6]], "vision": 6.0, "hearing": 15.0, "reaction": 4.0, "dwell": 2.0},
-			{"id": "streife", "name": "ziel.museum.wache.streife.name", "kampf": 0, "type": "STREET", "start": [19, 0], "route": [[19, 0], [19, 11], [11, 11], [11, 0]], "vision": 8.0, "hearing": 40.0, "reaction": 1.5, "dwell": 1.0},
-		],
-		"facts": [
-			["oeffnung", "ziel.museum.fakt.oeffnung"],
-			["wache", "ziel.museum.fakt.wache"],
-			["ueberwachung", "ziel.museum.fakt.ueberwachung"],
-			["besonderheit", "ziel.museum.fakt.besonderheit"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 45, "grund": "ziel.museum.grund.TECH"},
-			"FORCE": {"wert": 60, "grund": "ziel.museum.grund.FORCE"},
-			"ELECTRONICS": {"wert": 60, "grund": "ziel.museum.grund.ELECTRONICS"},
-			"FAHREN": {"wert": 50, "grund": "ziel.museum.grund.FAHREN"},
-		},
-		"speaker": "Mira Calder",
-		"dialog": "ziel.museum.dialog",
-		"fence": 0.6,
-		"price_intel": 500,
-	},
-	"kiosk": {
-		"id": "kiosk",
-		# Original (TCBUILD.DAT, Nr. 10): Polizeizeit 600 s, Lautstärkegrenze 200, keine Wache
-		"guard_rate": 10.0,   # Wachrate (Original GRate): bestimmt das Polizeitempo
-		"escape_km": 10.0,    # Fluchtweg in km (Original EscapeRouteLength)
-		"max_volume": 200.0,
-		"name": "ziel.kiosk.name",
-		"info": "ziel.kiosk.info",
-		"desc": "ziel.kiosk.desc",
-		# Grundriss aus den Originaldaten (tools/make_kiosk_grundriss.py, TOBAETA0.DAT / TCBUILD.DAT).
-		# Pixel des Originals = Unterfelder (SUB 16). Ein Feld = 16 Pixel.
-		"map": [
-			"oooooooooooooooooooo",
-			"ooooooWWSSWooooooooo",
-			"ooooooW.SSCooooooooo",
-			"ooooooW...Kooooooooo",
-			"ooooooW...Cooooooooo",
-			"ooooooW...Cooooooooo",
-			"ooooooW...Cooooooooo",
-			"ooooooWWDWCooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-		],
-		"fine": {
-			"sub": 16, "w": 320, "h": 192, "bg": "o",
-			"paint": [
-				# Neu entworfen: klare Außenwand (8 Unterfelder = 0,5 m), eine Tür (1 m) in der Südwand, Wertschrank an der Nordwand,
-				# Tresen mit Kasse an der Ostwand. Raster: 1 Feld = 16 Unterfelder.
-				[96, 16, 176, 128, "."],
-				[96, 16, 176, 24, "W"],
-				[96, 24, 104, 120, "W"],
-				[96, 64, 104, 80, "F"],  # Schaufenster (Glas): mit dem Glasschneider öffnen
-				[168, 24, 176, 120, "W"],
-				[96, 120, 128, 128, "W"],
-				[144, 120, 176, 128, "W"],
-				[128, 120, 144, 128, "D"],
-				[128, 24, 152, 41, "S"],
-				[160, 40, 168, 120, "C"],
-				[160, 48, 168, 64, "K"],
-			],
-		},
-		"doors": [
-			{"pos": [8, 7], "id": "eingangstuer", "res": 20, "cplx": 20, "locked": true},
-			{"pos": [6, 4], "id": "schaufenster", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
-		],
-		"points": {
-			"aussen_eingang": [8, 8],
-			"eingangstuer": [8, 7],
-			"verkaufsraum": [7, 4],
-			"kasse": [10, 3],
-			"safe": [8, 2],
-			"fluchtwagen": [5, 7],
-		},
-		"rooms": [
-			{"name": "ziel.kiosk.raum.1.name", "pos": [7, 5]},
-		],
-		"sensors": [],
-		"loot": [
-			{"id": "kasse", "pos": [10, 3], "value": 6000},
-			# Wertschrank (Original: Geld 500 g und eine Zigarrenkiste 2 kg, im selben Behälter)
-			# Aufteilung: Geld 16.000 € (500 g), Zigarrenkiste 6.000 € (2 kg). Im Spiel ein Beutestück.
-			{"id": "safe", "pos": [8, 2], "value": 22000, "parts": [["ziel.kiosk.teil.safe.0", 16000], ["ziel.kiosk.teil.safe.1", 6000]]},
-		],
-		"guards": [],
-		"facts": [
-			["Lage", "ziel.kiosk.fakt.Lage"],
-			["oeffnung", "ziel.kiosk.fakt.oeffnung"],
-			["wache", "ziel.kiosk.fakt.wache"],
-			["ueberwachung", "ziel.kiosk.fakt.ueberwachung"],
-			["besonderheit", "ziel.kiosk.fakt.besonderheit"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 25, "grund": "ziel.kiosk.grund.TECH"},
-			"FORCE": {"wert": 25, "grund": "ziel.kiosk.grund.FORCE"},
-			"FAHREN": {"wert": 20, "grund": "ziel.kiosk.grund.FAHREN"},
-		},
-		"speaker": "Mira Calder",
-		"dialog": "ziel.kiosk.dialog",
-		"fence": 0.6,
-		"price_intel": 200,
-	},
-	# Testgebäude (Prüfstand, nicht auf der Stadtkarte): Stahltür, Alarmpanel, Ausstellungskästen.
-	# Dient dazu, Animationen und Abläufe zu prüfen. Im Spiel nicht erreichbar.
-	"testhaus": {
-		"id": "testhaus",
-		"guard_rate": 60.0,
-		"escape_km": 15.0,
-		"max_volume": 150.0,
-		"name": "ziel.testhaus.name",
-		"info": "ziel.testhaus.info",
-		"desc": "ziel.testhaus.desc",
-		"map": [
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWWWWWWWWWWooo",
-			"ooW......W......Wooo",
-			"ooW.C....W......Wooo",
-			"ooW......W..C...Wooo",
-			"ooW......D......Wooo",
-			"ooW......W......Wooo",
-			"ooW.T....W......Wooo",
-			"ooW......W......Wooo",
-			"ooWWWWDWWWWWWWWWWooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWWWWWWWWWWooo",
-			"ooW.............Wooo",
-			"ooW.C...........Wooo",
-			"ooW.............Wooo",
-			"ooW.............Wooo",
-			"ooW.............Wooo",
-			"ooW.T...........Wooo",
-			"ooW.............Wooo",
-			"ooWWWWWWWWWWWWWWWooo",
-			"oooooooooooooooooooo",
-		],
-		"fine": {
-			"sub": 16, "w": 320, "h": 384, "bg": "o",
-			"paint": [
-				[40, 40, 264, 168, "."],
-				[32, 32, 272, 40, "W"],
-				[32, 168, 272, 176, "W"],
-				[32, 40, 40, 168, "W"],
-				[264, 40, 272, 168, "W"],
-				[144, 40, 152, 96, "W"],
-				[144, 112, 152, 168, "W"],
-				[64, 128, 80, 144, "T"],   # Treppe EG (Halle), führt ins Obergeschoss
-				[88, 168, 104, 176, "D"],  # Eingangstür (Schloss)
-				[144, 96, 152, 112, "D"],  # Stahltür (Schneidbrenner oder Stethoskop)
-				[64, 64, 80, 80, "C"],     # Ausstellungskasten in der Halle
-				[192, 80, 208, 96, "C"],   # Ausstellungskasten im Tresorraum
-				[40, 232, 264, 360, "."],
-				[32, 224, 272, 232, "W"],
-				[32, 360, 272, 368, "W"],
-				[32, 232, 40, 360, "W"],
-				[264, 232, 272, 360, "W"],
-				[64, 320, 80, 336, "T"],   # Treppe OG
-				[64, 256, 80, 272, "C"],   # Münzvitrine im Obergeschoss
-			],
-		},
-		"doors": [
-			{"pos": [6, 10], "id": "eingangstuer", "res": 30, "cplx": 35, "locked": true},
-			{"pos": [9, 6], "id": "stahltuer", "res": 80, "cplx": 60, "locked": true, "kind": "stahl"},
-		],
-		 "panel": {"id": "alarmpanel", "pos": [3, 3], "res": 45, "cplx": 40},
-		"gesichert": ["eingangstuer", "stahltuer"],
-		"scheinwerfer": [[6, 11]],
-		"sirene": [9, 1],
-		"points": {
-			"aussen_eingang": [6, 11],
-			"eingangstuer": [6, 10],
-			"halle": [5, 6],
-			"stahltuer": [9, 6],
-			"tresorraum": [12, 7],
-			"alarmpanel": [3, 3],
-			"fluchtwagen": [3, 11],
-			"treppe_eg": [4, 8],
-			"treppe_og": [4, 20],
-			"obergeschoss": [6, 18],
-		},
-		"rooms": [
-			{"name": "ziel.testhaus.raum.1.name", "pos": [5, 6]},
-			{"name": "ziel.testhaus.raum.2.name", "pos": [12, 7]},
-			{"name": "ziel.testhaus.raum.3.name", "pos": [6, 18]},
-		],
-		# Treppe: EG-Feld [4, 8] und OG-Feld [4, 20] sind verbunden
-		"treppen": [[4, 8, 4, 20]],
-		# Etagen: Kartenzeilen von bis (ohne Ende). Ohne "floors" gibt es nur einen Grundriss.
-		"floors": [{"id": "eg", "name": "EG", "rows": [0, 13]}, {"id": "og", "name": "OG", "rows": [13, 24]}],
-		"sensors": [
-			{"name": "ziel.testhaus.sensor.1.name", "pos": [5, 8], "threshold": 20.0},
-		],
-		"loot": [
-			{"id": "diamant", "pos": [4, 4], "value": 150000},
-			{"id": "goldbarren", "pos": [12, 5], "value": 240000},
-			{"id": "muenzen_og", "pos": [4, 16], "value": 80000},
-			# Gemälde hängt an der Wand: ohne Werkzeug abnehmbar (open), Bild wird als Wandbild gezeigt
-			{"id": "gemaelde", "pos": [3, 6], "value": 60000, "open": true, "wall": true},
-		],
-		"guards": [
-			{"id": "g_tres", "name": "ziel.testhaus.wache.g_tres.name", "kampf": 50, "type": "INDOOR", "start": [11, 8], "route": [[11, 8], [13, 8], [13, 4], [11, 4]], "vision": 6.0, "hearing": 15.0, "reaction": 4.0, "dwell": 2.0},
-		],
-		"facts": [
-			["Lage", "ziel.testhaus.fakt.Lage"],
-			["oeffnung", "ziel.testhaus.fakt.oeffnung"],
-			["wache", "ziel.testhaus.fakt.wache"],
-			["ueberwachung", "ziel.testhaus.fakt.ueberwachung"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 40, "grund": "ziel.testhaus.grund.TECH"},
-			"FORCE": {"wert": 50, "grund": "ziel.testhaus.grund.FORCE"},
-			"ELECTRONICS": {"wert": 50, "grund": "ziel.testhaus.grund.ELECTRONICS"},
-			"FAHREN": {"wert": 40, "grund": "ziel.testhaus.grund.FAHREN"},
-		},
-		"speaker": "Mira Calder",
-		"dialog": "ziel.testhaus.dialog",
-		"fence": 0.6,
-		"price_intel": 0,
-	},
-	# Kuriositätenladen (Nr. 16 nach Original „Old Curiosity Shop“, eigene Ausgestaltung): zwei Etagen, Fenster,
-	# Holztüren, Vitrinen, Gemälde an der Wand. Keine Wache (Original: Wachstärke 0). Erster Schritt nach dem Kiosk.
-	"curiosity": {
-		"id": "curiosity",
-		"guard_rate": 90.0,
-		"escape_km": 20.0,
-		"max_volume": 170.0,
-		"name": "ziel.curiosity.name",
-		"info": "ziel.curiosity.info",
-		"desc": "ziel.curiosity.desc",
-		"map": [
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWFWWWWWWWWooo",
-			"ooW......W......Wooo",
-			"ooW.C.C..W......Wooo",
-			"ooW......W......Wooo",
-			"ooW......D......Wooo",
-			"ooW......W......Wooo",
-			"ooW.T....W..S...Wooo",
-			"ooW......W......Wooo",
-			"ooWWWWDWWWWWWWWWWooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWWWWWWWWWWooo",
-			"ooW.............Wooo",
-			"ooW.C...........Wooo",
-			"ooW.............Wooo",
-			"ooW.........C...Wooo",
-			"ooW.............Wooo",
-			"ooW.T...........Wooo",
-			"ooW.............Wooo",
-			"ooWWWWWWWWWWWWWWWooo",
-			"oooooooooooooooooooo",
-		],
-		"fine": {
-			"sub": 16, "w": 320, "h": 384, "bg": "o",
-			"paint": [
-				[40, 40, 264, 168, "."],
-				[32, 168, 272, 176, "W"],
-				[32, 32, 272, 40, "W"],
-				[32, 40, 40, 168, "W"],
-				[264, 40, 272, 168, "W"],
-				[144, 40, 152, 96, "W"],
-				[144, 112, 152, 168, "W"],
-				[128, 32, 144, 40, "F"],   # Schaufenster zur Gasse (Glasschneider)
-				[64, 128, 80, 144, "T"],   # Treppe EG -> OG
-				[88, 168, 104, 176, "D"],  # Eingangstür (Schloss)
-				[144, 96, 152, 112, "D"],  # Hintertür (Holztür, Schloss)
-				[64, 64, 80, 80, "C"],     # Vitrine Uhrensammlung
-				[96, 64, 112, 80, "C"],    # Vitrine Silberbesteck
-				[192, 128, 208, 144, "S"], # Geldkassette im Hinterzimmer
-				[40, 232, 264, 360, "."],  # Obergeschoss
-				[32, 224, 272, 232, "W"],
-				[32, 360, 272, 368, "W"],
-				[32, 232, 40, 360, "W"],
-				[264, 232, 272, 360, "W"],
-				[64, 320, 80, 336, "T"],   # Treppe OG
-				[64, 256, 80, 272, "C"],   # Vitrine Gemmensammlung
-				[192, 288, 208, 304, "C"], # Vitrine Pergamente
-			],
-		},
-		"doors": [
-			{"pos": [6, 10], "id": "eingangstuer", "res": 30, "cplx": 35, "locked": true},
-			{"pos": [9, 6], "id": "hintertuer", "res": 25, "cplx": 25, "locked": true},
-			{"pos": [8, 2], "id": "schaufenster", "res": 15, "cplx": 15, "locked": true, "kind": "glas"},
-		],
-		"floors": [{"id": "eg", "name": "EG", "rows": [0, 13]}, {"id": "og", "name": "OG", "rows": [13, 24]}],
-		"treppen": [[4, 8, 4, 20]],
-		"points": {
-			"aussen_eingang": [6, 11],
-			"eingangstuer": [6, 10],
-			"aussen_schaufenster": [8, 1],
-			"schaufenster": [8, 2],
-			"laden": [5, 6],
-			"hintertuer": [9, 6],
-			"hinterzimmer": [12, 6],
-			"treppe_eg": [4, 8],
-			"treppe_og": [4, 20],
-			"obergeschoss": [6, 18],
-			"fluchtwagen": [3, 11],
-		},
-		"rooms": [
-			{"name": "ziel.curiosity.raum.1.name", "pos": [5, 6]},
-			{"name": "ziel.curiosity.raum.2.name", "pos": [12, 6]},
-			{"name": "ziel.curiosity.raum.3.name", "pos": [6, 18]},
-		],
-		"sensors": [],
-		"loot": [
-			{"id": "uhren", "pos": [4, 4], "value": 15000},
-			{"id": "besteck", "pos": [6, 4], "value": 10000},
-			{"id": "landschaft", "pos": [3, 6], "value": 12000, "open": true, "wall": true},
-			{"id": "kassette", "pos": [12, 8], "value": 20000},
-			{"id": "gemmen", "pos": [4, 16], "value": 25000},
-			{"id": "pergamente", "pos": [12, 18], "value": 15000},
-			{"id": "portraet", "pos": [3, 18], "value": 18000, "open": true, "wall": true},
-		],
-		"guards": [],
-		"facts": [
-			["Lage", "ziel.curiosity.fakt.Lage"],
-			["oeffnung", "ziel.curiosity.fakt.oeffnung"],
-			["wache", "ziel.curiosity.fakt.wache"],
-			["ueberwachung", "ziel.curiosity.fakt.ueberwachung"],
-			["besonderheit", "ziel.curiosity.fakt.besonderheit"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 40, "grund": "ziel.curiosity.grund.TECH"},
-			"FORCE": {"wert": 25, "grund": "ziel.curiosity.grund.FORCE"},
-			"FAHREN": {"wert": 30, "grund": "ziel.curiosity.grund.FAHREN"},
-		},
-		"speaker": "Mira Calder",
-		"dialog": "ziel.curiosity.dialog",
-		"fence": 0.6,
-		"price_intel": 300,
-	},
-	# Juwelier (Nr. 14 nach Original, eigene Ausgestaltung): ein Geschoss, Schaufenster, Alarmpanel, Mikrofon,
-	# Stahltür zum Tresorraum. Keine Wache (Original: Wachstärke 0), aber Alarm. Gebäude 3 nach dem Laden.
-	"juwelier": {
-		"id": "juwelier",
-		"guard_rate": 100.0,
-		"escape_km": 13.0,
-		"max_volume": 150.0,
-		"name": "ziel.juwelier.name",
-		"info": "ziel.juwelier.info",
-		"desc": "ziel.juwelier.desc",
-		"map": [
-			"oooooooooooooooooooo",
-			"oooooooooooooooooooo",
-			"ooWWWWWWFWWWWWWWWooo",
-			"ooW......W......Wooo",
-			"ooW.C.C..W......Wooo",
-			"ooW......W......Wooo",
-			"ooW......D......Wooo",
-			"ooW......W......Wooo",
-			"ooW......W..S...Wooo",
-			"ooW......W......Wooo",
-			"ooWWWWDWWWWWWWWWWooo",
-			"oooooooooooooooooooo",
-		],
-		"fine": {
-			"sub": 16, "w": 320, "h": 192, "bg": "o",
-			"paint": [
-				[40, 40, 264, 168, "."],
-				[32, 32, 272, 40, "W"],
-				[32, 168, 272, 176, "W"],
-				[32, 40, 40, 168, "W"],
-				[264, 40, 272, 168, "W"],
-				[144, 40, 152, 96, "W"],
-				[144, 112, 152, 168, "W"],
-				[128, 32, 144, 40, "F"],   # Schaufenster zum Markt (Glasschneider)
-				[88, 168, 104, 176, "D"],  # Eingangstür (Schloss)
-				[144, 96, 152, 112, "D"],  # Stahltür zum Tresorraum
-				[64, 64, 80, 80, "C"],     # Vitrine Diamantring
-				[96, 64, 112, 80, "C"],    # Vitrine Perlenkette
-				[192, 128, 208, 144, "S"], # Tresor im Tresorraum
-			],
-		},
-		"doors": [
-			{"pos": [6, 10], "id": "eingangstuer", "res": 35, "cplx": 40, "locked": true},
-			{"pos": [9, 6], "id": "stahltuer", "res": 80, "cplx": 60, "locked": true, "kind": "stahl"},
-			{"pos": [8, 2], "id": "schaufenster", "res": 20, "cplx": 20, "locked": true, "kind": "glas"},
-		],
-		 "panel": {"id": "alarmpanel", "pos": [3, 3], "res": 50, "cplx": 45},
-		"gesichert": ["eingangstuer", "stahltuer", "schaufenster", "diamantring", "perlen", "tresor"],
-		"sensors": [
-			{"name": "ziel.juwelier.sensor.1.name", "pos": [5, 8], "threshold": 25.0},
-			# Glasbruchmelder: reagiert schon auf ein zerbrochenes Schaufenster (niedrige Schwelle)
-			{"name": "ziel.juwelier.sensor.2.name", "pos": [8, 3], "threshold": 15.0},
-		],
-		"points": {
-			"aussen_eingang": [6, 11],
-			"eingangstuer": [6, 10],
-			"aussen_schaufenster": [8, 1],
-			"schaufenster": [8, 2],
-			"verkauf": [5, 6],
-			"alarmpanel": [3, 3],
-			"stahltuer": [9, 6],
-			"tresorraum": [12, 6],
-			"fluchtwagen": [3, 11],
-		},
-		"rooms": [
-			{"name": "ziel.juwelier.raum.1.name", "pos": [5, 6]},
-			{"name": "ziel.juwelier.raum.2.name", "pos": [12, 6]},
-		],
-		"loot": [
-			{"id": "diamantring", "pos": [4, 4], "value": 30000},
-			{"id": "perlen", "pos": [6, 4], "value": 20000},
-			{"id": "tresor", "pos": [12, 8], "value": 70000},
-		],
-		"guards": [],
-		"facts": [
-			["Lage", "ziel.juwelier.fakt.Lage"],
-			["oeffnung", "ziel.juwelier.fakt.oeffnung"],
-			["wache", "ziel.juwelier.fakt.wache"],
-			["ueberwachung", "ziel.juwelier.fakt.ueberwachung"],
-			["besonderheit", "ziel.juwelier.fakt.besonderheit"],
-		],
-		"bedarf": {
-			"TECH": {"wert": 45, "grund": "ziel.juwelier.grund.TECH"},
-			"ELECTRONICS": {"wert": 50, "grund": "ziel.juwelier.grund.ELECTRONICS"},
-			"FORCE": {"wert": 40, "grund": "ziel.juwelier.grund.FORCE"},
-			"FAHREN": {"wert": 35, "grund": "ziel.juwelier.grund.FAHREN"},
-		},
-		"speaker": "Mira Calder",
-		"dialog": "ziel.juwelier.dialog",
-		"fence": 0.6,
-		"price_intel": 400,
-	},
-}
 
 ## Beutewert-Spanne: Abweichung je Stufe (0 = genau)
 const STAGE_LOOT_SPREAD := {0: 0.4, 1: 0.15, 2: 0.0}
@@ -785,12 +490,136 @@ static func loot_text(target: Dictionary, lvl: int) -> String:
 	var total := 0
 	for l in target.loot:
 		total += int(l.value)
+	return wert_text(total, lvl)
+
+
+## Ein Geldbetrag als Spanne je Ermittlungsstufe (Stufe 2 genau, ohne Spanne).
+static func wert_text(betrag: int, lvl: int) -> String:
 	var spread: float = float(STAGE_LOOT_SPREAD.get(lvl, 0.4))
 	if spread <= 0.0:
-		return "%s €" % _grp(total)
-	var lo := int(round(total * (1.0 - spread) / 1000.0)) * 1000
-	var hi := int(round(total * (1.0 + spread) / 1000.0)) * 1000
+		return "%s €" % _grp(betrag)
+	var lo := int(round(betrag * (1.0 - spread) / 1000.0)) * 1000
+	var hi := int(round(betrag * (1.0 + spread) / 1000.0)) * 1000
 	return "%s – %s €" % [_grp(lo), _grp(hi)]
+
+
+## Beutestand für Planung und Ausführung: was ist schon genommen, wer trägt was, und was fehlt noch.
+## Die Stückzahl steht immer da, der Wert ist eine Spanne bis die Ermittlung genau ist. "Noch übrig"
+## nur bei genauer Kenntnis (Stufe 2), sonst ist unbekannt, wie viel überhaupt da ist.
+## traeger: Beute-Id -> Personen-Id für alles, was genommen oder schon abgegeben ist. namen: Personen-Id -> Vorname.
+static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen: Dictionary) -> String:
+	var wert := {}
+	var anzahl := 0
+	var gesamt := 0
+	for l in target.loot:
+		if bool(l.get("leer", false)):
+			continue  # Dekoobjekt: keine Beute
+		wert[l.id] = int(l.value)
+		anzahl += 1
+		gesamt += int(l.value)
+	var genommen := 0
+	var summe := 0
+	var je := {}  # Personen-Id -> [Anzahl, Wert]
+	for lid in traeger:
+		if not wert.has(lid):
+			continue
+		var eintrag: Array = je.get(traeger[lid], [0, 0])
+		eintrag[0] += 1
+		eintrag[1] += int(wert[lid])
+		je[traeger[lid]] = eintrag
+		genommen += 1
+		summe += int(wert[lid])
+	# Die Gesamtzahl kennt man erst ab Stufe 1 (Umsehen), vorher nur, was schon genommen ist
+	var kopf := [Texte.t("beute.stand") % [genommen, anzahl, wert_text(summe, lvl), wert_text(gesamt, lvl)] if lvl >= 1 else Texte.t("beute.stand_ohne_zahl") % [genommen, wert_text(summe, lvl), wert_text(gesamt, lvl)]]
+	if lvl >= 2:
+		var rest := anzahl - genommen
+		kopf.append(Texte.t("beute.komplett") if rest == 0 else Texte.t("beute.rest") % rest)
+	var personen: Array = []
+	for pid in namen:
+		if je.has(pid):
+			personen.append(Texte.t("beute.person") % [namen[pid], je[pid][0], wert_text(je[pid][1], lvl)])
+	var text := " · ".join(kopf)
+	if not personen.is_empty():
+		text += "  |  " + ", ".join(personen)
+	return text
+
+
+## Endstand des Ablaufs aus dem letzten Bild: Zustand jeder Vitrine oder Kasse, und wer im Auto sitzt.
+## Steht oben im Zeitplan, damit man den Ausgang sieht und nicht den Stand eines einzelnen Schritts.
+static func endstand_text(fr: Dictionary, namen: Dictionary) -> String:
+	var teile: Array = []
+	var objekte: Dictionary = fr.get("obj", {})
+	for k in objekte:
+		var o: Dictionary = objekte[k]
+		if o.get("kind", "") != "case" or bool(o.get("leer", false)):
+			continue
+		var zustand := "plan.end_offen" if bool(o.get("open", false)) else "plan.end_verschlossen"
+		teile.append(Texte.t(zustand) % str(o.name))
+	var crew: Dictionary = fr.get("crew", {})
+	for pid in namen:
+		if not crew.has(pid):
+			continue
+		var im_auto := bool(crew[pid][7])
+		teile.append(Texte.t("plan.end_im_auto" if im_auto else "plan.end_nicht_im_auto") % namen[pid])
+	return Texte.t("plan.endstand") % ", ".join(teile)
+
+
+## Wandblöcke aus den W-Feldern des Grundrisses, ohne die Öffnungen (D Tür, F Fenster) und ohne Überlappung.
+## So stoßen Ecken und Wandenden zusammen. Koordinaten in Feldern, Rechtecke als [x0, y0, x1, y1].
+static func wand_bloecke(paint: Array) -> Array:
+	var aussparungen := []
+	for r in paint:
+		if String(r[4]) == "D" or String(r[4]) == "F":
+			aussparungen.append(_feld_rechteck(r))
+	var out := []
+	for r in paint:
+		if String(r[4]) != "W":
+			continue
+		var stuecke := [_feld_rechteck(r)]
+		for ab in aussparungen + out:
+			var neu := []
+			for st in stuecke:
+				neu.append_array(_ohne(st, ab))
+			stuecke = neu
+		out.append_array(stuecke)
+	return out
+
+
+## Rechteck in Feldkoordinaten aus einer Zeile des Grundrisses (Unterfelder, 16 je Feld).
+static func _feld_rechteck(r: Array) -> Array:
+	return [float(r[0]) / 16.0, float(r[1]) / 16.0, float(r[2]) / 16.0, float(r[3]) / 16.0]
+
+
+## Das Rechteck a ohne den Teil, den b überdeckt. Liefert höchstens vier Rechtecke.
+static func _ohne(a: Array, b: Array) -> Array:
+	var x0: float = maxf(a[0], b[0])
+	var y0: float = maxf(a[1], b[1])
+	var x1: float = minf(a[2], b[2])
+	var y1: float = minf(a[3], b[3])
+	if x0 >= x1 or y0 >= y1:
+		return [a]
+	var out := []
+	if y0 > a[1]:
+		out.append([a[0], a[1], a[2], y0])
+	if y1 < a[3]:
+		out.append([a[0], y1, a[2], a[3]])
+	if x0 > a[0]:
+		out.append([a[0], y0, x0, y1])
+	if x1 < a[2]:
+		out.append([x1, y0, a[2], y1])
+	return out
+
+
+## Vordere Wand, wenn eine Figur im Gebäude ist: Anteil der gerasterten Durchlässigkeit (0.5 = 50 % durchlässig).
+const VORDERWAND_DRINNEN := 0.5
+
+## Vornamen je Personen-Id, für die Beutezeile.
+static func vornamen(team: Array) -> Dictionary:
+	var out := {}
+	for c in team:
+		out[c.id] = String(c.name).split(" ")[0]
+	return out
+
 
 
 ## Polizeizeit nach Alarm = Reaktionszeit + Fahrzeit vom Revier.
@@ -801,14 +630,74 @@ const FAHRT_FAKTOR := 2.4
 const FAHRT_PUFFER := 3.0
 const FAHRT_SPANNE := 0.2
 ## Lauter Alarm (Mikrofon, Glasbruch, Lärm, Wache): die Streife ist in der Nähe, Eintreffen in dieser Spanne (Sekunden).
+## Streife: fährt im Abstand um einen Mittelwert herum zufällig vorbei (Spielzeit). Der Mittelwert hängt von der
+## Gesamtbeute ab (patrol_mittel_s). Sieht sie eine offene Tür oder ein offenes Fenster, schlägt sie Alarm.
+const PATROL_SCHWANKUNG_S := 30.0
+## Schutz des Hauptwegs (Haupttür, Hauptfenster): bleibt unbemerkt, bis das Team schließt, höchstens so lange.
+const PATROL_SCHUTZ_HAUPTWEG_S := 90.0
+## Zeit nach dem Öffnen, in der eine Tür unbemerkt bleibt: der Einbrecher kann sie schließen.
+## Schonfrist für alle übrigen Türen und Fenster (Hintertür, Stahltür, Vitrinenzugänge).
+const PATROL_GRACE_S := 30.0
+
+## Mittlerer Streifenabstand nach Gesamtbeute: wenig Beute seltener, viel Beute öfter.
+## Hehler: Anteil des Beutewerts, der beim Verkauf als Geld zurückkommt. "satz" gilt für alle Kategorien,
+## "kat" überschreibt ihn für einzelne Beutearten. Drei Hehler mit je einem Schwerpunkt; alle kaufen alles.
+const HEHLER_ORDER := ["bar", "kunst", "gold"]
+## "karte": Lage auf dem Stadtplan (Anteil Breite, Anteil Höhe), wie bei den Orten.
+const HEHLER := {
+	"kunst": {"satz": 0.4, "kat": {"kunst": 0.8}, "karte": [0.72, 0.70]},
+	"gold": {"satz": 0.4, "kat": {"schmuck": 0.8, "metall": 0.75}, "karte": [0.44, 0.36]},
+	"bar": {"satz": 0.4, "kat": {"bargeld": 0.9}, "karte": [0.58, 0.52]},
+}
+
+## Verlustwarnung im Planer: Der erwartete Erlös reicht nicht für Honorare und Wagen.
+static func verlustgefahr(erloes: int, kosten: int) -> bool:
+	return erloes < kosten
+const POSTEN_VORWARNUNG_S := 20.0  # Vorwarnzeit, die eine postierte Schmiere der Streife verschafft (Sekunden)
+const POSTEN_DAUER_S := 20.0  # Dauer einer Postenwache (Sekunden)
+const HAFT_TAGE := 2  # Tage Haft nach einer Festnahme (Spieltage)
+const KATEGORIEN := ["kunst", "schmuck", "metall", "bargeld", "deko"]
+
+## Auszahlung für eine Liste aus [Wert, Kategorie]-Paaren beim gewählten Hehler (ganze Euro).
+static func auszahlung(beute: Array, hehler_id: String) -> int:
+	var h: Dictionary = HEHLER.get(hehler_id, HEHLER[HEHLER_ORDER[0]])
+	var summe := 0.0
+	for b in beute:
+		summe += float(b[0]) * float(h.kat.get(str(b[1]), h.satz))
+	return int(round(summe))
+
+
+## Schätzung für die Planung, bevor man weiß, zu welchem Hehler man geht: Mittelwert über alle Hehler.
+static func schaetzung(beute: Array) -> int:
+	var summe := 0
+	for id in HEHLER_ORDER:
+		summe += auszahlung(beute, id)
+	return int(round(float(summe) / HEHLER_ORDER.size()))
+
+## Rang nach der Gesamtauszahlung aller Einbrüche: [Schwelle in €, Textschlüssel], aufsteigend.
+const RANG := [[0, "rang.anfaenger"], [50000, "rang.einzelgaenger"], [200000, "rang.profi"], [500000, "rang.mr_big"]]
+
+static func rang_key(auszahlung_gesamt: int) -> String:
+	var key := str(RANG[0][1])
+	for r in RANG:
+		if auszahlung_gesamt >= int(r[0]):
+			key = str(r[1])
+	return key
+
+static func patrol_mittel_s(target: Dictionary) -> float:
+	var summe := 0
+	for l in target.get("loot", []):
+		summe += int(l.get("value", 0))
+	if summe < 50000:
+		return 180.0
+	if summe < 118000:
+		return 120.0
+	return 60.0
 const LAUT_MIN_S := 120.0
 const LAUT_MAX_S := 240.0
 const POLIZEI := {
 	"kiosk": {"reaktion": 5.0, "km": 0.84},
 	"testhaus": {"reaktion": 5.0, "km": 0.8},  # Prüfgebäude, nicht auf der Karte
-	"curiosity": {"reaktion": 5.0, "km": 0.85},
-	"juwelier": {"reaktion": 2.0, "km": 0.86, "fahrt_min": 0.5},  # Fahrzeit nur hier verkürzt (Minuten)
-	"museum": {"reaktion": 5.0, "km": 0.6},
 }
 
 
@@ -817,7 +706,7 @@ static func polizei(id: String) -> Dictionary:
 	if not POLIZEI.has(id):
 		return {"zeit": 60.0, "reaktion_s": 60.0, "fahrt_s": 0.0, "lo": 1.0, "hi": 1.0}  # ohne Eintrag: Standard von 60 s, wie bisher
 	var p: Dictionary = POLIZEI[id]
-	var fahrt: float = float(p.fahrt_min) if p.has("fahrt_min") else float(p.km) * FAHRT_FAKTOR + FAHRT_PUFFER
+	var fahrt: float = float(p.km) * FAHRT_FAKTOR + FAHRT_PUFFER
 	var min_: float = float(p.reaktion) + fahrt
 	return {"zeit": min_ * 60.0, "reaktion_s": float(p.reaktion) * 60.0, "fahrt_s": fahrt * 60.0, "lo": float(p.reaktion) + fahrt * (1.0 - FAHRT_SPANNE), "hi": float(p.reaktion) + fahrt * (1.0 + FAHRT_SPANNE)}
 
@@ -857,7 +746,7 @@ const OTHER_PLACES := [
 
 
 ## Bedarf des Ziels nach Sicherungsstufe: je Stufe +5 auf jede Anforderung.
-static func bedarf_now(stufe: int, id := "museum") -> Dictionary:
+static func bedarf_now(stufe: int, id: String) -> Dictionary:
 	var out := {}
 	for k in TARGETS[id].bedarf:
 		var b: Dictionary = TARGETS[id].bedarf[k].duplicate(true)
@@ -867,7 +756,7 @@ static func bedarf_now(stufe: int, id := "museum") -> Dictionary:
 
 
 ## Ziel nach Sicherungsstufe: Schlösser und Alarmpanel schwerer, Mikrofone empfindlicher.
-static func target_now(stufe: int, id := "museum") -> Dictionary:
+static func target_now(stufe: int, id: String) -> Dictionary:
 	var t: Dictionary = TARGETS[id].duplicate(true)
 	for d in t.doors:
 		d.cplx = float(d.cplx) + 5.0 * stufe
@@ -880,29 +769,3 @@ static func target_now(stufe: int, id := "museum") -> Dictionary:
 	return t
 
 
-## Einrichtung ohne Beute (Deko): nur zur Ansicht, nicht anklickbar, blockiert keine Wege.
-## rect in Unterfeldern (1 Feld = 16), kind: tisch, stuhl, regal, bild, pflanze, kiste.
-const DEKO := {
-	"kiosk": [
-		{"kind": "regal", "rect": [104, 24, 120, 40]},
-		{"kind": "tisch", "rect": [108, 84, 124, 100]},
-		{"kind": "stuhl", "rect": [108, 102, 116, 110]},
-		{"kind": "pflanze", "rect": [154, 24, 162, 34]},
-		{"kind": "bild", "rect": [104, 96, 107, 112]},
-	],
-	"curiosity": [
-		{"kind": "regal", "rect": [48, 40, 72, 52]},
-		{"kind": "tisch", "rect": [200, 96, 232, 120]},
-		{"kind": "stuhl", "rect": [204, 122, 212, 130]},
-		{"kind": "stuhl", "rect": [220, 122, 228, 130]},
-		{"kind": "pflanze", "rect": [246, 140, 256, 150]},
-		{"kind": "bild", "rect": [256, 72, 259, 96]},
-	],
-	"juwelier": [
-		{"kind": "regal", "rect": [200, 40, 240, 52]},
-		{"kind": "kiste", "rect": [44, 124, 68, 134]},
-		{"kind": "bild", "rect": [100, 40, 124, 43]},
-		{"kind": "pflanze", "rect": [246, 140, 256, 150]},
-		{"kind": "bild", "rect": [256, 60, 259, 90]},
-	],
-}

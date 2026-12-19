@@ -1,0 +1,598 @@
+{
+  "$defs": {
+    "beute": {
+      "additionalProperties": false,
+      "description": "Ein Gegenstand im Gebäude. Mit leer: true ist es Deko ohne Wert.",
+      "properties": {
+        "bild": {
+          "description": "Bilddatei der Darstellung.",
+          "pattern": "^res://",
+          "type": "string"
+        },
+        "breite": {
+          "description": "Breite des Bildes im Raum in Metern.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "id": {
+          "description": "ID des Gegenstands (Schlüssel in daten/gegenstaende.json).",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "kat": {
+          "description": "Kategorie des Gegenstands.",
+          "enum": [
+            "bargeld",
+            "deko",
+            "kunst",
+            "metall",
+            "schmuck"
+          ],
+          "type": "string"
+        },
+        "leer": {
+          "description": "Deko ohne Wert, nicht mitnehmbar.",
+          "type": "boolean"
+        },
+        "open": {
+          "description": "Ob der Behälter (Vitrine, Tresor, Kasse) zu Beginn offen ist.",
+          "type": "boolean"
+        },
+        "parts": {
+          "description": "Teile der Beute als Paare [Textschlüssel, Wert] (für Sammlungen).",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "pos": {
+          "description": "Feld [x, y].",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "size": {
+          "description": "Größe, bestimmt Tragbarkeit.",
+          "enum": [
+            "gross",
+            "klein",
+            "mittel"
+          ],
+          "type": "string"
+        },
+        "value": {
+          "description": "Wert in Euro.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "wall": {
+          "description": "Wandobjekt (Bild, Gemälde).",
+          "type": "boolean"
+        },
+        "weight": {
+          "description": "Gewicht in kg.",
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "kat",
+        "pos",
+        "size",
+        "value",
+        "weight"
+      ],
+      "title": "Beute",
+      "type": "object"
+    },
+    "deko": {
+      "additionalProperties": false,
+      "description": "Einrichtung ohne Beute. Liegt auf einem Feld, blockiert Wege und ist nur zur Ansicht.",
+      "properties": {
+        "bild": {
+          "description": "Bilddatei für ein Wandbild.",
+          "pattern": "^res://",
+          "type": "string"
+        },
+        "blick": {
+          "description": "Blickrichtung des Möbels.",
+          "enum": [
+            "nord",
+            "ost",
+            "sued",
+            "west"
+          ],
+          "type": "string"
+        },
+        "kind": {
+          "description": "Art des Objekts.",
+          "enum": [
+            "bild",
+            "pflanze",
+            "rundtisch",
+            "sessel",
+            "stuhl",
+            "tisch"
+          ],
+          "type": "string"
+        },
+        "rect": {
+          "description": "Fläche [x1, y1, x2, y2] in Unterfeldern (1 Feld = 16 Unterfelder).",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "typ": {
+          "description": "Möbeltyp in der 3D-Darstellung (Schlüssel aus daten/moebel.json, Abschnitt typen).",
+          "enum": [
+            "pflanze_echt",
+            "sessel_echt",
+            "tisch_echt"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "rect"
+      ],
+      "title": "Dekoobjekt",
+      "type": "object"
+    },
+    "etage": {
+      "additionalProperties": false,
+      "description": "Eine Etage: Kartenzeilen von bis (ohne Ende).",
+      "properties": {
+        "id": {
+          "description": "ID der Etage (eg, og).",
+          "enum": [
+            "eg",
+            "og"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "description": "Anzeigename der Etage.",
+          "enum": [
+            "EG",
+            "OG"
+          ],
+          "type": "string"
+        },
+        "rows": {
+          "description": "Kartenzeilen [von, bis] der Etage.",
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "rows"
+      ],
+      "title": "Etage",
+      "type": "object"
+    },
+    "licht": {
+      "additionalProperties": false,
+      "description": "Warme Lichtinsel im Erdgeschoss, ohne Schatten.",
+      "properties": {
+        "energie": {
+          "description": "Helligkeit.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "feld": {
+          "description": "Feld [x, y] der Lampe.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "hoehe": {
+          "description": "Höhe über dem Boden in Metern.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "reichweite": {
+          "description": "Reichweite in Metern.",
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "feld",
+        "hoehe",
+        "energie",
+        "reichweite"
+      ],
+      "title": "Licht",
+      "type": "object"
+    },
+    "raum": {
+      "additionalProperties": false,
+      "description": "Name eines Raums im Grundriss.",
+      "properties": {
+        "name": {
+          "description": "Textschlüssel des Raumnamens.",
+          "pattern": "^[A-Za-z0-9_.]+$",
+          "type": "string"
+        },
+        "pos": {
+          "description": "Feld [x, y], an dem der Name steht.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "pos"
+      ],
+      "title": "Raum",
+      "type": "object"
+    },
+    "sensor": {
+      "additionalProperties": false,
+      "description": "Geräuchsensor der Alarmanlage. Über dem Schwellwert löst er Alarm aus.",
+      "properties": {
+        "name": {
+          "description": "Textschlüssel des Namens.",
+          "pattern": "^[A-Za-z0-9_.]+$",
+          "type": "string"
+        },
+        "pos": {
+          "description": "Feld [x, y].",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "threshold": {
+          "description": "Schwellwert für den Alarm.",
+          "type": "number"
+        },
+        "verzoegerung": {
+          "description": "Verzögerung in Sekunden, bis der Alarm auslöst.",
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "pos",
+        "threshold",
+        "verzoegerung"
+      ],
+      "title": "Sensor",
+      "type": "object"
+    },
+    "tuer": {
+      "additionalProperties": false,
+      "description": "Eine Tür oder ein Fenster. Fenster haben kind \"glas\".",
+      "properties": {
+        "cplx": {
+          "description": "Schwierigkeit bei Technik und Elektronik.",
+          "type": "number"
+        },
+        "id": {
+          "description": "ID der Tür. Muss eindeutig im Gebäude sein.",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Material: \"tuer\" (Holztür, Standard), \"glas\" (Fenster oder Glastür) oder \"stahl\" (Stahltür).",
+          "enum": [
+            "glas",
+            "stahl",
+            "tuer"
+          ],
+          "type": "string"
+        },
+        "locked": {
+          "description": "Ob die Tür zu Beginn verschlossen ist.",
+          "type": "boolean"
+        },
+        "pos": {
+          "description": "Feld [x, y].",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "res": {
+          "description": "Widerstand gegen Kraft und Werkzeuge.",
+          "type": "number"
+        },
+        "stil": {
+          "description": "Türstil für die 3D-Darstellung. \"haus\" ist die Haustür.",
+          "enum": [
+            "haus"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "pos",
+        "locked",
+        "res",
+        "cplx"
+      ],
+      "title": "Tür",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Grundriss und Einrichtung eines Gebäudes. Die Datei enthält nur Angaben zum Ort; Werte und Texte stehen in daten/ und scripts/texte.gd. Gebäude verweisen nur über IDs auf Gegenstände, Möbel und Oberflächen.",
+  "properties": {
+    "bild_unter": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Beute, die flach auf einer Möbelplatte liegt: Beute-ID als Schlüssel, Möbeltyp als Wert.",
+      "type": "object"
+    },
+    "deko": {
+      "description": "Einrichtung ohne Beute, siehe Dekoobjekt.",
+      "items": {
+        "$ref": "#/$defs/deko"
+      },
+      "type": "array"
+    },
+    "doors": {
+      "description": "Türen und Fenster.",
+      "items": {
+        "$ref": "#/$defs/tuer"
+      },
+      "type": "array"
+    },
+    "fine": {
+      "additionalProperties": false,
+      "description": "Feinraster für Wege und Wände: Größe in Unterfeldern und Zeichnung.",
+      "properties": {
+        "bg": {
+          "description": "Hintergrundzeichen.",
+          "type": "string"
+        },
+        "h": {
+          "description": "Höhe in Unterfeldern.",
+          "type": "number"
+        },
+        "paint": {
+          "description": "Gezeichnete Rechtecke, aus map abgeleitet.",
+          "type": "array"
+        },
+        "sub": {
+          "description": "Unterfelder je Feld (16).",
+          "type": "number"
+        },
+        "w": {
+          "description": "Breite in Unterfeldern.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "bg",
+        "h",
+        "paint",
+        "sub",
+        "w"
+      ],
+      "type": "object"
+    },
+    "floors": {
+      "description": "Etagen. Fehlt die Angabe, gibt es nur einen Grundriss.",
+      "items": {
+        "$ref": "#/$defs/etage"
+      },
+      "type": "array"
+    },
+    "gesichert": {
+      "description": "Alarmkontakte: Türen und Vitrinen-IDs, die die Anlage sichert.",
+      "items": {
+        "description": "ID: klein geschrieben, ASCII, mit Unterstrich.",
+        "pattern": "^[a-z][a-z0-9_]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "lichter": {
+      "description": "Warme Lichtinseln im Erdgeschoss.",
+      "items": {
+        "$ref": "#/$defs/licht"
+      },
+      "type": "array"
+    },
+    "loot": {
+      "description": "Beute und Behälter im Gebäude. Leer-Einträge sind Deko ohne Wert.",
+      "items": {
+        "$ref": "#/$defs/beute"
+      },
+      "type": "array"
+    },
+    "map": {
+      "description": "Grundriss zeilenweise. Ein Zeichen je Feld. Die Zeichen stehen in LEGENDE_ZEICHEN (gebaeude_editor.gd) und CODES (gebaeude_moebel.gd).",
+      "items": {
+        "pattern": "^[\\.oWDFTHKCSRGPZEULMNVXYAB]+$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "oberflaeche": {
+      "additionalProperties": false,
+      "description": "Oberflächen des Gebäudes: Boden, Wand, Außenwand und Vorplatz. Die IDs stehen in daten/oberflaechen.json.",
+      "properties": {
+        "aussen": {
+          "description": "Außenkachel (Art aussen). Ohne Angabe gilt aussen_quader.",
+          "pattern": "^[a-z0-9_]+$",
+          "type": "string"
+        },
+        "boden": {
+          "description": "Bodenkachel (Art boden). Ohne Angabe gilt parkett.",
+          "pattern": "^[a-z0-9_]+$",
+          "type": "string"
+        },
+        "vorplatz": {
+          "description": "Vorplatzkachel (Art boden, ID beginnt mit vorplatz_). Ohne Angabe gilt der Boden des Gebäudes.",
+          "pattern": "^[a-z0-9_]+$",
+          "type": "string"
+        },
+        "wand": {
+          "description": "Wandkachel (Art wand). Ohne Angabe gilt mauer.",
+          "pattern": "^[a-z0-9_]+$",
+          "type": "string"
+        },
+        "wand_vorn": {
+          "description": "Wandkachel der Vorderseite (Art wand). Ohne Angabe gilt die Innenwand.",
+          "pattern": "^[a-z0-9_]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "boden",
+        "wand",
+        "aussen"
+      ],
+      "type": "object"
+    },
+    "points": {
+      "additionalProperties": {
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "description": "Benannte Punkte des Gebäudes, je [x, y]. Der Eingang, der Fluchtwagen und die Punkte der Spielregeln müssen vorhanden sein.",
+      "required": [
+        "aussen_eingang",
+        "eingangstuer",
+        "fluchtwagen"
+      ],
+      "type": "object"
+    },
+    "rooms": {
+      "description": "Namen der Räume.",
+      "items": {
+        "$ref": "#/$defs/raum"
+      },
+      "type": "array"
+    },
+    "scheinwerfer": {
+      "description": "Felder [x, y] der Scheinwerfer, die bei Alarm leuchten.",
+      "items": {
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "sensors": {
+      "description": "Sensoren der Alarmanlage.",
+      "items": {
+        "$ref": "#/$defs/sensor"
+      },
+      "type": "array"
+    },
+    "sirene": {
+      "description": "Feld [x, y] der Sirene auf dem Dach.",
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "treppen": {
+      "description": "Treppen als Rechtecke [x1, y1, x2, y2] je Etage.",
+      "items": {
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 4,
+        "minItems": 4,
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "typ_fuer_code": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Möbeltyp je Grundrisscode, wenn das Gebäude vom allgemeinen Typ abweicht.",
+      "type": "object"
+    },
+    "version": {
+      "description": "Gebäudeformat. Aktuell 2 (Möbel mit Grundfläche). Dateien ohne Angabe gelten als Format 1.",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "vitrinen_lang": {
+      "description": "Rechtecke langer Vitrinen in Unterfeldern.",
+      "items": {
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 4,
+        "minItems": 4,
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "vorplatz_rechtecke": {
+      "description": "Rechtecke des Gehwegs vor dem Gebäude, in Unterfeldern.",
+      "items": {
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 4,
+        "minItems": 4,
+        "type": "array"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "map",
+    "fine",
+    "points",
+    "rooms",
+    "doors",
+    "loot",
+    "deko",
+    "sensors",
+    "oberflaeche"
+  ],
+  "title": "Gebäude (gebaeude/<id>.json)",
+  "type": "object"
+}

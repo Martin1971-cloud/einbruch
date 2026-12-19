@@ -3,16 +3,17 @@ config_version=5
 
 [application]
 config/name="Der Einbruch (Arbeitstitel)"
-config/version="rc96"
+config/version="rc125"
 run/main_scene="res://scenes/main.tscn"
+run/main_scene.gebaeude_editor="res://scenes/editor/gebaeude_editor.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]
 Game="*res://scripts/game.gd"
 
 [display]
-window/size/viewport_width=1600
-window/size/viewport_height=900
+window/size/viewport_width=1920
+window/size/viewport_height=1080
 window/size/resizable=true
 window/size/minimum_size=Vector2i(1024, 640)
 window/stretch/mode="canvas_items"

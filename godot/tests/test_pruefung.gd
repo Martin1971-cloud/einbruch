@@ -30,7 +30,7 @@ func _run() -> void:
 		{"t": "MOVE", "to": "aussen_eingang"},
 		{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 		{"t": "OPEN", "on": "eingangstuer"},
-		{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [9, 3]},
+		{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [10, 2]},
 		{"t": "TAKE", "loot": "kasse"},
 	]}
 	var r1 := Sim.preview(k, team_of("teo"), p1, GameData.car_now("limo", 85.0))

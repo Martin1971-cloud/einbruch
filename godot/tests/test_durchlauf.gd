@@ -61,7 +61,12 @@ func _process(_d: float) -> bool:
 			_fits("Planung")
 			_main.current._on_example()
 			_check(_main.current._res.get("status", "") != "", "Vorschau berechnet")
-			_main.current._on_execute()
+			for d in _main.current.get_children():
+				if d is AcceptDialog:
+					d.queue_free()   # offene Hinweise blockieren den Wechsel in die Ausführung
+			# Ausführung läuft nur mit einer gespeicherten Planung, in der alle im Auto sitzen
+			_main.current._save_plan()
+			_main.current._run_execution()
 			_step = 4
 		4:
 			print("Ausführung:")

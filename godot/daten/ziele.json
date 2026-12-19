@@ -1,0 +1,261 @@
+{
+  "kiosk": {
+    "bedarf": {
+      "FAHREN": {
+        "grund": "ziel.kiosk.grund.FAHREN",
+        "wert": 20
+      },
+      "FORCE": {
+        "grund": "ziel.kiosk.grund.FORCE",
+        "wert": 25
+      },
+      "TECH": {
+        "grund": "ziel.kiosk.grund.TECH",
+        "wert": 25
+      }
+    },
+    "desc": "ziel.kiosk.desc",
+    "dialog": "ziel.kiosk.dialog",
+    "escape_km": 10.0,
+    "facts": [
+      [
+        "Lage",
+        "ziel.kiosk.fakt.Lage"
+      ],
+      [
+        "oeffnung",
+        "ziel.kiosk.fakt.oeffnung"
+      ],
+      [
+        "wache",
+        "ziel.kiosk.fakt.wache"
+      ],
+      [
+        "ueberwachung",
+        "ziel.kiosk.fakt.ueberwachung"
+      ],
+      [
+        "besonderheit",
+        "ziel.kiosk.fakt.besonderheit"
+      ]
+    ],
+    "guard_rate": 10.0,
+    "guards": [],
+    "hauptweg": [
+      "eingangstuer"
+    ],
+    "id": "kiosk",
+    "info": "ziel.kiosk.info",
+    "karte": [
+      0.3,
+      0.62
+    ],
+    "max_volume": 200.0,
+    "name": "ziel.kiosk.name",
+    "price_intel": 200,
+    "sprecher": "karl_oster"
+  },
+  "kuriositaet": {
+    "bedarf": {
+      "FAHREN": {
+        "grund": "ziel.kuriositaet.grund.FAHREN",
+        "wert": 20
+      },
+      "FORCE": {
+        "grund": "ziel.kuriositaet.grund.FORCE",
+        "wert": 25
+      },
+      "TECH": {
+        "grund": "ziel.kuriositaet.grund.TECH",
+        "wert": 35
+      }
+    },
+    "boden_helligkeit": 1.3,
+    "desc": "ziel.kuriositaet.desc",
+    "dialog": "ziel.kuriositaet.dialog",
+    "escape_km": 10.0,
+    "facts": [
+      [
+        "Lage",
+        "ziel.kuriositaet.fakt.Lage"
+      ],
+      [
+        "oeffnung",
+        "ziel.kuriositaet.fakt.oeffnung"
+      ],
+      [
+        "wache",
+        "ziel.kuriositaet.fakt.wache"
+      ],
+      [
+        "ueberwachung",
+        "ziel.kuriositaet.fakt.ueberwachung"
+      ],
+      [
+        "besonderheit",
+        "ziel.kuriositaet.fakt.besonderheit"
+      ]
+    ],
+    "guard_rate": 10.0,
+    "guards": [],
+    "id": "kuriositaet",
+    "info": "ziel.kuriositaet.info",
+    "karte": [
+      0.45,
+      0.66
+    ],
+    "max_volume": 200.0,
+    "name": "ziel.kuriositaet.name",
+    "price_intel": 200,
+    "sprecher": "paul_renner",
+    "vorplatz_ab": 160
+  },
+  "kuriositaet2": {
+    "bedarf": {
+      "FAHREN": {
+        "grund": "ziel.kuriositaet2.grund.FAHREN",
+        "wert": 20
+      },
+      "FORCE": {
+        "grund": "ziel.kuriositaet2.grund.FORCE",
+        "wert": 25
+      },
+      "TECH": {
+        "grund": "ziel.kuriositaet2.grund.TECH",
+        "wert": 35
+      }
+    },
+    "boden_helligkeit": 1.3,
+    "desc": "ziel.kuriositaet2.desc",
+    "dialog": "ziel.kuriositaet2.dialog",
+    "escape_km": 10.0,
+    "facts": [
+      [
+        "Lage",
+        "ziel.kuriositaet2.fakt.Lage"
+      ],
+      [
+        "oeffnung",
+        "ziel.kuriositaet2.fakt.oeffnung"
+      ],
+      [
+        "wache",
+        "ziel.kuriositaet2.fakt.wache"
+      ],
+      [
+        "ueberwachung",
+        "ziel.kuriositaet2.fakt.ueberwachung"
+      ],
+      [
+        "besonderheit",
+        "ziel.kuriositaet2.fakt.besonderheit"
+      ]
+    ],
+    "guard_rate": 10.0,
+    "guards": [],
+    "id": "kuriositaet2",
+    "info": "ziel.kuriositaet2.info",
+    "karte": [
+      0.2,
+      0.45
+    ],
+    "max_volume": 200.0,
+    "name": "ziel.kuriositaet2.name",
+    "price_intel": 200,
+    "sprecher": "paul_renner",
+    "vorplatz_ab": 176
+  },
+  "testhaus": {
+    "bedarf": {
+      "ELECTRONICS": {
+        "grund": "ziel.testhaus.grund.ELECTRONICS",
+        "wert": 50
+      },
+      "FAHREN": {
+        "grund": "ziel.testhaus.grund.FAHREN",
+        "wert": 40
+      },
+      "FORCE": {
+        "grund": "ziel.testhaus.grund.FORCE",
+        "wert": 50
+      },
+      "TECH": {
+        "grund": "ziel.testhaus.grund.TECH",
+        "wert": 40
+      }
+    },
+    "desc": "ziel.testhaus.desc",
+    "dialog": "ziel.testhaus.dialog",
+    "escape_km": 15.0,
+    "facts": [
+      [
+        "Lage",
+        "ziel.testhaus.fakt.Lage"
+      ],
+      [
+        "oeffnung",
+        "ziel.testhaus.fakt.oeffnung"
+      ],
+      [
+        "wache",
+        "ziel.testhaus.fakt.wache"
+      ],
+      [
+        "ueberwachung",
+        "ziel.testhaus.fakt.ueberwachung"
+      ]
+    ],
+    "guard_rate": 60.0,
+    "guards": [
+      {
+        "bild": "wache_innen",
+        "dwell": 2.0,
+        "effizienz": 1.0,
+        "hearing": 15.0,
+        "id": "g_tres",
+        "kampf": 50,
+        "name": "ziel.testhaus.wache.g_tres.name",
+        "reaction": 4.0,
+        "route": [
+          [
+            11,
+            8
+          ],
+          [
+            13,
+            8
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            11,
+            4
+          ]
+        ],
+        "start": [
+          11,
+          8
+        ],
+        "type": "INDOOR",
+        "vision": 6.0
+      }
+    ],
+    "id": "testhaus",
+    "info": "ziel.testhaus.info",
+    "max_volume": 150.0,
+    "name": "ziel.testhaus.name",
+    "panel": {
+      "cplx": 40,
+      "id": "alarmpanel",
+      "pos": [
+        3,
+        3
+      ],
+      "res": 45
+    },
+    "price_intel": 0,
+    "sprecher": "stefan_krall"
+  }
+}

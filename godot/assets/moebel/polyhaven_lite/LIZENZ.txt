@@ -1,0 +1,4 @@
+Modelle von Poly Haven (polyhaven.com), Bibliothek „Poly Haven Lite“ (cdn.extensions.blender.org/asset-libraries/poly-haven/).
+Lizenz: CC0 1.0 (gemeinfrei), laut Bibliotheksmanifest und Index. Herkunft: Poly Haven, Greg Zaal.
+Die Originaldateien (.blend, Blender 5.3) wurden mit Blender 5.3.1 nach GLB exportiert, Texturen auf 1024 px verkleinert.
+Ordner: Werkzeuge, Dekoration, Beleuchtung, Geschaeftseinrichtung, Wohnen.

@@ -7,12 +7,12 @@
 - Testdurchläufe mit Teams unterschiedlicher Größe, bevor die Werte festgelegt werden.
 
 ## Stand: Balancing der ersten drei Gebäude
-Auszahlung = 60 % der mitgenommenen Beute (sim.gd). Kosten: Honorare, Wagenmiete, Ermittlung, Werkzeug.
+Erlös = Beute aus der Tasche, verkauft an einem Hehler, der für die ganze Beute am meisten zahlt (GameData.HEHLER). Kosten: Honorare, Wagenmiete, Ermittlung, Werkzeug.
 
 | Gebäude | Beute gesamt | Polizeizeit | Schlösser (Komplexität) | Sicherung |
 |---|---|---|---|---|
 | 1 Kiosk „Zum Anker“ | 20.000 € | 600 s (Original) | Eingang 20 | keine |
-| 2 Kuriositätenladen „Alte Gasse 7“ | 115.000 € | 880 s (Original) | Eingang 35, Hintertür 25, Vitrinen 40 | keine Alarm, keine Wache |
+| 2 Kuriositätenladen „Alte Gasse 7“ | 57.500 € (halbiert, vorher 115.000 €) | 880 s (Original) | Eingang 35, Innentür (Mitteltür) 25, Vitrinen 40 | keine Alarm, keine Wache |
 | 3 Juwelier „Silberstern“ | 180.000 € | 600 s (kürzer als Original 900: Alarm wird direkt aufgeschaltet) | Eingang 40, Stahltür 60, Alarmpanel 45 | Alarmpanel, Mikrofon, Glasbruchmelder am Schaufenster |
 
 Realistische Sicherungen, die eingebaut wurden:
@@ -24,18 +24,25 @@ Realistische Sicherungen, die eingebaut wurden:
 Offen: Werte im Testdurchlauf mit verschiedenen Teamgrößen prüfen (siehe oben), Museum ist noch nicht bewertet.
 
 ## Testdurchläufe (tests/balance_lauf.gd, ohne Grafik)
-Team = Teodor allein macht den Einbruch, die anderen gehen zum Wagen. Kosten = Honorare + Wagenmiete 1.500 €.
+Stand: Plan wird aus den Gebäudedaten erzeugt (Türen, Beute, Treppen). Auto Limousine bzw. Kombi wie angegeben. Kontostand = Startgeld − Erstausstattung + Erlös − Honorare − Wagenmiete. Alle Läufe ohne Alarm. Erlös = echter Verkauf der Tasche an einem Hehler (bester Satz), nicht mehr die Schätzung.
 
-| Gebäude | Team 1 (Teo + Otto) | Team 2 (+ Ilja) | Team 3 (+ Rosa) |
+| Gebäude | Team | Erlös | Kontostand |
 |---|---|---|---|
-| Kiosk | +4.300 € | −1.700 € | −5.200 € |
-| Kuriositätenladen | +29.500 € | +23.500 € | +20.000 € |
-| Juwelier | +100.300 € | +94.300 € | +90.800 € |
+| Kiosk (Teodor führt aus, Limousine) | 2 Personen | 25.200 € | +29.000 € |
+| Kiosk | 3 Personen | 25.200 € | +22.900 € |
+| Kiosk | 4 Personen | 25.200 € | +19.300 € |
+| Kuriositätenladen (Teodor allein, Kombi) | 2 Personen | 15.000 € | +5.300 € |
+| Kuriositätenladen | 3 Personen | 15.000 € | −800 € |
+| Kuriositätenladen | 4 Personen | 15.000 € | −4.400 € |
+| Kuriositätenladen (Teodor und Otto je eigener Teil, Kombi) | 2 Personen | 33.000 € | +23.300 € |
+| Juwelier (`testhaus`) | – | nicht neu gemessen, alte Werte: +100.300 € (2 Personen) |
 
 Befunde:
-- Der Kiosk ist mit mehr als einer Person unrentabel. Der Wert von 20.000 € wurde früher bestätigt und ist nicht geändert. Offene Entscheidung: Honorare für kleine Orte senken, oder Warnung im Planer, dass ein großes Team sich nicht lohnt.
-- Im Juwelier hat der Schneidbrenner an der Stahltür keinen Alarm ausgelöst. Der Alarm ist also mit dieser Vorgehensweise nicht gefährlich. Das muss im Test mit lauterem Vorgehen oder mit dem Glasbruchmelder geprüft werden.
-- Der Kuriositätenladen ist mit allen Teamgrößen profitabel.
+- Der Kiosk bleibt mit allen Teamgrößen im Plus. Mehr Personen kosten nur Honorar. Die Warnung im Planer greift erst, wenn der Erlös die Kosten nicht mehr deckt.
+- Kleinwagen und Sportwagen bringen beim Kiosk nichts: Der Lauf bricht ab, weil die Beute nicht hineinpasst (`ABBRUCH`, Erlös 0). Das ist bisher nicht geprüft.
+- Der Kuriositätenladen braucht zwei Personen für die volle Beute. Teodor allein nimmt nur 15.000 € mit (die 5-kg-Kassette passt nicht in seine Tragkraft). Mit zwei Personen (Teodor und Otto, je eigener Teil) sind es 57.500 € Beute, 33.000 € Erlös.
+- Fahrzeug-Größe zählt: Mit der Limousine passen die großen Gemälde nicht, deshalb nur 21.000 € bei zwei Personen. Kleinwagen und Sportwagen brechen ab.
+- Das Skript deckt den Juwelier noch nicht ab (der Eintrag `testhaus` mit Stahltür braucht eigene Werkzeuge).
 
 ## Komplette Testreihe (nach dem Balancing)
 - 31 Tests: 30 bestanden. `test_durchlauf` scheitert weiter am Frame-Budget (4000 Frames). Ein Lauf mit 40000 Frames war in dieser Umgebung nicht in angemessener Zeit fertig und wurde abgebrochen. Ursache ist die Geschwindigkeit der Rendering-Umgebung, nicht die Logik.

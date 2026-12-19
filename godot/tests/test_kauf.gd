@@ -21,7 +21,7 @@ func _process(_d: float) -> bool:
 		var G = root.get_node("/root/Game")
 		var start: int = G.money
 		G.stufe["kiosk"] = 1
-		G.stufe["curiosity"] = 1  # Bohrmaschine ist ab Stufe 2 (zwei erfolgreiche Gebäude) zu haben
+		G.stufe["testhaus"] = 1  # zwei erfolgreiche Gebäude (Prüfgebäude zählt mit): Stufe 2
 		shop.buy_tool("bohrmaschine")
 		_check(G.tools_owned.has("bohrmaschine"), "Bohrmaschine ist gekauft")
 		_check(G.money == start - 700, "Preis abgezogen (%d)" % G.money)

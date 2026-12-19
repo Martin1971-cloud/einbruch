@@ -103,6 +103,25 @@ static func backdrop(path := "res://assets/art/bg_default.jpg") -> TextureRect:
 	return tr
 
 
+## Abgedunkelte Vollbildfläche mit einer Karte in der Mitte. Gibt die Box zurück, in die der Inhalt kommt.
+static func karte_mitte(fenster: Control, breite: float, hoehe: float, abstand: int) -> VBoxContainer:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fenster.add_child(dim)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", card_style(Color(0.06, 0.08, 0.13, 0.98)))
+	card.custom_minimum_size = Vector2(breite, hoehe)
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	fenster.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", abstand)
+	card.add_child(box)
+	return box
+
+
 static func card_style(color := Color(0.07, 0.1, 0.16, 0.72)) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color
@@ -152,7 +171,8 @@ static func dropdown(items: Array, selected: int, cb: Callable) -> OptionButton:
 
 
 ## Mehrfachauswahl als Menü mit Häkchen. items: [[Anzeige, Id], ...]. cb(id, an_oder_aus).
-static func multi_menu(title: String, items: Array, selected: Array, cb: Callable) -> MenuButton:
+## Mehrfachauswahl als Knopf. Ohne Auswahl steht title dort, mit Auswahl steht auswahl dort (die Namen zeigt der Aufrufer daneben).
+static func multi_menu(title: String, items: Array, selected: Array, cb: Callable, auswahl: String) -> MenuButton:
 	var mb := MenuButton.new()
 	mb.flat = false
 	var pm := mb.get_popup()
@@ -168,12 +188,7 @@ static func multi_menu(title: String, items: Array, selected: Array, cb: Callabl
 			if pm.is_item_checked(i):
 				names.append(str(items[i][0]))
 		# Kurze Anzeige, die Namen stehen im Hinweis
-		if names.is_empty():
-			mb.text = title
-		elif names.size() == 1:
-			mb.text = names[0]
-		else:
-			mb.text = Texte.t("ui.teile") % names.size()
+		mb.text = title if names.is_empty() else auswahl
 		mb.tooltip_text = ", ".join(names) if not names.is_empty() else title
 	refresh.call()
 	pm.id_pressed.connect(func(i: int):
@@ -182,3 +197,53 @@ static func multi_menu(title: String, items: Array, selected: Array, cb: Callabl
 		cb.call(items[i][1], on)
 		refresh.call())
 	return mb
+
+## Warnung, die man wegklicken muss: wenn etwas die nächste Aktion blockiert.
+static func hinweis(host: Node, titel: String, text: String) -> void:
+	var dlg := AcceptDialog.new()
+	dlg.title = titel
+	dlg.dialog_text = text
+	dlg.ok_button_text = Texte.t("hint.verstanden")
+	dlg.dialog_autowrap = true
+	dlg.get_label().add_theme_font_size_override("font_size", 14)
+	dialog_zeigen(host, dlg, 560)
+
+## Modale Dialoge nacheinander: Godot erlaubt nur ein modales Fenster gleichzeitig, sonst meldet es einen Fehler.
+## Der nächste Dialog erscheint, sobald der aktuelle geschlossen ist.
+static var _warteschlange: Array = []
+static var _offen: AcceptDialog = null
+
+static func dialog_zeigen(host: Node, dlg: AcceptDialog, breite: int) -> void:
+	_warteschlange.append([host, dlg, breite])
+	if _offen == null or not is_instance_valid(_offen):
+		_naechster_dialog()
+
+static func _naechster_dialog() -> void:
+	while not _warteschlange.is_empty():
+		var eintrag: Array = _warteschlange.pop_front()
+		var host: Node = eintrag[0]
+		var dlg: AcceptDialog = eintrag[1]
+		if not is_instance_valid(host) or not is_instance_valid(dlg):
+			continue
+		_offen = dlg
+		host.add_child(dlg)
+		dlg.confirmed.connect(_dialog_geschlossen.bind(dlg))
+		dlg.canceled.connect(_dialog_geschlossen.bind(dlg))
+		dlg.popup_centered(Vector2i(int(eintrag[2]), 0))
+		return
+
+## Beim Beenden: offene und wartende Dialoge freigeben, sonst bleiben sie als Speicherreste zurück.
+static func dialoge_leeren() -> void:
+	for eintrag in _warteschlange:
+		(eintrag[1] as AcceptDialog).free()
+	_warteschlange.clear()
+	if _offen != null and is_instance_valid(_offen):
+		if _offen.get_parent() != null:
+			_offen.get_parent().remove_child(_offen)
+		_offen.free()
+	_offen = null
+
+static func _dialog_geschlossen(dlg: AcceptDialog) -> void:
+	dlg.queue_free()
+	_offen = null
+	_naechster_dialog()

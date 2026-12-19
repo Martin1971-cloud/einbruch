@@ -1,0 +1,427 @@
+extends SceneTree
+## Kuriositätenladen-Durchlauf nur mit der Maus (Planung und Ausführung): echte Mausereignisse auf Schaltflächen, Stadtkarte, Grundriss und Menü.
+## Aufruf: xvfb-run ... --script res://tests/mausdurchlauf_kuriositaet.gd            (Deutsch)
+##         xvfb-run ... --script res://tests/mausdurchlauf.gd -- en     (Englisch, Ordner en/)
+## Bilder: Godot-Benutzerordner unter mausdurchlauf/. Die Ausgabe nennt jeden Schritt.
+const OUT := "user://mausdurchlauf_kuriositaet/"
+var _f := 0
+var _next := 2
+var _schritte: Array = []   # Ablauf: je Schritt ein Name und ein Aufruf
+var _s := 0
+var _en := false
+var _main: Node
+var _G: Node
+var _plan: Array = []       # Planungsschritte: [Zelle, Auswahlbedingung, Nachgehen]
+var _warte := 0
+var _plan_laeuft := false
+var _plan_n := 0
+var _klick_offen := false
+var _etage := ""
+var _klick_zelle := Vector2i.ZERO
+var _versuche := 0
+var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
+var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
+const KURIO_BEUTE_ERWARTET := 12000  # 60 % der Beute von 20.000 € (Allround-Hehler, Regel bleibt so)
+var _geld_vor := 0        # Geld bei Beginn der Ausführung: der Lauf zählt nur mit Beute als Erfolg
+const MAX_WARTEN := 4000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
+# Die Ausführung läuft in Echtzeit und braucht länger als eine Planungsphase; ohne eigene Grenze bricht der Wächter einen gesunden Lauf ab
+const MAX_AUSFUEHRUNG := 40000
+
+
+func _snap(name: String) -> void:
+	var ordner := ProjectSettings.globalize_path(OUT + ("en/" if _en else ""))
+	DirAccess.make_dir_recursive_absolute(ordner)
+	root.get_texture().get_image().save_png(ordner + "/" + name + ".png")
+	print("Bild: %s" % name)
+
+
+## Alle sichtbaren Knoten einer Klasse unter n.
+func _finde(n: Node, klasse: String, out: Array) -> void:
+	if n.get_class() == klasse or (n.get_script() != null and n.get_script().get_global_name() == klasse):
+		out.append(n)
+	for c in n.get_children():
+		_finde(c, klasse, out)
+
+
+## Erste sichtbare Schaltfläche mit diesem Text (nr-te bei mehreren).
+func _knopf(text: String, exakt := true, nr := 0) -> Button:
+	var alle: Array = []
+	_knoepfe(root, text, exakt, alle)
+	return alle[nr] if nr < alle.size() else null
+
+
+
+## Sichtbare Schaltfläche, deren Text mit dem Anfang beginnt (Auswahl im Fenster „Mit welchem Plan ausführen?“).
+func _klick_knopf_beginnt(anfang: String) -> bool:
+	var alle: Array = []
+	_knoepfe_beginnt(root, anfang, alle)
+	if alle.is_empty():
+		print("  NICHT GEFUNDEN: „%s…“" % anfang)
+		return false
+	(alle[0] as Button).pressed.emit()
+	print("  Auswahl: %s" % (alle[0] as Button).text)
+	return true
+
+
+func _knoepfe_beginnt(n: Node, anfang: String, out: Array) -> void:
+	if n is Button and (n as Button).is_visible_in_tree() and (n as Button).text.begins_with(anfang):
+		out.append(n)
+	for c in n.get_children():
+		_knoepfe_beginnt(c, anfang, out)
+
+func _knoepfe(n: Node, text: String, exakt: bool, out: Array) -> void:
+	if n is Button and (n as Button).is_visible_in_tree():
+		var t: String = (n as Button).text
+		if (exakt and t == text) or (not exakt and t.contains(text)):
+			out.append(n)
+	for c in n.get_children():
+		_knoepfe(c, text, exakt, out)
+
+
+## Mausklick wie ein Benutzer: Bewegung, Taste nieder, Taste los.
+func _maus(p: Vector2) -> void:
+	var bewegung := InputEventMouseMotion.new()
+	bewegung.position = p
+	bewegung.global_position = p
+	Input.parse_input_event(bewegung)
+	var ev := InputEventMouseButton.new()
+	ev.position = p
+	ev.global_position = p
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	var ev2 := ev.duplicate()
+	ev2.pressed = false
+	Input.parse_input_event(ev2)
+
+
+## Klick auf eine Schaltfläche, Text aus dem Schlüssel (Deutsch und Englisch).
+func _klick_key(key: String, exakt := true, nr := 0) -> bool:
+	return _klick_text(Texte.t(key), exakt, nr)
+
+
+func _klick_text(text: String, exakt := true, nr := 0) -> bool:
+	var b := _knopf(text, exakt, nr)
+	if b == null:
+		print("  NICHT GEFUNDEN: „%s“" % text)
+		return false
+	_maus(b.get_global_rect().get_center())
+	print("  Klick: %s" % text)
+	return true
+
+
+func _start() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0 and args[0] == "en":
+		_en = true
+		Texte.sprache = "en"
+	_G = root.get_node("/root/Game")
+	_G.reset()
+	_G.money = 30000  # Beispielteam kostet mehr als das Startkapital
+	_G.delete_slot(3)   # Platz 3 leeren: Stände aus früheren Läufen würden überschrieben
+	_main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_main)
+	print("Ordner: %s" % ProjectSettings.globalize_path(OUT))
+	_schritte = [
+		["Titel", func(): _snap("01_titel"); _klick_key("menue.neu")],
+		["Platz wählen", func(): _snap("02_platz"); _klick_key("slots.neu_hier", true, 2)],
+		["Vorbereitung Kuriositätenladen", func(): _vorbereiten()],
+		["Organisation", func(): _snap("08_stadt_nach_laden"); _klick_key("nav.organisation")],
+		["Teodor wählen", func(): _snap("09_organisation"); _klick_person("Teodor Vance")],
+		["Otto wählen", func(): _snap("10_organisation_otto"); _klick_person("Otto Brenner")],
+		["Team bestätigen", func(): _snap("11_organisation_team"); _klick_key("org.bestaetigen")],
+		["Planung: Person wählen", func(): _snap("12_planung_leer"); _klick_text("Teodor Vance", false)],
+		["Grundriss: Alles", func(): _klick_key("grid.alles")],
+		["Plan bauen", func(): _plan_einrichten()],
+		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
+		["Planung speichern", func(): _klick_key("plan.speichern")],
+		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("nav.ausfuehrung")],
+		["Auswahl abwarten", null],
+		["Gespeicherte Planung wählen", func(): _klick_knopf_beginnt(Texte.t("plan.planung_nr") % 1 + "  —")],
+		["Ausführung läuft", func(): _geld_vor = _G.money; _snap("15_ausfuehrung_start")],
+		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
+		["Ausführung abwarten", func(): _warten_ende()],
+		["Auswertung", func(): _snap("17_ausfuehrung_ende"); _klick_key("ausf.auswertung")],
+		["Auswertung: Rücksprung abwarten", null],
+		["Auswertung: zurück", func(): _snap("18_auswertung"); _klick_key("nav.stadt")],
+		["Ende", func(): _snap("19_ende")],
+	]
+
+
+## Vorbereitung: Ziel Kuriositätenladen, Geld und die Werkzeuge, die der Einbruch braucht. Der Kauf im Laden ist nicht Teil dieses Laufs.
+func _vorbereiten() -> void:
+	_G.target_id = "kuriositaet"
+	_G.money = 30000
+	for t in ["lockpick", "bypass", "schneidbrenner"]:
+		_G.tools_owned[t] = true
+	_G.intel["kuriositaet"] = 1
+	_G.car_id = "kombi"
+
+
+## Die Auswahl-Schaltfläche einer Person (Text beginnt mit ☐ oder ☑) anklicken.
+func _klick_person(name: String) -> bool:
+	var kandidaten: Array = []
+	_finde(root, "Button", kandidaten)
+	for b in kandidaten:
+		var t := str(b.text)
+		if (t.begins_with("☐") or t.begins_with("☑")) and t.contains(name) and b.is_visible_in_tree():
+			_maus(b.get_global_rect().get_center())
+			print("  Klick: Auswahl %s (%s)" % [name, t.left(12)])
+			return true
+	print("  KEINE AUSWAHL bei %s" % name)
+	return false
+
+
+## „auch einbrechen“ anklicken, aber nur einen aktiven (nicht deaktivierten) Schalter.
+func _klick_auch_einbrechen() -> bool:
+	var kandidaten: Array = []
+	_finde(root, "Button", kandidaten)
+	for b in kandidaten:
+		if str(b.text).contains(Texte.t("org.auch_einbrechen")) and not b.disabled and b.is_visible_in_tree():
+			_maus(b.get_global_rect().get_center())
+			print("  Klick: auch einbrechen")
+			return true
+	print("  KEIN AKTIVER SCHALTER: auch einbrechen")
+	return false
+
+
+func _pin_klick(id: String) -> void:
+	var karten: Array = []
+	_finde(root, "CityMap", karten)
+	if karten.is_empty():
+		print("  KEINE KARTE")
+		return
+	var karte = karten[0]
+	for p in karte.pins:
+		if p.id == id:
+			var punkt: Vector2 = karte.get_global_transform() * karte._px(p.pos)
+			_maus(punkt)
+			print("  Klick: Pin %s" % p.name)
+			return
+	print("  KEIN PIN %s" % id)
+
+
+## Planung: Schritte mit Feld und Auswahl. Steht die Person zu weit weg, geht sie zuerst daneben.
+func _plan_einrichten() -> void:
+	_plan_laeuft = true
+	# Kuriositätenladen: Eingangstür, Mitteltür (versperrt den Weg ins Innere), Kasse mit Lockpick, Kassette nehmen, zum Fluchtwagen
+	var tuer := func(a): return a.t == "TOOL" and a.get("on", "") == "eingangstuer"
+	var mitte := func(a): return a.t == "TOOL" and a.get("on", "") == "mitteltuer"
+	var kasse := func(a): return a.t == "TOOL" and a.get("on", "") == "kasse"
+	_plan = [
+		[Vector2i(7, 10), func(a): return a.t == "MOVE", false],
+		[Vector2i(7, 9), tuer, true],
+		[Vector2i(7, 9), func(a): return a.t == "OPEN", true],
+		[Vector2i(10, 5), mitte, true],
+		[Vector2i(10, 5), func(a): return a.t == "OPEN", true],
+		[Vector2i(13, 6), func(a): return a.t == "MOVE", false],
+		[Vector2i(15, 5), kasse, true],
+		[Vector2i(15, 5), func(a): return a.t == "OPEN", true],
+		[Vector2i(15, 5), func(a): return a.t == "TAKE", true],
+		[_wagen_feld(), func(a): return a.t == "BOARD", false],
+	]
+
+
+func _wagen_feld() -> Vector2i:
+	var p = GameData.TARGETS[root.get_node("/root/Game").target_id].points.fluchtwagen
+	return Vector2i(int(p[0]), int(p[1]))
+
+
+func _in_planung() -> bool:
+	var sc = _main.current
+	return sc != null and sc.get_script() != null and str(sc.get_script().resource_path).ends_with("planner.gd")
+
+
+func _zelle_pos(zelle: Vector2i) -> Vector2:
+	if not _in_planung():
+		return Vector2.ZERO
+	var g = _main.current._grid
+	# Das Raster berechnet seine Lage erst beim Layout; ohne diesen Aufruf landet der Klick auf dem falschen Feld
+	g._layout()
+	return g.get_global_transform() * g._c(zelle)
+
+
+## Im geöffneten Menü den Eintrag wählen. Liefert "ok", "nachgehen" (Person geht zuerst daneben) oder "nichts".
+func _menue_waehlen(pred: Callable) -> String:
+	if not _in_planung():
+		return "nichts"
+	var pl = _main.current
+	var eintraege: Array = pl._menu_entries
+	for i in range(eintraege.size()):
+		if pred.call(eintraege[i][1]) and not eintraege[i][1].is_empty() and bool(eintraege[i][2]):
+			_menue_klick(i, eintraege[i][0])
+			return "ok"
+	for i in range(eintraege.size()):
+		if str(eintraege[i][0]).contains("gehen (dann") or str(eintraege[i][0]).contains("neben") or str(eintraege[i][0]).contains("next to"):
+			_menue_klick(i, eintraege[i][0])
+			return "nachgehen"
+	print("  NICHT IM MENÜ: %s" % str(eintraege.map(func(e): return e[0])))
+	return "nichts"
+
+
+func _menue_klick(i: int, text: String) -> void:
+	if not _in_planung():
+		return
+	var m: PopupMenu = _main.current._menu
+	var y := float(m.position.y) + (float(i) + 0.5) * float(m.size.y) / float(max(m.item_count, 1))
+	_maus(Vector2(float(m.position.x) + 30.0, y))
+	print("  Menü: %s" % text)
+
+
+func _warten_ende() -> void:
+	# Hier nicht schrittweise: der Ablauf prüft in _process, ob die Ausführung fertig ist
+	pass
+
+
+func _grenze() -> int:
+	if _s < _schritte.size() and _schritte[_s][0] == "Ausführung abwarten":
+		return MAX_AUSFUEHRUNG
+	return MAX_WARTEN
+
+
+func _process(_d: float) -> bool:
+	_f += 1
+	if _f == 2:
+		_start()
+		return false
+	if _f < _next:
+		return false
+	# Wächter: kommt der Ablauf nicht voran, wird mit einer Meldung abgebrochen statt zu hängen
+	if _s != _letzter_s:
+		_letzter_s = _s
+		_letzter_f = _f
+	elif _f - _letzter_f > _grenze():
+		var wo: String = str(_schritte[_s][0]) if _s < _schritte.size() else "Ende"
+		print("ZEITÜBERSCHREITUNG bei Schritt: %s (kein Fortschritt seit %d Bildern)" % [wo, MAX_WARTEN])
+		_G.delete_slot(3)
+		quit(1)
+		return false
+	# Planungsphase: Feld anklicken, Menü abwarten, Eintrag wählen, ggf. nachgehen und erneut versuchen
+	if _plan_laeuft:
+		_plan_schritt()
+		return false
+	if _s >= _schritte.size():
+		print("Ende des Mausdurchlaufs. Geld: %d (vor der Ausführung: %d)" % [_G.money, _geld_vor])
+		_G.delete_slot(3)   # Teststand wieder entfernen
+		# Erfolg heißt: der Einbruch bringt genau die erwartete Beute (60 % der Beute, Allround-Hehler).
+		# Ein Lauf ohne Beute oder mit abweichendem Betrag ist kein Erfolg.
+		var beute: int = _G.money - _geld_vor
+		if beute != KURIO_BEUTE_ERWARTET:
+			print("FEHLER: Beute %d statt erwartet %d" % [beute, KURIO_BEUTE_ERWARTET])
+			quit(1)
+			return false
+		print("ERFOLG: Beute %d" % beute)
+		quit(0)
+		return false
+	var name: String = _schritte[_s][0]
+	if name == "Auswahl abwarten":
+		# Warten, bis das Fenster „Mit welchem Plan ausführen?“ mit seinen Knöpfen da ist
+		var alle: Array = []
+		_knoepfe_beginnt(root, Texte.t("plan.planung_nr") % 1 + "  —", alle)
+		if alle.is_empty():
+			_next = _f + 30
+		else:
+			_s += 1
+		return false
+	if name == "Auswertung: Rücksprung abwarten":
+		# Warten, bis die Auswertung den Knopf „Stadt“ zeigt; ein Klick davor geht ins Leere
+		if _knopf(Texte.t("nav.stadt")) != null:
+			_s += 1
+		else:
+			_next = _f + 30
+		return false
+	if name == "Ausführung abwarten":
+		# Warten, bis der Knopf „Auswertung“ sichtbar ist (nach der Fluchtszene)
+		if _knopf(Texte.t("ausf.auswertung")) != null:
+			_s += 1
+		else:
+			_next = _f + 30
+		return false
+	print("Schritt: %s" % name)
+	_schritte[_s][1].call()
+	_s += 1
+	_next = _f + 10
+	return false
+
+
+func _kurz(a: Dictionary) -> String:
+	var ziel = a.get("cell", a.get("to", a.get("on", a.get("loot", ""))))
+	if a.has("fine"):
+		ziel = a.fine
+	return "%s %s" % [a.t, str(ziel)]
+
+
+## Nur die Maus bewegen (ohne Klick), damit der Grundriss die Position kennt.
+func _mausbewegung(p: Vector2) -> void:
+	var bewegung := InputEventMouseMotion.new()
+	bewegung.position = p
+	bewegung.global_position = p
+	Input.parse_input_event(bewegung)
+
+
+## Ein Planungsschritt: Feld anklicken, Menü abwarten, Eintrag wählen. Die Planung ist fertig, wenn keine Schritte übrig sind.
+## Sichtbare Warn-Dialoge (Planer) schließen, so wie der Spieler auf OK klickt.
+func _schliesse_dialoge(n: Node) -> void:
+	for c in n.get_children():
+		if c is AcceptDialog and (c as AcceptDialog).visible:
+			(c as AcceptDialog).hide()
+		_schliesse_dialoge(c)
+
+
+func _plan_schritt() -> void:
+	if _klick_offen:
+		# Nach einem Etagenwechsel gleitet die Ansicht noch: erst die Ruhelage abwarten, sonst landet der Klick auf dem falschen Feld
+		if _in_planung() and _main.current._grid._tween != null and _main.current._grid._tween.is_running():
+			_next = _f + 5
+			return
+		_klick_offen = false
+		# Position erst jetzt bestimmen: die Ansicht hat sich nach der letzten Aktion verschoben
+		if _in_planung():
+			_main.current._grid.follow = false
+		_maus(_zelle_pos(_klick_zelle))
+		_warte = 1
+		_next = _f + 6
+		return
+	if not _in_planung():
+		var sk = _main.current.get_script() if _main.current != null else null
+		print("  Planung nicht offen (offen: %s), Planungsschritte werden übersprungen" % (str(sk.resource_path) if sk != null else str(_main.current)))
+		_plan.clear()
+	if _plan.is_empty():
+		_plan_laeuft = false
+		_next = _f + 8
+		return
+	if _warte == 0:
+		var schritt: Array = _plan[0]
+		# Warnungen blockieren den Planer, wie beim Spieler: erst mit OK schließen
+		_schliesse_dialoge(root)
+		_snap("plan_%02d_%d_%d" % [_plan_n, schritt[0].x, schritt[0].y])
+		_plan_n += 1
+		# Nach jeder Aktion spielt der Planer den neuen Abschnitt ab und folgt der Person: anhalten, bevor der Grundriss angeklickt wird
+		# Nur anhalten, wenn der Planer gerade abspielt; sonst steht dort „Abspielen“
+		if _knopf(Texte.t("plan.pause")) != null:
+			_klick_text(Texte.t("plan.pause"))
+		# Ein noch offenes Menü würde den Klick auf das Feld nur schließen
+		if _in_planung() and _main.current._menu != null and _main.current._menu.visible:
+			_main.current._menu.hide()
+		# Erst die Maus auf das Feld bewegen, einige Bilder später klicken (der Grundriss nimmt nach dem Menü sonst keinen Klick an)
+		_klick_zelle = schritt[0]
+		# Etage wechseln, wie der Spieler mit dem Etagen-Reiter, dann die Ansicht ruhen lassen
+		var etage := "OG" if schritt[0].y >= 13 else "EG"
+		if etage != _etage:
+			_klick_text(etage)
+			_etage = etage
+			_next = _f + 30
+			return
+		print("Plan: Feld %s" % str(schritt[0]))
+		_klick_offen = true
+		_next = _f + 12
+		return
+	var s: Array = _plan[0]
+	var ergebnis := _menue_waehlen(s[1])
+	_warte = 0
+	_versuche += 1
+	_next = _f + 14
+	if ergebnis != "nachgehen" or _versuche >= 3:
+		_plan.pop_front()
+		_versuche = 0
+	_next = _f + 8

@@ -86,7 +86,7 @@ Wir ändern noch nichts. Die Entscheidungen sind Balance-Entscheidungen:
 
 ### Erledigt
 - **Gewichte** (Kiosk): Kassenlade 8 kg → 0,5 kg (Geld laut Original, 500 g). Zigarettenkartons 5 kg → 2 kg (Zigarrenkiste, 2 kg).
-- **Polizeizeit** (Kiosk): 600 s wie im Original. Neues Feld `police_time` je Ziel, Standard bleibt 60 s.
+- **Polizeizeit** (Kiosk): Die Polizeizeit steht in `GameData.POLIZEI` (Reaktion und Fahrt je Ort), nicht in einem Feld `police_time`. Orte ohne Eintrag fallen auf 60 s zurück. Der Wert 600 s aus dem Original ist damit noch nicht übernommen.
 - **Lautstärkegrenze** (Kiosk): 200 wie im Original. Neues Feld `max_volume` je Ziel. Die Werkzeug-Lautstärke ist vergleichbar: Brecheisen an der Kasse 70 im Original, bei uns 65 dB.
 - **Werkzeugdaten** dekodiert (Object_Tool: Wert, Gefahr, Volumen, Wirkung). Die Beziehungen Schloss–Werkzeug (`opens`, `sound`, `hurt`, `break`) stehen im Original je Objekt und Werkzeug.
 
@@ -107,3 +107,10 @@ Die Relationen sagen: Der Wertschrank und die Kasse lassen sich mit dem Brecheis
 - **Schloss → Fähigkeit:** Die Relation „toolRequires“ widerspricht dem Quellcode (der Dynamit der Sprengstoff-Fähigkeit zuordnet, die Datei verbindet es mit einer anderen Nummer). Die Mindeststufen (Dietrich 100 in der Datei, bei uns 25) bleiben ungeklärt.
 - **Wertbasis:** Die Einheit des Gebäudewerts ist nicht im Code festgelegt. Wir behalten unsere 20.000 € bei.
 - **Wertschrank im Kiosk:** Der Wertschrank mit Geld und Zigarrenkiste fehlt bei uns. Das ist eine Inhaltsentscheidung.
+
+## Herkunft unserer Gebäude
+
+- **Kiosk (`kiosk`):** Werte aus dem Original, TCBUILD.DAT Nr. 10: Polizeizeit 600 s, Lautstärkegrenze 200, keine Wache. `guard_rate` entspricht dem Original GRate, `escape_km` der Fluchtstrecke EscapeRouteLength. Der Grundriss kommt aus TOBAETA0.DAT und TCBUILD.DAT und wird mit `tools/make_kiosk_grundriss.py` erzeugt. Ein Pixel des Originals ist ein Unterfeld (16 Unterfelder je Feld).
+- **Kuriositätenladen (`kuriositaet`):** Eigener Entwurf des Projekts nach der Raumidee in `docs/KURIOSITAETENLADEN_RAUMIDEE.md` und dem Raumschema in `docs/RAUMREGELN.md`. Erdgeschoss oben, Obergeschoss ab Zeile 12. Alte Möbelcodes zeigen auf realistische Möbelbilder (Poly Haven, Cycles).
+- **Kuriositätenladen 2.0 (`kuriositaet2`):** Testgebäude, Parallelfassung zum Kuriositätenladen. Freie Stelle links neben dem Theater.
+- **Testhaus (`testhaus`):** Prüfstand, nicht auf der Stadtkarte. Stahltür, Alarmpanel und Ausstellungskästen, um Animationen und Abläufe zu prüfen. Im Spiel nicht erreichbar.

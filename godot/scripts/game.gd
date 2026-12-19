@@ -1,7 +1,7 @@
 extends Node
 ## Globaler Spielzustand (Autoload "Game").
 
-const START_MONEY := 15000
+const START_MONEY := 12000
 const START_HOUR := 19.0
 
 var money := START_MONEY
@@ -10,8 +10,15 @@ var hour := START_HOUR
 var heat := 0.0
 const HEAT_ABBAU_PRO_TAG := 10.0
 var intel := {}          # target_id -> Stufe 0..2
+# target_id -> true: Beutegewichte sind nach einem Durchlauf bekannt. Gespeichert; alte Stände ohne Eintrag bleiben leer.
+var gelernt := {}
+var beute := []  # Beute in der Tasche, noch nicht verkauft: je {"id", "value", "kat"}
+var car_gelernt := {}  # Fahrzeug-ID -> true, sobald ein Einbruch mit diesem Wagen gelaufen ist (Auffälligkeit bekannt)
+var erloes := 0  # Summe aller Verkäufe beim Hehler: nur echtes Geld zählt für den Rang
 ## Woher die Informationen stammen: target_id -> {"look": 0..2 (Umsehen), "inf": bool (Informant)}
 var ermittlung_quelle := {}
+var haft := {}  # Person-ID -> Tag, ab dem sie wieder frei ist (Sitzung, nicht gespeichert)
+var ausfuehrung_cfg := {}  # gültige Planung für die Ausführung (leer: nichts bereit, nur zur Laufzeit)
 var tools_owned := {}    # tool_id -> true
 var gear_owned := {}     # gear_id -> true
 var cars_owned := {}     # car_id -> true (gekaufte Fahrzeuge)
@@ -25,7 +32,7 @@ var driver: Dictionary = {}  # gewählter Fahrer (Pflicht)
 var roster := {}          # id -> aktuelle Fähigkeiten (wachsen mit Erfolgen)
 var stufe := {}           # Ziel -> Sicherungsstufe (steigt nach jedem Erfolg)
 var target_id := "kiosk"  # gewähltes Ziel
-var unlocked := {"kiosk": true, "museum": false, "curiosity": false, "juwelier": false}  # Ziele, die spielbar sind
+var unlocked := {"kiosk": true}  # Ziele, die spielbar sind
 var last_result: Dictionary = {}
 var game_over := false
 var game_over_reason := ""  # "fahndung" oder "pleite" (leer = läuft)
@@ -58,7 +65,7 @@ func _ready() -> void:
 
 
 const SLOTS := 3  # Speicherplätze
-const SAVE_VERSION := 3  # 3 = Objekt-IDs in den Planungen. Ältere Stände werden gelöscht.
+const SAVE_VERSION := 6  # 6 = Hilfe-Stufe Ausführlich. 5 = Beute als Textschlüssel. Ältere Stände werden gelöscht.
 var last_error := ""  # verständliche Meldung für den Spieler (leer = keine)
 var slot := 1  # aktueller Speicherplatz (1 bis 3)
 const LAST_SLOT_KEY := "letzter_platz"
@@ -70,11 +77,11 @@ var saved_plans := {}
 func save_game() -> void:
 	var data := {
 		"money": money, "day": day, "hour": hour, "heat": heat,
-		"intel": intel, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
+		"intel": intel, "gelernt": gelernt, "beute": beute, "erloes": erloes, "car_gelernt": car_gelernt, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
 		"cars_owned": cars_owned, "car_id": car_id,
 		"team": team, "driver": driver, "roster": roster, "stufe": stufe,
 		"target_id": target_id, "unlocked": unlocked, "game_over": game_over,
-		"saved_plans": saved_plans, "hints_seen": hints_seen, "hints_enabled": hints_enabled, "journal": journal, "game_over_reason": game_over_reason,
+		"saved_plans": saved_plans, "hints_seen": hints_seen, "hints_enabled": hints_enabled, "hilfe_ausfuehrlich": hilfe_ausfuehrlich, "journal": journal, "game_over_reason": game_over_reason,
 		"version": SAVE_VERSION,
 	}
 	# Sicherungskopie vor dem Überschreiben: der vorige Stand bleibt als .bak erhalten
@@ -188,6 +195,10 @@ func _apply_save(parsed: Dictionary) -> void:
 	hour = float(parsed.get("hour", START_HOUR))
 	heat = float(parsed.get("heat", 0.0))
 	intel = parsed.get("intel", intel)
+	gelernt = parsed.get("gelernt", {})
+	beute = parsed.get("beute", [])
+	erloes = int(parsed.get("erloes", 0))
+	car_gelernt = parsed.get("car_gelernt", {})
 	ermittlung_quelle = parsed.get("ermittlung_quelle", {})
 	tools_owned = parsed.get("tools_owned", {})
 	gear_owned = parsed.get("gear_owned", {"none": true})
@@ -196,24 +207,36 @@ func _apply_save(parsed: Dictionary) -> void:
 	team = parsed.get("team", [])
 	driver = parsed.get("driver", {})
 	roster = parsed.get("roster", roster)
-	stufe = parsed.get("stufe", {"kiosk": 0, "museum": 0})
+	stufe = parsed.get("stufe", {"kiosk": 0})
 	target_id = str(parsed.get("target_id", "kiosk"))
-	unlocked = parsed.get("unlocked", {"kiosk": true, "museum": false})
+	unlocked = parsed.get("unlocked", {"kiosk": true})
+	_schalte_naechste_frei()
 	game_over = bool(parsed.get("game_over", false))
 	saved_plans = parsed.get("saved_plans", {})
 	hints_seen = parsed.get("hints_seen", {})
 	hints_enabled = bool(parsed.get("hints_enabled", true))
+	hilfe_ausfuehrlich = bool(parsed.get("hilfe_ausfuehrlich", false))
 	journal = parsed.get("journal", [])
 	game_over_reason = str(parsed.get("game_over_reason", ""))
 
 
+## Ist die Person gerade in Haft?
+func in_haft(id: String) -> bool:
+	return int(haft.get(id, 0)) > day
+
+
 func reset() -> void:
+	haft = {}
 	saved_plans = {}
 	money = START_MONEY
 	day = 1
 	hour = START_HOUR
 	heat = 0.0
 	intel = {}
+	gelernt = {}
+	beute = []
+	erloes = 0
+	car_gelernt = {}
 	ermittlung_quelle = {}
 	for t in GameData.TARGETS:
 		intel[t] = 0
@@ -230,11 +253,12 @@ func reset() -> void:
 	roster = {}
 	for c in GameData.CREW:
 		roster[c.id] = c.skills.duplicate(true)
-	stufe = {"kiosk": 0, "museum": 0}
+	stufe = {"kiosk": 0}
 	target_id = "kiosk"
-	unlocked = {"kiosk": true, "museum": false}
+	unlocked = {"kiosk": true}
 	hints_seen = {}
 	hints_enabled = true
+	hilfe_ausfuehrlich = false
 	journal = []
 	last_result = {}
 	game_over = false
@@ -253,16 +277,6 @@ func advance_hours(h: float) -> void:
 		heat = maxf(0.0, heat - HEAT_ABBAU_PRO_TAG)  # Fahndungslevel klingt jeden Tag ab
 
 
-func sleep_until_morning() -> void:
-	# Bis 08:00 am nächsten Morgen
-	var target := 8.0
-	if hour < 8.0:
-		hour = target
-	else:
-		day += 1
-		hour = target
-
-
 func skills_of(id: String) -> Dictionary:
 	if roster.has(id):
 		return roster[id]
@@ -272,6 +286,7 @@ func skills_of(id: String) -> Dictionary:
 ## Hinweise: jeder Hinweis erscheint nur einmal. Gibt true zurück, wenn er jetzt gezeigt werden soll.
 var hints_seen := {}
 var hints_enabled := true  # Schalter im Lexikon: aus = keine Hinweise mehr
+var hilfe_ausfuehrlich := false  # beim Start gewählt: zusätzliche Erklärungen in der Einführung
 
 
 func hint_once(id: String) -> bool:
@@ -281,12 +296,43 @@ func hint_once(id: String) -> bool:
 	return true
 
 
-## Neues Spiel auf einem Platz: der Platz wird überschrieben (Bestätigung kommt vorher vom Bildschirm).
-func new_game_in_slot(n: int) -> void:
+## Aktuellen Stand auf einen Platz speichern (aus der Spielleiste). Der alte Stand bleibt als Sicherung.
+func save_to_slot(n: int) -> void:
 	slot = n
-	reset()
 	save_game()
 
+
+## Neues Spiel auf einem Platz: der Platz wird überschrieben (Bestätigung kommt vorher vom Bildschirm).
+## Die Hinweise-Wahl kommt beim Start, lässt sich aber später im Lexikon und in den Optionen ändern.
+func new_game_in_slot(n: int, hinweise := true, ausfuehrlich := false) -> void:
+	slot = n
+	reset()
+	hints_enabled = hinweise
+	hilfe_ausfuehrlich = hinweise and ausfuehrlich
+	save_game()
+
+
+## Nächster offener Schritt der Einführung, "" wenn keine Hinweise sind, übersprungen wurde oder alles erledigt ist.
+## Nächster Erste-Schritt-Hinweis in der Stadt, leer wenn keiner mehr offen ist oder Hinweise aus sind.
+func stadt_schritt() -> String:
+	if not hints_enabled or hints_seen.has("stadt_aus"):
+		return ""
+	for s in GameData.STADT_EINFUEHRUNG:
+		if not hints_seen.has("stadt_" + s):
+			return s
+	return ""
+
+
+func einfuehrung_naechster() -> String:
+	if not hints_enabled or hints_seen.has("einf_aus"):
+		return ""
+	var schritte: Array = GameData.EINFUEHRUNG.duplicate()
+	if hilfe_ausfuehrlich:
+		schritte.append_array(GameData.EINFUEHRUNG_AUSF)
+	for s in schritte:
+		if not hints_seen.has("einf_" + s):
+			return s
+	return ""
 
 ## Alle Hinweise wieder zeigen (Lexikon).
 func hints_reset() -> void:
@@ -296,6 +342,22 @@ func hints_reset() -> void:
 
 func stufe_of(target_id: String) -> int:
 	return int(stufe.get(target_id, 0))
+
+
+## Jedes gelungene Gebäude schaltet das nächste der Reihenfolge frei (auch in älteren Ständen nachgeholt).
+func _schalte_naechste_frei() -> void:
+	for i in range(GameData.ORDER.size() - 1):
+		if stufe_of(GameData.ORDER[i]) > 0:
+			unlocked[GameData.ORDER[i + 1]] = true
+
+
+## Das nächste Gebäude nach einem Erfolg: das erste freigeschaltete, das noch nicht gelungen ist.
+## Gibt es keines mehr, bleibt das zuletzt gewählte Ziel.
+func naechstes_gebaeude() -> String:
+	for id in GameData.ORDER:
+		if unlocked.get(id, false) and stufe_of(id) == 0:
+			return id
+	return target_id
 
 
 ## Quelle der Ermittlung eines Gebäudes (fehlt sie, etwa in alten Ständen: nichts ermittelt).
@@ -335,7 +397,7 @@ func intel_level(target_id: String) -> int:
 ## Anzahl erfolgreich abgeschlossener Gebäude (Stufe für Werkzeuge und Autos).
 func stage() -> int:
 	var n := 0
-	for t in GameData.ORDER:
+	for t in GameData.STUFEN_GEBAEUDE:
 		if stufe_of(t) > 0:
 			n += 1
 	return n
@@ -386,7 +448,8 @@ func journal_add(res: Dictionary) -> void:
 		driver_extra = int(driver.get("fee", 0))
 	var rent := int(GameData.car_now(car_id, 85.0).get("rent", 0))
 	var cost := team_fee_total() + driver_extra + rent
-	var payout_v := int(res.get("payout", 0))
+	# Erlös des Einbruchs als Schätzung: das Geld kommt erst beim Verkauf der Beute, der Eintrag soll den Job trotzdem bewerten
+	var payout_v := int(res.get("schaetzung", 0))
 	journal.append({
 		"tag": day, "stunde": hour, "ziel": Texte.t(GameData.TARGETS[target_id].name),
 		"status": str(res.get("status", "")), "auszahlung": payout_v, "kosten": cost, "gewinn": payout_v - cost,
@@ -408,28 +471,54 @@ func journal_add(res: Dictionary) -> void:
 func apply_result(res: Dictionary) -> void:
 	journal_add(res)
 	last_result = res
+	# Der Durchlauf deckt die Gewichte der Beute dieses Ziels auf
+	gelernt[target_id] = true
+	if car_id != "":
+		car_gelernt[car_id] = true
+	for id in res.get("gefangen", []):
+		haft[id] = day + GameData.HAFT_TAGE
+	team = team.filter(func(c): return not in_haft(c.id))
+	if not driver.is_empty() and in_haft(driver.id):
+		driver = {}
 	if str(res.get("status", "")).begins_with("ENTKOMMEN"):
 		stufe[target_id] = stufe_of(target_id) + 1
-		if target_id == "kiosk":
-			unlocked["curiosity"] = true  # kleine Läden zuerst, danach Museen
-		if target_id == "curiosity":
-			unlocked["juwelier"] = true  # Gebäude 3: Alarm
-		if target_id == "juwelier":
-			unlocked["museum"] = true  # Gebäude 4
+		_schalte_naechste_frei()
 		var used: Dictionary = res.get("used", {})
 		for c in team:
 			_grow(c.id, used.get(c.id, {}))
 		if not driver.is_empty():
 			_grow(driver.id, {"FAHREN": 1})
-	money += int(res.get("payout", 0))
+	beute.append_array(res.get("beute_mitgenommen", []))
 	heat = clampf(heat + float(res.get("heat", 0.0)), 0.0, 100.0)
 	if heat >= 100.0:
 		_end_game("fahndung")
 	advance_hours(float(res.get("time", 0.0)) / 3600.0 + 1.0)
 
 
+## Verkauft ein Beutestück aus der Tasche beim gewählten Hehler. Gibt den Betrag zurück (0, wenn es das Stück nicht gibt).
+func verkaufe(index: int, hehler: String) -> int:
+	if index < 0 or index >= beute.size():
+		return 0
+	var stueck: Dictionary = beute[index]
+	beute.remove_at(index)
+	var betrag := GameData.auszahlung([[int(stueck.value), str(stueck.kat)]], hehler)
+	money += betrag
+	erloes += betrag
+	return betrag
+
+
+## Anzeige der Auffälligkeit eines Fahrzeugs: erst bekannt, wenn man schon einmal damit einen Einbruch gemacht hat
+func auffaelligkeit_anzeige(cid: String) -> String:
+	if not bool(car_gelernt.get(cid, false)):
+		return Texte.t("auffaellig.unbekannt")
+	return Texte.t("auffaellig.zeile") % Texte.t("auffaellig." + GameData.auffaelligkeit_stufe(float(GameData.CARS[cid].auffaelligkeit)))
+
+
 func play_music(track: String) -> void:
 	if track == _music_name:
+		return
+	# Ohne Audiogerät (Testlauf mit dem Dummy-Treiber) keine Wiedergabe: der Motor hielte den Stream beim Beenden fest
+	if AudioServer.get_driver_name() == "Dummy":
 		return
 	_music_name = track
 	var path := "res://audio/%s.ogg" % track

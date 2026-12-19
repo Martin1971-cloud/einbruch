@@ -61,11 +61,11 @@ func _planung() -> void:
 		["MOVE", {"to": "aussen_eingang"}],
 		["TOOL", {"tool": "lockpick", "on": "eingangstuer"}],
 		["OPEN", {"on": "eingangstuer"}],
-		["MOVE", {"cell": [9, 3]}],
+		["MOVE", {"cell": [10, 2]}],
 		["TOOL", {"tool": "lockpick", "on": "kasse"}],
 		["OPEN", {"on": "kasse"}],
 		["TAKE", {"loot": "kasse"}],
-		["MOVE", {"to": "fluchtwagen"}],
+		["MOVE", {"to": "fluchtwagen", "board": true}],
 	]
 	for st in schritte:
 		pl._on_dropped("otto", st[0])
@@ -129,7 +129,7 @@ func _process(_d: float) -> bool:
 			print("Ordner: %s" % ProjectSettings.globalize_path(OUT))
 			f.store_string(_main.current._preview.text)
 			f.close()
-			_main.current._on_execute()
+			_main.current.ausfuehren()
 			_i = 5
 			_next = _f + 60
 		5:

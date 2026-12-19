@@ -6,3 +6,12 @@ godot/.godot/
 
 # Export-Ausgabe für Release-Candidates
 build/
+
+# 3D-Modelle für die Auswahl: nicht im Repository, per tools/modelle_nachladen.py erzeugen.
+# Im Repository bleiben Katalog, Vorschaubilder (assets/moebel/vorschau/) und Lizenzdateien.
+godot/assets/moebel/**/*.glb
+godot/assets/moebel/**/*.gltf
+godot/assets/moebel/**/*.bin
+godot/assets/moebel/**/*.png
+godot/assets/moebel/**/*.jpg
+godot/assets/moebel/_cache/

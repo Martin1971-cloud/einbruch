@@ -48,6 +48,7 @@ func _gui_input(event: InputEvent) -> void:
 		if hc != _hover_cell:
 			_hover_cell = hc
 			queue_redraw()
+		_melde_hover(_schritt_bei(event.position))
 	elif event is InputEventMouseMotion and _pressing:
 		var mm := event as InputEventMouseMotion
 		if not _dragged and mm.position.distance_to(_press) < 4.0:
@@ -66,10 +67,19 @@ func _gui_input(event: InputEvent) -> void:
 ## Ein Klick auf das Feld an Position pos (Bildschirm): Limousine, Feld, Person.
 func _click(pos: Vector2) -> void:
 	_layout()
+	# Ein Klick auf die verdeckte Etage zählt nicht: dort ist nichts zu sehen, also auch nichts zu wählen
+	if not _zeile_gezeigt(int(floor((pos.y - _origin.y) / _ch))):
+		return
+	# Klick auf eine Aktionsmarke wählt ihren Schritt; der Klick geht danach weiter an das Feld,
+	# sonst öffnet ein Objekt mit Marken (Kasse, Safe) kein Menü mehr.
+	var s := _schritt_bei(pos)
+	if s >= 0:
+		var w: Dictionary = _waypoints[s]
+		step_clicked.emit(w.id, int(w.i))
 	# Klick auf die Limousine zählt wie ein Klick auf das Wagenfeld (Einsteigen)
 	if target.points.has("fluchtwagen"):
 		var car_ex := Sim._v2i(target.points["fluchtwagen"])
-		if _car_rect(car_ex).has_point(pos):
+		if _car_treffer(car_ex).has_point(pos):
 			cell_clicked.emit(car_ex)
 			return
 	var cx := int(floor((pos.x - _origin.x) / _cw))
@@ -83,14 +93,12 @@ func _click(pos: Vector2) -> void:
 		for c in team:
 			if Sim._v2i(c.start) == here:
 				on_cell.append(c.id)
-		# Auf dem Wagenfeld stehen am Start alle: Ist die gewählte Person dort, öffnet ein Klick das Wagenmenü
-		var car_cell := Sim._v2i(target.points.fluchtwagen) if target.has("points") and target.points.has("fluchtwagen") else Vector2i(-1, -1)
-		if here == car_cell and on_cell.has(selected_id):
-			cell_clicked.emit(here)
-			return
+		# Ein Feld mit mehreren Personen fragt nach, welche gemeint ist; sonst öffnet die Person ihr Menü (mit den Feldaktionen)
 		if not on_cell.is_empty() and target.has("points"):
-			var idx := on_cell.find(selected_id)
-			person_clicked.emit(on_cell[(idx + 1) % on_cell.size()])
+			if on_cell.size() > 1:
+				stack_clicked.emit(on_cell, here)
+			else:
+				person_clicked.emit(on_cell[0], here)
 			return
 		cell_clicked.emit(here)
 
@@ -122,6 +130,9 @@ func focus_on(cell: Vector2, zoom := -1.0, animate := true) -> void:
 	var z0 := _zoom
 	var p0 := _pan
 	var p1: Vector2 = want - _base_origin(sc)
+	# Bei Zoom 1 passt das ganze Gebäude in die Fläche: dann keine Verschiebung, sonst rutscht der Wagen heraus
+	if z1 <= 1.0:
+		p1 = Vector2.ZERO
 	if _tween != null:
 		_tween.kill()
 		_tween = null
@@ -144,7 +155,22 @@ func _zoom_center(factor: float) -> void:
 		return
 	_zoom_at(size * 0.5, factor)
 
+## Schritt gewählt (Zeitleiste oder Marke): liegt er außerhalb der Ansicht, gleitet die Ansicht dorthin.
+## Ohne Zoom passt das ganze Gebäude ohnehin in die Fläche, dann bleibt die Ansicht stehen.
+func zeige_schritt(crew_id: String, idx: int) -> void:
+	_layout()
+	for w in _waypoints:
+		if str(w.id) == crew_id and int(w.i) == idx:
+			var ansicht := Rect2(Vector2.ZERO, size).grow(-_cw)
+			if _zoom > 1.0 and not ansicht.has_point(w.pos):
+				focus_on((w.pos - _origin) / _cw, _zoom, true)
+			return
+
+## Alles: die Ansicht zurücksetzen. Eine noch laufende Fokus-Animation würde sie sonst wieder verschieben.
 func _reset_view() -> void:
+	if _tween != null:
+		_tween.kill()
+		_tween = null
 	_zoom = 1.0
 	_pan = Vector2.ZERO
 	_layout()
@@ -153,9 +179,41 @@ func _reset_view() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		queue_redraw()
-	elif what == NOTIFICATION_MOUSE_EXIT and _hover_cell != Vector2i(-1, -1):
-		_hover_cell = Vector2i(-1, -1)
-		queue_redraw()
+	elif what == NOTIFICATION_MOUSE_EXIT:
+		if _hover_cell != Vector2i(-1, -1):
+			_hover_cell = Vector2i(-1, -1)
+			queue_redraw()
+		_melde_hover(-1)
+
+## Meldet die Marke unter dem Mauszeiger nur, wenn sie sich ändert (Index in _waypoints, -1 = keine).
+func _melde_hover(s: int) -> void:
+	var info := {} if s < 0 else {"id": _waypoints[s].id, "i": int(_waypoints[s].i)}
+	if info == _hover_step:
+		return
+	_hover_step = info
+	if info.is_empty():
+		step_hovered.emit("", -1)
+	else:
+		step_hovered.emit(info.id, info.i)
+
+## Bild hoch und Bild runter wechseln die gezeigte Etage, wie der Etagen-Knopf
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if not is_visible_in_tree() or not target.has("floors"):
+		return
+	var schritt := 0
+	if event.keycode == KEY_PAGEUP:
+		schritt = -1
+	elif event.keycode == KEY_PAGEDOWN:
+		schritt = 1
+	else:
+		return
+	alle_etagen = false
+	view_floor = clampi(maxi(_active_floor_idx(), 0) + schritt, 0, target.floors.size() - 1)
+	get_viewport().set_input_as_handled()
+	queue_redraw()
+
 
 func set_frame(f: Dictionary, noise: Array) -> void:
 	## Zeigt den Zustand zu einem Zeitpunkt der Vorschau. Leeres Dictionary = Planungsansicht.
@@ -183,23 +241,8 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if target.is_empty():
 		return ""
 	if target.has("panel") and intel >= 1 and _c(target.panel.pos).distance_to(at_position) < _cell * 0.6:
-		var namen: Array = []
-		for z in _gesicherte_zellen():
-			namen.append(Texte.t(str(z.name)))
-		var status := Texte.t("grid.alarm_aus") if alarm_aus() else Texte.t("grid.alarm_aktiv")
-		return "%s – %s\n%s" % [Texte.t(str(target.panel.name)), status, ", ".join(namen)]
-	var best := -1
-	var bd := _cell * 0.45
-	for i in range(_waypoints.size()):
-		var d := (_waypoints[i].pos as Vector2).distance_to(at_position)
-		if d < bd:
-			bd = d
-			best = i
-	var wp_txt := ""
-	if best >= 0:
-		var w: Dictionary = _waypoints[best]
-		var txt := String(describe.call(w.action)) if describe.is_valid() else str(w.action.get("t", ""))
-		wp_txt = "%s: %s" % [w.who, txt]
+		return _panel_tooltip()
+	var wp_txt := _haltepunkt_text(at_position)
 	var cx := int(floor((at_position.x - _origin.x) / _cw))
 	var cy := int(floor((at_position.y - _origin.y) / _ch))
 	var rows: Array = target.map
@@ -210,7 +253,37 @@ func _get_tooltip(at_position: Vector2) -> String:
 		return ""
 	var cell := Vector2i(cx, cy)
 	# Beute am Feld: Wert immer anzeigen (auch bei einem Planhinweis darüber)
+	var beute_txt := _beute_tooltip(cell, wp_txt)
+	if beute_txt != "":
+		return beute_txt
+	if wp_txt != "":
+		return wp_txt
+	return _feld_tooltip(cell, row, cx)
+
+func _panel_tooltip() -> String:
+	var namen: Array = []
+	for z in _gesicherte_zellen():
+		namen.append(Texte.t(str(z.name)))
+	var status := Texte.t("grid.alarm_aus") if alarm_aus() else Texte.t("grid.alarm_aktiv")
+	return "%s – %s\n%s" % [Texte.t(str(target.panel.name)), status, ", ".join(namen)]
+
+# Haltepunkt im Plan unter dem Mauszeiger, als Zeile "Person: Aktion"; leer ohne Haltepunkt
+func _haltepunkt_text(at_position: Vector2) -> String:
+	var best := _schritt_bei(at_position)
+	if best < 0:
+		return ""
+	var w: Dictionary = _waypoints[best]
+	var txt := String(describe.call(w.action)) if describe.is_valid() else str(w.action.get("t", ""))
+	return "%s: %s" % [w.who, txt]
+
+# Beute oder Dekoobjekt am Feld; leer, wenn dort keine Beute liegt
+func _beute_tooltip(cell: Vector2i, wp_txt: String) -> String:
 	for l in target.loot:
+		if l.get("leer", false) and Sim._v2i(l.pos) == cell:
+			# Alles bekannt: hier ist nichts zu holen, das Durchsuchen erübrigt sich
+			if alles_bekannt and not l.get("durchsucht", false):
+				return "%s – %s" % [Texte.t(l.name), Texte.t("grid.dekor_nichts")]
+			return "%s – %s" % [Texte.t(l.name), Texte.t("sim.msg_leer") if l.get("durchsucht", false) else Texte.t("grid.dekor")]
 		if intel >= 1 and Sim._v2i(l.pos) == cell:
 			var parts_txt := ""
 			if l.has("parts"):
@@ -222,8 +295,10 @@ func _get_tooltip(at_position: Vector2) -> String:
 			var status := "" if state == "ROOM" else " – genommen"
 			var loot_txt := "Beute: %s – %d €%s, Gewicht %.1f kg%s" % [Texte.t(l.name), int(l.value), parts_txt, float(l.weight), status]
 			return loot_txt if wp_txt == "" else loot_txt + "\n" + wp_txt
-	if wp_txt != "":
-		return wp_txt
+	return ""
+
+# Das Feld selbst: Wache, Treppe, Fenster, Tür oder Raum nach dem Zeichen der Karte.
+func _feld_tooltip(cell: Vector2i, row: String, cx: int) -> String:
 	if intel >= 1:
 		for g in target.guards:
 			if Sim._v2i(g.start) == cell:
@@ -231,6 +306,8 @@ func _get_tooltip(at_position: Vector2) -> String:
 	for pr in target.get("treppen", []):
 		if cell == Vector2i(int(pr[0]), int(pr[1])) or cell == Vector2i(int(pr[2]), int(pr[3])):
 			return Texte.t("grid.treppe")
+	if Sim.sicheres_fenster_bei(target, cell):
+		return Texte.t("fenster.sicher_ja")
 	for d in target.doors:
 		if Sim._v2i(d.pos) == cell:
 			return "%s – verschlossen (Dietrich, Brecheisen oder Bypass)" % Texte.t(d.name)
