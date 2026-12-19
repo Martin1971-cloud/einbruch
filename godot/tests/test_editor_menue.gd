@@ -31,8 +31,12 @@ func _init() -> void:
 	_pruefe("Kunst enthält die Untergruppe Gemälde mit dem Hafenbild", _blatt(gemaelde.get("kinder", []), Texte.t(GameData.ITEMS.gemaelde.name)))
 	_pruefe("Keine Beute steht direkt in der Gruppe Beute", _direkte_blaetter(beute.get("kinder", [])).is_empty())
 	var einrichtung := _gruppe(baum_boden, Texte.t("editor.gruppe_einrichtung"))
-	_pruefe("Dekoration ist eine eigene Wahl neben Beute, nicht unter Einrichtung", _gruppe(einrichtung.get("kinder", []), Texte.t("editor.kat_deko")).is_empty() and not _gruppe(baum_boden, Texte.t("editor.kat_deko")).is_empty())
-	_pruefe("Beute enthält alle Gegenstände, also auch die Deko-Gegenstände", not _gruppe(beute.get("kinder", []), Texte.t("editor.kat_deko")).is_empty())
+	_pruefe("Dekoration steht unter Einrichtung, nicht als eigene Gruppe auf oberster Ebene", not _gruppe(einrichtung.get("kinder", []), Texte.t("editor.kat_deko")).is_empty() and _gruppe(baum_boden, Texte.t("editor.kat_deko")).is_empty())
+	_pruefe("Beute enthält keine Deko-Gegenstände", _gruppe(beute.get("kinder", []), Texte.t("editor.kat_deko")).is_empty())
+	var namen := []
+	for blatt in _blaetter(baum_boden):
+		namen.append(blatt.name)
+	_pruefe("Kein Eintrag steht im Menü doppelt", namen.size() == _eindeutig(namen).size())
 
 	var kategorien := {}
 	for id in GameData.ITEMS:
@@ -124,6 +128,13 @@ func _knopf(wurzel: Node, text: String) -> Button:
 		if gefunden != null:
 			return gefunden
 	return null
+
+
+func _eindeutig(namen: Array) -> Dictionary:
+	var menge := {}
+	for n in namen:
+		menge[n] = true
+	return menge
 
 
 ## Anzahl der Aktions-Schaltflächen (ohne die Gruppenköpfe, die einen Schalter haben).

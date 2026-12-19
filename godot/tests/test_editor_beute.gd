@@ -18,7 +18,8 @@ func _init() -> void:
 
 	editor._waehle(frei)
 	var beute_angebote: Array = editor._aktion_liste.filter(func(a: Dictionary) -> bool: return a.kind == "beute_setzen" and not a.deko)
-	_pruefe("Ein Bodenfeld ohne Beute bietet jede Beuteart in der Auswahl an", beute_angebote.size() == GameData.ITEMS.size())
+	var beutearten := GameData.ITEMS.keys().filter(func(id): return GameData.ITEMS[id].kat != "deko")
+	_pruefe("Ein Bodenfeld ohne Beute bietet jede Beuteart in der Auswahl an, aber keine Deko", beute_angebote.size() == beutearten.size())
 	_pruefe("Eine Wand bietet keine Beute an", not _bietet(editor, wand, "beute_setzen"))
 	_pruefe("Beute auf eine Wand wird abgewiesen", GebaeudeBeute.setze(d, wand, "W", "tresor", 500) == "editor.beute_feld")
 	_pruefe("Beute setzen gelingt auf freiem Feld", GebaeudeBeute.setze(d, frei, ".", "tresor", 500) == "")

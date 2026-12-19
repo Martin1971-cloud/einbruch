@@ -69,5 +69,5 @@ func _pruefe_editor(editor: Control) -> void:
 
 
 func _gewaehlt(editor: Control, rolle: String) -> String:
-	var wahl: OptionButton = editor._flaechen[rolle]
-	return str(wahl.get_item_metadata(wahl.selected))
+	var knopf: BaseButton = (editor._flaechen[rolle] as ButtonGroup).get_pressed_button()
+	return str(knopf.get_meta("id"))

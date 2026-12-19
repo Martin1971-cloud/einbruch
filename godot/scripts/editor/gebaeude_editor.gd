@@ -13,7 +13,8 @@ const MENU_BILD_BREITE := 24
 const VORSCHAU_BREITE := 200
 const MENU_BREITE := 340
 const MENU_HOEHE := 560
-const FLAECHEN_BREITE := 240
+const FLAECHEN_BREITE := 256
+const FLAECHEN_KACHEL := Vector2(124, 124)
 const LEGENDE_ZEICHEN := [".", "o", "W", "D", "F", "T", "H", "K", "C", "S"]
 const FARBE_SPERRE := Color(0.95, 0.25, 0.25)
 
@@ -39,7 +40,7 @@ var _aktion_liste: Array = []
 var _markiert := OHNE_FELD
 var _neu_dialog: AcceptDialog
 var _grund_dialog: AcceptDialog
-var _flaechen: Dictionary = {}
+var _flaechen: Dictionary = {}  # Rolle -> ButtonGroup der Kachel-Galerie
 var _legende: HFlowContainer
 var _neu_id: LineEdit
 var _neu_breite: SpinBox
@@ -75,31 +76,12 @@ func _baue_kopfleiste() -> void:
 	_auswahl.item_selected.connect(func(i: int): _lade(_auswahl.get_item_text(i)))
 	kopf.add_child(_auswahl)
 	# Drei Gruppen: Datei (Speichern, Neu), Bearbeiten (Rückgängig, Wiederholen), Ansicht (Etagen, Prüfen)
-	kopf.add_child(VSeparator.new())
-	var speichern := Button.new()
-	speichern.text = Texte.t("editor.speichern")
-	speichern.pressed.connect(_speichern)
-	speichern.tooltip_text = Texte.t("editor.tipp_speichern")
-	kopf.add_child(speichern)
-	var neu := Button.new()
-	neu.text = Texte.t("editor.neu")
-	neu.pressed.connect(_neu_oeffnen)
-	neu.tooltip_text = Texte.t("editor.tipp_neu")
-	kopf.add_child(neu)
 	_baue_neu_dialog()
 	_baue_grund_dialog()
-	var grund := Button.new()
-	grund.text = Texte.t("editor.grundflaeche_oeffnen")
-	grund.tooltip_text = Texte.t("editor.tipp_grundflaeche")
-	grund.pressed.connect(_grundflaeche_oeffnen)
-	kopf.add_child(grund)
 	kopf.add_child(VSeparator.new())
-	for verlauf in [["editor.rueckgaengig", _rueckgaengig, "editor.tipp_rueckgaengig"], ["editor.wiederholen", _wiederholen, "editor.tipp_wiederholen"]]:
-		var knopf := Button.new()
-		knopf.text = Texte.t(verlauf[0])
-		knopf.pressed.connect(verlauf[1])
-		knopf.tooltip_text = Texte.t(verlauf[2])
-		kopf.add_child(knopf)
+	kopf.add_child(_baue_menue("editor.menue_datei", [["editor.neu", _neu_oeffnen, "editor.tipp_neu"], ["editor.speichern", _speichern, "editor.tipp_speichern"]]))
+	kopf.add_child(_baue_menue("editor.menue_bearbeiten", [["editor.rueckgaengig", _rueckgaengig, "editor.tipp_rueckgaengig"], ["editor.wiederholen", _wiederholen, "editor.tipp_wiederholen"]]))
+	kopf.add_child(_baue_menue("editor.menue_ansicht", [["editor.grundflaeche_oeffnen", _grundflaeche_oeffnen, "editor.tipp_grundflaeche"]]))
 	kopf.add_child(VSeparator.new())
 	_etagen_knoepfe = HBoxContainer.new()
 	kopf.add_child(_etagen_knoepfe)
@@ -108,6 +90,18 @@ func _baue_kopfleiste() -> void:
 	pruefen.pressed.connect(_pruefen)
 	pruefen.tooltip_text = Texte.t("editor.tipp_pruefen")
 	kopf.add_child(pruefen)
+
+## Ein Menü der Kopfleiste. Die Einträge sind Befehle, der Titel nennt die Gruppe. Jeder Eintrag: Textschlüssel, Befehl, Tipp.
+func _baue_menue(titel: String, eintraege: Array) -> MenuButton:
+	var menue := MenuButton.new()
+	menue.text = Texte.t(titel)
+	var liste := menue.get_popup()
+	for nr in eintraege.size():
+		liste.add_item(Texte.t(eintraege[nr][0]), nr)
+		liste.set_item_tooltip(nr, Texte.t(eintraege[nr][2]))
+	liste.id_pressed.connect(func(nr: int) -> void: eintraege[nr][1].call())
+	return menue
+
 
 # Aktionsleiste: Aktion wählen, Beutewert, Meldung. Das Aktionsmenü ist ein Popup daneben.
 func _baue_aktionsleiste(spalte: VBoxContainer) -> void:
@@ -621,11 +615,11 @@ func _aktionen(feld: Vector2i) -> Array:
 	var baum := []
 	if not bauteile.is_empty():
 		baum.append(_gruppe("editor.gruppe_bauteile", bauteile))
-	if not einrichtung.is_empty():
-		baum.append(_gruppe("editor.gruppe_einrichtung", einrichtung))
+	var einrichten: Array = einrichtung + deko
+	if not einrichten.is_empty():
+		baum.append(_gruppe("editor.gruppe_einrichtung", einrichten))
 	if not beute.is_empty():
 		baum.append(_gruppe("editor.gruppe_beute", beute))
-	baum.append_array(deko)
 	if not aendern.is_empty():
 		baum.append(_gruppe("editor.gruppe_aendern", aendern))
 	return baum
@@ -705,13 +699,13 @@ func _gruppe(schluessel: String, kinder: Array) -> Dictionary:
 	return {"name": Texte.t(schluessel), "kinder": kinder}
 
 
-## Gegenstände nach Kategorie und Untergruppe aus den Spieldaten. Ohne deko: alle Gegenstände (Beute).
+## Gegenstände nach Kategorie und Untergruppe aus den Spieldaten. Ohne deko: Beute, also alle Gegenstände außer Deko.
 ## Mit deko: nur Deko-Gegenstände, ohne Wert. Gegenstand ohne Untergruppe steht direkt unter der Kategorie.
 func _beute_gruppen(feld: Vector2i, deko: bool) -> Array:
 	var kategorien := {}
 	for id in GameData.ITEMS:
 		var it: Dictionary = GameData.ITEMS[id]
-		if deko and it.kat != "deko":
+		if deko != (it.kat == "deko"):
 			continue
 		var teil: Dictionary = kategorien.get_or_add(it.kat, {"direkt": [], "unter": {}})
 		var zusatz := {"wert": 0, "deko": true} if deko else {"wert": int(_beute_wert.value), "deko": false}
@@ -949,26 +943,50 @@ func _baue_flaechen_rahmen() -> PanelContainer:
 		frage.text = Texte.t("editor.flaeche_" + rolle)
 		frage.autowrap_mode = TextServer.AUTOWRAP_WORD
 		zeilen.add_child(frage)
-		var wahl := OptionButton.new()
-		wahl.tooltip_text = Texte.t("editor.tipp_flaeche")
-		wahl.add_item(Texte.t("editor.flaeche_standard"))
-		wahl.set_item_metadata(0, "")
+		var gruppe := ButtonGroup.new()
+		var galerie := GridContainer.new()
+		galerie.columns = 2
+		galerie.add_child(_flaechen_knopf(rolle, "", gruppe))
 		for id in GebaeudeOberflaeche.auswahl(rolle):
-			wahl.add_item(id)
-			wahl.set_item_metadata(wahl.item_count - 1, id)
-		wahl.item_selected.connect(func(i: int): _setze_flaeche(rolle, wahl.get_item_metadata(i)))
-		zeilen.add_child(wahl)
-		_flaechen[rolle] = wahl
+			galerie.add_child(_flaechen_knopf(rolle, id, gruppe))
+		zeilen.add_child(galerie)
+		_flaechen[rolle] = gruppe
 	return rahmen
+
+
+## Eine Kachel der Galerie: Vorschaubild und Name. "" ist die Standard-Kachel ohne Bild.
+func _flaechen_knopf(rolle: String, id: String, gruppe: ButtonGroup) -> Button:
+	var knopf := Button.new()
+	knopf.toggle_mode = true
+	knopf.button_group = gruppe
+	knopf.set_meta("id", id)
+	knopf.custom_minimum_size = FLAECHEN_KACHEL
+	knopf.expand_icon = true
+	knopf.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	knopf.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	knopf.clip_text = true
+	knopf.icon = _flaechen_bild(id)
+	knopf.text = Texte.t("oberflaeche." + id) if id != "" else Texte.t("editor.flaeche_standard")
+	knopf.tooltip_text = Texte.t("editor.tipp_flaeche")
+	knopf.pressed.connect(func(): _setze_flaeche(rolle, id))
+	return knopf
+
+
+## Vorschaubild einer Kachel aus assets/tiles. Ohne Datei bleibt die Kachel ohne Bild.
+func _flaechen_bild(id: String) -> Texture2D:
+	if id == "":
+		return null
+	var pfad := "res://assets/tiles/%s.png" % GameData.OBERFLAECHEN[id].datei
+	return load(pfad) if ResourceLoader.exists(pfad) else null
 
 
 ## Zeigt die Auswahl der vier Flächen für das geladene Gebäude. Fehlt eine Angabe, steht "Standard".
 func _zeige_flaechen() -> void:
 	var angaben: Dictionary = _daten.get("oberflaeche", {})
 	for rolle in _flaechen:
-		var wahl: OptionButton = _flaechen[rolle]
-		wahl.select(0)
-		_waehle_eintrag(wahl, str(angaben.get(rolle, "")))
+		var wert := str(angaben.get(rolle, ""))
+		for knopf in (_flaechen[rolle] as ButtonGroup).get_buttons():
+			knopf.set_pressed_no_signal(knopf.get_meta("id") == wert)
 
 
 func _setze_flaeche(rolle: String, id: String) -> void:
