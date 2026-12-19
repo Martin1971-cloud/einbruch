@@ -41,4 +41,7 @@ echo "" | tee -a "$SUMMARY"
 echo "Tests: $total · Fehler: $fail · Ausgabe: $OUT" | tee -a "$SUMMARY"
 # Übersetzungen: gleiche Schlüssel in Deutsch und Englisch, keine deutschen Texte direkt im Code
 if python3 tools/pruef_texte.py > "$OUT/uebersetzungen.txt" 2>&1; then echo "Übersetzungen: ok" | tee -a "$SUMMARY"; else echo "Übersetzungen: Auffälligkeiten, siehe $OUT/uebersetzungen.txt" | tee -a "$SUMMARY"; fail=$((fail+1)); fi
+# Gebäudedaten gegen die Schemata in daten/schema/, und die Doku docs/GEBAEUDE_FORMAT.md muss aus ihnen erzeugt sein
+if python3 tools/schema_pruefen.py > "$OUT/schema.txt" 2>&1; then echo "Gebäudeschema: ok" | tee -a "$SUMMARY"; else echo "Gebäudeschema: Fehler, siehe $OUT/schema.txt" | tee -a "$SUMMARY"; fail=$((fail+1)); fi
+if python3 tools/schema_doku.py --pruefen > "$OUT/schema_doku.txt" 2>&1; then echo "Gebäudedoku: ok" | tee -a "$SUMMARY"; else echo "Gebäudedoku: veraltet, siehe $OUT/schema_doku.txt" | tee -a "$SUMMARY"; fail=$((fail+1)); fi
 [ "$fail" -eq 0 ]
