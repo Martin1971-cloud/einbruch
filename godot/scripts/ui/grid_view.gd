@@ -241,17 +241,8 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if target.is_empty():
 		return ""
 	if target.has("panel") and intel >= 1 and _c(target.panel.pos).distance_to(at_position) < _cell * 0.6:
-		var namen: Array = []
-		for z in _gesicherte_zellen():
-			namen.append(Texte.t(str(z.name)))
-		var status := Texte.t("grid.alarm_aus") if alarm_aus() else Texte.t("grid.alarm_aktiv")
-		return "%s – %s\n%s" % [Texte.t(str(target.panel.name)), status, ", ".join(namen)]
-	var best := _schritt_bei(at_position)
-	var wp_txt := ""
-	if best >= 0:
-		var w: Dictionary = _waypoints[best]
-		var txt := String(describe.call(w.action)) if describe.is_valid() else str(w.action.get("t", ""))
-		wp_txt = "%s: %s" % [w.who, txt]
+		return _panel_tooltip()
+	var wp_txt := _haltepunkt_text(at_position)
 	var cx := int(floor((at_position.x - _origin.x) / _cw))
 	var cy := int(floor((at_position.y - _origin.y) / _ch))
 	var rows: Array = target.map
@@ -262,6 +253,31 @@ func _get_tooltip(at_position: Vector2) -> String:
 		return ""
 	var cell := Vector2i(cx, cy)
 	# Beute am Feld: Wert immer anzeigen (auch bei einem Planhinweis darüber)
+	var beute_txt := _beute_tooltip(cell, wp_txt)
+	if beute_txt != "":
+		return beute_txt
+	if wp_txt != "":
+		return wp_txt
+	return _feld_tooltip(cell, row, cx)
+
+func _panel_tooltip() -> String:
+	var namen: Array = []
+	for z in _gesicherte_zellen():
+		namen.append(Texte.t(str(z.name)))
+	var status := Texte.t("grid.alarm_aus") if alarm_aus() else Texte.t("grid.alarm_aktiv")
+	return "%s – %s\n%s" % [Texte.t(str(target.panel.name)), status, ", ".join(namen)]
+
+# Haltepunkt im Plan unter dem Mauszeiger, als Zeile "Person: Aktion"; leer ohne Haltepunkt
+func _haltepunkt_text(at_position: Vector2) -> String:
+	var best := _schritt_bei(at_position)
+	if best < 0:
+		return ""
+	var w: Dictionary = _waypoints[best]
+	var txt := String(describe.call(w.action)) if describe.is_valid() else str(w.action.get("t", ""))
+	return "%s: %s" % [w.who, txt]
+
+# Beute oder Dekoobjekt am Feld; leer, wenn dort keine Beute liegt
+func _beute_tooltip(cell: Vector2i, wp_txt: String) -> String:
 	for l in target.loot:
 		if l.get("leer", false) and Sim._v2i(l.pos) == cell:
 			# Alles bekannt: hier ist nichts zu holen, das Durchsuchen erübrigt sich
@@ -279,8 +295,10 @@ func _get_tooltip(at_position: Vector2) -> String:
 			var status := "" if state == "ROOM" else " – genommen"
 			var loot_txt := "Beute: %s – %d €%s, Gewicht %.1f kg%s" % [Texte.t(l.name), int(l.value), parts_txt, float(l.weight), status]
 			return loot_txt if wp_txt == "" else loot_txt + "\n" + wp_txt
-	if wp_txt != "":
-		return wp_txt
+	return ""
+
+# Das Feld selbst: Wache, Treppe, Fenster, Tür oder Raum nach dem Zeichen der Karte.
+func _feld_tooltip(cell: Vector2i, row: String, cx: int) -> String:
 	if intel >= 1:
 		for g in target.guards:
 			if Sim._v2i(g.start) == cell:

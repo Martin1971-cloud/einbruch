@@ -225,6 +225,21 @@ func _sim_punkt(v: Vector2) -> Vector3:
 	return Vector3(f.x + 0.5, 0, f.y + 0.5)
 
 func _sync_body() -> void:
+	_sync_crew()
+	_sync_guards()
+	_sync_tueren()
+	_sync_panel_led()
+	_sync_wandbilder()
+	_sync_alarm_licht()
+	_sync_vitrinen()
+	_sync_beute()
+	_sync_schaufenster()
+	_sync_safes()
+	_sync_bearbeitung()
+	_car_node.visible = sim.car.present
+	_refresh_ui()
+
+func _sync_crew() -> void:
 	for c in sim.crew:
 		var node: Node3D = _crew_nodes[c.id]
 		node.position = _figur_position(c)
@@ -253,6 +268,8 @@ func _sync_body() -> void:
 			if Sim.cu(other.pos).distance_to(Sim.cu(c.pos)) < 1.2:
 				rank += 1
 		node.get_node("Name").position.y = FIG_H + 0.35 + 0.62 * rank
+
+func _sync_guards() -> void:
 	for g in sim.guards:
 		var node2: Node3D = _guard_nodes[g.id]
 		node2.position = _L(Vector3(Sim.cu(g.pos).x + 0.5, 0, Sim.cu(g.pos).y + 0.5))
@@ -260,22 +277,31 @@ func _sync_body() -> void:
 		_animate_figure(node2, _figure_moved(node2), "", true)
 		var s: float = g.suspicion
 		node2.scale = Vector3.ONE * (1.0 + s / 400.0)
-	# Türen schwingen weich auf und zu (Ziel: 90° offen oder zu)
+
+# Türen schwingen weich auf und zu (Ziel: 90° offen oder zu)
+func _sync_tueren() -> void:
 	for cell in _door_nodes:
 		var hinge: Node3D = _door_nodes[cell]
 		var target_a := -PI * 0.5 * 0.92 if sim.open_cells.has(cell) else 0.0
 		hinge.rotation.y = move_toward(hinge.rotation.y, target_a, 0.08)
-	# Alarmpanel: die Lampe blinkt, solange der Alarm läuft und die Anlage nicht überbrückt ist
-	if _panel_led != null:
-		var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
-		var on: bool = sim.alarm_active and not bool(sim.panel.get("bypassed", false)) and blink
-		if on != _panel_on:
-			_panel_on = on
-			_panel_led.material_override = _mat(Color(1.0, 0.2, 0.15) if on else Color(0.2, 0.9, 0.3), 0.3, 0.0, 2.5 if on else 0.2)
-	# Wandbilder: nur solange das Bild noch hängt
+
+# Alarmpanel: die Lampe blinkt, solange der Alarm läuft und die Anlage nicht überbrückt ist
+func _sync_panel_led() -> void:
+	if _panel_led == null:
+		return
+	var blink := int(Time.get_ticks_msec() / 250) % 2 == 0
+	var on: bool = sim.alarm_active and not bool(sim.panel.get("bypassed", false)) and blink
+	if on != _panel_on:
+		_panel_on = on
+		_panel_led.material_override = _mat(Color(1.0, 0.2, 0.15) if on else Color(0.2, 0.9, 0.3), 0.3, 0.0, 2.5 if on else 0.2)
+
+# Wandbilder: nur solange das Bild noch hängt
+func _sync_wandbilder() -> void:
 	for pid in _paint_nodes:
 		(_paint_nodes[pid] as MeshInstance3D).visible = sim.loot[pid].state == "ROOM"
-	# Steuerkasten-Klappe und Scheinwerfer und Sirene
+
+# Steuerkasten-Klappe, Scheinwerfer und Sirene: leuchten bzw. blinken bei Alarm
+func _sync_alarm_licht() -> void:
 	if _panel_flap != null:
 		_panel_flap.rotation.x = move_toward(_panel_flap.rotation.x, -PI * 0.5 if bool(sim.panel.get("bypassed", false)) else 0.0, 0.05)
 	var alarm: bool = sim.alarm_active
@@ -285,7 +311,9 @@ func _sync_body() -> void:
 	if _siren != null:
 		_siren.visible = alarm and flash
 		_siren.rotation.y += 0.2
-	# Vitrinen-Deckel: verschwinden, sobald die Vitrine offen ist (der Korpus zeigt dann den offenen Innenraum)
+
+# Vitrinen-Deckel: verschwinden, sobald die Vitrine offen ist (der Korpus zeigt dann den offenen Innenraum)
+func _sync_vitrinen() -> void:
 	for cell in _case_lids:
 		var case_open := false
 		for lid_id in sim.loot:
@@ -294,6 +322,8 @@ func _sync_body() -> void:
 				case_open = true
 		for dk in _case_lids[cell]:
 			(dk as Sprite3D).visible = not case_open
+
+func _sync_beute() -> void:
 	for lid in sim.loot:
 		var l: Dictionary = sim.loot[lid]
 		if l.get("leer", false):
@@ -309,23 +339,30 @@ func _sync_body() -> void:
 			n.visible = false
 		else:
 			n.visible = false
-	# Schaufenster geöffnet: die Scheibe zerbricht, Splitter fallen herab
-	var dt := get_process_delta_time()
+
+# Schaufenster geöffnet: die Scheibe zerbricht, Splitter fallen herab
+func _sync_schaufenster() -> void:
 	for wcell in _window_nodes:
 		var pane: Node3D = _window_nodes[wcell]
 		if sim.open_cells.has(wcell) and not _broken.has(wcell):
 			_broken[wcell] = true
 			pane.visible = false
-			for i in range(14):
-				var sh := MeshInstance3D.new()
-				var shm := BoxMesh.new()
-				var sz_s := randf_range(0.04, 0.12)
-				shm.size = Vector3(sz_s, sz_s, sz_s * 0.5)
-				sh.mesh = shm
-				sh.material_override = _mat(Color(0.8, 0.92, 1.0, 0.8), 0.1, 0.0, 0.3)
-				sh.position = pane.global_position + Vector3(randf_range(-0.2, 0.2), randf_range(-0.5, 0.5), randf_range(-0.1, 0.1))
-				add_child(sh)
-				_shards.append({"node": sh, "vel": Vector3(randf_range(-0.6, 0.6), randf_range(0.0, 1.2), randf_range(-0.6, 0.6))})
+			_erzeuge_splitter(pane)
+	_bewege_splitter(get_process_delta_time())
+
+func _erzeuge_splitter(pane: Node3D) -> void:
+	for i in range(14):
+		var sh := MeshInstance3D.new()
+		var shm := BoxMesh.new()
+		var sz_s := randf_range(0.04, 0.12)
+		shm.size = Vector3(sz_s, sz_s, sz_s * 0.5)
+		sh.mesh = shm
+		sh.material_override = _mat(Color(0.8, 0.92, 1.0, 0.8), 0.1, 0.0, 0.3)
+		sh.position = pane.global_position + Vector3(randf_range(-0.2, 0.2), randf_range(-0.5, 0.5), randf_range(-0.1, 0.1))
+		add_child(sh)
+		_shards.append({"node": sh, "vel": Vector3(randf_range(-0.6, 0.6), randf_range(0.0, 1.2), randf_range(-0.6, 0.6))})
+
+func _bewege_splitter(dt: float) -> void:
 	var alive: Array = []
 	for sh_d in _shards:
 		var shn: MeshInstance3D = sh_d.node
@@ -337,7 +374,9 @@ func _sync_body() -> void:
 		else:
 			shn.queue_free()
 	_shards = alive
-	# Wertschrank geöffnet: die Tresortür schwingt auf
+
+# Wertschrank geöffnet: die Tresortür schwingt auf
+func _sync_safes() -> void:
 	for lid in sim.loot:
 		var sl: Dictionary = sim.loot[lid]
 		var scell := Sim._v2i(sl.pos)
@@ -347,7 +386,9 @@ func _sync_body() -> void:
 		var offen := bool(sl.get("opened", false))
 		_safe_korpus[scell].visible = not offen
 		_safe_innen[scell].visible = offen
-	# Objekt wird bearbeitet (Dietrich, Brecheisen, Öffnen): das Beutestück am Objekt pulsiert
+
+# Objekt wird bearbeitet (Dietrich, Brecheisen, Öffnen): das Beutestück am Objekt pulsiert
+func _sync_bearbeitung() -> void:
 	var t_now := Time.get_ticks_msec() / 1000.0
 	for c in sim.crew:
 		var act := _current_act(c)
@@ -357,8 +398,6 @@ func _sync_body() -> void:
 		for lid in sim.loot:
 			if str(sim.loot[lid].get("id", "")) == on_id and sim.loot[lid].state == "ROOM" and not sim.loot[lid].get("leer", false):
 				_loot_nodes[lid].scale = Vector3.ONE * (1.0 + 0.15 * absf(sin(t_now * 10.0)))
-	_car_node.visible = sim.car.present
-	_refresh_ui()
 
 func _alarm_light(delta: float) -> void:
 	if not sim.alarm_active:

@@ -7,7 +7,19 @@ var args: Dictionary = {}
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	# Startbild: Stadtpalais bei Nacht. Dunkler Verlauf von unten, damit der Titel lesbar bleibt.
+	_baue_hintergrund()
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 14)
+	add_child(box)
+	_baue_version()
+	_baue_titel(box)
+	_baue_menue(box)
+	_baue_hinweis()
+
+# Startbild: Stadtpalais bei Nacht. Dunkler Verlauf von unten, damit der Titel lesbar bleibt.
+func _baue_hintergrund() -> void:
 	var pic := TextureRect.new()
 	pic.texture = load("res://assets/art/title_palace.webp")
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -28,16 +40,14 @@ func _ready() -> void:
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tr)
 
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 14)
-	add_child(box)
-	# Versionsnummer unten rechts (Release-Candidate, aus den Projekteinstellungen)
+# Versionsnummer unten rechts (Release-Candidate, aus den Projekteinstellungen)
+func _baue_version() -> void:
 	var ver := UI.label("%s %s" % [Texte.t("app.version"), ProjectSettings.get_setting("application/config/version", "")], 13, Color(0.7, 0.7, 0.66))
 	add_child(ver)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 
+# Titel, Untertitel, goldene Linie und Abstand zu den Knöpfen
+func _baue_titel(box: VBoxContainer) -> void:
 	var title := UI.label(Texte.t("app.titel"), 74, Color(0.97, 0.82, 0.42))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -55,6 +65,8 @@ func _ready() -> void:
 	spacer.custom_minimum_size = Vector2(0, 40)
 	box.add_child(spacer)
 
+# Hauptmenü: Neu, Fortsetzen (nur mit Spielstand), Spielstände, Beenden
+func _baue_menue(box: VBoxContainer) -> void:
 	var btns := VBoxContainer.new()
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
 	btns.add_theme_constant_override("separation", 10)
@@ -67,6 +79,8 @@ func _ready() -> void:
 	btns.add_child(UI.button(Texte.t("menue.staende"), func(): main.go("slots", {"mode": "alle"}), 300))
 	btns.add_child(UI.button(Texte.t("menue.beenden"), func(): get_tree().quit(), 300))
 
+# Hinweis unten: die Geschichte ist fiktiv
+func _baue_hinweis() -> void:
 	var credit := UI.label(Texte.t("app.hinweis_fiktiv"), 13, Color(0.7, 0.72, 0.78))
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	credit.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)

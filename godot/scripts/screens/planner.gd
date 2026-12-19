@@ -6,15 +6,29 @@ extends PlannerAktion
 func _ready() -> void:
 	_text_size = clampi(int(Game.settings.text_size), TEXT_MIN, TEXT_MAX)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	# Neutraler Hintergrund: die Fläche gehört dem Grundriss
+	_baue_hintergrund()
+	_lade_planung()
+	var root := _baue_rahmen()
+	root.add_child(_header())
+	root.add_child(_baue_banner())
+	_baue_spalten(root)
+	_refresh_all()
+	if not Game.team.is_empty():
+		_setze_person(Game.team[0].id)
+	_on_preview()
+
+# Neutraler Hintergrund und Büro-Bild über die ganze Fläche, nur schwach sichtbar: Menüs stehen davor
+func _baue_hintergrund() -> void:
 	var bg := ColorRect.new()
 	bg.color = Color(0.06, 0.08, 0.11)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	# Büro-Bild über die ganze Fläche, nur schwach sichtbar: Menüs stehen davor
 	var pic := UI.backdrop("res://assets/art/bg_schreibtisch.webp")
 	pic.modulate = Color(1, 1, 1, 0.5)
 	add_child(pic)
+
+# Ziel der aktuellen Stufe, Startfelder des Teams und leere Planungen je Person
+func _lade_planung() -> void:
 	target = GameData.target_now(Game.stufe_of(Game.target_id), Game.target_id)
 	var felder := Sim.start_cells(target, Game.team.size())
 	for i in range(Game.team.size()):
@@ -23,10 +37,11 @@ func _ready() -> void:
 		c["start"] = felder[i]
 	_build_options()
 
+# Außenrahmen mit Scroll-Behälter: vertikal scrollbar, damit die Planung auch auf kleinen Bildschirmen ins Fenster passt
+func _baue_rahmen() -> VBoxContainer:
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 10)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# Vertikal scrollbar, damit die Planung auch auf kleinen Bildschirmen ins Fenster passt
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -37,9 +52,10 @@ func _ready() -> void:
 	mg.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(mg)
-	root.add_child(_header())
-	root.add_child(_baue_banner())
+	return root
 
+# Obere Reihe: Informationen, Team und Grundriss; darunter die Zeitleiste mit gleichem Platz.
+func _baue_spalten(root: VBoxContainer) -> void:
 	var row_a := HBoxContainer.new()
 	row_a.add_theme_constant_override("separation", 10)
 	row_a.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -57,7 +73,6 @@ func _ready() -> void:
 	left.queue_free()
 	row_a.add_child(right)  # Informationen und Team links
 	row_a.add_child(_center_column())  # Grundriss in der Mitte
-
 	var row_b := HBoxContainer.new()
 	row_b.add_theme_constant_override("separation", 10)
 	# Höhe teilen: Grundriss und Zeitleiste bekommen beide Platz (Zeitleiste etwa ein Drittel)
@@ -66,11 +81,6 @@ func _ready() -> void:
 	row_b.size_flags_stretch_ratio = 1.0
 	root.add_child(row_b)
 	row_b.add_child(_timeline_card())
-
-	_refresh_all()
-	if not Game.team.is_empty():
-		_setze_person(Game.team[0].id)
-	_on_preview()
 
 # ---------------------------------------------------------------- Aufbau
 var _nav: Control  # Navigationsleiste oben; wird nach jeder Planänderung neu aufgebaut
@@ -289,6 +299,22 @@ func _timeline_card() -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
+	_baue_abspiel_leiste(bar)
+	col.add_child(bar)
+	_baue_speicher_leiste(bar)
+	_refresh_saved_list()
+	_baue_zeitleiste(col)
+	# Schriftzüge der Leiste etwas kleiner, damit mehr Platz für die Personen bleibt
+	_timeline_col = col
+	_shrink_text(col, _text_size)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var card := _card(col, Texte.t("plan.zeitplan"))
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return card
+
+# Abspielen, Tempo, Zurücknehmen, Ansicht und Zeitschieber in der oberen Leiste.
+func _baue_abspiel_leiste(bar: HBoxContainer) -> void:
 	_play_btn = UI.button(Texte.t("plan.abspielen"), _on_play, 130)
 	_play_btn.tooltip_text = Texte.t("plan.play_tip")
 	bar.add_child(_play_btn)
@@ -315,8 +341,9 @@ func _timeline_card() -> Control:
 	bar.add_child(_slider)
 	_time_lbl = _l("00:00 / 00:00", 13, Color(0.9, 0.9, 0.95))
 	bar.add_child(_time_lbl)
-	col.add_child(bar)
-	# Speichern und Laden in derselben Zeile wie die Abspielsteuerung: die Zeitleiste bekommt die volle Höhe
+
+# Speichern und Laden in derselben Zeile wie die Abspielsteuerung: die Zeitleiste bekommt die volle Höhe
+func _baue_speicher_leiste(bar: HBoxContainer) -> void:
 	bar.add_child(_vsep())
 	_plan_name = LineEdit.new()
 	_plan_name.placeholder_text = Texte.t("plan.name")
@@ -334,7 +361,9 @@ func _timeline_card() -> Control:
 	var run_btn := UI.primary(Texte.t("plan.ausfuehren"), ausfuehren, 150)
 	run_btn.tooltip_text = Texte.t("plan.ausfuehren_tip")
 	bar.add_child(run_btn)
-	_refresh_saved_list()
+
+# Zeitleiste mit Beute- und Endstand, Kanban-Ansicht, Bearbeiten-Knopf und Ablaufplan.
+func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_gantt = Gantt.new()
 	_gantt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gantt.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -364,14 +393,6 @@ func _timeline_card() -> Control:
 	col.add_child(detail_zeile)
 	# Ablaufplan unter der Zeitleiste, über die volle Breite: Namen und Zeiten passen hier in eine Zeile
 	col.add_child(_ablauf_fold())
-	# Schriftzüge der Leiste etwas kleiner, damit mehr Platz für die Personen bleibt
-	_timeline_col = col
-	_shrink_text(col, _text_size)
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var card := _card(col, Texte.t("plan.zeitplan"))
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	return card
 
 func _vsep() -> Control:
 	var v := ColorRect.new()

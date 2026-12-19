@@ -32,28 +32,7 @@ func _build_deko(liste: Array) -> void:
 				for hy in [0.6, 1.3]:
 					_box(Vector3(w + 0.04, 0.05, dp + 0.04), Vector3(cx, BODEN_OBEN + hy, cz), holz_hell, 0.7)
 			"bild":
-				var bw := maxf(w, 0.04)
-				var bd := maxf(dp, 0.04)
-				# Wandbild: flache Bildfläche auf der Wand, zeigt in den Raum
-				var raum := _building_box(cfg.target).get_center()
-				var bild := MeshInstance3D.new()
-				var bild_quad := QuadMesh.new()
-				# Höhe aus dem Seitenverhältnis des Bildes: der Rahmen wird nicht verzerrt
-				var seite := _seitenverhaeltnis(d.get("bild", GameData.GEMAELDE_BILD))
-				if bw < bd:
-					var zum_raum := 1.0 if cx < raum.x else -1.0
-					bild_quad.size = Vector2(bd, bd / seite)
-					bild.rotation.y = zum_raum * PI * 0.5
-					# Bildfläche liegt an der Wand: vom Wandrand her um den halben Abstand zum Raum versetzt
-					bild.position = Vector3(cx - zum_raum * (bw * 0.5 - 0.004), 1.5, cz)
-				else:
-					var zum_raum_z := 1.0 if cz < raum.y else -1.0
-					bild_quad.size = Vector2(bw, bw / seite)
-					bild.rotation.y = 0.0 if zum_raum_z > 0.0 else PI
-					bild.position = Vector3(cx, 1.5, cz - zum_raum_z * (bd * 0.5 - 0.004))
-				bild.mesh = bild_quad
-				bild.material_override = _bild_mat(d.get("bild", GameData.GEMAELDE_BILD))
-				add_child(bild)
+				_deko_wandbild(d, cx, cz, w, dp)
 			"sessel":
 				# Sessel als Bild wie der Stuhl: ohne Kollision, Blickrichtung nach den Bildern der Blickrichtung
 				_moebel_sprite(str(d.get("typ", "sessel")), str(d.get("blick", "west")), Vector3(cx + v.x, 0, cz + v.y))
@@ -69,18 +48,33 @@ func _build_deko(liste: Array) -> void:
 				_box(Vector3(w, 0.6, dp), Vector3(cx, BODEN_OBEN + 0.3, cz), holz, 0.8)
 	return
 
+## Wandbild: flache Bildfläche an der Wand, zeigt in den Raum.
+func _deko_wandbild(d: Dictionary, cx: float, cz: float, w: float, dp: float) -> void:
+	var bw := maxf(w, 0.04)
+	var bd := maxf(dp, 0.04)
+	# Wandbild: flache Bildfläche auf der Wand, zeigt in den Raum
+	var raum := _building_box(cfg.target).get_center()
+	var bild := MeshInstance3D.new()
+	var bild_quad := QuadMesh.new()
+	# Höhe aus dem Seitenverhältnis des Bildes: der Rahmen wird nicht verzerrt
+	var seite := _seitenverhaeltnis(d.get("bild", GameData.GEMAELDE_BILD))
+	if bw < bd:
+		var zum_raum := 1.0 if cx < raum.x else -1.0
+		bild_quad.size = Vector2(bd, bd / seite)
+		bild.rotation.y = zum_raum * PI * 0.5
+		# Bildfläche liegt an der Wand: vom Wandrand her um den halben Abstand zum Raum versetzt
+		bild.position = Vector3(cx - zum_raum * (bw * 0.5 - 0.004), 1.5, cz)
+	else:
+		var zum_raum_z := 1.0 if cz < raum.y else -1.0
+		bild_quad.size = Vector2(bw, bw / seite)
+		bild.rotation.y = 0.0 if zum_raum_z > 0.0 else PI
+		bild.position = Vector3(cx, 1.5, cz - zum_raum_z * (bd * 0.5 - 0.004))
+	bild.mesh = bild_quad
+	bild.material_override = _bild_mat(d.get("bild", GameData.GEMAELDE_BILD))
+	add_child(bild)
+
 ## Wandfuß: drei feste, dunklere Streifen auf dem Boden an der Innenseite der Wand (Stufen statt Verlauf, undurchsichtig).
 ## Ersetzt den berechneten Schatten am Wandfuß, daher kein Schattenwurf und kein Zackenmuster.
-## Ein Quader als Kind eines beweglichen Knotens (Position relativ zum Knoten).
-func _mesh_in(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rough := 0.7) -> void:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = _mat(col, rough)
-	mi.position = pos
-	parent.add_child(mi)
-
 ## Außenerkennung über den Grundriss: von außen (Rand) durch alle freien Felder füllen.
 ## Wände, Türen und Fenster blockieren. Erreichbare Felder gelten als außen.
 func _aussen_gitter(spec: Dictionary) -> PackedByteArray:
@@ -175,14 +169,14 @@ func _aussen_v(g: PackedByteArray, spec: Dictionary, iv: Array, cx: float) -> in
 ## Wandstück: innen Stein, außen Ziegel. Außenwände werden in zwei Hälften geteilt (keine gemeinsamen Flächen = kein Flimmern).
 ## Vorderwand (zur Straße): die Raumseite nimmt das Material "wand_vorn", sonst wie die übrigen Wände.
 func _wand_stueck(size: Vector3, pos: Vector3, achse: int, aussen: int, vorn := false) -> Array:
-	var innen := GameData.oberflaeche(cfg.target, "wand", "stein")
+	var innen := GameData.oberflaeche(cfg.target, "wand")
 	if vorn:
 		innen = GameData.oberflaeche(cfg.target, "wand_vorn", innen)
 	if aussen == 0:
 		return [_box_m(size, pos, _wand_mat(innen), false)]
 	# Außenwand: ein Körper mit Außenmaterial. Die Raumseite bekommt eine dünne Fläche mit Innenmaterial,
 	# damit man von innen die Innenwand sieht und keine Naht entsteht.
-	var kasten := _box_m(size, pos, _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
+	var kasten := _box_m(size, pos, _wand_mat(GameData.oberflaeche(cfg.target, "aussen")), false)
 	var t: float = size[achse]
 	var raum := -aussen   # Richtung zum Raum
 	var flaeche := MeshInstance3D.new()
@@ -201,7 +195,29 @@ func _wand_stueck(size: Vector3, pos: Vector3, achse: int, aussen: int, vorn := 
 	add_child(flaeche)
 	return [kasten, flaeche]
 
+## Gebäude in der Nacht bauen: Umgebung, Kamera, Außenbereich, Beute, Etagen, Figuren und Fluchtwagen.
 func _build_world() -> void:
+	var fine_on: bool = cfg.target.has("fine")
+	_baue_umgebung()
+	_baue_kamera()
+	_baue_aussen(fine_on)
+	_baue_strassenlaternen()
+	# Warme Deckenlichter über den Räumen
+	for room in cfg.target.get("rooms", []):
+		_lamp(Vector3(room.pos[0] + 0.5, 2.8, room.pos[1] + 0.5), Color(1.0, 0.86, 0.6), 1.1, 6.0)
+	if fine_on:
+		_build_fine(Sim.fine_spec(cfg.target))
+		_build_deko(GameData.DEKO.get(str(cfg.target.get("id", "")), []))
+		_build_lichter(cfg.target.get("lichter", []))
+	_build_extras()
+	_baue_beute(fine_on)
+	_baue_etagen()
+	_baue_figuren()
+	_baue_fluchtwagen()
+
+
+## Nachtstimmung, Hintergrund und Mondlicht.
+func _baue_umgebung() -> void:
 	# Nachtstimmung mit warmem Museumslicht, Bloom und Schatten
 	var env := Environment.new()
 	# Hintergrundbild hinter der 3D-Szene (CanvasLayer ganz unten), die Szene selbst ist transparent
@@ -236,6 +252,9 @@ func _build_world() -> void:
 	moon.shadow_enabled = false
 	add_child(moon)
 
+
+## Kamera auf das Gebäude ausrichten: Mitte und Größe aus dem Grundriss (in Feldern).
+func _baue_kamera() -> void:
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	cam.fov = CAM_FOV
@@ -256,10 +275,11 @@ func _build_world() -> void:
 	_cam_dist = _cam_abstand(sichtbar)
 	cam.make_current()
 
+
+## Außenbereich aus dem Grundriss: Boden und Wände je Feld. Mit feinem Grundriss kommen Wände und Türen aus den Rechtecken.
+func _baue_aussen(fine_on: bool) -> void:
 	var rows: Array = cfg.target.map
-	var fine_on: bool = cfg.target.has("fine")
 	var h := rows.size()
-	var wdt := String(rows[0]).length()
 	for y in range(h):
 		var row: String = rows[y]
 		for x in range(row.length()):
@@ -287,6 +307,9 @@ func _build_world() -> void:
 				_:
 					_box_m(Vector3(1, 0.1, 1), p + Vector3(0, 0.05, 0), _boden_mat(tone), false)
 
+
+## Straßenlaternen an den Ecken des Gebäudes, auf dem Gehweg davor.
+func _baue_strassenlaternen() -> void:
 	# Straßenlaternen an den äußeren Ecken des Gebäudekomplexes, auf dem Gehweg davor: innen stünde die Vorderwand vor dem Mast
 	var lamp_box := _building_box(cfg.target)
 	var lamp_corners := [
@@ -300,15 +323,9 @@ func _build_world() -> void:
 		_cyl(0.2, 0.2, lp + Vector3(0, 3.1, 0), Color(1.0, 0.85, 0.55), 0.3, 0.0, 3.0)
 		_lamp(lp + Vector3(0, 3.0, 0), Color(1.0, 0.82, 0.5), 1.4, 7.0)
 
-	# Warme Deckenlichter über den Räumen
-	for room in cfg.target.get("rooms", []):
-		_lamp(Vector3(room.pos[0] + 0.5, 2.8, room.pos[1] + 0.5), Color(1.0, 0.86, 0.6), 1.1, 6.0)
 
-	if fine_on:
-		_build_fine(Sim.fine_spec(cfg.target))
-		_build_deko(GameData.DEKO.get(str(cfg.target.get("id", "")), []))
-		_build_lichter(cfg.target.get("lichter", []))
-	_build_extras()
+## Beute: Vitrinen mit Sockel und Beutewürfel. Deko ohne Beute bekommt keinen Würfel.
+func _baue_beute(fine_on: bool) -> void:
 	# Beute: mit feinem Grundriss ist die Vitrine selbst ein Rechteck, sonst ein Sockel mit Absperrung
 	for l in cfg.target.loot:
 		var lp := Vector3(l.pos[0] + 0.5, 0, l.pos[1] + 0.5)
@@ -329,6 +346,9 @@ func _build_world() -> void:
 			for off in [Vector3(0.6, 0, 0.6), Vector3(-0.6, 0, 0.6), Vector3(0.6, 0, -0.6), Vector3(-0.6, 0, -0.6)]:
 				_cyl(0.04, 0.9, lp + off + Vector3(0, 0.45, 0), Color(0.85, 0.7, 0.3), 0.2, 1.0)
 
+
+## Etagen: feste Teile den Etagen zuordnen, obere Etagen anheben und die Kamera auf die Mitte setzen.
+func _baue_etagen() -> void:
 	# Gebäude-Breite (Felder) für die Etagensicht
 	_bx0 = 1e9
 	_bx1 = -1e9
@@ -369,6 +389,9 @@ func _build_world() -> void:
 	_cam.transform = _cam_pose(Vector3(_cam_mid.x, 0.0, _cam_mid.y), _cam_dist)
 	_cam_home = _cam.transform
 
+
+## Team und Wachen als Pixelfiguren, dazu Sichtkegel und Sichtlinien.
+func _baue_figuren() -> void:
 	# Team und Wachen als Pixelfiguren (Sprites), die zur Kamera ausgerichtet sind
 	for c in cfg.team:
 		var node := _figure("crew_" + c.id)
@@ -398,6 +421,9 @@ func _build_world() -> void:
 			add_child(line)
 			_sight_nodes[g.id + "|" + c.id] = line
 
+
+## Fluchtwagen mit Scheinwerfern am Ausgang, außerhalb des Gebäudes.
+func _baue_fluchtwagen() -> void:
 	# Fluchtwagen mit Scheinwerfern am Ausgang
 	var ex := Sim._v2i(cfg.target.points.fluchtwagen)
 	var car := Node3D.new()
@@ -438,6 +464,7 @@ func _build_world() -> void:
 	_car_node = car
 	_car_node.visible = false
 
+
 ## Eine Tür liegt an der Außenkante, wenn ein Nachbarfeld außen ist (Zeichen "o" in der Karte).
 ## Außenseite einer Wand an dieser Zelle: Vorzeichen entlang der Wandnormale (+1 oder -1), 0 wenn innen.
 ## Außenseite eines Wandteils im Feld c: -1 oder +1 entlang der Achse, 0 wenn unklar. Dieselbe Erkennung
@@ -477,51 +504,20 @@ func _seitenverhaeltnis(pfad: String) -> float:
 	var tex := load(pfad) as Texture2D
 	return float(tex.get_width()) / float(tex.get_height())
 
+
 ## Stahltüren grau, Alarmpanel mit Lampe an der Wand des Raumes.
 func _build_extras() -> void:
-	# Gemälde an der Wand (3D-Rahmen als Bild): verschwindet, sobald es abgenommen ist (siehe execution_anzeige)
+	# Gemälde an der Wand: verschwindet, sobald es abgenommen ist (siehe execution_anzeige)
 	for l in cfg.target.loot:
 		if bool(l.get("wall", false)):
-			var bild := str(l.get("bild", GameData.GEMAELDE_BILD))
-			var pp := Vector3(l.pos[0] + 0.5, 0, l.pos[1] + 0.5)
-			var gemaelde := MeshInstance3D.new()
-			var quad := QuadMesh.new()
-			var breite := float(l.get("breite", 0.9))
-			quad.size = Vector2(breite, breite / _seitenverhaeltnis(bild))
-			gemaelde.mesh = quad
-			gemaelde.material_override = _bild_mat(bild)
-			# Die Bildfläche liegt an der Wand, die an seinem Feld steht: Westwand (Fläche zeigt nach +X) oder Nordwand (nach +Z).
-			# Ohne Wand im Westen, aber mit freiem Feld im Norden, hängt es an der Nordwand.
-			var feld := Vector2i(int(l.pos[0]), int(l.pos[1]))
-			if _ist_wand(feld + Vector2i(-1, 0)) or not _ist_wand(feld + Vector2i(0, -1)):
-				gemaelde.rotation.y = PI * 0.5
-				gemaelde.position = Vector3(pp.x - 0.46, 1.5, pp.z)
-			else:
-				gemaelde.position = Vector3(pp.x, 1.5, pp.z - 0.46)
-			add_child(gemaelde)
-			_paint_nodes[l.id] = gemaelde
-			_in_etage_heben(gemaelde)
+			_baue_gemaelde(l)
 	for cell in sim.doors:
 		if str(sim.doors[cell].get("kind", "")) == "stahl" and _door_nodes.has(cell):
 			var leaf := (_door_nodes[cell] as Node3D).get_child(0) as MeshInstance3D
 			var stahl := _mat(Color(0.5, 0.52, 0.56), 0.35, 0.8)
 			leaf.material_override = stahl
 	if sim.panel.has("pos"):
-		var pc: Vector2i = sim.panel.pos
-		var pp := Vector3(pc.x + 0.5, 0, pc.y + 0.5)
-		_box(Vector3(0.5, 0.9, 0.16), pp + Vector3(0, 0.45, 0), Color(0.3, 0.32, 0.36), 0.4, 0.3)
-		_panel_led = _box(Vector3(0.12, 0.12, 0.05), pp + Vector3(0, 0.75, -0.1), Color(0.2, 0.9, 0.3), 0.3, 0.0, 0.2)
-		# Steuerkasten-Klappe vor dem Panel: an der Unterkante gelenkt
-		_panel_flap = Node3D.new()
-		_panel_flap.position = Vector3(pp.x, 0.0, pp.z - 0.09)
-		add_child(_panel_flap)
-		var flap := MeshInstance3D.new()
-		var fbm := BoxMesh.new()
-		fbm.size = Vector3(0.44, 0.7, 0.03)
-		flap.mesh = fbm
-		flap.material_override = _mat(Color(0.5, 0.52, 0.56), 0.4, 0.5)
-		flap.position = Vector3(0, 0.45, 0)
-		_panel_flap.add_child(flap)
+		_baue_panel(sim.panel.pos)
 	# Scheinwerfer (Testgebäude: am Eingang), leuchten bei Alarm
 	for p in cfg.target.get("scheinwerfer", []):
 		var sp := SpotLight3D.new()
@@ -540,164 +536,257 @@ func _build_extras() -> void:
 		_siren = _box(Vector3(0.4, 0.22, 0.4), Vector3(sr[0] + 0.5, 2.6, sr[1] + 0.5), Color(0.9, 0.2, 0.2), 0.3, 0.0, 0.0)
 		_in_etage_heben(_siren)
 
+## Gemälde an der Wand als Bildfläche (3D-Rahmen als Bild).
+func _baue_gemaelde(l: Dictionary) -> void:
+	var bild := str(l.get("bild", GameData.GEMAELDE_BILD))
+	var pp := Vector3(l.pos[0] + 0.5, 0, l.pos[1] + 0.5)
+	var gemaelde := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	var breite := float(l.get("breite", 0.9))
+	quad.size = Vector2(breite, breite / _seitenverhaeltnis(bild))
+	gemaelde.mesh = quad
+	gemaelde.material_override = _bild_mat(bild)
+	# Die Bildfläche liegt an der Wand, die an seinem Feld steht: Westwand (Fläche zeigt nach +X) oder Nordwand (nach +Z).
+	# Ohne Wand im Westen, aber mit freiem Feld im Norden, hängt es an der Nordwand.
+	var feld := Vector2i(int(l.pos[0]), int(l.pos[1]))
+	if _ist_wand(feld + Vector2i(-1, 0)) or not _ist_wand(feld + Vector2i(0, -1)):
+		gemaelde.rotation.y = PI * 0.5
+		gemaelde.position = Vector3(pp.x - 0.46, 1.5, pp.z)
+	else:
+		gemaelde.position = Vector3(pp.x, 1.5, pp.z - 0.46)
+	add_child(gemaelde)
+	_paint_nodes[l.id] = gemaelde
+	_in_etage_heben(gemaelde)
+
+## Alarm-Steuerkasten an der Wand vor dem Eingang: Gehäuse, Lampe und Klappe.
+func _baue_panel(pc: Vector2i) -> void:
+	var pp := Vector3(pc.x + 0.5, 0, pc.y + 0.5)
+	_box(Vector3(0.5, 0.9, 0.16), pp + Vector3(0, 0.45, 0), Color(0.3, 0.32, 0.36), 0.4, 0.3)
+	_panel_led = _box(Vector3(0.12, 0.12, 0.05), pp + Vector3(0, 0.75, -0.1), Color(0.2, 0.9, 0.3), 0.3, 0.0, 0.2)
+	# Steuerkasten-Klappe vor dem Panel: an der Unterkante gelenkt
+	_panel_flap = Node3D.new()
+	_panel_flap.position = Vector3(pp.x, 0.0, pp.z - 0.09)
+	add_child(_panel_flap)
+	var flap := MeshInstance3D.new()
+	var fbm := BoxMesh.new()
+	fbm.size = Vector3(0.44, 0.7, 0.03)
+	flap.mesh = fbm
+	flap.material_override = _mat(Color(0.5, 0.52, 0.56), 0.4, 0.5)
+	flap.position = Vector3(0, 0.45, 0)
+	_panel_flap.add_child(flap)
+
 func _build_fine(spec: Dictionary) -> void:
 	_build_walls(spec)
 	_build_gehwege(cfg.target.get("vorplatz_rechtecke", []))
-	var sb := float(Sim.SUB)
-	# Treppenfelder als Zellen: aufeinanderfolgende Felder sind eine einzige Treppe
-	var treppenfelder := {}
+	var treppenfelder := _treppenfelder(spec.paint)
 	var wandzellen := _wand_zellen(GameData.wand_bloecke(spec.paint))
 	for r in spec.paint:
+		_baue_feld(r, treppenfelder, wandzellen)
+
+## Alle Felder, die zu einer Treppe gehören. Aufeinanderfolgende Felder sind eine einzige Treppe.
+func _treppenfelder(paint: Array) -> Dictionary:
+	var sb := float(Sim.SUB)
+	var felder := {}
+	for r in paint:
 		if String(r[4]) == "T":
 			for fy in range(floori(float(r[1]) / sb), ceili(float(r[3]) / sb)):
 				for fx in range(floori(float(r[0]) / sb), ceili(float(r[2]) / sb)):
-					treppenfelder[Vector2i(fx, fy)] = true
-	for r in spec.paint:
-		var x0 := float(r[0]) / sb
-		var y0 := float(r[1]) / sb
-		var x1 := float(r[2]) / sb
-		var y1 := float(r[3]) / sb
-		var p := Vector3((x0 + x1) * 0.5, 0, (y0 + y1) * 0.5)
-		var sz := Vector3(x1 - x0, 0.1, y1 - y0)
-		# Jedes Feld bekommt eine Bodenplatte, auch unter Wänden, Fenstern, Türen, Vitrinen, Safes, Kasse und Treppen.
-		# Sonst sieht man vor einem Fenster und an den Wänden die dunkle Leere durch den Boden.
-		var code := String(r[4])
-		_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _belag_fuer_feld(r, 0.97), false)
-		match code:
-			".":
-				_innenraeume.append([x0, y0, x1, y1])
-			"W":
-				pass  # Wände werden unten als durchgehende Stücke gebaut (_build_walls)
-			"T":
-				# Treppe: unten steigt sie bis zur nächsten Etage, oben liegt nur das Podest mit dem Abgang.
-				# Nur das erste Feld einer Treppe baut sie, es erfasst die ganze Länge.
-				var kopf := Vector2i(floori(x0), floori(y0))
-				if treppenfelder.has(kopf + Vector2i(0, -1)):
-					continue
-				var laenge := 1
-				while treppenfelder.has(kopf + Vector2i(0, laenge)):
-					laenge += 1
-				# Liegt links eine Wand, reicht die Treppe bis an deren Fläche (die Wand steht innerhalb ihres Feldes).
-				var links := x0 - WALL_T if wandzellen.has(Vector2i(kopf.x - 1, kopf.y)) else x0
-				var treppe_p := Vector3((links + x1) * 0.5, 0, y0 + laenge * 0.5)
-				if _floor_idx_z(p.z) == 0:
-					_treppe_steigend(treppe_p, x1 - links, laenge, _abgang_liegt_nordwaerts(treppenfelder, treppe_p), int(r[5]) if r.size() > 5 else 0)
-				else:
-					_treppe_abgang(treppe_p, x1 - links, laenge)
-			"F":
-				var anc_w := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
-				var fsz := _wand_groesse(sz, anc_w)
-				# Dicke wie die Wand (WAND_DICKE_3D), nicht die sichtbare Wandstärke: sonst ist der Sturz dünner als die Wand
-				if fsz.x > fsz.z:
-					fsz.z = WAND_DICKE_3D
-				else:
-					fsz.x = WAND_DICKE_3D
-				# Die Richtung kommt aus der Wandlage (fsz), nicht aus der Form des Rechtecks: ein Fenster über einem Feld ist quadratisch.
-				var fenster_entlang_x: bool = fsz.x > fsz.z
-				var brust := GameData.FENSTER_BRUSTHOEHE
-				var sturz := GameData.FENSTER_STURZHOEHE
-				# Wand unter der Fensterbank und über dem Sturz, sonst sieht man durch die Öffnung bis zum Boden
-				var fenster_achse := 2 if fenster_entlang_x else 0
-				var fenster_aussen := _aussen_seite(anc_w, fenster_achse)
-				var fenster_vorn := _ist_vorderwand_zeile(anc_w.y)
-				var fenster_wand := _wand_stueck(Vector3(fsz.x, brust, fsz.z), p + Vector3(0, brust * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
-				fenster_wand += _wand_stueck(Vector3(fsz.x, WALL_H - sturz, fsz.z), p + Vector3(0, sturz + (WALL_H - sturz) * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
-				if fenster_vorn:
-					_zu_vorderwand(fenster_wand)
-				# Die Scheibe füllt die ganze Öffnung zwischen Fensterbank und Sturz: sonst sieht man Lücken neben dem Glasmodell
-				var scheibe_h := GameData.FENSTER_STURZHOEHE - GameData.FENSTER_BRUSTHOEHE
-				var scheibe_size := Vector3(fsz.x, scheibe_h, 0.08) if fenster_entlang_x else Vector3(0.08, scheibe_h, fsz.z)
-				var scheibe := _box(scheibe_size, p + Vector3(0, brust + scheibe_h * 0.5, 0), Color(0.6, 0.85, 1.0), 0.05, 0.0, 0.3)
-				(scheibe.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				(scheibe.material_override as StandardMaterial3D).albedo_color.a = 0.25
-				# Fensterflügel mit Glas aus dem Modell; das Glas verschwindet beim Aufbrechen (siehe execution_anzeige)
-				_window_nodes[anc_w] = _fenster_modell(p, fenster_entlang_x, fsz)
-			"D":
-				# Schlüssel wie in der Simulation (door_key): die Mitte des Türrechtecks kann in der Nachbarzelle liegen
-				var anc := sim.door_key(Vector2i(floori((float(r[0]) + float(r[2])) * 0.5), floori((float(r[1]) + float(r[3])) * 0.5)))
-				var dsz := _wand_groesse(sz, anc)
-				# Türblatt 1,0 m breit, in der Öffnung
-				if dsz.x > dsz.z:
-					dsz.x = 1.0
-				else:
-					dsz.z = 1.0
-				var along_x: bool = dsz.x > dsz.z
-				# Zarge und Blatt kommen aus dem Modell; das Blatt schwingt am Scharnier (siehe _tuer_scharnier)
-				_door_nodes[anc] = _tuer_scharnier(p, along_x, _tuer_eintrag(anc))
-				# Wand über der Tür bis zur Decke: ohne sie sähe man in den Hohlraum über dem Blatt
-				var sturz_h := WALL_H - (0.1 + DOOR_H + 0.09)
-				# Der Sturz ist so tief wie die Wand, sonst bleibt die Oberkante über der Tür offen
-				var sturz_size := Vector3(dsz.x, sturz_h, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, sturz_h, dsz.z)
-				# Sturz wie ein Wandstück: außen Backstein, innen Putz; die Außenseite kommt aus der Karte
-				var sturz_achse := 2 if along_x else 0
-				var sturz_vorn := _ist_vorderwand_zeile(anc.y)
-				var sturz := _wand_stueck(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), sturz_achse, _aussen_seite(anc, sturz_achse), sturz_vorn)
-				# Der Sturz über einer Tür an der Vorderseite gehört zur Vorderwand und blendet mit aus
-				if sturz_vorn:
-					_zu_vorderwand(sturz)
-					# Krone über dem Sturz, damit die Oberkante auf gleicher Höhe wie die übrige Wand endet
-					var krone_sturz := _box_m(Vector3(sturz_size.x, 0.08, sturz_size.z), p + Vector3(0, WALL_H + 0.04, 0), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
-					_zu_vorderwand([krone_sturz])
-				# Schwelle auf Bodenhöhe: schließt die Öffnung unten, sonst sieht man durch den Spalt unter dem Blatt den Boden
-				var jamb_col := Color(0.12, 0.1, 0.09)
-				var schwelle := Vector3(dsz.x, 0.01, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, 0.01, dsz.z)
-				_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
-			"G", "R", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A":
-				# Möbel ohne Beute wie die Vitrine: Bild in der Blickrichtung der Vorderseite, steht auf der Mitte des Grundrisses
-				_moebel_zeile(r, code)
-			"H":
-				# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
-				var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, BODEN_OBEN + GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
-				# Gebäude mit eigenem Theke-Bild zeigen ein stehendes Möbelbild, der Körper bleibt dann unsichtbar (nur Kollision)
-				if cfg.target.get("typ_fuer_code", {}).has("H"):
-					_moebel_darstellen(_typ_fuer_code("H"), r)
-				else:
-					theke.layers = 1
-					_theke_deckflaeche(p, sz)
-					_theke_front(p, sz)
-			"K":
-				# Kasse als Aufsatz auf der Theke: steht auf der Oberkante der Theke
-				_objekt_hoch(GameData.KASSE_AUFSATZ_BILD, p, GameData.OBJEKT_HOEHE.kasse, _kasse_ablage(r))
-			"C":
-				# Körper auf der Bodenoberkante, wie das Vitrinenbild (_objekt_bild, Fuß BODEN_OBEN)
-				_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, BODEN_OBEN + 0.5, 0))
-				# Beute mit eigenem Bild (Tisch) bleibt in der Vitrinen-Logik: Sicherung und Alarm wie gehabt, sichtbar ist das Bild
-				var beute_auf := _bild_unter_beute(r)
-				if beute_auf != "":
-					var platte := _moebel_grund(r, 0.0, 0.0).get_center()
-					var typ: String = cfg.target.bild_unter[beute_auf]
-					var blick := blick_name(moebel_front(cfg.target, r))
-					_moebel_sprite(typ, blick, platte)
-					var bild: Texture2D = load(GameData.MOEBEL_BILD[typ][blick])
-					_beute_auf_platte(beute_auf, platte, float(bild.get_height()) / GameData.MOEBEL_PX_PRO_M)
-					continue
-				# Die Vorderseite zeigt in den Raum, daher das Bild der Richtung, in die die Front schaut
-				var richtung := blick_name(moebel_front(cfg.target, r))
-				# Glasdeckel als Bild in derselben Schrägansicht wie der Korpus, auf dessen Oberkante. Beim Öffnen verschwindet er (siehe _sync).
-				var anc_c := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
-				var deckel: Array = []
-				if r.slice(0, 4) in cfg.target.get("vitrinen_lang", []):
-					# Lange Vitrine: ein Korpus- und ein Deckelbild über die ganze Länge
-					var mitte := Vector3((x0 + x1) * 0.5, 0.0, (y0 + y1) * 0.5)
-					_objekt_bild(GameData.VITRINE_LANG_KORPUS_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_KORPUS_BILD[richtung]))
-					deckel.append(_deckel_bild(GameData.VITRINE_LANG_DECKEL_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_DECKEL_BILD[richtung])))
-				else:
-					for feld in _felder_je_bild(x0, y0, x1, y1):
-						_objekt_bild(GameData.VITRINE_KORPUS_BILD[richtung], feld, 1.0)
-					for feld in _felder_je_bild(x0, y0, x1, y1):
-						deckel.append(_deckel_bild(GameData.VITRINE_DECKEL_BILD[richtung], feld, 1.0))
-				_case_lids[anc_c] = deckel
-			"S":
-				_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, BODEN_OBEN + 0.8, 0), Color(0.5, 0.5, 0.56))
-				# Das Korpusbild zeigt die geschlossene Tresortür schon. Eine zweite Tür darüber würde doppelt gezeichnet.
-				var anc_s := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
-				_safe_korpus[anc_s] = _objekt_bild(GameData.SAFE_KORPUS_BILD, p, sz.x)
-				# Offene Ansicht: am selben Standort, nur sichtbar, solange der Tresor offen ist
-				var innen := _objekt_bild(GameData.SAFE_OFFEN_BILD, p, sz.x)
-				innen.visible = false
-				_safe_innen[anc_s] = innen
+					felder[Vector2i(fx, fy)] = true
+	return felder
 
-## Farben der Einrichtung (Holz dunkel und hell)
+## Rechteck eines Grundrissfelds in Welt-Einheiten (Sim.SUB Teile pro Feld).
+func _feld_grenzen(r: Array) -> Rect2:
+	var sb := float(Sim.SUB)
+	var x0 := float(r[0]) / sb
+	var y0 := float(r[1]) / sb
+	return Rect2(x0, y0, float(r[2]) / sb - x0, float(r[3]) / sb - y0)
+
+func _mitte3(feld: Rect2) -> Vector3:
+	return Vector3(feld.get_center().x, 0, feld.get_center().y)
+
+func _sz3(feld: Rect2) -> Vector3:
+	return Vector3(feld.size.x, 0.1, feld.size.y)
+
+## Anker eines Objekts: das Feld, in dem die Mitte des Rechtecks liegt.
+func _feld_anker(r: Array) -> Vector2i:
+	return Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))
+
+func _baue_feld(r: Array, treppenfelder: Dictionary, wandzellen: Array) -> void:
+	var feld := _feld_grenzen(r)
+	var p := _mitte3(feld)
+	var sz := _sz3(feld)
+	var code := String(r[4])
+	# Jedes Feld bekommt eine Bodenplatte, auch unter Wänden, Fenstern, Türen, Vitrinen, Safes, Kasse und Treppen.
+	# Sonst sieht man vor einem Fenster und an den Wänden die dunkle Leere durch den Boden.
+	_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _belag_fuer_feld(r, 0.97), false)
+	match code:
+		".":
+			_innenraeume.append([feld.position.x, feld.position.y, feld.end.x, feld.end.y])
+		"W":
+			pass  # Wände werden unten als durchgehende Stücke gebaut (_build_walls)
+		"T":
+			_baue_treppe(r, feld, treppenfelder, wandzellen)
+		"F":
+			_baue_fenster(r, feld)
+		"D":
+			_baue_tuer(r, feld)
+		"G", "R", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A":
+			# Möbel ohne Beute wie die Vitrine: Bild in der Blickrichtung der Vorderseite, steht auf der Mitte des Grundrisses
+			_moebel_zeile(r, code)
+		"H":
+			_baue_theke(r, feld)
+		"K":
+			# Kasse als Aufsatz auf der Theke: steht auf der Oberkante der Theke
+			_objekt_hoch(GameData.KASSE_AUFSATZ_BILD, p, GameData.OBJEKT_HOEHE.kasse, _kasse_ablage(r))
+		"C":
+			_baue_vitrine(r, feld)
+		"S":
+			_baue_tresor(r, feld)
+
+## Treppe: unten steigt sie bis zur nächsten Etage, oben liegt nur das Podest mit dem Abgang.
+## Nur das erste Feld einer Treppe baut sie, es erfasst die ganze Länge.
+func _baue_treppe(r: Array, feld: Rect2, treppenfelder: Dictionary, wandzellen: Array) -> void:
+	var kopf := Vector2i(floori(feld.position.x), floori(feld.position.y))
+	if treppenfelder.has(kopf + Vector2i(0, -1)):
+		return
+	var laenge := 1
+	while treppenfelder.has(kopf + Vector2i(0, laenge)):
+		laenge += 1
+	# Liegt links eine Wand, reicht die Treppe bis an deren Fläche (die Wand steht innerhalb ihres Feldes).
+	var links := feld.position.x - WALL_T if wandzellen.has(Vector2i(kopf.x - 1, kopf.y)) else feld.position.x
+	var treppe_p := Vector3((links + feld.end.x) * 0.5, 0, feld.position.y + laenge * 0.5)
+	if _floor_idx_z(_mitte3(feld).z) == 0:
+		_treppe_steigend(treppe_p, feld.end.x - links, laenge, _abgang_liegt_nordwaerts(treppenfelder, treppe_p), int(r[5]) if r.size() > 5 else 0)
+	else:
+		_treppe_abgang(treppe_p, feld.end.x - links, laenge)
+
+func _baue_fenster(r: Array, feld: Rect2) -> void:
+	var p := _mitte3(feld)
+	var anc_w := _feld_anker(r)
+	var fsz := _wand_groesse(_sz3(feld), anc_w)
+	# Dicke wie die Wand (WAND_DICKE_3D), nicht die sichtbare Wandstärke: sonst ist der Sturz dünner als die Wand
+	if fsz.x > fsz.z:
+		fsz.z = WAND_DICKE_3D
+	else:
+		fsz.x = WAND_DICKE_3D
+	# Die Richtung kommt aus der Wandlage (fsz), nicht aus der Form des Rechtecks: ein Fenster über einem Feld ist quadratisch.
+	var fenster_entlang_x: bool = fsz.x > fsz.z
+	var brust := GameData.FENSTER_BRUSTHOEHE
+	var sturz := GameData.FENSTER_STURZHOEHE
+	# Wand unter der Fensterbank und über dem Sturz, sonst sieht man durch die Öffnung bis zum Boden
+	var fenster_achse := 2 if fenster_entlang_x else 0
+	var fenster_aussen := _aussen_seite(anc_w, fenster_achse)
+	var fenster_vorn := _ist_vorderwand_zeile(anc_w.y)
+	var fenster_wand := _wand_stueck(Vector3(fsz.x, brust, fsz.z), p + Vector3(0, brust * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
+	fenster_wand += _wand_stueck(Vector3(fsz.x, WALL_H - sturz, fsz.z), p + Vector3(0, sturz + (WALL_H - sturz) * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
+	if fenster_vorn:
+		_zu_vorderwand(fenster_wand)
+	# Die Scheibe füllt die ganze Öffnung zwischen Fensterbank und Sturz: sonst sieht man Lücken neben dem Glasmodell
+	var scheibe_h := GameData.FENSTER_STURZHOEHE - GameData.FENSTER_BRUSTHOEHE
+	var scheibe_size := Vector3(fsz.x, scheibe_h, 0.08) if fenster_entlang_x else Vector3(0.08, scheibe_h, fsz.z)
+	var scheibe := _box(scheibe_size, p + Vector3(0, brust + scheibe_h * 0.5, 0), Color(0.6, 0.85, 1.0), 0.05, 0.0, 0.3)
+	(scheibe.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	(scheibe.material_override as StandardMaterial3D).albedo_color.a = 0.25
+	# Fensterflügel mit Glas aus dem Modell; das Glas verschwindet beim Aufbrechen (siehe execution_anzeige)
+	_window_nodes[anc_w] = _fenster_modell(p, fenster_entlang_x, fsz)
+
+func _baue_tuer(r: Array, feld: Rect2) -> void:
+	var p := _mitte3(feld)
+	# Schlüssel wie in der Simulation (door_key): die Mitte des Türrechtecks kann in der Nachbarzelle liegen
+	var anc := sim.door_key(Vector2i(floori((float(r[0]) + float(r[2])) * 0.5), floori((float(r[1]) + float(r[3])) * 0.5)))
+	var dsz := _wand_groesse(_sz3(feld), anc)
+	# Türblatt 1,0 m breit, in der Öffnung
+	if dsz.x > dsz.z:
+		dsz.x = 1.0
+	else:
+		dsz.z = 1.0
+	var along_x: bool = dsz.x > dsz.z
+	# Zarge und Blatt kommen aus dem Modell; das Blatt schwingt am Scharnier (siehe _tuer_scharnier)
+	_door_nodes[anc] = _tuer_scharnier(p, along_x, _tuer_eintrag(anc))
+	# Wand über der Tür bis zur Decke: ohne sie sähe man in den Hohlraum über dem Blatt
+	var sturz_h := WALL_H - (0.1 + DOOR_H + 0.09)
+	# Der Sturz ist so tief wie die Wand, sonst bleibt die Oberkante über der Tür offen
+	var sturz_size := Vector3(dsz.x, sturz_h, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, sturz_h, dsz.z)
+	# Sturz wie ein Wandstück: außen Backstein, innen Putz; die Außenseite kommt aus der Karte
+	var sturz_achse := 2 if along_x else 0
+	var sturz_vorn := _ist_vorderwand_zeile(anc.y)
+	var sturz := _wand_stueck(sturz_size, p + Vector3(0, 0.1 + DOOR_H + 0.09 + sturz_h * 0.5, 0), sturz_achse, _aussen_seite(anc, sturz_achse), sturz_vorn)
+	# Der Sturz über einer Tür an der Vorderseite gehört zur Vorderwand und blendet mit aus
+	if sturz_vorn:
+		_zu_vorderwand(sturz)
+		# Krone über dem Sturz, damit die Oberkante auf gleicher Höhe wie die übrige Wand endet
+		var krone_sturz := _box_m(Vector3(sturz_size.x, 0.08, sturz_size.z), p + Vector3(0, WALL_H + 0.04, 0), _wand_mat(GameData.oberflaeche(cfg.target, "aussen")), false)
+		_zu_vorderwand([krone_sturz])
+	# Schwelle auf Bodenhöhe: schließt die Öffnung unten, sonst sieht man durch den Spalt unter dem Blatt den Boden
+	var jamb_col := Color(0.12, 0.1, 0.09)
+	var schwelle := Vector3(dsz.x, 0.01, WAND_DICKE_3D) if along_x else Vector3(WAND_DICKE_3D, 0.01, dsz.z)
+	_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
+
+func _baue_theke(r: Array, feld: Rect2) -> void:
+	var p := _mitte3(feld)
+	var sz := _sz3(feld)
+	# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
+	var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, BODEN_OBEN + GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
+	# Gebäude mit eigenem Theke-Bild zeigen ein stehendes Möbelbild, der Körper bleibt dann unsichtbar (nur Kollision)
+	if cfg.target.get("typ_fuer_code", {}).has("H"):
+		_moebel_darstellen(_typ_fuer_code("H"), r)
+	else:
+		theke.layers = 1
+		_theke_deckflaeche(p, sz)
+		_theke_front(p, sz)
+
+## Vitrine: Körper auf der Bodenoberkante, dann Tisch mit Beute oder Korpus und Glasdeckel.
+func _baue_vitrine(r: Array, feld: Rect2) -> void:
+	var p := _mitte3(feld)
+	var sz := _sz3(feld)
+	# Körper auf der Bodenoberkante, wie das Vitrinenbild (_objekt_bild, Fuß BODEN_OBEN)
+	_kollisionskasten(Vector3(sz.x, 1.0, sz.z), p + Vector3(0, BODEN_OBEN + 0.5, 0))
+	# Beute mit eigenem Bild (Tisch) bleibt in der Vitrinen-Logik: Sicherung und Alarm wie gehabt, sichtbar ist das Bild
+	if _baue_tisch_mit_beute(r):
+		return
+	_baue_vitrinenbild(r, feld)
+
+## Tisch mit Beute: liefert false, wenn das Möbel keine Beute mit eigenem Bild trägt.
+func _baue_tisch_mit_beute(r: Array) -> bool:
+	var beute_auf := _bild_unter_beute(r)
+	if beute_auf == "":
+		return false
+	var platte := _moebel_grund(r, 0.0, 0.0).get_center()
+	var typ: String = cfg.target.bild_unter[beute_auf]
+	var blick := blick_name(moebel_front(cfg.target, r))
+	_moebel_sprite(typ, blick, platte)
+	var bild: Texture2D = load(GameData.MOEBEL_BILD[typ][blick])
+	_beute_auf_platte(beute_auf, platte, float(bild.get_height()) / GameData.MOEBEL_PX_PRO_M)
+	return true
+
+## Vitrinenbild in der Schrägansicht der Vorderseite. Der Glasdeckel liegt auf dem Korpus und verschwindet beim Öffnen (siehe _sync).
+func _baue_vitrinenbild(r: Array, feld: Rect2) -> void:
+	# Die Vorderseite zeigt in den Raum, daher das Bild der Richtung, in die die Front schaut
+	var richtung := blick_name(moebel_front(cfg.target, r))
+	var deckel: Array = []
+	if r.slice(0, 4) in cfg.target.get("vitrinen_lang", []):
+		# Lange Vitrine: ein Korpus- und ein Deckelbild über die ganze Länge
+		var mitte := _mitte3(feld)
+		_objekt_bild(GameData.VITRINE_LANG_KORPUS_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_KORPUS_BILD[richtung]))
+		deckel.append(_deckel_bild(GameData.VITRINE_LANG_DECKEL_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_DECKEL_BILD[richtung])))
+	else:
+		for teil in _felder_je_bild(feld.position.x, feld.position.y, feld.end.x, feld.end.y):
+			_objekt_bild(GameData.VITRINE_KORPUS_BILD[richtung], teil, 1.0)
+		for teil in _felder_je_bild(feld.position.x, feld.position.y, feld.end.x, feld.end.y):
+			deckel.append(_deckel_bild(GameData.VITRINE_DECKEL_BILD[richtung], teil, 1.0))
+	_case_lids[_feld_anker(r)] = deckel
+
+## Tresor: Körper mit geschlossener Tür im Korpusbild, die offene Ansicht liegt am selben Standort und ist nur sichtbar, wenn er offen ist.
+func _baue_tresor(r: Array, feld: Rect2) -> void:
+	var p := _mitte3(feld)
+	var sz := _sz3(feld)
+	_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, BODEN_OBEN + 0.8, 0), Color(0.5, 0.5, 0.56))
+	# Das Korpusbild zeigt die geschlossene Tresortür schon. Eine zweite Tür darüber würde doppelt gezeichnet.
+	var anc_s := _feld_anker(r)
+	_safe_korpus[anc_s] = _objekt_bild(GameData.SAFE_KORPUS_BILD, p, sz.x)
+	var innen := _objekt_bild(GameData.SAFE_OFFEN_BILD, p, sz.x)
+	innen.visible = false
+	_safe_innen[anc_s] = innen
 
 ## Richtungen (Felder), in denen eine Wand an das Möbelstück grenzt. Außerhalb des Grundrisses zählt als Wand.
 static func moebel_wand_seiten(target: Dictionary, r: Array) -> Array:
@@ -946,10 +1035,6 @@ func _theke_deckflaeche(p: Vector3, sz: Vector3) -> void:
 	mi.position = Vector3(p.x, GameData.OBJEKT_HOEHE.H + 0.005, p.z)
 	add_child(mi)
 
-## Mitte eines Rechtecks in Unterfeldern (Raster des Grundrisses)
-func _mitte_sub(r: Array) -> Vector2i:
-	return Vector2i(int((float(r[0]) + float(r[2])) * 0.5), int((float(r[1]) + float(r[3])) * 0.5))
-
 func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -> Sprite3D:
 	var bild: Texture2D = load(pfad)
 	var sp := Sprite3D.new()
@@ -1099,7 +1184,7 @@ func _build_walls(spec: Dictionary) -> void:
 		var an_vorn: bool = _ist_vorderwand_arm(r, waagerecht)
 		var teile := _wand_stueck(Vector3(w, WALL_H, d), Vector3(c.x, WALL_H * 0.5, c.y), 2 if waagerecht else 0, aus, an_vorn)
 		# Wandkrone in Ziegel: von oben und aus dem Schrägwinkel ist die Wand als Wand erkennbar
-		var krone := _box_m(Vector3(w, 0.08, d), Vector3(c.x, WALL_H + 0.04, c.y), _wand_mat(GameData.oberflaeche(cfg.target, "aussen", "ziegel")), false)
+		var krone := _box_m(Vector3(w, 0.08, d), Vector3(c.x, WALL_H + 0.04, c.y), _wand_mat(GameData.oberflaeche(cfg.target, "aussen")), false)
 		if an_vorn:
 			# Vorderwand samt Krone: die obere Fläche ist von oben sichtbar und muss mit ausblenden
 			_zu_vorderwand(teile)
@@ -1364,7 +1449,7 @@ func _boden_mat(tone: float) -> StandardMaterial3D:
 	return _belag_mat("boden", tone)
 
 func _belag_mat(art: String, tone: float) -> StandardMaterial3D:
-	var bodenart := GameData.oberflaeche(cfg.target, "boden", "parkett")
+	var bodenart := GameData.oberflaeche(cfg.target, "boden")
 	var belag := GameData.oberflaeche(cfg.target, art, bodenart)
 	var key := "belag_%s_%.2f" % [belag, tone]
 	if _wand_cache.has(key):

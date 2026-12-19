@@ -216,100 +216,119 @@ func _draw_fine(spec: Dictionary) -> void:
 	var balken := _wand_zeichenbalken(spec)
 	var lines := _wand_linien(spec)
 	for r in spec.paint:
-		var rect := _frect(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
-		match String(r[4]):
-			".":
-				_tile(rect, GameData.oberflaeche(target, "boden", "parkett"), 0, 0)
-			"W":
-				# Die Wand füllt das ganze Feld (1 m). Der helle Balken kommt danach aus _wand_zeichenbalken.
-				draw_rect(rect, WALL_KORPER)
-			"F":
-				# Fenster: intakt, oder zerbrochen wenn die Scheibe offen ist
-				var anc_w := _anker(r)
-				_tex_in(oeffnungs_streifen(rect, lines), _zustand("fenster_zerbrochen" if _is_open(anc_w.x, anc_w.y) else "fenster_intakt"))
-			"D":
-				# Tür: zu oder offen, je nach Zustand der Tür
-				var anc := _anker(r)
-				var stamm: String = GameData.TUER_ZUSTAND_2D.get(_tuer_id_at(anc), "tuer")
-				_tex_in(oeffnungs_streifen(rect, lines), _zustand(stamm + ("_offen" if _is_open(anc.x, anc.y) else "_zu")))
-			"T":
-				# Treppe: Stufen als Striche, deutlich vom Boden abgesetzt
-				draw_rect(rect, Color(0.42, 0.34, 0.24))
-				for k in range(1, 5):
-					var sy := rect.position.y + rect.size.y * float(k) / 5.0
-					draw_line(Vector2(rect.position.x + 2.0, sy), Vector2(rect.end.x - 2.0, sy), Color(0.95, 0.85, 0.6), maxf(1.0, _cell * 0.05))
-				draw_rect(rect, GOLD, false, 1.0)
-			"C":
-				# Vitrine: Deckel zu oder offen
-				var anc_c := _anker(r)
-				_tex_in(rect, _zustand("vitrine_offen" if _obj_offen(anc_c) else "vitrine_zu"))
-			"H":
-				# Tresen: dunkles Holz, damit er nicht wie eine Vitrine oder ein Durchgang wirkt
-				draw_rect(rect, Color(0.36, 0.22, 0.13))
-				draw_rect(rect, Color(0.5, 0.33, 0.2), false, 2.0)
-			"G":
-				# Glasschrank: dunkles Holz mit heller Glasfläche, damit er nicht wie eine Vitrine mit Deckel wirkt
-				draw_rect(rect, Color(0.42, 0.28, 0.17))
-				draw_rect(rect.grow(-rect.size.x * 0.12), Color(0.7, 0.82, 0.86))
-				draw_rect(rect, GOLD, false, 1.0)
-			"R":
-				# Regal ohne Beute: dunkles Holz mit zwei Böden
-				draw_rect(rect, Color(0.42, 0.28, 0.17))
-				for k in range(1, 3):
-					var ry := rect.position.y + rect.size.y * float(k) / 3.0
-					draw_line(Vector2(rect.position.x + 2.0, ry), Vector2(rect.end.x - 2.0, ry), Color(0.55, 0.4, 0.26), maxf(1.0, _cell * 0.05))
-				draw_rect(rect, GOLD, false, 1.0)
-			"Z":
-				# Zeitungsständer: grauer Ständer mit Zeitungen
-				draw_rect(rect, Color(0.6, 0.14, 0.1))
-				draw_rect(rect.grow(-rect.size.x * 0.18), Color(0.98, 0.97, 0.92))
-				draw_rect(rect, GOLD, false, 1.0)
-			"P":
-				# Schreibtisch ohne Beute: helle Platte
-				draw_rect(rect, Color(0.55, 0.4, 0.26))
-				draw_rect(rect.grow(-rect.size.x * 0.12), Color(0.62, 0.46, 0.3))
-				draw_rect(rect, GOLD, false, 1.0)
-			"E":
-				# Sessel: rotbraunes Polster mit hellerer Sitzfläche
-				draw_rect(rect, Color(0.55, 0.22, 0.22))
-				draw_rect(rect.grow(-rect.size.x * 0.2), Color(0.7, 0.35, 0.35))
-				draw_rect(rect, GOLD, false, 1.0)
-			"U":
-				# Stuhl: kleiner Holzsitz, damit er nicht wie ein Tisch wirkt
-				draw_rect(rect.grow(-rect.size.x * 0.25), Color(0.5, 0.35, 0.22))
-				draw_rect(rect.grow(-rect.size.x * 0.25), GOLD, false, 1.0)
-			"L":
-				# Tisch: helle Holzplatte
-				draw_rect(rect, Color(0.55, 0.4, 0.26))
-				draw_rect(rect.grow(-rect.size.x * 0.12), Color(0.62, 0.46, 0.3))
-				draw_rect(rect, GOLD, false, 1.0)
-			"M":
-				# Rundtisch: runde Platte
-				draw_circle(rect.get_center(), rect.size.x * 0.45, Color(0.55, 0.4, 0.26))
-				draw_arc(rect.get_center(), rect.size.x * 0.45, 0.0, TAU, 32, GOLD, 1.0)
-			"N":
-				# Pflanze: grüner Busch in der Feldmitte
-				draw_circle(rect.get_center(), rect.size.x * 0.32, Color(0.25, 0.5, 0.25))
-				draw_arc(rect.get_center(), rect.size.x * 0.32, 0.0, TAU, 32, GOLD, 1.0)
-			"V", "X", "Y", "A":
-				# Poly-Haven-Varianten: wie die Möbel daneben, aber mit hellem Rand, damit man sie unterscheidet
-				draw_rect(rect.grow(-rect.size.x * 0.1), Color(0.5, 0.5, 0.55))
-				draw_rect(rect.grow(-rect.size.x * 0.1), Color(0.9, 0.9, 0.95), false, 2.0)
-			"S":
-				# Safe: Tür zu oder offen
-				var anc_s := _anker(r)
-				_tex_in(rect, _zustand("safe_offen" if _obj_offen(anc_s) else "safe_zu"))
-			"K":
-				# Kassengerät, 0,45 m, auf dem Tresen
-				var kc := rect.get_center()
-				var ks := 0.45 * sqrt(_cw * _ch)
-				draw_rect(Rect2(kc - Vector2(ks, ks) * 0.5, Vector2(ks, ks)), Color(0.85, 0.2, 0.2))
+		_zeichne_feld(r, _frect(float(r[0]), float(r[1]), float(r[2]), float(r[3])), lines)
 	# Wände zuletzt: erst alle Umrisse, dann alle Flächen, damit Stücke ohne Naht zusammenstoßen
 	_draw_deko()
 	for b in balken:
 		draw_rect(b.grow(1.0), Color(0.08, 0.09, 0.14))
 	for b in balken:
 		draw_rect(b, WALL_TOP)
+
+# Ein Feld des Grundrisses nach seinem Code: Boden, Öffnungen, Vitrinen und Safes, sonst Einrichtung.
+func _zeichne_feld(r: Array, rect: Rect2, lines) -> void:
+	match String(r[4]):
+		".":
+			_tile(rect, GameData.oberflaeche(target, "boden"), 0, 0)
+		"W":
+			# Die Wand füllt das ganze Feld (1 m). Der helle Balken kommt danach aus _wand_zeichenbalken.
+			draw_rect(rect, WALL_KORPER)
+		"F":
+			_zeichne_fenster(r, rect, lines)
+		"D":
+			_zeichne_tuer(r, rect, lines)
+		"T":
+			_zeichne_treppe(rect)
+		"C":
+			# Vitrine: Deckel zu oder offen
+			_tex_in(rect, _zustand("vitrine_offen" if _obj_offen(_anker(r)) else "vitrine_zu"))
+		"S":
+			# Safe: Tür zu oder offen
+			_tex_in(rect, _zustand("safe_offen" if _obj_offen(_anker(r)) else "safe_zu"))
+		"K":
+			_zeichne_kasse(rect)
+		_:
+			_zeichne_einrichtung(String(r[4]), rect)
+
+# Fenster: intakt, oder zerbrochen wenn die Scheibe offen ist
+func _zeichne_fenster(r: Array, rect: Rect2, lines) -> void:
+	var anc_w := _anker(r)
+	_tex_in(oeffnungs_streifen(rect, lines), _zustand("fenster_zerbrochen" if _is_open(anc_w.x, anc_w.y) else "fenster_intakt"))
+
+# Tür: zu oder offen, je nach Zustand der Tür
+func _zeichne_tuer(r: Array, rect: Rect2, lines) -> void:
+	var anc := _anker(r)
+	var stamm: String = GameData.TUER_ZUSTAND_2D.get(_tuer_id_at(anc), "tuer")
+	_tex_in(oeffnungs_streifen(rect, lines), _zustand(stamm + ("_offen" if _is_open(anc.x, anc.y) else "_zu")))
+
+# Treppe: Stufen als Striche, deutlich vom Boden abgesetzt
+func _zeichne_treppe(rect: Rect2) -> void:
+	draw_rect(rect, Color(0.42, 0.34, 0.24))
+	for k in range(1, 5):
+		var sy := rect.position.y + rect.size.y * float(k) / 5.0
+		draw_line(Vector2(rect.position.x + 2.0, sy), Vector2(rect.end.x - 2.0, sy), Color(0.95, 0.85, 0.6), maxf(1.0, _cell * 0.05))
+	draw_rect(rect, GOLD, false, 1.0)
+
+# Kassengerät, 0,45 m, auf dem Tresen
+func _zeichne_kasse(rect: Rect2) -> void:
+	var kc := rect.get_center()
+	var ks := 0.45 * sqrt(_cw * _ch)
+	draw_rect(Rect2(kc - Vector2(ks, ks) * 0.5, Vector2(ks, ks)), Color(0.85, 0.2, 0.2))
+
+# Einrichtung ohne Öffnung: Tresen, Schränke, Möbel und Poly-Haven-Varianten
+func _zeichne_einrichtung(code: String, rect: Rect2) -> void:
+	match code:
+		"H":
+			# Tresen: dunkles Holz, damit er nicht wie eine Vitrine oder ein Durchgang wirkt
+			draw_rect(rect, Color(0.36, 0.22, 0.13))
+			draw_rect(rect, Color(0.5, 0.33, 0.2), false, 2.0)
+		"G":
+			# Glasschrank: dunkles Holz mit heller Glasfläche, damit er nicht wie eine Vitrine mit Deckel wirkt
+			draw_rect(rect, Color(0.42, 0.28, 0.17))
+			draw_rect(rect.grow(-rect.size.x * 0.12), Color(0.7, 0.82, 0.86))
+			draw_rect(rect, GOLD, false, 1.0)
+		"R":
+			# Regal ohne Beute: dunkles Holz mit zwei Böden
+			draw_rect(rect, Color(0.42, 0.28, 0.17))
+			for k in range(1, 3):
+				var ry := rect.position.y + rect.size.y * float(k) / 3.0
+				draw_line(Vector2(rect.position.x + 2.0, ry), Vector2(rect.end.x - 2.0, ry), Color(0.55, 0.4, 0.26), maxf(1.0, _cell * 0.05))
+			draw_rect(rect, GOLD, false, 1.0)
+		"Z":
+			# Zeitungsständer: grauer Ständer mit Zeitungen
+			draw_rect(rect, Color(0.6, 0.14, 0.1))
+			draw_rect(rect.grow(-rect.size.x * 0.18), Color(0.98, 0.97, 0.92))
+			draw_rect(rect, GOLD, false, 1.0)
+		"P":
+			# Schreibtisch ohne Beute: helle Platte
+			draw_rect(rect, Color(0.55, 0.4, 0.26))
+			draw_rect(rect.grow(-rect.size.x * 0.12), Color(0.62, 0.46, 0.3))
+			draw_rect(rect, GOLD, false, 1.0)
+		"E":
+			# Sessel: rotbraunes Polster mit hellerer Sitzfläche
+			draw_rect(rect, Color(0.55, 0.22, 0.22))
+			draw_rect(rect.grow(-rect.size.x * 0.2), Color(0.7, 0.35, 0.35))
+			draw_rect(rect, GOLD, false, 1.0)
+		"U":
+			# Stuhl: kleiner Holzsitz, damit er nicht wie ein Tisch wirkt
+			draw_rect(rect.grow(-rect.size.x * 0.25), Color(0.5, 0.35, 0.22))
+			draw_rect(rect.grow(-rect.size.x * 0.25), GOLD, false, 1.0)
+		"L":
+			# Tisch: helle Holzplatte
+			draw_rect(rect, Color(0.55, 0.4, 0.26))
+			draw_rect(rect.grow(-rect.size.x * 0.12), Color(0.62, 0.46, 0.3))
+			draw_rect(rect, GOLD, false, 1.0)
+		"M":
+			# Rundtisch: runde Platte
+			draw_circle(rect.get_center(), rect.size.x * 0.45, Color(0.55, 0.4, 0.26))
+			draw_arc(rect.get_center(), rect.size.x * 0.45, 0.0, TAU, 32, GOLD, 1.0)
+		"N":
+			# Pflanze: grüner Busch in der Feldmitte
+			draw_circle(rect.get_center(), rect.size.x * 0.32, Color(0.25, 0.5, 0.25))
+			draw_arc(rect.get_center(), rect.size.x * 0.32, 0.0, TAU, 32, GOLD, 1.0)
+		"V", "X", "Y", "A":
+			# Poly-Haven-Varianten: wie die Möbel daneben, aber mit hellem Rand, damit man sie unterscheidet
+			draw_rect(rect.grow(-rect.size.x * 0.1), Color(0.5, 0.5, 0.55))
+			draw_rect(rect.grow(-rect.size.x * 0.1), Color(0.9, 0.9, 0.95), false, 2.0)
 
 ## Farben der Einrichtung im Grundriss, nach Art des Stücks
 const DEKO_FARBE := {"tisch": Color(0.55, 0.37, 0.2), "stuhl": Color(0.45, 0.27, 0.14),"pflanze": Color(0.2, 0.55, 0.25), "rundtisch": Color(0.55, 0.37, 0.2), "sessel": Color(0.45, 0.12, 0.14), "bild":Color(0.85, 0.7, 0.35), "regal": Color(0.4, 0.28, 0.16)}
@@ -456,21 +475,55 @@ func _draw() -> void:
 	if target.is_empty():
 		return
 	_layout()
+	var rows: Array = target.map
+	var frame := Rect2(_origin, Vector2(String(rows[0]).length() * _cw, rows.size() * _ch))
+	var fine: Dictionary = Sim.fine_spec(target) if target.has("fine") else {}
+	_zeichne_hintergrund()
+	_zeichne_schatten(rows, fine)
+	_zeichne_untergrund(rows, fine)
+	if not fine.is_empty():
+		_draw_fine(fine)
+	_zeichne_tueren(rows, fine)
+	_zeichne_raumnamen()
+	# Außenrahmen
+	draw_rect(frame, Color(0.9, 0.85, 0.7, 0.18), false, 2.0)
+
+	_zeichne_wachen()
+	_zeichne_sensoren()
+	_draw_alarm()
+	# Fluchtwagen am Ausgang: alle Einbrecherinnen starten hier und steigen hier wieder ein
+	if target.points.has("fluchtwagen"):
+		_draw_car(Sim._v2i(target.points["fluchtwagen"]))
+	_zeichne_beute()
+	_zeichne_wege()
+	_zeichne_schritt_markierung()
+	_zeichne_personen()
+	if not _frame.is_empty():
+		_draw_dynamic()
+
+
+## Hintergrundbild, füllt die Fläche und ist etwas abgedunkelt.
+func _zeichne_hintergrund() -> void:
 	if backdrop != null:
 		# Bild füllt die Fläche (gleichmäßig skaliert, Mitte sichtbar), etwas abgedunkelt
 		var ts := backdrop.get_size()
 		var k := maxf(size.x / ts.x, size.y / ts.y)
 		var sz := ts * k
 		draw_texture_rect(backdrop, Rect2((size - sz) * 0.5, sz), false, Color(backdrop_alpha, backdrop_alpha, backdrop_alpha + 0.05))
-	var rows: Array = target.map
-	var frame := Rect2(_origin, Vector2(String(rows[0]).length() * _cw, rows.size() * _ch))
-	var fine: Dictionary = Sim.fine_spec(target) if target.has("fine") else {}
+
+
+## Schatten des Gebäudes auf dem Rasen.
+func _zeichne_schatten(rows: Array, fine: Dictionary) -> void:
 	# Schatten des Gebäudes auf dem Rasen (mit feinem Grundriss entfällt er, die Wände sind dünn)
 	for y in range(rows.size()):
 		var row: String = rows[y]
 		for x in range(row.length()):
 			if fine.is_empty() and (row.substr(x, 1) == "W" or row.substr(x, 1) == "F"):
 				draw_rect(Rect2(_rect(x, y).position + Vector2(_cw * 0.1, _ch * 0.16), Vector2(_cw, _ch)), Color(0, 0, 0, 0.28))
+
+
+## Boden, Wände, Fenster und Außenbereich je Feld.
+func _zeichne_untergrund(rows: Array, fine: Dictionary) -> void:
 	# Untergrund
 	for y in range(rows.size()):
 		var row2: String = rows[y]
@@ -481,12 +534,12 @@ func _draw() -> void:
 				continue
 			match t:
 				"F":
-					_tile(r, GameData.oberflaeche(target, "wand", "mauer"), x, y)
+					_tile(r, GameData.oberflaeche(target, "wand"), x, y)
 					_tile(r.grow(-_cell * 0.14), "fenster", x, y)
 					draw_line(r.position + Vector2(_cell * 0.5, _cell * 0.14), r.position + Vector2(_cell * 0.5, _cell * 0.86), Color(0.2, 0.25, 0.35, 0.8), 1.0)
 					draw_rect(r.grow(-_cell * 0.14), Color(0.8, 0.92, 1.0, 0.8), false, 1.0)
 				"W":
-					_tile(r, GameData.oberflaeche(target, "wand", "mauer"), x, y)
+					_tile(r, GameData.oberflaeche(target, "wand"), x, y)
 					draw_rect(Rect2(r.position, Vector2(r.size.x, maxf(2.0, _cell * 0.12))), WALL_TOP)
 					draw_rect(Rect2(r.position + Vector2(0, r.size.y - _cell * 0.1), Vector2(r.size.x, _cell * 0.1)), WALL_SHADOW)
 				"o":
@@ -499,13 +552,15 @@ func _draw() -> void:
 				"D":
 					draw_rect(r, FLOOR_A)
 				_:
-					_tile(r, GameData.oberflaeche(target, "boden", "parkett"), x, y)
+					_tile(r, GameData.oberflaeche(target, "boden"), x, y)
 					# Dielen: horizontale Fugen in unregelmäßigem Abstand
 					var k := _hash(x, y)
 					draw_line(r.position + Vector2(0, _ch * (0.33 + k * 0.1)), r.position + Vector2(_cw, _ch * (0.33 + k * 0.1)), PLANK, 1.0)
 					draw_line(r.position + Vector2(0, _ch * (0.72 - k * 0.12)), r.position + Vector2(_cw, _ch * (0.72 - k * 0.12)), PLANK, 1.0)
-	if not fine.is_empty():
-		_draw_fine(fine)
+
+
+## Türen mit Schwung und Griff.
+func _zeichne_tueren(rows: Array, fine: Dictionary) -> void:
 	# Türen mit Schwung und Griff (mit feinem Grundriss sind sie oben gezeichnet)
 	for y in range(rows.size()):
 		var row3: String = rows[y]
@@ -518,6 +573,10 @@ func _draw() -> void:
 				draw_rect(Rect2(_rect(x, y).position + Vector2(_cell * 0.1, _cell * 0.25), Vector2(_cell * 0.8, _cell * 0.5)), DOOR)
 				draw_circle(c + Vector2(_cell * 0.22, 0), _cell * 0.07, GOLD)
 				draw_arc(c, _cell * 0.5, 0, PI * 0.5, 12, Color(0.55, 0.36, 0.2, 0.35), 1.0)
+
+
+## Raumnamen im Grundriss.
+func _zeichne_raumnamen() -> void:
 	# Raumnamen
 	for room in target.get("rooms", []):
 		var p := _c(room.pos)
@@ -526,9 +585,10 @@ func _draw() -> void:
 		var sz := ThemeDB.fallback_font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		draw_string(ThemeDB.fallback_font, p + Vector2(-sz.x * 0.5 + 1, fs * 0.35 + 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.05, 0.04, 0.03, 0.7))
 		draw_string(ThemeDB.fallback_font, p + Vector2(-sz.x * 0.5, fs * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.98, 0.9, 0.7, 0.9))
-	# Außenrahmen
-	draw_rect(frame, Color(0.9, 0.85, 0.7, 0.18), false, 2.0)
 
+
+## Wachen: Sichtradius und Routen (ab Ermittlungsstand 1).
+func _zeichne_wachen() -> void:
 	# Wachen: Sichtradius und Routen (ab Ermittlungsstand 1)
 	for g in (target.guards if _frame.is_empty() else []):
 		var start := _c(g.start)
@@ -546,6 +606,9 @@ func _draw() -> void:
 			draw_circle(start, _cell * 0.36, Color(0.42, 0.44, 0.5))
 			_text_center(start, "?", Color.WHITE, _cell * 0.45)
 
+
+## Sensoren und Alarmpanel.
+func _zeichne_sensoren() -> void:
 	# Sensoren und Alarmpanel
 	if intel >= 2:
 		for s in target.sensors:
@@ -562,11 +625,9 @@ func _draw() -> void:
 		for s in target.sensors:
 			draw_rect(Rect2(_c(s.pos) - Vector2(_cell * 0.12, _cell * 0.12), Vector2(_cell * 0.24, _cell * 0.24)), Color(0.4, 0.45, 0.5))
 
-	# Alarmanlage: gesicherte Objekte und Verbindungen zum Panel (Hover)
-	_draw_alarm()
-	# Fluchtwagen am Ausgang: alle Einbrecherinnen starten hier und steigen hier wieder ein
-	if target.points.has("fluchtwagen"):
-		_draw_car(Sim._v2i(target.points["fluchtwagen"]))
+
+## Beute mit Leuchten und Wertschild.
+func _zeichne_beute() -> void:
 	# Beute mit Leuchten
 	for l in target.loot:
 		# Dekoration: wie eine Vitrine im Grundriss (Kachel), ohne Wert und Goldring
@@ -605,6 +666,9 @@ func _draw() -> void:
 			draw_string(font_for_label(), vb.position + Vector2(4, fs + 1), val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.85, 0.55))
 		_draw_lock_marker(Sim._v2i(l.pos))
 
+
+## Geplante Wege je Person mit Haltepunkten.
+func _zeichne_wege() -> void:
 	# Geplante Wege je Person. Jede Person bekommt einen kleinen seitlichen Versatz, damit sich Wege an
 	# Engstellen (Tür, Tresen) nicht überdecken. Haltepunkte und Objekt-Aktionen sind anklickbar (Hover).
 	_waypoints.clear()
@@ -657,12 +721,18 @@ func _draw() -> void:
 			_text_center(q, str(n), Color(0.05, 0.05, 0.08), _cell * 0.4)
 			n += 1
 
+
+## Der gewählte Schritt bekommt einen Ring.
+func _zeichne_schritt_markierung() -> void:
 	# Der gewählte Schritt (aus Zeitleiste oder Marke) bekommt einen Ring, auch wenn er ohne Zahl ist
 	if not marked_step.is_empty():
 		for w in _waypoints:
 			if w.id == marked_step.id and int(w.i) == int(marked_step.i):
 				draw_arc(w.pos, _cell * 0.5, 0, TAU, 24, Color(0.98, 0.85, 0.35), 3.0)
 
+
+## Personen auf Startpositionen. Die gewählte Person kommt zuletzt.
+func _zeichne_personen() -> void:
 	# Personen auf Startpositionen. Die gewählte Person kommt zuletzt, damit sie auf einem gemeinsamen Feld vorne steht.
 	var reihenfolge := range(team.size())
 	reihenfolge.sort_custom(func(a, b): return team[a].id == selected_id and team[b].id != selected_id)
@@ -675,8 +745,6 @@ func _draw() -> void:
 			draw_arc(pc, _cell * 0.6, 0, TAU, 24, Color(0.98, 0.85, 0.35), 3.0)
 		_draw_sprite(pc, "crew_%s" % c.id, false, Vector2(0, 1))
 		_number_badge(pc, i + 1, COLORS.get(c.id, Color.WHITE))
-	if not _frame.is_empty():
-		_draw_dynamic()
 
 ## Alarmanlage zeichnen: aktiv = Alarmzeichen an den Objekten, aus = keine Zeichen mehr.
 ## Beim Darüberfahren über das Panel: Verbindungen zu den Objekten (aktiv: durchgezogen, aus: gestrichelt).
@@ -832,8 +900,18 @@ func _dashed(a: Vector2, b: Vector2, col: Color, width := 2.0) -> void:
 
 func _draw_dynamic() -> void:
 	var font := ThemeDB.fallback_font
+	_zeichne_geraeusche()
+	for g in target.guards:
+		_zeichne_wache_sicht(g, font)
+	_zeichne_dyn_personen()
+	_draw_floors()
+	_draw_dim_floors()
+	_draw_treppen_hinweis()
+	_zeichne_alarm_rahmen(font)
+
+# Geräuschwellen: wachsende Ringe, die schnell verblassen
+func _zeichne_geraeusche() -> void:
 	var t: float = _frame.t
-	# Geräuschwellen: wachsende Ringe, die schnell verblassen
 	for n in _noise:
 		var age: float = t - float(n.t)
 		if age < 0.0 or age > 2.5:
@@ -841,33 +919,36 @@ func _draw_dynamic() -> void:
 		var r := _cell * (0.6 + age * 3.0)
 		var a := 0.5 * (1.0 - age / 2.5)
 		draw_arc(_pos_of(n.x, n.y), r, 0, TAU, 40, Color(0.95, 0.95, 1.0, a), 2.0)
-	# Wachen mit Sichtkegel, Verdachtsring und Sichtlinien
-	for g in target.guards:
-		var data: Array = _frame.guards.get(g.id, [])
-		if data.is_empty() or data[2] == "IDLE" or intel < 1:
-			continue
-		var gp := _pos_of(data[0], data[1])
-		var st: String = data[2]
-		var col: Color = STATE_COL.get(st, Color.WHITE)
-		var facing := Vector2(data[5], data[6]) if data.size() > 6 else Vector2(1, 0)
-		var cone := _cone(Vector2(data[0], data[1]), facing, float(g.vision))
-		draw_colored_polygon(cone, Color(col, 0.16))
-		var outline := cone.duplicate()
-		outline.append(cone[0])
-		draw_polyline(outline, Color(col, 0.7), 1.5)
-		var susp := clampf(float(data[3]) / 100.0, 0.0, 1.0)
-		if susp > 0.0:
-			draw_arc(gp, _cell * 0.62, -PI * 0.5, -PI * 0.5 + TAU * susp, 36, col, 3.0)
-		draw_circle(gp + Vector2(1, 2), _cell * 0.4, Color(0, 0, 0, 0.35))
-		draw_circle(gp, _cell * 0.4, Color(0.12, 0.12, 0.16))
-		draw_arc(gp, _cell * 0.4, 0, TAU, 24, col, 2.0)
-		draw_circle(gp, _cell * 0.2, col)
-		var label: String = _state_label(st)
-		var fs := maxi(9, int(_cell * 0.36))
-		var sz := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		draw_rect(Rect2(gp + Vector2(-sz.x * 0.5 - 3, _cell * 0.5), Vector2(sz.x + 6, fs + 4)), Color(0.05, 0.05, 0.08, 0.8))
-		draw_string(font, gp + Vector2(-sz.x * 0.5, _cell * 0.5 + fs + 0.5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
-	# Personen: Sichtlinie, wenn gesehen; Farbring bei Entdeckung
+
+# Wache mit Sichtkegel, Verdachtsring und Namensschild
+func _zeichne_wache_sicht(g: Dictionary, font: Font) -> void:
+	var data: Array = _frame.guards.get(g.id, [])
+	if data.is_empty() or data[2] == "IDLE" or intel < 1:
+		return
+	var gp := _pos_of(data[0], data[1])
+	var st: String = data[2]
+	var col: Color = STATE_COL.get(st, Color.WHITE)
+	var facing := Vector2(data[5], data[6]) if data.size() > 6 else Vector2(1, 0)
+	var cone := _cone(Vector2(data[0], data[1]), facing, float(g.vision))
+	draw_colored_polygon(cone, Color(col, 0.16))
+	var outline := cone.duplicate()
+	outline.append(cone[0])
+	draw_polyline(outline, Color(col, 0.7), 1.5)
+	var susp := clampf(float(data[3]) / 100.0, 0.0, 1.0)
+	if susp > 0.0:
+		draw_arc(gp, _cell * 0.62, -PI * 0.5, -PI * 0.5 + TAU * susp, 36, col, 3.0)
+	draw_circle(gp + Vector2(1, 2), _cell * 0.4, Color(0, 0, 0, 0.35))
+	draw_circle(gp, _cell * 0.4, Color(0.12, 0.12, 0.16))
+	draw_arc(gp, _cell * 0.4, 0, TAU, 24, col, 2.0)
+	draw_circle(gp, _cell * 0.2, col)
+	var label: String = _state_label(st)
+	var fs := maxi(9, int(_cell * 0.36))
+	var sz := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	draw_rect(Rect2(gp + Vector2(-sz.x * 0.5 - 3, _cell * 0.5), Vector2(sz.x + 6, fs + 4)), Color(0.05, 0.05, 0.08, 0.8))
+	draw_string(font, gp + Vector2(-sz.x * 0.5, _cell * 0.5 + fs + 0.5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+# Personen: Sichtlinie zu den Wachen, die sie sehen, Farbring bei Entdeckung
+func _zeichne_dyn_personen() -> void:
 	for i in range(team.size()):
 		var c: Dictionary = team[i]
 		var cdata: Array = _frame.crew.get(c.id, [])
@@ -891,18 +972,18 @@ func _draw_dynamic() -> void:
 			_text_center(cp + Vector2(0, -_cell * 1.3), Texte.t("sim.wartet_schild") % String(c.name).split(" ")[0], col2, _cell * 0.3)
 		_number_badge(cp, i + 1, col2)
 		_draw_etage_kuerzel(cp, cdata, col2)
-	_draw_floors()
-	_draw_dim_floors()
-	_draw_treppen_hinweis()
-	# Alarmzustand: roter Rahmen und Countdown
-	if _frame.get("alarm", false):
-		var frame := Rect2(_origin, Vector2(String(target.map[0]).length() * _cw, target.map.size() * _ch))
-		draw_rect(frame, Color(1.0, 0.25, 0.25, 0.7), false, 3.0)
-		var cd: float = _frame.get("cd", -1.0)
-		if cd >= 0.0:
-			var txt := Texte.t("grid.polizei_in") % int(ceil(cd))
-			draw_rect(Rect2(frame.position + Vector2(6, 6), Vector2(150, 22)), Color(0.35, 0.05, 0.05, 0.9))
-			draw_string(font, frame.position + Vector2(12, 22), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.85, 0.8))
+
+# Alarmzustand: roter Rahmen und Countdown
+func _zeichne_alarm_rahmen(font: Font) -> void:
+	if not _frame.get("alarm", false):
+		return
+	var frame := Rect2(_origin, Vector2(String(target.map[0]).length() * _cw, target.map.size() * _ch))
+	draw_rect(frame, Color(1.0, 0.25, 0.25, 0.7), false, 3.0)
+	var cd: float = _frame.get("cd", -1.0)
+	if cd >= 0.0:
+		var txt := Texte.t("grid.polizei_in") % int(ceil(cd))
+		draw_rect(Rect2(frame.position + Vector2(6, 6), Vector2(150, 22)), Color(0.35, 0.05, 0.05, 0.9))
+		draw_string(font, frame.position + Vector2(12, 22), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.85, 0.8))
 
 func _cone(origin: Vector2, facing: Vector2, vis: float) -> PackedVector2Array:
 	## Sichtkegel in Blickrichtung. Jeder Strahl endet an der ersten Sperre,

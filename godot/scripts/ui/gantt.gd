@@ -141,10 +141,16 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var top := _top()
 	var bottom := top + _rh() * maxi(crew.size(), 1)
-	# Hintergrund der Spur
-	draw_rect(Rect2(_label_w(), top, _track_w(), bottom - top), Color(0.05, 0.08, 0.14, 0.9))
+	_draw_spur(top, bottom)
+	_draw_zeitlineal(top, bottom, font)
+	_draw_milestones()
+	_draw_zeilen(top, font)
+	_draw_alarmmarke(top, bottom, font)
+	_draw_abspielmarke(bottom, font)
 
-	# Polizei-Phase nach dem Alarm
+# Hintergrund der Spur, dahinter die Polizei-Phase nach dem Alarm (schraffiert)
+func _draw_spur(top: float, bottom: float) -> void:
+	draw_rect(Rect2(_label_w(), top, _track_w(), bottom - top), Color(0.05, 0.08, 0.14, 0.9))
 	if alarm_time >= 0.0:
 		var x0 := _x(alarm_time)
 		draw_rect(Rect2(x0, top, size.x - x0, bottom - top), Color(ALARM, 0.07))
@@ -154,7 +160,8 @@ func _draw() -> void:
 			draw_line(Vector2(x, top), Vector2(x + 6, bottom), pattern, 1.0)
 			x += 10.0
 
-	# Zeitlineal: Sekundenstriche, Minutenbeschriftung
+# Zeitlineal: Sekundenstriche, Minutenbeschriftung
+func _draw_zeitlineal(top: float, bottom: float, font: Font) -> void:
 	var t: float = 0.0
 	while t <= max_time + 0.1:
 		var x2 := _x(t)
@@ -166,8 +173,8 @@ func _draw() -> void:
 			draw_string(font, Vector2(x2 + 3, top - 9), Sim.clock(t), HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color(0.7, 0.75, 0.84))
 		t += 30.0
 
-	_draw_milestones()
-	# Zeilen
+# Eine Zeile je Person: Name, Farbpunkt und die Schritte als Balken
+func _draw_zeilen(top: float, font: Font) -> void:
 	for i in range(crew.size()):
 		var c: Dictionary = crew[i]
 		var y := top + i * _rh()
@@ -181,43 +188,50 @@ func _draw() -> void:
 		var segs: Array = segments.get(c.id, [])
 		var labs: Array = labels.get(c.id, [])
 		for s in segs:
-			var x1 := _x(float(s.start))
-			var x2b := _x(float(s.end))
-			var w := maxf(x2b - x1, 3.0)
-			var col: Color = COL.get(s.t, Color.GRAY)
-			var r := Rect2(x1 + 0.5, y + 5, w - 1.0, _rh() - 10)
-			var hoch: bool = c.id == hervor.get("id", "") and int(s.i) == int(hervor.get("i", -1))
-			if hoch:
-				r = r.grow(2.0)
-			_bar(r, col)
-			if hoch:
-				draw_rect(r.grow(1.0), Color(0.98, 0.85, 0.35), false, 2.0)
-			# Lautstärke des Schrittes: kleines Schild oben links am Balken (auch bei kurzen Balken sichtbar)
-			var db_b := float(s.get("loud", 0.0))
-			if db_b > LOUD_STD + 0.5:
-				var tag := "%d dB" % int(db_b)
-				var tw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-				draw_rect(Rect2(x1 + 3, y + 1, tw + 8, 12), Color(0.85, 0.2, 0.15, 0.95))
-				draw_string(font, Vector2(x1 + 7, y + 10), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1))
-			var label: String = labs[int(s.i)] if int(s.i) < labs.size() else ""
-			# Abhängigkeit: orange Kante links am Balken, auch wenn der Text abgeschnitten ist
-			if label.contains(Texte.t("plan.braucht_kurz")):
-				draw_rect(Rect2(x1, y + 3, 3.0, _rh() - 6), Color(1.0, 0.65, 0.2))
-			if w > 46.0 and label != "":
-				var txt := label
-				var maxw := w - 12.0
-				while txt.length() > 3 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > maxw:
-					txt = txt.substr(0, txt.length() - 2) + "…"
-				draw_string(font, Vector2(x1 + 6, y + _rh() * 0.5 + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, text_size, Color(0.08, 0.07, 0.1))
+			_draw_schritt(s, c, y, labs, font)
 
-	# Alarmmarke
-	if alarm_time >= 0.0:
-		var ax := _x(alarm_time)
-		draw_line(Vector2(ax, top - 2), Vector2(ax, bottom + 2), ALARM, 1.5)
-		draw_colored_polygon(PackedVector2Array([Vector2(ax, bottom + 2), Vector2(ax - 5, bottom + 9), Vector2(ax + 5, bottom + 9)]), ALARM)
-		draw_string(font, Vector2(ax + 4, bottom + 9), Texte.t("gantt.alarm") % Sim.clock(alarm_time), HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, ALARM)
+# Ein Schritt als Balken mit Lautstärke-Schild, Abhängigkeitskante und Beschriftung
+func _draw_schritt(s: Dictionary, c: Dictionary, y: float, labs: Array, font: Font) -> void:
+	var x1 := _x(float(s.start))
+	var x2b := _x(float(s.end))
+	var w := maxf(x2b - x1, 3.0)
+	var col: Color = COL.get(s.t, Color.GRAY)
+	var r := Rect2(x1 + 0.5, y + 5, w - 1.0, _rh() - 10)
+	var hoch: bool = c.id == hervor.get("id", "") and int(s.i) == int(hervor.get("i", -1))
+	if hoch:
+		r = r.grow(2.0)
+	_bar(r, col)
+	if hoch:
+		draw_rect(r.grow(1.0), Color(0.98, 0.85, 0.35), false, 2.0)
+	# Lautstärke des Schrittes: kleines Schild oben links am Balken (auch bei kurzen Balken sichtbar)
+	var db_b := float(s.get("loud", 0.0))
+	if db_b > LOUD_STD + 0.5:
+		var tag := "%d dB" % int(db_b)
+		var tw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		draw_rect(Rect2(x1 + 3, y + 1, tw + 8, 12), Color(0.85, 0.2, 0.15, 0.95))
+		draw_string(font, Vector2(x1 + 7, y + 10), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1))
+	var label: String = labs[int(s.i)] if int(s.i) < labs.size() else ""
+	# Abhängigkeit: orange Kante links am Balken, auch wenn der Text abgeschnitten ist
+	if label.contains(Texte.t("plan.braucht_kurz")):
+		draw_rect(Rect2(x1, y + 3, 3.0, _rh() - 6), Color(1.0, 0.65, 0.2))
+	if w > 46.0 and label != "":
+		var txt := label
+		var maxw := w - 12.0
+		while txt.length() > 3 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > maxw:
+			txt = txt.substr(0, txt.length() - 2) + "…"
+		draw_string(font, Vector2(x1 + 6, y + _rh() * 0.5 + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, text_size, Color(0.08, 0.07, 0.1))
 
-	# Abspielmarke
+# Alarmmarke: rote Linie und Uhrzeit am unteren Rand
+func _draw_alarmmarke(top: float, bottom: float, font: Font) -> void:
+	if alarm_time < 0.0:
+		return
+	var ax := _x(alarm_time)
+	draw_line(Vector2(ax, top - 2), Vector2(ax, bottom + 2), ALARM, 1.5)
+	draw_colored_polygon(PackedVector2Array([Vector2(ax, bottom + 2), Vector2(ax - 5, bottom + 9), Vector2(ax + 5, bottom + 9)]), ALARM)
+	draw_string(font, Vector2(ax + 4, bottom + 9), Texte.t("gantt.alarm") % Sim.clock(alarm_time), HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, ALARM)
+
+# Abspielmarke: weiße Linie mit Zeitschild unter der Leiste
+func _draw_abspielmarke(bottom: float, font: Font) -> void:
 	var px := _x(playhead)
 	draw_line(Vector2(px, 2), Vector2(px, bottom + 2), Color(1, 1, 1, 0.9), 1.5)
 	draw_colored_polygon(PackedVector2Array([Vector2(px - 6, 0), Vector2(px + 6, 0), Vector2(px, 8)]), Color(1, 1, 1, 0.95))
@@ -225,7 +239,6 @@ func _draw() -> void:
 	var tw := font.get_string_size(tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	draw_rect(Rect2(px - tw * 0.5 - 4, bottom + 10, tw + 8, 15), Color(0.95, 0.95, 0.97))
 	draw_string(font, Vector2(px - tw * 0.5, bottom + 22), tl, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color(0.05, 0.06, 0.1))
-
 
 func _bar(r: Rect2, col: Color) -> void:
 	## Abgerundeter Balken mit Glanzkante.

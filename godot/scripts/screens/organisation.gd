@@ -30,6 +30,31 @@ var _text_lbl: Label
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_baue_hintergrund()
+	_lade_auswahl()
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 8)
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(UI.margin(root, 14))
+
+	_baue_kopf(root)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 12)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(cols)
+	_baue_personen_spalte(cols)
+	_baue_mitte(cols)
+
+	_msg = _l("", 14, Color(1, 0.6, 0.5))
+	root.add_child(_msg)
+	_baue_fuss(root)
+
+	_build_people()
+	_build_shop()
+	_refresh_summary()
+
+func _baue_hintergrund() -> void:
 	var base := ColorRect.new()
 	base.color = Color(0.06, 0.08, 0.11)
 	base.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -38,8 +63,10 @@ func _ready() -> void:
 	var bg := UI.backdrop("res://assets/art/bg_pinnwand.webp")
 	bg.modulate = Color(1, 1, 1, 0.3)
 	add_child(bg)
-	# Auswahl aus dem Spielzustand übernehmen (oder neu anlegen). Die Dictionaries werden geteilt,
-	# damit jede Änderung sofort im Spielzustand steht und beim Zurückkehren erhalten bleibt.
+
+# Auswahl aus dem Spielzustand übernehmen (oder neu anlegen). Die Dictionaries werden geteilt,
+# damit jede Änderung sofort im Spielzustand steht und beim Zurückkehren erhalten bleibt.
+func _lade_auswahl() -> void:
 	if Game.org_selected.is_empty():
 		for c in GameData.CREW:
 			Game.org_selected[c.id] = false
@@ -49,11 +76,8 @@ func _ready() -> void:
 	_burgle = Game.org_burgle
 	_gear_pick = Game.org_gear_pick
 
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(UI.margin(root, 14))
-
+# Navigation, Titel, Textgröße, Ziel- und Kostenzeile oben.
+func _baue_kopf(root: VBoxContainer) -> void:
 	_nav = Navigation.leiste(main, "organisation", [], _selected_ids(false).size())
 	root.add_child(_nav)
 	_text_basis = clampi(int(Game.settings.text_size), PlannerDaten.TEXT_MIN, PlannerDaten.TEXT_MAX)
@@ -72,12 +96,8 @@ func _ready() -> void:
 	_cost_label = _l("", 14, Color(0.85, 0.9, 0.95))
 	root.add_child(_cost_label)
 
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 12)
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(cols)
-
-	# Links: Personen. Nur diese Liste scrollt.
+# Links: Personen. Nur diese Liste scrollt.
+func _baue_personen_spalte(cols: HBoxContainer) -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 0)  # gleiche Höhe wie die Kopfzeile der Mitte
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -94,7 +114,8 @@ func _ready() -> void:
 	scroll.add_child(_people_box)
 	cols.add_child(left)
 
-	# Mitte: drei Blöcke untereinander, gleich hoch verteilt. Feste Breite, scrollt nicht.
+# Mitte: drei Blöcke untereinander, gleich hoch verteilt. Feste Breite, scrollt nicht.
+func _baue_mitte(cols: HBoxContainer) -> void:
 	var mid := VBoxContainer.new()
 	mid.custom_minimum_size = Vector2(440, 0)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -121,9 +142,8 @@ func _ready() -> void:
 	mid.add_child(_block(_card(_besitz_box)))
 	cols.add_child(mid)
 
-	_msg = _l("", 14, Color(1, 0.6, 0.5))
-	root.add_child(_msg)
-
+# Unterste Leiste: Beispiel (nur mit Testhilfen) und Bestätigen.
+func _baue_fuss(root: VBoxContainer) -> void:
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 10)
 	root.add_child(bottom)
@@ -133,10 +153,6 @@ func _ready() -> void:
 	if GameData.TESTHILFEN:
 		bottom.add_child(UI.button(Texte.t("org.beispiel"), _on_example, 230))
 	bottom.add_child(UI.primary(Texte.t("org.bestaetigen"), _on_confirm, 270))
-
-	_build_people()
-	_build_shop()
-	_refresh_summary()
 
 
 # ---------------------------------------------------------------- Personen
@@ -174,7 +190,18 @@ func _people() -> Array:
 func _person_card(c: Dictionary, is_driver: bool) -> PanelContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
-	# Links: Name, Rolle, Honorar und Kleidung
+	row.add_child(_name_spalte(c, is_driver))
+	_fuege_portrait_hinzu(row, c.id)
+	row.add_child(_faehigkeiten_spalte(c))
+	_kleidung_zeile(row, c)
+	# Restbreite rechts bleibt frei
+	var rest := Control.new()
+	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(rest)
+	return _card(row)
+
+# Links: Name, Rolle, Honorar und Auswahl als Fahrer mit Einbruch
+func _name_spalte(c: Dictionary, is_driver: bool) -> VBoxContainer:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 4)
 	left.custom_minimum_size = Vector2(230, 0)
@@ -194,17 +221,22 @@ func _person_card(c: Dictionary, is_driver: bool) -> PanelContainer:
 		bb.disabled = not _selected[c.id]
 		bb.tooltip_text = Texte.t("org.fahrer_tip")
 		left.add_child(bb)
-	row.add_child(left)
-	# Porträt der Person in der Mitte der Karte (zwischen Name und Fähigkeiten)
-	var pp := GameData.portrait_path(c.id)
-	if pp != "" and ResourceLoader.exists(pp):
-		var ptr := TextureRect.new()
-		ptr.texture = load(pp)
-		ptr.custom_minimum_size = Vector2(72, 90)
-		ptr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ptr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(ptr)
-	# Rechts: Fähigkeiten in Prozent mit Balken, untereinander
+	return left
+
+# Porträt der Person in der Mitte der Karte (zwischen Name und Fähigkeiten), wenn es ein Bild gibt
+func _fuege_portrait_hinzu(row: HBoxContainer, id: String) -> void:
+	var pp := GameData.portrait_path(id)
+	if pp == "" or not ResourceLoader.exists(pp):
+		return
+	var ptr := TextureRect.new()
+	ptr.texture = load(pp)
+	ptr.custom_minimum_size = Vector2(72, 90)
+	ptr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ptr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(ptr)
+
+# Rechts: Fähigkeiten in Prozent mit Balken, untereinander
+func _faehigkeiten_spalte(c: Dictionary) -> VBoxContainer:
 	var skills := VBoxContainer.new()
 	skills.add_theme_constant_override("separation", 3)
 	skills.custom_minimum_size = Vector2(230, 0)
@@ -212,31 +244,28 @@ func _person_card(c: Dictionary, is_driver: bool) -> PanelContainer:
 		var sr := _skill_row(Texte.t(SKILL_NAMES.get(k, k)), int(c.skills[k]))
 		sr.tooltip_text = Texte.t(GameData.SKILL_INFO.get(k, ""))
 		skills.add_child(sr)
-	row.add_child(skills)
-	# Kleidung direkt rechts neben den Fähigkeiten: Auswahlknopf, daneben dauerhaft die gewählten Stücke
+	return skills
+
+# Kleidung direkt rechts neben den Fähigkeiten: Auswahlknopf, daneben dauerhaft die gewählten Stücke
+func _kleidung_zeile(row: HBoxContainer, c: Dictionary) -> void:
 	var items: Array = []
 	for gid in GameData.GEAR:
 		if gid != "none" and Game.gear_owned.has(gid):
 			items.append([Texte.t(GameData.GEAR[gid].name), gid])
 	if items.is_empty():
 		row.add_child(_l(Texte.t("org.kleidung_keine"), 12, Color(0.55, 0.6, 0.66)))
-	else:
-		# Knopf „Kleidung:“ mit der Auswahl daneben, untereinander, eines pro Zeile
-		var liste := VBoxContainer.new()
-		liste.add_theme_constant_override("separation", 2)
-		var menu := UI.multi_menu(Texte.t("org.kleidung_waehlen"), items, _gear_pick[c.id], func(gid: String, on: bool) -> void:
-			_on_gear_toggle(on, c.id, gid)
-			_zeige_gewaehlt(liste, c.id), Texte.t("org.kleidung_aktiv"))
-		menu.size_flags_horizontal = Control.SIZE_FILL
-		menu.custom_minimum_size = Vector2(170, 0)
-		row.add_child(menu)
-		row.add_child(liste)
-		_zeige_gewaehlt(liste, c.id)
-	# Restbreite rechts bleibt frei
-	var rest := Control.new()
-	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(rest)
-	return _card(row)
+		return
+	# Knopf „Kleidung:“ mit der Auswahl daneben, untereinander, eines pro Zeile
+	var liste := VBoxContainer.new()
+	liste.add_theme_constant_override("separation", 2)
+	var menu := UI.multi_menu(Texte.t("org.kleidung_waehlen"), items, _gear_pick[c.id], func(gid: String, on: bool) -> void:
+		_on_gear_toggle(on, c.id, gid)
+		_zeige_gewaehlt(liste, c.id), Texte.t("org.kleidung_aktiv"))
+	menu.size_flags_horizontal = Control.SIZE_FILL
+	menu.custom_minimum_size = Vector2(170, 0)
+	row.add_child(menu)
+	row.add_child(liste)
+	_zeige_gewaehlt(liste, c.id)
 
 
 func _skill_row(label: String, value: int) -> HBoxContainer:

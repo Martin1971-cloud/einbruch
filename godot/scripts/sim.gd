@@ -71,17 +71,34 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 	for k in target.points:
 		points[k] = _v2i(target.points[k])
 	escape_cell = points.get("fluchtwagen", Vector2i.ZERO)
+	_lege_tueren_an(target)
+	_lege_treppen_an(target)
+	_lege_sicherung_an(target)
+	_lege_beute_an(target)
+	_lege_wachen_an(target)
+	_lege_team_an(team, plans, target)
+	_setze_fluchtwagen(car_cfg, target)
+	_build_door_tiles()
+	_baue_aussenbereich()
+	_log(Texte.t("sim.start"))
+
+func _lege_tueren_an(target: Dictionary) -> void:
 	for d in target.doors:
 		var p := _v2i(d.pos)
 		var sicher := bool(d.get("sicher", false))
 		doors[p] = {"id": d.id, "name": Texte.t(d.name), "res": float(d.res), "cplx": float(d.cplx), "destroyed": false, "locked": bool(d.get("locked", true)), "kind": str(d.get("kind", "tuer")), "sicher": sicher}
 		if use_fine and sicher:
 			versiegle_fenster(p)
+
+func _lege_treppen_an(target: Dictionary) -> void:
 	for pair in target.get("treppen", []):
 		var sa := Vector2i(int(pair[0]), int(pair[1]))
 		var sb := Vector2i(int(pair[2]), int(pair[3]))
 		stairs[sa] = sb
 		stairs[sb] = sa
+
+# Gesicherte Türen und Fenster, Alarmpanel, Sensoren und die übrige Sicherung des Gebäudes.
+func _lege_sicherung_an(target: Dictionary) -> void:
 	gesichert = target.get("gesichert", [])
 	karte_tuer = str(target.get("karte_tuer", ""))
 	patrol_mittel = GameData.patrol_mittel_s(target)
@@ -90,11 +107,15 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 		panel = {"id": target.panel.id, "name": Texte.t(target.panel.name), "pos": _v2i(target.panel.pos), "res": float(target.panel.res), "cplx": float(target.panel.cplx), "bypassed": false}
 	for s in target.sensors:
 		sensors.append({"name": Texte.t(s.name), "pos": _v2i(s.pos), "threshold": float(s.threshold), "verzoegerung": float(s.verzoegerung), "active": true})
+
+func _lege_beute_an(target: Dictionary) -> void:
 	for l in target.loot:
 		if not use_fine:
 			_case_cells[_v2i(l.pos)] = true   # ohne feinen Grundriss blockiert die Vitrine ihr ganzes Feld
 		loot[l.id] = {"id": l.id, "key": str(l.name), "name": Texte.t(l.name), "pos": _v2i(l.pos), "value": int(l.value), "kat": str(l.kat), "weight": float(l.weight), "size": l.size,"state": "ROOM", "carrier": "", "opened": bool(l.get("open", false)), "locked": not bool(l.get("open", false)), "leer": bool(l.get("leer", false))}
 		loot_order.append(l.id)
+
+func _lege_wachen_an(target: Dictionary) -> void:
 	for g in target.guards:
 		var st := _v2i(g.start)
 		var route: Array = []
@@ -110,6 +131,9 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 	for g2 in guards:
 		if g2.type == "STREET":
 			g2.state = "IDLE"  # Streife rückt erst nach einem Alarm aus
+
+# Die Einbrecherinnen starten an ihren Startfeldern; Gerät und Tragkraft kommen aus der Ausrüstung.
+func _lege_team_an(team: Array, plans: Dictionary, target: Dictionary) -> void:
 	var felder := _start_felder(target, team.size())
 	for ci in range(team.size()):
 		var c: Dictionary = team[ci]
@@ -126,19 +150,18 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 			"carried": [], "ev": 0.0, "noise": 0.0, "seen_sec": 0.0, "tool_ok": true,
 			"act_start": 0.0, "segments": [], "seen_now": false, "used": {}, "im_auto": false, "warte_ms": "",
 		})
+
+# Fluchtwagen: steht bereit und ist gerufen, Werte aus der Wagen- und Zielkonfiguration.
+func _setze_fluchtwagen(car_cfg: Dictionary, target: Dictionary) -> void:
 	car.eta = float(car_cfg.eta)
 	car_v = float(car_cfg.get("v", 100.0))
 	car_laderaum = str(car_cfg.get("laderaum", "mittel"))
 	car_auffaelligkeit = float(car_cfg.get("auffaelligkeit", 1.0))
 	police_v = 140.0 + float(target.get("guard_rate", 10.0)) * 0.25
 	escape_km = float(target.get("escape_km", 10.0))
-	# Die Einbrecherinnen starten an ihren Startfeldern am Fluchtwagen, der Wagen steht dort bereit.
 	car.called = true
 	car.present = true
 	car.arrive_at = 0.0
-	_build_door_tiles()
-	_baue_aussenbereich()
-	_log(Texte.t("sim.start"))
 
 # ---------------------------------------------------------------- Schritt
 func step(dt: float) -> void:

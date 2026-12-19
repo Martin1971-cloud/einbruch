@@ -338,16 +338,6 @@ func _ist_wand(c: Vector2i) -> bool:
 		return true
 	return String(karte[c.y]).substr(c.x, 1) == "W"
 
-func _box_child(parent: Node3D, size: Vector3, pos: Vector3, col: Color, rough := 0.85, metal := 0.0, emit := 0.0) -> void:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = _mat(col, rough, metal, emit)
-	mi.position = pos
-	parent.add_child(mi)
-	_outline(parent, bm, 0.1, pos, size)
-
 var _tex := {}
 
 const FIG_H := 1.8   # 1 Feld = 1 m: Person ca. 1,8 m

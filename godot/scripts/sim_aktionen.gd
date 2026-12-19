@@ -185,61 +185,75 @@ func _goal_name(a: Dictionary) -> String:
 func _do_tool(c: Dictionary, a: Dictionary, dt: float) -> void:
 	var tool: Dictionary = GameData.TOOLS[a.tool]
 	var cell: Vector2i = _cell_of(a, "on")
-	var key := "obj:%d,%d" % [cell.x, cell.y]
-	var case_id := _case_at(cell)
-	var is_panel: bool = panel.has("pos") and panel.pos == cell and not panel.bypassed
-	var door: Variant = doors.get(cell, null)
 	if not c.started:
-		if not _free_for(c, key):
-			return
-		if not _reach(c, center(cell)):
-			_fail(c, Texte.t("fail.nicht_vor") % [c.name, _disp(a.on)])
-			return
-		# Vorkenntnisse: Werkzeug braucht eine Mindeststufe der Fähigkeit (Original: tcGetNecessaryAbility / plCheckAbilities)
-		if float(c.skills.get(tool.type, 0)) < float(tool.get("min", 0)):
-			_fail(c, Texte.t("fail.vorkenntnisse") % [c.name, tool.name, Texte.t(GameData.TOOL_SKILL_KEY.get(tool.type, "skill.technik")), int(tool.min)])
-			return
-		# Schaufenster brauchen den Glasschneider, Türen und Vitrinen das Schloss-Werkzeug
-		var needs := door_tool(door) if door != null else "schloss"
-		if (is_panel and tool.obj != "alarm") or ((door != null or case_id != "") and tool.obj != needs):
-			_fail(c, Texte.t("fail.ungeeignet") % [Texte.t(tool.name), _disp(a.on)])
-			return
-		# Entriegeln geht nur bei verschlossenen Schlössern (Original: LOCK_UNLOCK-Bit)
-		if door != null and not door.locked:
-			_fail(c, Texte.t("fail.schon_entriegelt") % _disp(a.on))
-			return
-		if case_id != "" and not loot[case_id].locked:
-			_fail(c, Texte.t("fail.schon_entriegelt") % _disp(a.on))
-			return
-		var obj := 0.0
-		if is_panel:
-			obj = panel.cplx if tool.type in ["TECH", "ELECTRONICS"] else panel.res
-		elif door != null:
-			obj = door.cplx if tool.type in ["TECH", "ELECTRONICS"] else door.res
-		elif case_id != "":
-			obj = CASE_CPLX if tool.type in ["TECH", "ELECTRONICS"] else CASE_RES
-		else:
-			_fail(c, Texte.t("fail.nichts_zu_oeffnen") % _disp(a.on))
-			return
-		if obj > float(tool.max):
-			_fail(c, Texte.t("fail.zu_stabil") % [_disp(a.on), Texte.t(tool.name)])
-			return
-		var skill := float(c.skills.get(tool.type, 1))
-		var dur := tool_secs(tool, skill, obj)
-		var noise: float = float(tool.noise) * (1.0 + obj / 200.0) * (1.0 - skill / 200.0)
-		c.noise = noise * float(c.gear.noise)
-		c.ev = float(tool.evidence) * float(c.gear.ev)
-		c.timer = dur
-		c["dur"] = c.timer   # Werkzeugdauer dieser Person (für die Vorschau)
-		c["loud"] = c.noise
-		c.started = true
-		_lock(c, key)
-		_log(Texte.t("sim.werkzeug_an") % [c.name, Texte.t(tool.name), _disp(a.on)])
+		_starte_werkzeug(c, a, tool, cell)
 		return
 	c.timer -= dt
 	if c.timer > 0.0:
 		return
 	evidence += c.ev
+	_wirke_werkzeug(c, a, tool, cell)
+	_noise(center(cell), c.noise)
+	c.used[tool.type] = int(c.used.get(tool.type, 0)) + 1
+	_next(c)
+
+# Werkzeug ansetzen: prüft Reichweite, Eignung und Stärke des Objekts und startet den Timer.
+func _starte_werkzeug(c: Dictionary, a: Dictionary, tool: Dictionary, cell: Vector2i) -> void:
+	var key := "obj:%d,%d" % [cell.x, cell.y]
+	var case_id := _case_at(cell)
+	var is_panel: bool = panel.has("pos") and panel.pos == cell and not panel.bypassed
+	var door: Variant = doors.get(cell, null)
+	if not _free_for(c, key):
+		return
+	if not _reach(c, center(cell)):
+		_fail(c, Texte.t("fail.nicht_vor") % [c.name, _disp(a.on)])
+		return
+	# Vorkenntnisse: Werkzeug braucht eine Mindeststufe der Fähigkeit (Original: tcGetNecessaryAbility / plCheckAbilities)
+	if float(c.skills.get(tool.type, 0)) < float(tool.get("min", 0)):
+		_fail(c, Texte.t("fail.vorkenntnisse") % [c.name, tool.name, Texte.t(GameData.TOOL_SKILL_KEY.get(tool.type, "skill.technik")), int(tool.min)])
+		return
+	# Schaufenster brauchen den Glasschneider, Türen und Vitrinen das Schloss-Werkzeug
+	var needs := door_tool(door) if door != null else "schloss"
+	if (is_panel and tool.obj != "alarm") or ((door != null or case_id != "") and tool.obj != needs):
+		_fail(c, Texte.t("fail.ungeeignet") % [Texte.t(tool.name), _disp(a.on)])
+		return
+	# Entriegeln geht nur bei verschlossenen Schlössern (Original: LOCK_UNLOCK-Bit)
+	if door != null and not door.locked:
+		_fail(c, Texte.t("fail.schon_entriegelt") % _disp(a.on))
+		return
+	if case_id != "" and not loot[case_id].locked:
+		_fail(c, Texte.t("fail.schon_entriegelt") % _disp(a.on))
+		return
+	var obj := 0.0
+	if is_panel:
+		obj = panel.cplx if tool.type in ["TECH", "ELECTRONICS"] else panel.res
+	elif door != null:
+		obj = door.cplx if tool.type in ["TECH", "ELECTRONICS"] else door.res
+	elif case_id != "":
+		obj = CASE_CPLX if tool.type in ["TECH", "ELECTRONICS"] else CASE_RES
+	else:
+		_fail(c, Texte.t("fail.nichts_zu_oeffnen") % _disp(a.on))
+		return
+	if obj > float(tool.max):
+		_fail(c, Texte.t("fail.zu_stabil") % [_disp(a.on), Texte.t(tool.name)])
+		return
+	var skill := float(c.skills.get(tool.type, 1))
+	var dur := tool_secs(tool, skill, obj)
+	var noise: float = float(tool.noise) * (1.0 + obj / 200.0) * (1.0 - skill / 200.0)
+	c.noise = noise * float(c.gear.noise)
+	c.ev = float(tool.evidence) * float(c.gear.ev)
+	c.timer = dur
+	c["dur"] = c.timer   # Werkzeugdauer dieser Person (für die Vorschau)
+	c["loud"] = c.noise
+	c.started = true
+	_lock(c, key)
+	_log(Texte.t("sim.werkzeug_an") % [c.name, Texte.t(tool.name), _disp(a.on)])
+
+# Werkzeug fertig: Panel überbrückt, Vitrine entriegelt oder aufgebrochen, Tür entriegelt oder aufgebrochen.
+func _wirke_werkzeug(c: Dictionary, a: Dictionary, tool: Dictionary, cell: Vector2i) -> void:
+	var case_id := _case_at(cell)
+	var is_panel: bool = panel.has("pos") and panel.pos == cell and not panel.bypassed
+	var door: Variant = doors.get(cell, null)
 	if is_panel:
 		panel.bypassed = true
 		for s in sensors:
@@ -271,9 +285,6 @@ func _do_tool(c: Dictionary, a: Dictionary, dt: float) -> void:
 		else:
 			c["msg"] = Texte.t("sim.msg_tuer_entriegelt")
 			_log(Texte.t("sim.tuer_entriegelt") % _disp(a.on))
-	_noise(center(cell), c.noise)
-	c.used[tool.type] = int(c.used.get(tool.type, 0)) + 1
-	_next(c)
 
 ## Tür wieder schließen. Nur Türen, die entriegelt (nicht aufgebrochen) und offen sind.
 ## Eine geschlossene Tür verdeckt wieder die Sicht und senkt so den Verdacht der Wachen.

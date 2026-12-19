@@ -100,8 +100,14 @@ func _build_laden() -> void:
 	karte_kleid.add_child(kleid)
 	cols.add_child(karte_kleid)
 	_body = werk
+	_baue_werkzeuge()
+	_body = kleid
+	_baue_kleidung()
+	_body = haupt
+
+# Werkzeugtabelle, alphabetisch nach dem angezeigten Namen
+func _baue_werkzeuge() -> void:
 	_body.add_child(UI.label(Texte.t("shop.werkzeug_kopf"), 15, Color(0.89, 0.71, 0.35)))
-	# Tabelle, alphabetisch nach dem angezeigten Namen
 	var ids: Array = GameData.TOOLS.keys()
 	ids.sort_custom(func(x, y): return Texte.t(GameData.TOOLS[x].name) < Texte.t(GameData.TOOLS[y].name))
 	var grid := GridContainer.new()
@@ -112,33 +118,38 @@ func _build_laden() -> void:
 	for k in [Texte.t("shop.t_status"), Texte.t("shop.t_name"), Texte.t("shop.t_preis"), Texte.t("shop.t_faehig"), Texte.t("shop.t_bedingung"), Texte.t("shop.t_aktion")]:
 		grid.add_child(_zelle(k, 12, Color(0.6, 0.66, 0.74)))
 	for tid in ids:
-		var t: Dictionary = GameData.TOOLS[tid]
-		var owned: bool = Game.tools_owned.has(tid)
-		var locked: bool = (not owned) and int(t.get("stufe", 0)) > Game.stage()
-		var col := Color(0.92, 0.9, 0.85) if not locked else Color(0.55, 0.58, 0.64)
-		var lock_txt := _sperr_text(int(t.get("stufe", 0))) if locked else "–"
-		grid.add_child(_zelle(Texte.t("shop.haken_an") if owned else Texte.t("shop.haken_aus"), 13, col))
-		# Der Name ist ebenfalls ein Knopf: Klick auf den Namen kauft bzw. gibt zurück (wie der Knopf rechts)
-		var nk := Button.new()
-		nk.flat = true
-		nk.text = Texte.t(t.name)
-		nk.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		nk.add_theme_font_size_override("font_size", 13)
-		nk.add_theme_color_override("font_color", col)
-		nk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nk.disabled = locked or ((not owned) and Game.money < int(t.price))
-		nk.pressed.connect(func() -> void: buy_tool(tid))
-		grid.add_child(nk)
-		grid.add_child(_zelle("%s €" % _fmt(int(t.price)), 13, col))
-		grid.add_child(_zelle(_use_text(t), 13, col, true))
-		grid.add_child(_zelle(lock_txt, 12, Color(0.6, 0.62, 0.68) if locked else col, true))
-		var btn := UI.button(Texte.t("shop.knopf_zurueck") if owned else Texte.t("shop.knopf_kaufen"), func() -> void: buy_tool(tid), 0)
-		btn.add_theme_font_size_override("font_size", 12)
-		btn.disabled = locked or ((not owned) and Game.money < int(t.price))
-		btn.custom_minimum_size = Vector2(110, 28)
-		btn.tooltip_text = Texte.t("shop.tool_tip") % [t.time, t.noise, t.evidence, t.max] + "\n" + Texte.t("shop.tool_tip_skill")
-		grid.add_child(btn)
-	_body = kleid
+		_werkzeug_zeile(grid, tid)
+
+func _werkzeug_zeile(grid: GridContainer, tid) -> void:
+	var t: Dictionary = GameData.TOOLS[tid]
+	var owned: bool = Game.tools_owned.has(tid)
+	var locked: bool = (not owned) and int(t.get("stufe", 0)) > Game.stage()
+	var col := Color(0.92, 0.9, 0.85) if not locked else Color(0.55, 0.58, 0.64)
+	var lock_txt := _sperr_text(int(t.get("stufe", 0))) if locked else "–"
+	grid.add_child(_zelle(Texte.t("shop.haken_an") if owned else Texte.t("shop.haken_aus"), 13, col))
+	# Der Name ist ebenfalls ein Knopf: Klick auf den Namen kauft bzw. gibt zurück (wie der Knopf rechts)
+	var nk := Button.new()
+	nk.flat = true
+	nk.text = Texte.t(t.name)
+	nk.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	nk.add_theme_font_size_override("font_size", 13)
+	nk.add_theme_color_override("font_color", col)
+	nk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nk.disabled = locked or ((not owned) and Game.money < int(t.price))
+	nk.pressed.connect(func() -> void: buy_tool(tid))
+	grid.add_child(nk)
+	grid.add_child(_zelle("%s €" % _fmt(int(t.price)), 13, col))
+	grid.add_child(_zelle(_use_text(t), 13, col, true))
+	grid.add_child(_zelle(lock_txt, 12, Color(0.6, 0.62, 0.68) if locked else col, true))
+	var btn := UI.button(Texte.t("shop.knopf_zurueck") if owned else Texte.t("shop.knopf_kaufen"), func() -> void: buy_tool(tid), 0)
+	btn.add_theme_font_size_override("font_size", 12)
+	btn.disabled = locked or ((not owned) and Game.money < int(t.price))
+	btn.custom_minimum_size = Vector2(110, 28)
+	btn.tooltip_text = Texte.t("shop.tool_tip") % [t.time, t.noise, t.evidence, t.max] + "\n" + Texte.t("shop.tool_tip_skill")
+	grid.add_child(btn)
+
+# Kleidungstabelle, alphabetisch nach dem angezeigten Namen (ohne "keine Kleidung")
+func _baue_kleidung() -> void:
 	_body.add_child(UI.label(Texte.t("shop.kleidung_kopf"), 15, Color(0.89, 0.71, 0.35)))
 	var gids: Array = []
 	for gid in GameData.GEAR:
@@ -153,26 +164,28 @@ func _build_laden() -> void:
 	for k in [Texte.t("shop.t_status"), Texte.t("shop.t_name"), Texte.t("shop.t_preis"), Texte.t("shop.t_aktion")]:
 		ggrid.add_child(_zelle(k, 12, Color(0.6, 0.66, 0.74)))
 	for gid in gids:
-		var g: Dictionary = GameData.GEAR[gid]
-		var owned_g: bool = Game.gear_owned.has(gid)
-		ggrid.add_child(_zelle(Texte.t("shop.haken_an") if owned_g else Texte.t("shop.haken_aus"), 13, Color(0.92, 0.9, 0.85)))
-		var gk := Button.new()
-		gk.flat = true
-		gk.text = Texte.t(g.name)
-		gk.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		gk.add_theme_font_size_override("font_size", 13)
-		gk.add_theme_color_override("font_color", Color(0.92, 0.9, 0.85))
-		gk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gk.disabled = (not owned_g) and Game.money < int(g.price)
-		gk.pressed.connect(func() -> void: buy_gear(gid))
-		ggrid.add_child(gk)
-		ggrid.add_child(_zelle("%s €" % _fmt(int(g.price)), 13, Color(0.92, 0.9, 0.85)))
-		var bg := UI.button(Texte.t("shop.knopf_zurueck") if owned_g else Texte.t("shop.knopf_kaufen"), func() -> void: buy_gear(gid), 0)
-		bg.add_theme_font_size_override("font_size", 12)
-		bg.disabled = (not owned_g) and Game.money < int(g.price)
-		bg.custom_minimum_size = Vector2(110, 28)
-		ggrid.add_child(bg)
-	_body = haupt
+		_gear_zeile(ggrid, gid)
+
+func _gear_zeile(ggrid: GridContainer, gid) -> void:
+	var g: Dictionary = GameData.GEAR[gid]
+	var owned_g: bool = Game.gear_owned.has(gid)
+	ggrid.add_child(_zelle(Texte.t("shop.haken_an") if owned_g else Texte.t("shop.haken_aus"), 13, Color(0.92, 0.9, 0.85)))
+	var gk := Button.new()
+	gk.flat = true
+	gk.text = Texte.t(g.name)
+	gk.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	gk.add_theme_font_size_override("font_size", 13)
+	gk.add_theme_color_override("font_color", Color(0.92, 0.9, 0.85))
+	gk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gk.disabled = (not owned_g) and Game.money < int(g.price)
+	gk.pressed.connect(func() -> void: buy_gear(gid))
+	ggrid.add_child(gk)
+	ggrid.add_child(_zelle("%s €" % _fmt(int(g.price)), 13, Color(0.92, 0.9, 0.85)))
+	var bg := UI.button(Texte.t("shop.knopf_zurueck") if owned_g else Texte.t("shop.knopf_kaufen"), func() -> void: buy_gear(gid), 0)
+	bg.add_theme_font_size_override("font_size", 12)
+	bg.disabled = (not owned_g) and Game.money < int(g.price)
+	bg.custom_minimum_size = Vector2(110, 28)
+	ggrid.add_child(bg)
 
 
 ## Zelle einer Tabelle im Laden.

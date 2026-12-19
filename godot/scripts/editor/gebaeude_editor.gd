@@ -52,6 +52,18 @@ var _groesse_info: Label
 
 
 func _ready() -> void:
+	_baue_kopfleiste()
+	var spalte := VBoxContainer.new()
+	spalte.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_wurzel.add_child(spalte)
+	_baue_aktionsleiste(spalte)
+	_baue_mitte(spalte)
+	# Beim Start steht die Überschrift in der Auswahl, angezeigt wird trotzdem das erste Gebäude.
+	if _auswahl.item_count > 1:
+		_lade(_auswahl.get_item_metadata(1))
+
+# Kopfzeile: Gebäudeauswahl, Datei, Bearbeiten (Rückgängig, Wiederholen), Ansicht (Etagen, Prüfen)
+func _baue_kopfleiste() -> void:
 	_wurzel = VBoxContainer.new()
 	_wurzel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_wurzel)
@@ -96,11 +108,11 @@ func _ready() -> void:
 	pruefen.pressed.connect(_pruefen)
 	pruefen.tooltip_text = Texte.t("editor.tipp_pruefen")
 	kopf.add_child(pruefen)
+
+# Aktionsleiste: Aktion wählen, Beutewert, Meldung. Das Aktionsmenü ist ein Popup daneben.
+func _baue_aktionsleiste(spalte: VBoxContainer) -> void:
 	_meldung = Label.new()
 	_info = Label.new()
-	var spalte := VBoxContainer.new()
-	spalte.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_wurzel.add_child(spalte)
 	_aktionsleiste = HFlowContainer.new()
 	spalte.add_child(_aktionsleiste)
 	_aktionsleiste.add_child(_info)
@@ -109,6 +121,20 @@ func _ready() -> void:
 	_aktion_knopf.tooltip_text = Texte.t("editor.tipp_aktion")
 	_aktion_knopf.pressed.connect(_aktion_oeffnen)
 	_aktionsleiste.add_child(_aktion_knopf)
+	_baue_aktionsmenue()
+	_beute_wert = SpinBox.new()
+	_beute_wert.max_value = 100000000
+	_beute_wert.step = 100
+	_beute_wert.value = 1000
+	_beute_wert.tooltip_text = Texte.t("editor.tipp_beute_wert")
+	var wert_etikett := Label.new()
+	wert_etikett.text = Texte.t("editor.beute_wert_label")
+	_aktionsleiste.add_child(wert_etikett)
+	_aktionsleiste.add_child(_beute_wert)
+	_aktionsleiste.add_child(_meldung)
+
+# Popup mit der Liste der Aktionen links und der Vorschau rechts.
+func _baue_aktionsmenue() -> void:
 	_aktion_menue = PopupPanel.new()
 	var zeile := HBoxContainer.new()
 	_aktion_menue.add_child(zeile)
@@ -130,16 +156,9 @@ func _ready() -> void:
 	_vorschau_name.autowrap_mode = TextServer.AUTOWRAP_WORD
 	vorschau.add_child(_vorschau_name)
 	add_child(_aktion_menue)
-	_beute_wert = SpinBox.new()
-	_beute_wert.max_value = 100000000
-	_beute_wert.step = 100
-	_beute_wert.value = 1000
-	_beute_wert.tooltip_text = Texte.t("editor.tipp_beute_wert")
-	var wert_etikett := Label.new()
-	wert_etikett.text = Texte.t("editor.beute_wert_label")
-	_aktionsleiste.add_child(wert_etikett)
-	_aktionsleiste.add_child(_beute_wert)
-	_aktionsleiste.add_child(_meldung)
+
+# Mitte: Flächenrahmen links, Grundrissansicht in der Mitte, Legende darunter.
+func _baue_mitte(spalte: VBoxContainer) -> void:
 	var mitte := HBoxContainer.new()
 	mitte.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spalte.add_child(mitte)
@@ -154,10 +173,6 @@ func _ready() -> void:
 	_ansicht.beschreibe = _beschreibe_feld
 	zentrum.add_child(_ansicht)
 	_baue_legende()
-	# Beim Start steht die Überschrift in der Auswahl, angezeigt wird trotzdem das erste Gebäude.
-	if _auswahl.item_count > 1:
-		_lade(_auswahl.get_item_metadata(1))
-
 
 ## Alle Gebäudedateien. Fehlt der Ordner neben der EXE, gelten die mitgelieferten Dateien.
 ## Die Auswahl beginnt mit einer Überschrift, die nicht gewählt werden kann. So zeigt sie nichts vor.
@@ -589,9 +604,35 @@ func _feldart(z: String) -> String:
 ## Alle Aktionen, die auf diesem Feld in Frage kommen, jede mit ihrem Prüfergebnis.
 func _aktionen(feld: Vector2i) -> Array:
 	var z := _zeichen_bei(feld)
+	var bauteile := _bauteile_aktionen(feld, z)
+	var einrichtung := _einrichtung_aktionen(feld, z)
+	var aendern := _aendern_aktionen(feld, z)
+	# Auf einem Objekt liegt entweder Beute (mit Wert, mitnehmbar) oder Deko (ohne Wert). Beide Listen zeigen jeden Gegenstand einmal.
+	var traegt := z != "" and not z in GebaeudeBeute.OHNE_BEUTE
+	var beute := []
+	var deko := []
+	if traegt and GebaeudeBeute.eintrag_bei(_daten, feld).is_empty():
+		beute = _beute_gruppen(feld, false)
+		if z == "." or z in GebaeudeMoebel.CODES:
+			deko = _beute_gruppen(feld, true)
+	elif traegt:
+		aendern.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
+		aendern.append(_aktion(feld, "beute_wert", "", Texte.t("editor.aktion_beute_wert") % int(_beute_wert.value), {"wert": int(_beute_wert.value)}))
+	var baum := []
+	if not bauteile.is_empty():
+		baum.append(_gruppe("editor.gruppe_bauteile", bauteile))
+	if not einrichtung.is_empty():
+		baum.append(_gruppe("editor.gruppe_einrichtung", einrichtung))
+	if not beute.is_empty():
+		baum.append(_gruppe("editor.gruppe_beute", beute))
+	baum.append_array(deko)
+	if not aendern.is_empty():
+		baum.append(_gruppe("editor.gruppe_aendern", aendern))
+	return baum
+
+# Bauteile je Feldart: Wand setzen, Tür und Fenster in einer Wand, Fluchtwagen und Treppe.
+func _bauteile_aktionen(feld: Vector2i, z: String) -> Array:
 	var bauteile := []
-	var einrichtung := []
-	var aendern := []
 	if z == "." or z == "o":
 		bauteile.append(_aktion(feld, "zeichen", "W", Texte.t("editor.aktion_wand")))
 	if z == "W":
@@ -611,13 +652,23 @@ func _aktionen(feld: Vector2i) -> Array:
 		bauteile.append(_aktion(feld, "treppe_ende", "", Texte.t("editor.aktion_treppe_ende")))
 	if _treppe_start.x >= 0:
 		bauteile.append(_aktion(feld, "treppe_abbrechen", "", Texte.t("editor.aktion_treppe_abbrechen")))
-	if z == "T":
-		aendern.append(_aktion(feld, "treppe_entfernen", "", Texte.t("editor.aktion_treppe_entfernen")))
+	return bauteile
+
+# Einrichtung auf freiem Feld: eine Gruppe mit allen Möbelarten.
+func _einrichtung_aktionen(feld: Vector2i, z: String) -> Array:
+	var einrichtung := []
 	if z == ".":
 		var moebel := []
 		for code in GebaeudeMoebel.CODES:
 			moebel.append_array(_moebel_aktionen(feld, code))
 		einrichtung.append(_gruppe("editor.gruppe_moebel", moebel))
+	return einrichtung
+
+# Ändern des vorhandenen Stücks: Treppe entfernen, Möbel drehen und entfernen, Fenster- und Türschalter, Feld löschen.
+func _aendern_aktionen(feld: Vector2i, z: String) -> Array:
+	var aendern := []
+	if z == "T":
+		aendern.append(_aktion(feld, "treppe_entfernen", "", Texte.t("editor.aktion_treppe_entfernen")))
 	if z in GebaeudeMoebel.CODES:
 		aendern.append(_aktion(feld, "moebel_drehen", "", Texte.t("editor.aktion_moebel_drehen")))
 		aendern.append(_aktion(feld, "moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
@@ -634,28 +685,7 @@ func _aktionen(feld: Vector2i) -> Array:
 	if z == "W" or z == "D" or z == "F":
 		var art := Texte.t("editor.feld_aussentuer") if GebaeudeEingang.ist_eingang(_daten, feld) else _feldart(z)
 		aendern.append(_aktion(feld, "zeichen", ".", Texte.t("editor.aktion_loeschen") % art))
-	# Auf einem Objekt liegt entweder Beute (mit Wert, mitnehmbar) oder Deko (ohne Wert). Beide Listen zeigen jeden Gegenstand einmal.
-	var beute := []
-	var deko := []
-	if z != "" and not z in GebaeudeBeute.OHNE_BEUTE:
-		if GebaeudeBeute.eintrag_bei(_daten, feld).is_empty():
-			beute = _beute_gruppen(feld, false)
-			if z == "." or z in GebaeudeMoebel.CODES:
-				deko = _beute_gruppen(feld, true)
-		else:
-			aendern.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
-			aendern.append(_aktion(feld, "beute_wert", "", Texte.t("editor.aktion_beute_wert") % int(_beute_wert.value), {"wert": int(_beute_wert.value)}))
-	var baum := []
-	if not bauteile.is_empty():
-		baum.append(_gruppe("editor.gruppe_bauteile", bauteile))
-	if not einrichtung.is_empty():
-		baum.append(_gruppe("editor.gruppe_einrichtung", einrichtung))
-	if not beute.is_empty():
-		baum.append(_gruppe("editor.gruppe_beute", beute))
-	baum.append_array(deko)
-	if not aendern.is_empty():
-		baum.append(_gruppe("editor.gruppe_aendern", aendern))
-	return baum
+	return aendern
 
 
 ## Eine Tür je Material, Holz und Metall nebeneinander.

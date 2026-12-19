@@ -282,6 +282,26 @@ func _panel(content: Control) -> PanelContainer:
 # ---------------------------------------------------------------- Inhalt
 
 func _refresh() -> void:
+	_zeige_stadtkopf()
+	var t: Dictionary = GameData.target_now(Game.stufe_of(_selected), _selected)
+	_dialog.text = "„%s“" % Texte.t(t.dialog)
+	_map.set_pins(_map.pins, _selected)
+	for c in _loc_box.get_children():
+		c.queue_free()
+	var erfolgreich := Game.stufe_of(_selected) > 0
+	_baue_ortskopf(t, erfolgreich)
+	var lvl: int = int(Game.intel.get(_selected, 0))
+	_baue_fakten(t, Game.quelle_of(_selected))
+	_baue_bedarf(t, lvl)
+	_loc_box.add_child(UI.label(Texte.t("stadt.ermittlung") % _ermittlung_text(lvl), _text_size, Color(0.6, 0.85, 1.0), true))
+	if lvl >= 2:
+		_loc_box.add_child(UI.label(Texte.t("plan.beutewert") % GameData.loot_text(t, lvl), _text_size, Color(0.97, 0.85, 0.55)))
+	if erfolgreich:
+		_loc_box.add_child(UI.label(Texte.t("stadt.erfolgreich"), _text_size + 2, Color(0.55, 0.92, 0.55)))
+	_refresh_image()
+
+# Kopf der Stadt: Schritt, Uhrzeit, Geld und Fahndung
+func _zeige_stadtkopf() -> void:
 	var schritt := Game.stadt_schritt()
 	_schritt_box.visible = schritt != ""
 	if schritt != "":
@@ -289,19 +309,17 @@ func _refresh() -> void:
 	_clock.text = Texte.t("stadt.tag") % [Game.day, Game.clock_text()]
 	_stats.text = Texte.t("stadt.geld") % _fmt(Game.money)
 	_heat_bar.value = Game.heat
-	var t: Dictionary = GameData.target_now(Game.stufe_of(_selected), _selected)
-	_dialog.text = "„%s“" % Texte.t(t.dialog)
-	_map.set_pins(_map.pins, _selected)
-	for c in _loc_box.get_children():
-		c.queue_free()
-	var erfolgreich := Game.stufe_of(_selected) > 0
+
+# Name, Hinweis und Beschreibung des Ortes; der Name ist grün, wenn der Einbruch gelang
+func _baue_ortskopf(t: Dictionary, erfolgreich: bool) -> void:
 	var name_col := Color(0.55, 0.92, 0.55) if erfolgreich else Color(0.97, 0.85, 0.55)
 	_loc_box.add_child(UI.label(Texte.t(t.name), _text_size + 6, name_col))
 	if t.has("info"):
 		_loc_box.add_child(UI.label(Texte.t(t.info), _text_size, Color(0.89, 0.71, 0.35), true))
 	_loc_box.add_child(UI.label(Texte.t(t.desc), _text_size, Color(0.92, 0.92, 0.95), true))
-	var lvl: int = int(Game.intel.get(_selected, 0))
-	var q: Dictionary = Game.quelle_of(_selected)
+
+# Sichtbare Fakten des Ortes, die Polizeizeit steht immer obenan
+func _baue_fakten(t: Dictionary, q: Dictionary) -> void:
 	var shown_facts: Array = []
 	for f in t.facts:
 		if _fakt_sichtbar(str(f[0]), q):
@@ -316,6 +334,9 @@ func _refresh() -> void:
 		h.add_child(UI.label(Texte.t(str(f[1])), _text_size))
 		h.add_child(_hilfe_knopf(k.text))
 		_loc_box.add_child(h)
+
+# Was der Einbruch braucht: Komplexität und die Fähigkeiten, je nach Wissensstand genau oder grob
+func _baue_bedarf(t: Dictionary, lvl: int) -> void:
 	var req := VBoxContainer.new()
 	var komplex := HBoxContainer.new()
 	komplex.add_child(UI.label(Texte.t("lex.29.term"), _text_size - 2, Color(0.8, 0.85, 0.9)))
@@ -333,12 +354,6 @@ func _refresh() -> void:
 			txt = Texte.t("stadt.skill_ab") % [nm, wert, Texte.t(t.bedarf[skill].grund)]
 		req.add_child(UI.label(txt, _text_size - 2, Color(0.8, 0.85, 0.9), true))
 	_loc_box.add_child(UI.fold(Texte.t("stadt.braucht"), req, true))
-	_loc_box.add_child(UI.label(Texte.t("stadt.ermittlung") % _ermittlung_text(lvl), _text_size, Color(0.6, 0.85, 1.0), true))
-	if lvl >= 2:
-		_loc_box.add_child(UI.label(Texte.t("plan.beutewert") % GameData.loot_text(t, lvl), _text_size, Color(0.97, 0.85, 0.55)))
-	if erfolgreich:
-		_loc_box.add_child(UI.label(Texte.t("stadt.erfolgreich"), _text_size + 2, Color(0.55, 0.92, 0.55)))
-	_refresh_image()
 
 
 ## Ermittlungstext: je nach Aktionen (Umsehen einmal oder zweimal, Informant).

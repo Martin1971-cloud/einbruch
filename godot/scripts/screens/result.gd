@@ -8,31 +8,42 @@ var args: Dictionary = {}
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(UI.background(Color(0.07, 0.08, 0.11)))
-	# Ausgangsbild: unscharfe Fassung füllt den ganzen Bildschirm, das scharfe Bild liegt ganz sichtbar in der Mitte
-	var bg_status := str(args.get("result", {}).get("status", ""))
-	var bg_path := "res://assets/art/result_erfolg.webp" if bg_status.begins_with("ENTKOMMEN") else ("res://assets/art/result_fehl.webp" if bg_status == "GEFASST" else "")
-	if bg_path != "" and ResourceLoader.exists(bg_path):
-		var fill := UI.backdrop(bg_path.replace(".webp", "_blur.webp"))
-		fill.modulate = Color(1, 1, 1, 0.55)
-		add_child(fill)
-		var sharp := TextureRect.new()
-		sharp.texture = load(bg_path)
-		sharp.set_anchors_preset(Control.PRESET_FULL_RECT)
-		sharp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		sharp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		sharp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(sharp)
-		var shade := ColorRect.new()
-		shade.color = Color(0.05, 0.06, 0.09, 0.45)
-		shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(shade)
+	_baue_hintergrundbild()
 	var res: Dictionary = args.get("result", {})
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 14)
 	add_child(UI.margin(root, 26))
 	root.add_child(Navigation.leiste(main, "ergebnis"))
+	_baue_ergebnis_kopf(root, res)
+	root.add_child(UI.card(_baue_ergebnis_karte(res)))
+	root.add_child(_review_box(res))
+	root.add_child(_ablauf_box(res))
+	_baue_abschluss(root, res)
 
+# Ausgangsbild: unscharfe Fassung füllt den ganzen Bildschirm, das scharfe Bild liegt ganz sichtbar in der Mitte
+func _baue_hintergrundbild() -> void:
+	var bg_status := str(args.get("result", {}).get("status", ""))
+	var bg_path := "res://assets/art/result_erfolg.webp" if bg_status.begins_with("ENTKOMMEN") else ("res://assets/art/result_fehl.webp" if bg_status == "GEFASST" else "")
+	if bg_path == "" or not ResourceLoader.exists(bg_path):
+		return
+	var fill := UI.backdrop(bg_path.replace(".webp", "_blur.webp"))
+	fill.modulate = Color(1, 1, 1, 0.55)
+	add_child(fill)
+	var sharp := TextureRect.new()
+	sharp.texture = load(bg_path)
+	sharp.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sharp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sharp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sharp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(sharp)
+	var shade := ColorRect.new()
+	shade.color = Color(0.05, 0.06, 0.09, 0.45)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+
+# Überschrift je Ergebnis (Farbe und Wort) und der Grund darunter
+func _baue_ergebnis_kopf(root: VBoxContainer, res: Dictionary) -> void:
 	var status: String = res.get("status", "ABBRUCH")
 	var title_col := Color(0.5, 1.0, 0.6)
 	var title_txt := Texte.t("res.entkommen")
@@ -49,6 +60,8 @@ func _ready() -> void:
 	root.add_child(UI.label(title_txt, 32, title_col))
 	root.add_child(UI.label(str(res.get("reason", "")), 17, Color(0.92, 0.9, 0.85), true))
 
+# Karte mit Beute, Gefangenen, Fahndung und Geld
+func _baue_ergebnis_karte(res: Dictionary) -> VBoxContainer:
 	var card_box := VBoxContainer.new()
 	card_box.add_theme_constant_override("separation", 6)
 	card_box.add_child(UI.label(Texte.t("res.erbeutet") % _list(res.get("loot_taken", [])), 17))
@@ -58,12 +71,10 @@ func _ready() -> void:
 	card_box.add_child(UI.label(Texte.t("res.tasche") % [res.get("beute_mitgenommen", []).size(), _fmt(_beute_wert(res))], 20, Color(0.95, 0.85, 0.5)))
 	card_box.add_child(UI.label(Texte.t("res.fahndung") % [int(Game.heat), int(res.get("heat", 0.0))], 17))
 	card_box.add_child(UI.label(Texte.t("res.geld") % [_fmt(Game.money), Game.day, Game.clock_text()], 17))
-	root.add_child(UI.card(card_box))
+	return card_box
 
-	root.add_child(_review_box(res))
-	root.add_child(_ablauf_box(res))
-
-	# Zurück in die Stadt läuft über die Leiste; hier bleibt nur der Weg zum Spielende
+# Zurück in die Stadt läuft über die Leiste; hier bleibt nur der Weg zum Spielende oder in die Vorbereitung
+func _baue_abschluss(root: VBoxContainer, res: Dictionary) -> void:
 	if Game.game_over:
 		root.add_child(UI.label(Texte.t("res.vorbei"), 20, Color(1, 0.5, 0.4)))
 		var bottom := HBoxContainer.new()
@@ -80,7 +91,6 @@ func _ready() -> void:
 		sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		zurueck.add_child(sp2)
 		zurueck.add_child(UI.primary(Texte.t("res.zur_stadt"), func(): _zur_stadt(res), 240))
-
 
 ## Ablauf: je Person eine Spalte, Zeit links. Alarm über die ganze Breite. Filter nach Person.
 var _filter := ""
