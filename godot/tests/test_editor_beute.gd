@@ -38,6 +38,8 @@ func _init() -> void:
 	GebaeudeBeute.leer_umschalten(d, deko)
 	_pruefe("Ein zweites Umschalten macht es wieder leer", GebaeudeBeute.eintrag_bei(d, deko).get("leer", false))
 	_pruefe("Ohne Beute gibt es nichts umzuschalten", GebaeudeBeute.leer_umschalten(d, _freies_feld(d, ".")) == "editor.beute_keine")
+	_pruefe("Der Wert einer gesetzten Beute lässt sich nachträglich ändern", GebaeudeBeute.setze_wert(d, frei, 2000) == "" and int(GebaeudeBeute.eintrag_bei(d, frei).value) == 2000)
+	_pruefe("Ohne Beute gibt es keinen Wert zu ändern", GebaeudeBeute.setze_wert(d, _freies_feld(d, "."), 100) == "editor.beute_keine")
 
 	GebaeudeBeute.entferne(d, frei)
 	_pruefe("Entfernen nimmt die Beute vom Feld", GebaeudeBeute.eintrag_bei(d, frei).is_empty())

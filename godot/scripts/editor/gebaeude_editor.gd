@@ -461,7 +461,7 @@ func _bild_fuer(feld: Vector2i, kind: String, param: String) -> String:
 			return _treppen_bild()
 		"treppe_ende":
 			return GameData.TREPPE_ABWAERTS if _treppen_bild() == GameData.TREPPE_AUFWAERTS else GameData.TREPPE_AUFWAERTS
-		"beute_entfernen", "beute_leer":
+		"beute_entfernen", "beute_leer", "beute_wert":
 			return _bild_fuer(feld, "beute_setzen", GebaeudeBeute.eintrag_bei(_daten, feld).get("id", ""))
 		"moebel_drehen", "moebel_entfernen":
 			return GameData.MOEBEL_BILD.get(GameData.MOEBEL_TYP_FUER_CODE[_zeichen_bei(feld)], {}).get("sued", "")
@@ -642,6 +642,7 @@ func _aktionen(feld: Vector2i) -> Array:
 		else:
 			aendern.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
 			aendern.append(_aktion(feld, "beute_leer", "", Texte.t("editor.aktion_leer_aus" if GebaeudeBeute.eintrag_bei(_daten, feld).get("leer", false) else "editor.aktion_leer_an")))
+			aendern.append(_aktion(feld, "beute_wert", "", Texte.t("editor.aktion_beute_wert") % int(_beute_wert.value), {"wert": int(_beute_wert.value)}))
 	if not dekoration.is_empty():
 		einrichtung.append(_gruppe("editor.kat_deko", dekoration))
 	var baum := []
@@ -800,6 +801,8 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 			return GebaeudeBeute.entferne(d, feld)
 		"beute_leer":
 			return GebaeudeBeute.leer_umschalten(d, feld)
+		"beute_wert":
+			return GebaeudeBeute.setze_wert(d, feld, int(a.get("wert", 0)))
 		"eingang":
 			return GebaeudeEingang.setze(d, feld)
 		"eingang_setzen":

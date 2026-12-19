@@ -62,6 +62,15 @@ static func entferne(d: Dictionary, feld: Vector2i) -> String:
 	return ""
 
 
+## Ändert den Wert einer schon gesetzten Beute, ohne sie neu zu setzen.
+static func setze_wert(d: Dictionary, feld: Vector2i, wert: int) -> String:
+	var eintrag := eintrag_bei(d, feld)
+	if eintrag.is_empty():
+		return "editor.beute_keine"
+	eintrag["value"] = wert
+	return ""
+
+
 ## Schaltet "leer" um: leer heißt, das Objekt hat keine Beute.
 static func leer_umschalten(d: Dictionary, feld: Vector2i) -> String:
 	var eintrag := eintrag_bei(d, feld)
