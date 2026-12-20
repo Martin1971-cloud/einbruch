@@ -16,6 +16,34 @@ plausiblem Licht und stimmigen Größen.
 | Welt Stimmung | `godot/assets/art/bg_hafen_nacht.webp` | Nachtstimmung mit warmem Laternenlicht und kühlem Mondlicht |
 | Welt Stimmung (Umgebung) | `godot/scripts/screens/execution_welt.gd`, Funktion `_baue_umgebung` | Lineare Belichtung, Glow, ohne Umgebungsverdeckung in Ecken („Cel-Look“) |
 | Möbel 3D | `godot/assets/objekte/moebel/*.glb` mit Texturen in 2k | PBR-Materialien (Farbe, Normal, Metall/Rauheit) |
+| **Beispielzone (Hauptreferenz)** | `docs/ART_BIBLE_REFERENZ_BEISPIELZONE.png` | Kuriositätenladen in vier Ansichten (2D und 3D, je Erd- und Obergeschoss), Legende der Raumfunktionen, Materialien, Beleuchtung, Gebäudedaten |
+
+Die Beispielzone ist die verbindliche Vorlage für Stil, Maßstab und Aufteilung. Alle Angaben darin gelten, soweit dieses Dokument nichts anderes festlegt.
+
+### 1a. Gebäudedaten aus der Beispielzone
+
+- Außenmaße: 12,00 m × 9,00 m
+- Wandstärke außen: 0,30 m
+- Raumhöhe Erdgeschoss: 3,60 m
+- Raumhöhe Obergeschoss: 3,20 m
+
+### 1b. Raumfunktionen (Legende)
+
+- Verkaufsbereich / Ausstellung (sandfarben)
+- Beratung / Sitzbereich (rot)
+- Annahme / Lager (grau-grün)
+- Büro / Verwaltung (hellblau)
+- Werkstatt / Restaurierung (ocker)
+- Tresor / Wertlager (violett)
+
+### 1c. Materialgruppen
+
+Nussholz, Eiche, Marmor, Messing, Glas, Samt, Leder, Putz (creme), Parkett (Fischgrät).
+
+### 1d. Beleuchtungsbeispiele
+
+Kronleuchter, Wandleuchte, Tischlampe mit Grünschirm, Vitrinenlicht, Stehlampe, Tageslicht durch Fenster.
+Die Lichtfarbe ist warm, die Umgebung dunkel oder kühl.
 
 ## 2. Stil in Stichworten
 
