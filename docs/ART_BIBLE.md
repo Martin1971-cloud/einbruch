@@ -58,7 +58,7 @@ Die Lichtfarbe ist warm, die Umgebung dunkel oder kühl.
   (`MOEBEL_GROESSE` in `scripts/data.gd`, auf ganze Meter gerundet).
 - Ein Tisch ist etwa 2 × 2 m, ein Schrank mindestens 1 × 2 m, ein Nachttisch 1 × 1 m.
 - Schmuck, Gemmen und Kleinteile sind im Icon groß genug, um erkennbar zu sein, aber in der Welt klein.
-  Für Schmuckanhänger ist ein Richtwert von etwa 2 bis 3 cm im Durchmesser ein Vorschlag, noch nicht festgelegt.
+  Für Schmuckanhänger gilt 2,5 cm als Vorschlag (Abschnitt 4c), noch nicht festgelegt.
 
 ## 4. Materialien
 
@@ -67,6 +67,52 @@ Die Lichtfarbe ist warm, die Umgebung dunkel oder kühl.
 - **Möbel** sind PBR: Farbe, Normal, Metall/Rauheit. Rauheit liegt bei Holz und Stoff eher im mittleren Bereich,
   bei Metall niedrig, bei Glas und Edelsteinen sehr niedrig.
 - **Metall (Silber, Messing, Gold)** hat hohe Metallwirkung und niedrige bis mittlere Rauheit.
+
+### 4a. Edelmetall-Werte (Vorschlag, Stand Vorlage)
+
+Die Farbwerte sind Gestaltungsvorgaben für Icons und Vorschau, keine vollständigen Materialdefinitionen.
+
+| Material | Schatten | Grundfarbe | Helle Reflexion | Spitzenreflex | Metallizität | Rauheit poliert / gealtert |
+|---|---|---|---|---|---|---|
+| Gold | `#80551F` | `#C49A42` | `#E5C36D` | `#F8E7AD` | 1,0 | 0,15–0,30 / 0,35–0,55 |
+| Silber | `#55585B` | `#AEB3B6` | `#D9DEE0` | `#F5F7F7` | 1,0 | 0,15–0,30 / 0,35–0,60 |
+
+- Gold wirkt warm, Silber neutral bis leicht kühl. Die Farbe kommt aus Licht und Umgebung, nicht aus einer einfachen gelben oder grauen Grundfarbe.
+- Vertiefungen, Kanten und Flächen eines Edelmetallobjekts reagieren unterschiedlich auf Licht. Ein Objekt ist nie überall gleich hell.
+
+### 4b. Materialgruppen der Edelmetalle und Hölzer (Vorschlag)
+
+- Ein zentrales Materialsystem in Godot: `Metals/Gold_Poliert`, `Gold_Gealtert`, `Silber_Poliert`, `Silber_Gealtert`, `Messing_Gealtert`, `Holz/Nussholz`, `Holz/Eiche`, `Stoff/Samt_Bordeaux`, `Leder/Braun`, `Stein/Marmor_Weiss`, `Glas/Klar`.
+- Gleiche Materialien sehen in jedem Gebäude gleich aus, egal ob auf dem Tisch, in der Vitrine oder im Inventar.
+
+### 4c. Beuteobjekte (Vorschlag)
+
+- Jedes Beuteobjekt hat drei Zustände: **neu**, **gebraucht**, **antik**. Die Geometrie bleibt gleich, Material, Rauheit, Kratzer und Patina wechseln.
+- Typische Objekte: Goldring mit Stein, Schmuckanhänger, antike Münze, Statuette (Bronze oder vergoldetes Metall), Bilderrahmen mit Blattgold.
+
+| Objekt | Maß (Vorschlag) |
+|---|---|
+| Ring | Ø innen 2 cm, Ringbreite 0,3–0,8 cm |
+| Schmuckanhänger | 2,5 × 1,5 cm (klein 1,5 cm, auffällig bis 4 cm) |
+| Münze | Ø 3 cm, Dicke 0,15–0,3 cm |
+| Goldbarren | 10 × 5 × 2 cm |
+| Statuette | 25 × 8 × 8 cm (Höhe 20–30 cm) |
+| Kleines Gemälde | 40 × 30 cm (30–60 × 20–40 cm) |
+
+- Der Anhänger liegt damit bei **2,5 cm**. Die Kette wird separat modelliert.
+- Der Ring ist maßstäblich klein. Im Inventar wird er separat und vergrößert dargestellt, das 3D-Modell bleibt maßstabsgetreu.
+
+### 4d. Stilreferenzen (Materialproben, nicht im Repo)
+
+Sechzehn Vorlagebilder: fünf Beuteobjekte, Gold und Silber (poliert, satiniert), Messing gealtert, Nussholz, Marmor, Messing, Glas, Bordeaux-Samt, Braunleder.
+Sie stammen aus einer generierten Vorlage. Die Lizenz ist nicht geklärt, deshalb sind sie nur zur Orientierung gedacht und werden **nicht** als Assets übernommen.
+
+Beim Prüfen dieser Vorlagen fiel auf: Einige Bilder zeigen am Rand Fragmente von Nachbarobjekten (u. a. Goldring, Schmuckanhänger, Gemälderahmen). Vor einer Nutzung als Vorlage prüfen.
+
+Quellen für Assets (ungeprüft, je Asset die Lizenzseite lesen):
+- Poly Haven (CC0): PBR-Metalle, HDRI, 3D-Modelle.
+- ambientCG: PBR-Materialien, Lizenz laut eigener Doku prüfen.
+- Smithsonian Open Access: nur Objekte mit ausdrücklicher CC0-Kennzeichnung.
 - **Edelsteine** sind Glas mit Brechungsindex um 2,4 und sehr niedriger Rauheit.
 
 ## 5. Licht
@@ -74,6 +120,7 @@ Die Lichtfarbe ist warm, die Umgebung dunkel oder kühl.
 - Hauptlicht kommt aus einer festen Richtung, Schatten sind klar.
 - Warme Lichtinseln (Laternen, Lampen) sind lokal, nicht gleichmäßig über die Szene verteilt.
 - Keine ausgebrannten Lichter: Helle Flächen behalten Zeichnung.
+- Designvorgabe für eine feste Referenzbeleuchtung (Vorschlag, keine physikalische Pflicht): Hauptlicht etwa 4500 K neutral-warm, Akzentlicht etwa 2700 K warm, Umgebung neutral, weiche, aber erkennbare Schatten. Metalle dürfen nicht überstrahlen.
 - Die Welt nutzt heute lineare Belichtung. Eine Umstellung auf AgX wird erst entschieden, wenn Vorher-Nachher-Bilder
   einen klaren Vorteil zeigen (siehe Kommentar in `_baue_umgebung`).
 
