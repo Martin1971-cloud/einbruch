@@ -139,4 +139,8 @@ Diese Punkte gelten für jeden Gegenstand, unabhängig von der Kategorie:
 
 Feedback, das für eine Klasse gilt, kommt hier hinein, mit Datum und Begründung.
 
-- *Noch leer.*
+- **2026-12-20, Icons Beute (Abgleich mit Abschnitt 1 und 3):** Von 60 Icons in `godot/assets/icons/loot/` weichen fünf in der Größe ab: `geldkassette` (64 px), `perlenkette` (32 px), `portraet` (200 px), `pergamente` (300 × 297 px), `landschaft` (1000 × 700 px). Vorgabe ist 256 px.
+- **2026-12-20, Icons Beute:** Viele Icons berühren den Rand auf voller Breite, u. a. `gemaelde`, `gemme`, `dokument`, `hummer`, `kronjuwelen`, `silbergeschirr`, `sparstrumpf`, `tresor`, `vitrine`, `wilde_autogramm`. Vorgabe ist ein Gegenstand mittig. Ob Hintergrund oder Schatten am Rand stehen, ist am Bild noch zu prüfen.
+- **2026-12-20, Goldring:** Das Icon ist 71 % breit und sitzt unten im Bild. Die Vorgabe Ø 2 cm lässt sich am Icon nicht bestätigen. Sichtprüfung steht aus.
+- **2026-12-20, Anhänger:** Es gibt kein eigenes Anhänger-Icon. Die Diamantkette ist die Kette. Das Maß 2,5 cm ist deshalb am Icon nicht prüfbar.
+- **2026-12-20, Lizenz:** Poly Haven ist als CC0 bestätigt. ambientCG und Smithsonian sind nicht geprüft, weil der Proxy beide Hosts blockt.
