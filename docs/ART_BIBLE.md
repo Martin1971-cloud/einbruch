@@ -58,7 +58,7 @@ Die Lichtfarbe ist warm, die Umgebung dunkel oder kühl.
   (`MOEBEL_GROESSE` in `scripts/data.gd`, auf ganze Meter gerundet).
 - Ein Tisch ist etwa 2 × 2 m, ein Schrank mindestens 1 × 2 m, ein Nachttisch 1 × 1 m.
 - Schmuck, Gemmen und Kleinteile sind im Icon groß genug, um erkennbar zu sein, aber in der Welt klein.
-  Für Schmuckanhänger gilt 2,5 cm als Vorschlag (Abschnitt 4c), noch nicht festgelegt.
+  Schmuckanhänger: 2,5 cm (festgelegt, Abschnitt 4c).
 
 ## 4. Materialien
 
@@ -85,7 +85,7 @@ Die Farbwerte sind Gestaltungsvorgaben für Icons und Vorschau, keine vollständ
 - Ein zentrales Materialsystem in Godot: `Metals/Gold_Poliert`, `Gold_Gealtert`, `Silber_Poliert`, `Silber_Gealtert`, `Messing_Gealtert`, `Holz/Nussholz`, `Holz/Eiche`, `Stoff/Samt_Bordeaux`, `Leder/Braun`, `Stein/Marmor_Weiss`, `Glas/Klar`.
 - Gleiche Materialien sehen in jedem Gebäude gleich aus, egal ob auf dem Tisch, in der Vitrine oder im Inventar.
 
-### 4c. Beuteobjekte (Vorschlag)
+### 4c. Beuteobjekte (festgelegt)
 
 - Jedes Beuteobjekt hat drei Zustände: **neu**, **gebraucht**, **antik**. Die Geometrie bleibt gleich, Material, Rauheit, Kratzer und Patina wechseln.
 - Typische Objekte: Goldring mit Stein, Schmuckanhänger, antike Münze, Statuette (Bronze oder vergoldetes Metall), Bilderrahmen mit Blattgold.
@@ -121,7 +121,7 @@ Quellen für Assets (ungeprüft, je Asset die Lizenzseite lesen):
 - Warme Lichtinseln (Laternen, Lampen) sind lokal, nicht gleichmäßig über die Szene verteilt.
 - Keine ausgebrannten Lichter: Helle Flächen behalten Zeichnung.
 - Designvorgabe für eine feste Referenzbeleuchtung (Vorschlag, keine physikalische Pflicht): Hauptlicht etwa 4500 K neutral-warm, Akzentlicht etwa 2700 K warm, Umgebung neutral, weiche, aber erkennbare Schatten. Metalle dürfen nicht überstrahlen.
-- Die Welt nutzt heute lineare Belichtung. Eine Umstellung auf AgX wird erst entschieden, wenn Vorher-Nachher-Bilder
+- Festgelegt: lineare Belichtung bleibt. Eine Umstellung auf AgX erfolgt erst, wenn Vorher-Nachher-Bilder
   einen klaren Vorteil zeigen (siehe Kommentar in `_baue_umgebung`).
 
 ## 6. Prüfungen für alle Kategorien
