@@ -17,8 +17,6 @@ plausiblem Licht und stimmigen Größen.
 | Welt Stimmung (Umgebung) | `godot/scripts/screens/execution_welt.gd`, Funktion `_baue_umgebung` | Lineare Belichtung, Glow, ohne Umgebungsverdeckung in Ecken („Cel-Look“) |
 | Möbel 3D | `godot/assets/objekte/moebel/*.glb` mit Texturen in 2k | PBR-Materialien (Farbe, Normal, Metall/Rauheit) |
 | **Beispielzone (Hauptreferenz)** | `docs/ART_BIBLE_REFERENZ_BEISPIELZONE.png` | Kuriositätenladen in vier Ansichten (2D und 3D, je Erd- und Obergeschoss), Legende der Raumfunktionen, Materialien, Beleuchtung, Gebäudedaten |
-| Pilot Beute (Gold) | `docs/PILOT_GOLDRING_ICON_256.png`, `docs/PILOT_GOLDRING_3D.png` | Goldring mit Rubin, Ø innen 2 cm, Blattgold poliert, warmes Akzentlicht. Gerendert in Blender aus eigener Geometrie |
-| Pilot Möbel/Rahmen | `docs/PILOT_GEMAELDERAHMEN_ICON_256.png`, `docs/PILOT_GEMAELDERAHMEN_3D.png` | Gemälderahmen 40 × 30 cm, Blattgold satiniert, Landschaftsbild als prozedurale Platzhalter-Textur, warmes Akzentlicht |
 
 Die Beispielzone ist die verbindliche Vorlage für Stil, Maßstab und Aufteilung. Alle Angaben darin gelten, soweit dieses Dokument nichts anderes festlegt.
 
@@ -144,7 +142,6 @@ Feedback, das für eine Klasse gilt, kommt hier hinein, mit Datum und Begründun
 - **2026-12-20, Icons Beute (Abgleich mit Abschnitt 1 und 3):** Von 60 Icons in `godot/assets/icons/loot/` weichen fünf in der Größe ab: `geldkassette` (64 px), `perlenkette` (32 px), `portraet` (200 px), `pergamente` (300 × 297 px), `landschaft` (1000 × 700 px). Vorgabe ist 256 px.
 - **2026-12-20, Icons Beute:** Viele Icons berühren den Rand auf voller Breite, u. a. `gemaelde`, `gemme`, `dokument`, `hummer`, `kronjuwelen`, `silbergeschirr`, `sparstrumpf`, `tresor`, `vitrine`, `wilde_autogramm`. Vorgabe ist ein Gegenstand mittig. Ob Hintergrund oder Schatten am Rand stehen, ist am Bild noch zu prüfen.
 - **2026-12-20, Umsetzung Größen:** Die fünf Icons sind auf 256 × 256 px gebracht. `geldkassette` und `perlenkette` wurden pixelgenau vergrößert, `portraet` gestreckt, `pergamente` und `landschaft` mit transparentem Rand eingepasst. Der Stilbruch bei `geldkassette` und `perlenkette` (Pixelgrafik gegen gemalte Icons) ist offen.
-- **2026-12-20, Ersatz Icons:** `hummer`, `sparstrumpf`, `vitrine`, `portraet` und `landschaft` sind durch generierte Bilder ersetzt, 256 × 256 px, transparente Ränder. `hummer`, `sparstrumpf` und `vitrine` sind freigestellt. `portraet` und `landschaft` sind Gemälde mit eigenem Rahmen, deshalb bleibt die Rahmenkante als Umriss. Die Nutzungsrechte der generierten Bilder sind nicht geklärt. Die Dateien liegen nur lokal im Arbeitsbaum.
-- **2026-12-20, Goldring:** Das Icon ist 71 % breit und reicht unten bis an den Bildrand. Die Vorgabe Ø 2 cm lässt sich am Icon nicht bestätigen. Sichtprüfung und Zentrierung stehen aus.
+- **2026-12-20, Generierte Bilder:** Bilder aus generierten Vorlagen werden nicht als Assets verwendet, weil die Nutzungsrechte nicht geklärt sind.
 - **2026-12-20, Anhänger:** Im Spiel gibt es keinen Gegenstand „Anhänger“. Das Icon `perlenkette` gehört zu einem Gegenstand der Kategorie „klein“ (`daten/gegenstaende.json`). Das Maß 2,5 cm gilt deshalb für künftige Anhänger, nicht für einen bestehenden Gegenstand.
 - **2026-12-20, Lizenz:** Poly Haven und ambientCG sind als CC0 bestätigt (offizielle Lizenzseiten). Die Smithsonian-Seite antwortet nach der Freigabe von `www.si.edu` weiterhin mit HTTP 403. Die Lizenz der Smithsonian-Objekte ist deshalb ungeprüft und darf nicht genutzt werden.
