@@ -9,4 +9,4 @@ geldkassette.png    Treasure Chests (64 px)                     https://opengame
 pergamente.png      Fantasy Parchment Set (Schriftrolle)        https://opengameart.org/content/fantasy-parchment-set
 diamantkette.png     Eigene Geometrie (Kette und Brillant, in Godot erzeugt), keine fremde Vorlage
 perlenkette.png     CC0 Jewelry Icons (7Soul1, necklace_06)     https://opengameart.org/content/cc0-jewelry-icons
-bronzestatue.png    Bronze Ray Statue (Poly Haven), CC0, gerendert  https://polyhaven.com/a/bronze_ray_statue
+bronzestatue.png    Bronze Whale Statue (Poly Haven), CC0, Vorschaubild  https://polyhaven.com/a/bronze_whale_statue
