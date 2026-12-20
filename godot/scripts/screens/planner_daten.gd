@@ -673,9 +673,8 @@ func _kurz(a: Dictionary) -> String:
 		"MOVE":
 			if a.get("board", false) or a.get("to", "") == "fluchtwagen":
 				return "→ " + Texte.t("kurz.wagen")
-			if a.has("cell"):
-				return "→ " + Texte.t(_name_at(a.cell))
-			return "→ " + Texte.t(GameData.name_von(str(a.get("to", "?"))))
+			# Der Ortsname steht im Tooltip; am Balken reicht das Kürzel, sonst ist er abgeschnitten
+			return "→ " + Texte.t("kurz.ort")
 		"TOOL":
 			return Texte.t("kurz.schloss")
 		"OPEN":
