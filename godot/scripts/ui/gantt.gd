@@ -11,11 +11,21 @@ const ROW_H := 28.0
 const LOUD_STD := 5.0  # Grundlautstärke einer Person (dB): darüber zeigt der Balken den Lärm
 var text_size := 11  # Schriftgröße der Zeitleiste (vom Planer über A−/A+ gesteuert)
 const LABEL_W_BASE := 132.0  # Breite der Namensspalte bei Standardschrift
+const MIN_PX := 10.0  # kleinste Schrift auf dem Bildschirm in Pixeln: bei kleinen Fenstern wird die Schrift im Spielraum größer
 
 
 ## Breite der Namensspalte: wächst mit der Schrift, damit die Namen nicht abgeschnitten werden.
 func _label_w() -> float:
-	return LABEL_W_BASE * maxf(1.0, float(text_size) / 11.0)
+	return LABEL_W_BASE * maxf(1.0, float(_schrift()) / 11.0)
+
+
+## Schriftgröße im Spielraum: mindestens so groß, dass sie auf dem Bildschirm MIN_PX Pixel hat.
+func _schrift() -> int:
+	return schrift_fuer(text_size, get_viewport().get_final_transform().get_scale().x)
+
+
+static func schrift_fuer(basis: int, skala: float) -> int:
+	return maxi(basis, ceili(MIN_PX / maxf(skala, 0.01)))
 const RULER_H := 20.0
 const MS_H := 18.0  # Zeile der Meilensteine über den Personenzeilen
 const PAD := 8.0
@@ -91,11 +101,11 @@ func _draw_milestones() -> void:
 		var d := 5.0
 		draw_colored_polygon(PackedVector2Array([Vector2(x, mitte - d), Vector2(x + d, mitte), Vector2(x, mitte + d), Vector2(x - d, mitte)]), m.color)
 		var txt := "%s %s" % [Sim.clock(float(m.t)), m.text]
-		var breite := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+		var breite := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x
 		# Am rechten Rand schreibt die Beschriftung nach links, damit sie nicht aus dem Bild läuft
 		var links := x + 8 + breite > size.x
 		var px := x - 8 - breite if links else x + 8
-		draw_string(font, Vector2(px, mitte + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, m.color)
+		draw_string(font, Vector2(px, mitte + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), m.color)
 
 
 func set_playhead(t: float) -> void:
@@ -178,7 +188,7 @@ func _draw_zeitlineal(top: float, bottom: float, font: Font) -> void:
 		draw_line(Vector2(x2, top - h), Vector2(x2, top), Color(0.6, 0.66, 0.78, 0.8 if major else 0.4), 1.0)
 		if major:
 			draw_line(Vector2(x2, top), Vector2(x2, bottom), Color(1, 1, 1, 0.06), 1.0)
-			draw_string(font, Vector2(x2 + 3, top - 9), Sim.clock(t), HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color(0.7, 0.75, 0.84))
+			draw_string(font, Vector2(x2 + 3, top - 9), Sim.clock(t), HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), Color(0.7, 0.75, 0.84))
 		t += 30.0
 
 # Eine Zeile je Person: Name, Farbpunkt und die Schritte als Balken
@@ -190,7 +200,7 @@ func _draw_zeilen(top: float, font: Font) -> void:
 			draw_line(Vector2(0, y), Vector2(size.x, y), Color(1, 1, 1, 0.05), 1.0)
 		draw_circle(Vector2(14, y + _rh() * 0.5), 6.0, c.color)
 		draw_circle(Vector2(14, y + _rh() * 0.5), 6.0, Color(0, 0, 0, 0.3), false, 1.5)
-		draw_string(font, Vector2(28, y + _rh() * 0.5 + 4), c.name, HORIZONTAL_ALIGNMENT_LEFT, _label_w() - 34, text_size + 1, Color(0.94, 0.92, 0.88))
+		draw_string(font, Vector2(28, y + _rh() * 0.5 + 4), c.name, HORIZONTAL_ALIGNMENT_LEFT, _label_w() - 34, _schrift() + 1, Color(0.94, 0.92, 0.88))
 		# Grundlinie für Leerlauf
 		draw_line(Vector2(_label_w(), y + _rh() * 0.5), Vector2(size.x - PAD, y + _rh() * 0.5), Color(1, 1, 1, 0.07), 1.0)
 		var segs: Array = segments.get(c.id, [])
@@ -234,7 +244,7 @@ func _draw_schritt(s: Dictionary, c: Dictionary, y: float, labs: Array, font: Fo
 		var txt := label.trim_prefix("→ ") if sym == "pfeil" else label
 		while txt.length() > 3 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > maxw:
 			txt = txt.substr(0, txt.length() - 2) + "…"
-		draw_string(font, Vector2(x1 + 6.0 + sym_w, y + _rh() * 0.5 + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, text_size, dunkel)
+		draw_string(font, Vector2(x1 + 6.0 + sym_w, y + _rh() * 0.5 + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, _schrift(), dunkel)
 
 ## Legende unter der Zeitleiste: nur die Symbole, die im Plan vorkommen, in fester Reihenfolge
 func _draw_legende(bottom: float, font: Font) -> void:
@@ -250,8 +260,8 @@ func _draw_legende(bottom: float, font: Font) -> void:
 			continue
 		_zeichne_symbol(name, Vector2(x + 6.0, y - 4.0), farbe)
 		var text := Texte.t(SYMBOL_TEXT[name])
-		draw_string(font, Vector2(x + 16.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, farbe)
-		x += 16.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x + 14.0
+		draw_string(font, Vector2(x + 16.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), farbe)
+		x += 16.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x + 14.0
 
 ## Symbol je Aktionsart: einfache Formen statt Bilddateien. Unbekannte Arten bekommen keins.
 static func symbol_fuer(t: String) -> String:
@@ -310,7 +320,7 @@ func _draw_alarmmarke(top: float, bottom: float, font: Font) -> void:
 	var ax := _x(alarm_time)
 	draw_line(Vector2(ax, top - 2), Vector2(ax, bottom + 2), ALARM, 1.5)
 	draw_colored_polygon(PackedVector2Array([Vector2(ax, bottom + 2), Vector2(ax - 5, bottom + 9), Vector2(ax + 5, bottom + 9)]), ALARM)
-	draw_string(font, Vector2(ax + 4, bottom + 9), Texte.t("gantt.alarm") % Sim.clock(alarm_time), HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, ALARM)
+	draw_string(font, Vector2(ax + 4, bottom + 9), Texte.t("gantt.alarm") % Sim.clock(alarm_time), HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), ALARM)
 
 # Abspielmarke: weiße Linie mit Zeitschild unter der Leiste
 func _draw_abspielmarke(bottom: float, font: Font) -> void:
@@ -320,7 +330,7 @@ func _draw_abspielmarke(bottom: float, font: Font) -> void:
 	var tl := Sim.clock(playhead)
 	var tw := font.get_string_size(tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	draw_rect(Rect2(px - tw * 0.5 - 4, bottom + 10, tw + 8, 15), Color(0.95, 0.95, 0.97))
-	draw_string(font, Vector2(px - tw * 0.5, bottom + 22), tl, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color(0.05, 0.06, 0.1))
+	draw_string(font, Vector2(px - tw * 0.5, bottom + 22), tl, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), Color(0.05, 0.06, 0.1))
 
 func _bar(r: Rect2, col: Color) -> void:
 	## Abgerundeter Balken mit Glanzkante.
