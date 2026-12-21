@@ -210,6 +210,8 @@ func _has_call_car(id: String) -> bool:
 var _plan_name: LineEdit
 
 var _saved_opt: OptionButton
+var _car_opt: OptionButton
+var _car_ids: Array = []  # Wagen-IDs in der Reihenfolge von _car_opt; "" = kein Wagen
 
 func _saved_for_target() -> Array:
 	return Game.saved_plans.get(target.id, [])

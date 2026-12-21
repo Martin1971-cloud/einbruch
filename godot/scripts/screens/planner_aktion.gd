@@ -327,6 +327,24 @@ func _refresh_saved_list() -> void:
 	for e in _saved_for_target():
 		_saved_opt.add_item(str(e.name))
 
+## Fluchtwagen im Planer: kein Wagen, die gekauften Wagen und der Leihwagen, solange er gemietet ist.
+## Die Wahl ist dieselbe wie im Autohaus (Game.car_id).
+func _refresh_car_list() -> void:
+	if _car_opt == null:
+		return
+	_car_opt.clear()
+	_car_ids = [""]
+	_car_opt.add_item(Texte.t("plan.kein_wagen"))
+	for cid in GameData.CARS:
+		if Game.cars_owned.has(cid) or (cid == "limo" and Game.car_id == "limo"):
+			_car_ids.append(cid)
+			_car_opt.add_item(Texte.t(GameData.CARS[cid].name))
+	_car_opt.select(maxi(0, _car_ids.find(Game.car_id)))
+
+func _on_car_selected(idx: int) -> void:
+	Game.car_id = str(_car_ids[idx])
+	_on_preview()
+
 ## Planung speichern: Name aus dem Feld (sonst „Planung N“). Gleicher Name überschreibt.
 func _save_plan() -> void:
 	var nm := _plan_name.text.strip_edges()
@@ -349,6 +367,20 @@ func _save_plan() -> void:
 	_refresh_saved_list()
 	_on_preview()
 	_preview.text = Texte.t("plan.gespeichert") % nm
+	var warnung := _speicher_warnung()
+	if warnung != "":
+		UI.hinweis(self, Texte.t("hint.achtung"), warnung)
+
+## Hinweis beim Speichern: kein Wagen, zu wenig Sitze oder sicher zu geringe Zuladung. Speichern bleibt in jedem Fall erlaubt.
+func _speicher_warnung() -> String:
+	if Game.car_id == "":
+		return Texte.t("plan.speichern_kein_wagen")
+	var zeilen: Array = []
+	if _sitze_zu_klein():
+		zeilen.append(Texte.t("plan.sitze_zu_klein") % [Game.team.size(), _sitze()])
+	if _zuladung_luecke() > 0.0:
+		zeilen.append(Texte.t("plan.zuladung_passt_nicht") % [_beute_gewicht(), _zuladung()])
+	return "\n\n".join(zeilen)
 
 ## Gespeicherte Planung laden. Nur Personen, die im Team sind, bekommen ihren Plan.
 func _load_plan() -> void:

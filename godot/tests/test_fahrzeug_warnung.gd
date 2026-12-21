@@ -68,6 +68,27 @@ func _process(_d: float) -> bool:
 		_setze_team(2)
 		_G.car_id = "kleinwagen"
 		_check(not p._sitze_zu_klein(), "2 Personen im Kleinwagen (2 Sitze): passt")
+		print("Warnung beim Speichern")
+		_check(p._speicher_warnung() == "", "2 Personen, Kleinwagen, alle Informationen: keine Speicherwarnung")
+		_setze_team(3)
+		_check(p._speicher_warnung() != "", "3 Personen im Kleinwagen: Speicherwarnung")
+		_G.car_id = ""
+		_check(p._speicher_warnung() != "", "Kein Wagen gewählt: Speicherwarnung")
+		print("Wagenauswahl im Planer")
+		# Der Planer hält seine Pläne nur für das Team, mit dem er gebaut wurde (teo): Team dorthin zurücksetzen
+		_G.team = []
+		for c in GameData.CREW:
+			if c.id == "teo":
+				var d: Dictionary = c.duplicate(true)
+				d["gear"] = []
+				_G.team.append(d)
+		_G.cars_owned = {"kombi": true, "kleinwagen": true}
+		_G.car_id = "kombi"
+		p._refresh_car_list()
+		_check(p._car_ids == ["", "kleinwagen", "kombi"], "Liste: kein Wagen und die gekauften Wagen, kein ungekaufter")
+		_check(p._car_opt.selected == 2, "Vorauswahl ist der gewählte Wagen (Kombi)")
+		p._on_car_selected(1)
+		_check(_G.car_id == "kleinwagen", "Auswahl setzt den Fluchtwagen im Spiel")
 		print("Ergebnis: %s" % ("ok" if _fails == 0 else "%d Fehler" % _fails))
 		quit(1 if _fails > 0 else 0)
 	return false
