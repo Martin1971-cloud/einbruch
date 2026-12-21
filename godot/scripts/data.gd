@@ -92,6 +92,7 @@ const LEXIKON := [
 	{"term": "lex.27.term", "text": "lex.27.text"},
 	{"term": "lex.28.term", "text": "lex.28.text"},
 	{"term": "lex.29.term", "text": "lex.29.text"},
+	{"term": "lex.30.term", "text": "lex.30.text"},
 ]
 
 ## Hinweise beim ersten Auftreten einer Mechanik (Text als Daten, nicht im Code).
