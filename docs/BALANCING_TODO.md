@@ -50,7 +50,7 @@ Die Auszahlung hängt also stark vom Wagen ab: Die schweren Beuteobjekte (Kasset
 ## Offene Balancing-Punkte
 
 1. **Kuriositätenladen mit 4 Personen:** Limousine −2.200 €, Kombi −700 €. Mit Fahrer plus zwei weiteren (3 Personen) bleibt das Ergebnis bei Limousine, Kleinlaster und Kombi im Plus. Entscheiden: Laufkosten senken, Beute erhöhen oder das Gebäude bewusst für 3 Personen auslegen.
-2. **Sportwagen:** Der Kaufpreis von 42.000 € drückt den Kontostand auch bei 2 Personen ins Minus (−35.200 € im Kuriositätenladen, −11.500 € im Kiosk). Entscheiden, ob das so gewollt ist.
+2. **Geldmangel:** Das Geld kann nicht ins Minus gehen, weil Auftragsstart und Kauf es prüfen. Ist das Geld zu knapp für Miete und Honorare, gibt es heute keinen Hinweis und keinen Weg zurück außer Verkaufen. Vorschlag: Hinweis bei zu knappem Geld, Verkaufen als sichtbarer Ausweg. Entscheiden, ob zusätzlich ausgeführt gesperrt wird.
 3. **Teamgröße:** Honorar für kleine Orte senken, eine Warnung im Planer oder den Kiosk bewusst als Einzelstart lassen (Entscheidung offen).
 4. **Museum:** noch nicht gebaut. Erst nach dem Bau bewerten (Beute, Polizeizeit, Schwierigkeit der Schlösser und Wachen).
 5. **Vorschau-Spanne im Planer:** Die Vorschau zeigt Beutewerte als Spanne. Festlegen, ob die Spanne bleibt oder durch den Erlös ersetzt wird.
@@ -65,6 +65,7 @@ Die Auszahlung hängt also stark vom Wagen ab: Die schweren Beuteobjekte (Kasset
 - Beute wiegt in kg statt in Größenklassen; der Wagen hat eine Zuladung in kg.
 - Testläufe mit verschiedenen Teamgrößen und Wagen (`tests/balance_lauf.gd`).
 - Verteilte Arbeit im Team geprüft (Kiosk und Kuriositätenladen).
+- Sportwagen-Kaufpreis (42.000 €) ist kein Verlust, sondern Tempo: Der Kauf braucht vorhandenes Geld. Ein Kiosk-Lauf mit 2 Personen bringt etwa 19.000 €, nach rund drei Läufen ist der Wagen bezahlbar. Verkaufen bringt die Hälfte zurück. Der negative Kontostand im Balance-Lauf rechnet vom Startgeld aus und ist kein Kassenstand.
 
 ## Noch nicht ausgelagert
 
