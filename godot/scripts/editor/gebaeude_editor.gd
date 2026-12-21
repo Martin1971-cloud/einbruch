@@ -70,11 +70,6 @@ func _baue_kopfleiste() -> void:
 	add_child(_wurzel)
 	var kopf := HBoxContainer.new()
 	_wurzel.add_child(kopf)
-	_auswahl = OptionButton.new()
-	_auswahl.tooltip_text = Texte.t("editor.tipp_gebaeude")
-	_fuelle_auswahl()
-	_auswahl.item_selected.connect(func(i: int): _lade(_auswahl.get_item_text(i)))
-	kopf.add_child(_auswahl)
 	# Drei Gruppen: Datei (Speichern, Neu), Bearbeiten (Rückgängig, Wiederholen), Ansicht (Etagen, Prüfen)
 	_baue_neu_dialog()
 	_baue_grund_dialog()
@@ -90,6 +85,14 @@ func _baue_kopfleiste() -> void:
 	pruefen.pressed.connect(_pruefen)
 	pruefen.tooltip_text = Texte.t("editor.tipp_pruefen")
 	kopf.add_child(pruefen)
+	# Das Gebäude ganz rechts und farbig: es bestimmt, woran alle anderen Menüs arbeiten
+	kopf.add_child(VSeparator.new())
+	_auswahl = OptionButton.new()
+	_auswahl.tooltip_text = Texte.t("editor.tipp_gebaeude")
+	_auswahl.modulate = Color(1.0, 0.85, 0.45)
+	_fuelle_auswahl()
+	_auswahl.item_selected.connect(func(i: int): _lade(_auswahl.get_item_text(i)))
+	kopf.add_child(_auswahl)
 
 ## Ein Menü der Kopfleiste. Die Einträge sind Befehle, der Titel nennt die Gruppe. Jeder Eintrag: Textschlüssel, Befehl, Tipp.
 func _baue_menue(titel: String, eintraege: Array) -> MenuButton:

@@ -74,6 +74,11 @@ func _process(_d: float) -> bool:
 		_check(p._speicher_warnung() != "", "3 Personen im Kleinwagen: Speicherwarnung")
 		_G.car_id = ""
 		_check(p._speicher_warnung() != "", "Kein Wagen gewählt: Speicherwarnung")
+		_G.car_id = "kleinwagen"
+		_setze_team(2)
+		_G.ermittlung_quelle["kiosk"] = {"look": 1, "inf": false}
+		_check(p._speicher_warnung() == Texte.t("plan.zuladung_vielleicht") % 6, "Ohne alle Informationen: Hinweis, dass die Zuladung zu klein sein könnte")
+		_G.ermittlung_quelle["kiosk"] = {"look": 2, "inf": true}
 		print("Wagenauswahl im Planer")
 		# Der Planer hält seine Pläne nur für das Team, mit dem er gebaut wurde (teo): Team dorthin zurücksetzen
 		_G.team = []

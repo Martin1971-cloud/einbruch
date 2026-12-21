@@ -380,6 +380,8 @@ func _speicher_warnung() -> String:
 		zeilen.append(Texte.t("plan.sitze_zu_klein") % [Game.team.size(), _sitze()])
 	if _zuladung_luecke() > 0.0:
 		zeilen.append(Texte.t("plan.zuladung_passt_nicht") % [_beute_gewicht(), _zuladung()])
+	elif _koennte_zuladung():
+		zeilen.append(Texte.t("plan.zuladung_vielleicht") % _zuladung())
 	return "\n\n".join(zeilen)
 
 ## Gespeicherte Planung laden. Nur Personen, die im Team sind, bekommen ihren Plan.
