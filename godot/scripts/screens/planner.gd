@@ -289,7 +289,7 @@ func _ablauf_fold() -> Control:
 	liste_box.add_child(_preview)  # wächst mit dem Text, kein fester Platz
 	liste_box.add_child(HSeparator.new())  # trennt die Zusammenfassung von den Schritten
 	liste_box.add_child(steps_scroll)
-	_steps_fold = UI.fold(Texte.t("plan.ablauf"), liste_box, true)
+	_steps_fold = UI.fold(Texte.t("plan.ablauf"), liste_box, false)
 	return _steps_fold
 
 

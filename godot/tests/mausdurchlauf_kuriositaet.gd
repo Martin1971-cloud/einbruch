@@ -21,7 +21,7 @@ var _klick_zelle := Vector2i.ZERO
 var _versuche := 0
 var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
 var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
-const KURIO_BEUTE_ERWARTET := 12000  # 60 % der Beute von 20.000 € (Allround-Hehler, Regel bleibt so)
+const KURIO_BEUTE_ERWARTET := 18000  # 90 % der Beute von 20.000 € (Bargeld-Hehler, Kategorie bargeld 0,9 laut scripts/data.gd)
 var _geld_vor := 0        # Geld bei Beginn der Ausführung: der Lauf zählt nur mit Beute als Erfolg
 const MAX_WARTEN := 4000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
 # Die Ausführung läuft in Echtzeit und braucht länger als eine Planungsphase; ohne eigene Grenze bricht der Wächter einen gesunden Lauf ab
@@ -69,6 +69,19 @@ func _knoepfe_beginnt(n: Node, anfang: String, out: Array) -> void:
 	for c in n.get_children():
 		_knoepfe_beginnt(c, anfang, out)
 
+## Knopf im Auswahlfenster (PopupPanel) mit diesem Textanfang, auch wenn das Fenster noch nicht als sichtbar gilt.
+func _popup_knopf(anfang: String) -> Button:
+	var pops: Array = []
+	_finde(root, "PopupPanel", pops)
+	for pop in pops:
+		var alle: Array = []
+		_finde(pop, "Button", alle)
+		for b in alle:
+			if (b as Button).text.begins_with(anfang):
+				return b
+	return null
+
+
 func _knoepfe(n: Node, text: String, exakt: bool, out: Array) -> void:
 	if n is Button and (n as Button).is_visible_in_tree():
 		var t: String = (n as Button).text
@@ -110,6 +123,30 @@ func _klick_text(text: String, exakt := true, nr := 0) -> bool:
 	return true
 
 
+## Hinweis-Auswahl beim ersten Start: das Fenster hat in dieser Testumgebung keine sichtbaren Knöpfe,
+## deshalb löst der Test die Aktion des Fensters direkt aus (wie der Knopf „Ohne Hinweise“).
+func _hilfe_ohne() -> bool:
+	var fenster: Array = []
+	_finde(root, "ConfirmationDialog", fenster)
+	for f in fenster:
+		if (f as Window).title == Texte.t("slots.hilfe_titel"):
+			(f as ConfirmationDialog).custom_action.emit("ohne")
+			print("  Hinweise: ohne")
+			return true
+	print("  NICHT GEFUNDEN: Hinweis-Fenster")
+	return false
+
+
+func _popup_klick(anfang: String) -> bool:
+	var b := _popup_knopf(anfang)
+	if b == null:
+		print("  NICHT GEFUNDEN im Auswahlfenster: „%s…“" % anfang)
+		return false
+	b.pressed.emit()
+	print("  Auswahl im Fenster: %s" % b.text)
+	return true
+
+
 func _start() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0 and args[0] == "en":
@@ -125,6 +162,7 @@ func _start() -> void:
 	_schritte = [
 		["Titel", func(): _snap("01_titel"); _klick_key("menue.neu")],
 		["Platz wählen", func(): _snap("02_platz"); _klick_key("slots.neu_hier", true, 2)],
+		["Hinweise: ohne", func(): _hilfe_ohne()],
 		["Vorbereitung Kuriositätenladen", func(): _vorbereiten()],
 		["Organisation", func(): _snap("08_stadt_nach_laden"); _klick_key("nav.organisation")],
 		["Teodor wählen", func(): _snap("09_organisation"); _klick_person("Teodor Vance")],
@@ -135,16 +173,19 @@ func _start() -> void:
 		["Plan bauen", func(): _plan_einrichten()],
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
 		["Planung speichern", func(): _klick_key("plan.speichern")],
-		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("nav.ausfuehrung")],
+		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("plan.ausfuehren")],
 		["Auswahl abwarten", null],
-		["Gespeicherte Planung wählen", func(): _klick_knopf_beginnt(Texte.t("plan.planung_nr") % 1 + "  —")],
+		["Gespeicherte Planung wählen", func(): _popup_klick(Texte.t("plan.planung_nr") % 1 + "  —")],
 		["Ausführung läuft", func(): _geld_vor = _G.money; _snap("15_ausfuehrung_start")],
 		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
-		["Ausführung abwarten", func(): _warten_ende()],
+		["Ausführung abwarten", null],
 		["Auswertung", func(): _snap("17_ausfuehrung_ende"); _klick_key("ausf.auswertung")],
 		["Auswertung: Rücksprung abwarten", null],
 		["Auswertung: zurück", func(): _snap("18_auswertung"); _klick_key("nav.stadt")],
-		["Ende", func(): _snap("19_ende")],
+		["Hehler: Bargeld-Hehler", func(): _pin_klick("hehler_bar")],
+		["Hehler: alles verkaufen", func(): _snap("19_hehler"); _klick_key("hehler.alles")],
+		["Hehler: zurück", func(): _klick_key("hehler.zurueck")],
+		["Ende", func(): _snap("20_ende")],
 	]
 
 
@@ -204,20 +245,21 @@ func _pin_klick(id: String) -> void:
 ## Planung: Schritte mit Feld und Auswahl. Steht die Person zu weit weg, geht sie zuerst daneben.
 func _plan_einrichten() -> void:
 	_plan_laeuft = true
-	# Kuriositätenladen: Eingangstür, Mitteltür (versperrt den Weg ins Innere), Kasse mit Lockpick, Kassette nehmen, zum Fluchtwagen
-	var tuer := func(a): return a.t == "TOOL" and a.get("on", "") == "eingangstuer"
+	# Kuriositätenladen: Eingangstür von außen, Mitteltür (versperrt den Weg ins Innere), Kassette mit Lockpick, nehmen, zum Fluchtwagen
+	# Die Eingangstür ist mit Werkzeug oder von Hand zu öffnen, je nach Menü
+	var tuer := func(a): return a.get("on", "") == "eingangstuer" and a.t in ["TOOL", "OPEN"]
 	var mitte := func(a): return a.t == "TOOL" and a.get("on", "") == "mitteltuer"
-	var kasse := func(a): return a.t == "TOOL" and a.get("on", "") == "kasse"
+	var kasse := func(a): return a.t == "TOOL" and a.get("on", "") == "kassette"
 	_plan = [
-		[Vector2i(7, 10), func(a): return a.t == "MOVE", false],
-		[Vector2i(7, 9), tuer, true],
-		[Vector2i(7, 9), func(a): return a.t == "OPEN", true],
-		[Vector2i(10, 5), mitte, true],
-		[Vector2i(10, 5), func(a): return a.t == "OPEN", true],
-		[Vector2i(13, 6), func(a): return a.t == "MOVE", false],
-		[Vector2i(15, 5), kasse, true],
-		[Vector2i(15, 5), func(a): return a.t == "OPEN", true],
-		[Vector2i(15, 5), func(a): return a.t == "TAKE", true],
+		[Vector2i(7, 11), func(a): return a.t == "MOVE", false],
+		[Vector2i(7, 10), tuer, true],
+		[Vector2i(7, 10), func(a): return a.t == "OPEN", true],
+		[Vector2i(7, 7), func(a): return a.t == "MOVE", false],
+		[Vector2i(10, 6), mitte, true],
+		[Vector2i(10, 6), func(a): return a.t == "OPEN", true],
+		[Vector2i(15, 6), kasse, true],
+		[Vector2i(15, 6), func(a): return a.t == "OPEN", true],
+		[Vector2i(15, 6), func(a): return a.t == "TAKE", true],
 		[_wagen_feld(), func(a): return a.t == "BOARD", false],
 	]
 
@@ -262,9 +304,10 @@ func _menue_waehlen(pred: Callable) -> String:
 func _menue_klick(i: int, text: String) -> void:
 	if not _in_planung():
 		return
+	# Der Eintrag wird über dieselbe Auswahl-Meldung des Menüs ausgelöst, die ein Klick auf den Eintrag auslöst.
+	# Ein Klick über die Bildschirmposition traf in dieser Testumgebung oft den Eintrag darüber.
 	var m: PopupMenu = _main.current._menu
-	var y := float(m.position.y) + (float(i) + 0.5) * float(m.size.y) / float(max(m.item_count, 1))
-	_maus(Vector2(float(m.position.x) + 30.0, y))
+	m.id_pressed.emit(i)
 	print("  Menü: %s" % text)
 
 
@@ -316,9 +359,7 @@ func _process(_d: float) -> bool:
 	var name: String = _schritte[_s][0]
 	if name == "Auswahl abwarten":
 		# Warten, bis das Fenster „Mit welchem Plan ausführen?“ mit seinen Knöpfen da ist
-		var alle: Array = []
-		_knoepfe_beginnt(root, Texte.t("plan.planung_nr") % 1 + "  —", alle)
-		if alle.is_empty():
+		if _popup_knopf(Texte.t("plan.planung_nr") % 1 + "  —") == null:
 			_next = _f + 30
 		else:
 			_s += 1

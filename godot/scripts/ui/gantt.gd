@@ -7,7 +7,7 @@ signal seek(t: float)
 signal dropped(crew_id: String, kind: String)
 signal bar_clicked(crew_id: String, index: int)
 
-const ROW_H := 24.0
+const ROW_H := 28.0
 const LOUD_STD := 5.0  # Grundlautstärke einer Person (dB): darüber zeigt der Balken den Lärm
 var text_size := 11  # Schriftgröße der Zeitleiste (vom Planer über A−/A+ gesteuert)
 const LABEL_W_BASE := 132.0  # Breite der Namensspalte bei Standardschrift

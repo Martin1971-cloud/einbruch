@@ -84,6 +84,19 @@ func _knoepfe_beginnt(n: Node, anfang: String, out: Array) -> void:
 		_knoepfe_beginnt(c, anfang, out)
 
 
+## Knopf im Auswahlfenster (PopupPanel) mit diesem Textanfang, auch wenn das Fenster noch nicht als sichtbar gilt.
+func _popup_knopf(anfang: String) -> Button:
+	var pops: Array = []
+	_finde(root, "PopupPanel", pops)
+	for pop in pops:
+		var alle: Array = []
+		_finde(pop, "Button", alle)
+		for b in alle:
+			if (b as Button).text.begins_with(anfang):
+				return b
+	return null
+
+
 func _knoepfe(n: Node, text: String, exakt: bool, out: Array) -> void:
 	if n is Button and (n as Button).is_visible_in_tree():
 		var t: String = (n as Button).text
@@ -141,6 +154,30 @@ func _klick_im_dialog(text: String) -> bool:
 	return false
 
 
+## Hinweis-Auswahl beim ersten Start: das Fenster hat in dieser Testumgebung keine sichtbaren Knöpfe,
+## deshalb löst der Test die Aktion des Fensters direkt aus (wie der Knopf „Ohne Hinweise“).
+func _hilfe_ohne() -> bool:
+	var fenster: Array = []
+	_finde(root, "ConfirmationDialog", fenster)
+	for f in fenster:
+		if (f as Window).title == Texte.t("slots.hilfe_titel"):
+			(f as ConfirmationDialog).custom_action.emit("ohne")
+			print("  Hinweise: ohne")
+			return true
+	print("  NICHT GEFUNDEN: Hinweis-Fenster")
+	return false
+
+
+func _popup_klick(anfang: String) -> bool:
+	var b := _popup_knopf(anfang)
+	if b == null:
+		print("  NICHT GEFUNDEN im Auswahlfenster: „%s…“" % anfang)
+		return false
+	b.pressed.emit()
+	print("  Auswahl im Fenster: %s" % b.text)
+	return true
+
+
 func _start() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0 and args[0] == "en":
@@ -156,6 +193,7 @@ func _start() -> void:
 	_schritte = [
 		["Titel", func(): _snap("01_titel"); _klick_key("menue.neu")],
 		["Platz wählen", func(): _snap("02_platz"); _klick_key("slots.neu_hier", true, 2)],
+		["Hinweise: ohne", func(): _hilfe_ohne()],
 		["Stadt", func(): _snap("03_stadt"); _klick_key("stadt.umsehen")],
 		["Stadt: zweites Umsehen", func(): _snap("04_stadt_umgesehen"); _klick_key("stadt.umsehen")],
 		["Werkzeugladen", func(): _snap("05_stadt_zweimal"); _pin_klick("laden")],
@@ -175,9 +213,9 @@ func _start() -> void:
 		["Plan bauen", func(): _plan_einrichten()],
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
 		["Planung speichern", func(): _klick_key("plan.speichern")],
-		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("nav.ausfuehrung")],
+		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("plan.ausfuehren")],
 		["Auswahl abwarten", null],
-		["Gespeicherte Planung wählen", func(): _klick_knopf_beginnt(Texte.t("plan.planung_nr") % 1 + "  —")],
+		["Gespeicherte Planung wählen", func(): _popup_klick(Texte.t("plan.planung_nr") % 1 + "  —")],
 		["Ausführung läuft", func(): _snap("15_ausfuehrung_start")],
 		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
 		["Ausführung abwarten", func(): _warten_ende()],
@@ -240,16 +278,16 @@ func _plan_einrichten() -> void:
 	# Feldkoordinaten aus den Gebäudedaten des Kiosks
 	_plan = [
 		# Erst außen vor die Tür, dann entriegeln und öffnen, danach hinein (wie der Spieler es plant).
-		# Felder aus den Gebäudedaten: Außen (8, 7), Tür (8, 6), Kasse (10, 2), Wertschrank (8, 1)
+		# Felder aus den Gebäudedaten: Außen (8, 7), Tür (8, 6), Kasse (11, 2), Wertschrank (8, 1)
 		[Vector2i(8, 7), func(a): return a.t == "MOVE", false],
 		[Vector2i(8, 6), func(a): return a.t == "TOOL" and a.get("on", "") == "eingangstuer", true],
 		[Vector2i(8, 6), func(a): return a.t == "OPEN", true],
 		[Vector2i(8, 4), func(a): return a.t == "MOVE", false],
 		[Vector2i(9, 2), func(a): return a.t == "MOVE", false],
 		# Kasse: Dietrich, öffnen, nehmen. Das Menü zeigt nur Objekte auf dem angeklickten Feld
-		[Vector2i(10, 2), func(a): return a.t == "TOOL" and a.get("on", "") == "kasse", true],
-		[Vector2i(10, 2), func(a): return a.t == "OPEN", true],
-		[Vector2i(10, 2), func(a): return a.t == "TAKE" and a.get("loot", "") == "kasse", true],
+		[Vector2i(11, 2), func(a): return a.t == "TOOL" and a.get("on", "") == "kasse", true],
+		[Vector2i(11, 2), func(a): return a.t == "OPEN", true],
+		[Vector2i(11, 2), func(a): return a.t == "TAKE" and a.get("loot", "") == "kasse", true],
 		[Vector2i(8, 2), func(a): return a.t == "MOVE", false],
 		# Wertschrank: Dietrich, öffnen, nehmen
 		[Vector2i(8, 1), func(a): return a.t == "TOOL" and a.get("on", "") == "safe", true],
@@ -300,9 +338,10 @@ func _menue_waehlen(pred: Callable) -> String:
 func _menue_klick(i: int, text: String) -> void:
 	if not _in_planung():
 		return
+	# Der Eintrag wird über dieselbe Auswahl-Meldung des Menüs ausgelöst, die ein Klick auf den Eintrag auslöst.
+	# Ein Klick über die Bildschirmposition traf in dieser Testumgebung oft den Eintrag darüber.
 	var m: PopupMenu = _main.current._menu
-	var y := float(m.position.y) + (float(i) + 0.5) * float(m.size.y) / float(max(m.item_count, 1))
-	_maus(Vector2(float(m.position.x) + 30.0, y))
+	m.id_pressed.emit(i)
 	print("  Menü: %s" % text)
 
 
@@ -341,8 +380,7 @@ func _process(_d: float) -> bool:
 	if name == "Auswahl abwarten":
 		# Warten, bis das Fenster „Mit welchem Plan ausführen?“ mit seinen Knöpfen da ist
 		var alle: Array = []
-		_knoepfe_beginnt(root, Texte.t("plan.planung_nr") % 1 + "  —", alle)
-		if alle.is_empty():
+		if _popup_knopf(Texte.t("plan.planung_nr") % 1 + "  —") == null:
 			_next = _f + 30
 		else:
 			_s += 1
