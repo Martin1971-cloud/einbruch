@@ -396,6 +396,16 @@ func _zeile(r: Dictionary) -> String:
 		r.car, int(r.crew), str(r.status), int(r.payout), int(r.fees) + car_rent, net, ausr, kontostand, float(r.time), str(r.alarm), float(r.heat)]
 
 
+## Ein Team mit mehr Personen als Sitze im Fluchtwagen lässt sich nicht ausführen (wie im Planer).
+func _passt(car: String, personen: int) -> bool:
+	return personen <= int(GameData.CARS[car].sitze)
+
+
+## Zeile für eine gesperrte Kombination: keine Simulation, nur der Grund
+func _gesperrt(car: String, personen: int) -> String:
+	return "  %-10s %d Pers.: gesperrt, nur %d Sitze" % [car, personen, int(GameData.CARS[car].sitze)]
+
+
 func _init() -> void:
 	var plaene := {"kiosk": _plans()["kiosk"], "kuriositaet": _gebaeude_plan("kuriositaet")}
 	var teams := [["teo"], ["teo", "ilja"], ["teo", "ilja", "rosa"]]
@@ -404,15 +414,25 @@ func _init() -> void:
 		print("== %s ==" % tid)
 		for car in AUTOS:
 			for t in teams:
-				print(_zeile(_run(tid, t, plaene[tid], car)))
+				var personen: int = t.size() + 1  # Otto kommt in _run immer dazu
+				if _passt(car, personen):
+					print(_zeile(_run(tid, t, plaene[tid], car)))
+				else:
+					print(_gesperrt(car, personen))
 	print("== kiosk verteilt (Otto gehört zum Team der Aufgaben) ==")
 	for t in [["teo", "otto"], ["teo", "ilja", "otto"], ["teo", "ilja", "rosa", "otto"]]:
+		if not _passt("limo", t.size()):
+			print(_gesperrt("limo", t.size()))
+			continue
 		var verteilt := _verteilt(plaene["kiosk"], t)
 		print(_zeile(_lauf("kiosk", _teamliste(t), verteilt, "limo")))
 		print("      Aufgaben je Person: %s" % _aufgaben(verteilt))
 	print("== kuriositaet, Teodor und Otto mit getrennten Teilen ==")
 	for car in AUTOS:
-		print(_zeile(_lauf("kuriositaet", _teamliste(["teo", "otto"]), _zwei_plaene("kuriositaet"), car)))
+		if _passt(car, 2):
+			print(_zeile(_lauf("kuriositaet", _teamliste(["teo", "otto"]), _zwei_plaene("kuriositaet"), car)))
+		else:
+			print(_gesperrt(car, 2))
 	quit(0)
 
 
