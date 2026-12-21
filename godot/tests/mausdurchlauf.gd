@@ -109,7 +109,9 @@ func _knoepfe(n: Node, text: String, exakt: bool, out: Array) -> void:
 
 
 ## Mausklick wie ein Benutzer: Bewegung, Taste nieder, Taste los.
-func _maus(p: Vector2) -> void:
+func _maus(p_spiel: Vector2) -> void:
+	# Die Position kommt aus dem Spielraum (1920×1080); Ereignisse brauchen Fensterkoordinaten
+	var p: Vector2 = root.get_final_transform() * p_spiel
 	var bewegung := InputEventMouseMotion.new()
 	bewegung.position = p
 	bewegung.global_position = p
