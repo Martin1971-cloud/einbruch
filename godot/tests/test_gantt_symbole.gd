@@ -18,5 +18,7 @@ func _init() -> void:
 	_check(Gantt.symbol_fuer("WARTE_AUF") == Gantt.symbol_fuer("WAIT"), "Warten-Arten teilen das Symbol")
 	_check(Gantt.symbol_fuer("OPEN") != "" and Gantt.symbol_fuer("OPEN") != Gantt.symbol_fuer("TOOL"), "Öffnen hat eigenes Symbol")
 	_check(Gantt.symbol_fuer("GIBTS_NICHT") == "", "Unbekannte Art hat kein Symbol")
+	for name in Gantt.SYMBOL_ORDER:
+		_check(Texte.t(Gantt.SYMBOL_TEXT[name]) != Gantt.SYMBOL_TEXT[name], "Legende hat einen Text für %s" % name)
 	print("Ergebnis: %s" % ("ok" if _fails == 0 else "%d Fehler" % _fails))
 	quit(1 if _fails > 0 else 0)
