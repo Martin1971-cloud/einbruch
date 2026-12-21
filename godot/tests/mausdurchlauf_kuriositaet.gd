@@ -39,7 +39,7 @@ func _snap(name: String) -> void:
 func _finde(n: Node, klasse: String, out: Array) -> void:
 	if n.get_class() == klasse or (n.get_script() != null and n.get_script().get_global_name() == klasse):
 		out.append(n)
-	for c in n.get_children():
+	for c in n.get_children(true):
 		_finde(c, klasse, out)
 
 
@@ -66,7 +66,7 @@ func _klick_knopf_beginnt(anfang: String) -> bool:
 func _knoepfe_beginnt(n: Node, anfang: String, out: Array) -> void:
 	if n is Button and (n as Button).is_visible_in_tree() and (n as Button).text.begins_with(anfang):
 		out.append(n)
-	for c in n.get_children():
+	for c in n.get_children(true):
 		_knoepfe_beginnt(c, anfang, out)
 
 ## Knopf im Auswahlfenster (PopupPanel) mit diesem Textanfang, auch wenn das Fenster noch nicht als sichtbar gilt.
@@ -87,7 +87,7 @@ func _knoepfe(n: Node, text: String, exakt: bool, out: Array) -> void:
 		var t: String = (n as Button).text
 		if (exakt and t == text) or (not exakt and t.contains(text)):
 			out.append(n)
-	for c in n.get_children():
+	for c in n.get_children(true):
 		_knoepfe(c, text, exakt, out)
 
 
@@ -403,7 +403,7 @@ func _mausbewegung(p: Vector2) -> void:
 ## Ein Planungsschritt: Feld anklicken, Menü abwarten, Eintrag wählen. Die Planung ist fertig, wenn keine Schritte übrig sind.
 ## Sichtbare Warn-Dialoge (Planer) schließen, so wie der Spieler auf OK klickt.
 func _schliesse_dialoge(n: Node) -> void:
-	for c in n.get_children():
+	for c in n.get_children(true):
 		if c is AcceptDialog and (c as AcceptDialog).visible:
 			(c as AcceptDialog).hide()
 		_schliesse_dialoge(c)
