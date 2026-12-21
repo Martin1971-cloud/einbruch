@@ -74,6 +74,13 @@ var saved_plans := {}
 
 
 ## Spielstand speichern (in der Stadt, zwischen den Einbrüchen). Fehler werden still übergangen.
+## Hinweis, wenn das Geld für die Kosten eines Einbruchs nicht reicht. Leer, wenn es reicht.
+## Verkaufen bringt Geld zurück (Wagen und Werkzeuge), darauf verweist der Hinweis.
+func geldhinweis(kosten: int) -> String:
+	if money >= kosten:
+		return ""
+	return Texte.t("geld.zu_knapp") % [kosten, money]
+
 func save_game() -> void:
 	var data := {
 		"money": money, "day": day, "hour": hour, "heat": heat,

@@ -110,7 +110,6 @@ Ein Gegenstand im Gebäude. Mit leer: true ist es Deko ohne Wert.
 | `open` | ja oder nein | nein | Ob der Behälter (Vitrine, Tresor, Kasse) zu Beginn offen ist. |
 | `parts` | Liste von Listen | nein | Teile der Beute als Paare [Textschlüssel, Wert] (für Sammlungen). |
 | `pos` | Liste aus 2 Zahlen | ja | Feld [x, y]. |
-| `size` | Text, einer aus: `gross`, `klein`, `mittel` | ja | Größe, bestimmt Tragbarkeit. |
 | `value` | Zahl (ab 0) | ja | Wert in Euro. |
 | `wall` | ja oder nein | nein | Wandobjekt (Bild, Gemälde). |
 | `weight` | Zahl (ab 0) | ja | Gewicht in kg. |

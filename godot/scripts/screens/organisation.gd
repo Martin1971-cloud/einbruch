@@ -496,7 +496,9 @@ func _refresh_summary() -> void:
 	elif d < 1:
 		missing = Texte.t("org.fehlt_fahrer")
 	_summary.text = Texte.t("org.team_zeile") % [b, d, Texte.t("org.bereit") if missing == "" else Texte.t("org.es_fehlt") % missing]
-	_cost_label.text = Texte.t("org.kosten") % _fmt(_cost())
+	var kosten := _cost()
+	var geld := Game.geldhinweis(kosten)
+	_cost_label.text = Texte.t("org.kosten") % _fmt(kosten) + ("\n" + geld if geld != "" else "")
 	_refresh_cover()
 	_build_shop()
 	_skaliere(self)
