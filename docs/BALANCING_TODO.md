@@ -5,12 +5,14 @@ Die Zahlen werden neu erzeugt, wenn sich Gebäudedaten, Hehler-Sätze oder Koste
 
     godot --headless --path godot --script res://tests/balance_lauf.gd
 
+Die Spalte „Pers.“ zählt den Fahrer Otto mit. „Fahrer plus zwei weitere“ ist also die 3-Personen-Zeile.
+
 ## Begriffe
 
 - **Beute gesamt:** Summe aller Beuteobjekte im Gebäude (Wert in den Gebäudedaten).
 - **Erlös:** Auszahlung der Tasche beim besten Hehler (`GameData.auszahlung`, bester Satz aus `GameData.HEHLER`). Der Planer schätzt vorher mit dem Mittelwert über alle Hehler (`GameData.schaetzung`); die Schätzung weicht vom Erlös ab.
 - **Laufkosten:** Honorare und Wagenmiete je Team.
-- **Erstausstattung:** Werkzeuge und Kleidung für das Team.
+- **Erstausstattung:** Werkzeuge und Kleidung für das Team, beim gekauften Wagen auch der Kaufpreis.
 - **Kontostand:** Startgeld (12.000 €) − Erstausstattung + Erlös − Laufkosten.
 
 ## Gebäude
@@ -18,7 +20,7 @@ Die Zahlen werden neu erzeugt, wenn sich Gebäudedaten, Hehler-Sätze oder Koste
 | Gebäude | Beute gesamt | Erlös (bester Hehler, Lauf) | Status |
 |---|---|---|---|
 | Kiosk „Zum Anker“ | 28.000 € (Kasse 6.000 €, Wertschrank 22.000 €) | 25.200 € | Balance-Lauf geprüft |
-| Kuriositätenladen „Alte Gasse 7“ | 57.500 € (13 Beuteobjekte) | 6.000 bis 33.000 € je nach Wagen und Team | Balance-Lauf geprüft, Werte offen |
+| Kuriositätenladen „Alte Gasse 7“ | 57.500 € (13 Beuteobjekte) | 1.500 bis 15.000 € (bis 26.000 € bei getrennten Teilen) | Balance-Lauf geprüft, Werte offen |
 | Museum | — | — | Noch nicht gebaut und nicht bewertet |
 | Testhaus | 530.000 € | — | nur Prüfgebäude, kein Spielziel |
 
@@ -26,23 +28,29 @@ Hinweis zur Vorschau im Planer: Der Kiosk zeigt dort „Beutewert 24.000 – 32.
 
 ## Ergebnisse des Balance-Laufs (Stand dieser Runde)
 
+Teams mit mehr Personen als Sitze im Wagen brechen ab (ABBRUCH, Erlös 0). Sitze: Kleinwagen und Sportwagen 2, Kleinlaster 3, Limousine 4, Kombi 5.
+
 ### Kiosk
-- Wagen Limousine, Kombi, Kleinlaster: alle Teams von 2 bis 4 Personen entkommen mit positivem Ergebnis. Die Gewinne sinken mit der Teamgröße durch die Laufkosten: 17.500 € bei 2 Personen, 8.000 € bei 4 Personen (Limousine).
-- Wagen Kleinwagen und Sportwagen: Der Lauf bricht ab (ABBRUCH), Erlös 0. Die Ursache ist nicht untersucht.
-- Aufgaben verteilt (Team 2 bis 4): alle positiv (+17.500 bis +8.000 €), Zeit 62 bis 64 s.
+- Limousine, Kombi: alle Teams von 2 bis 4 Personen entkommen mit positivem Ergebnis. Die Gewinne sinken mit der Teamgröße durch die Laufkosten: 17.500 € bei 2 Personen, 8.000 € bei 4 Personen (Limousine).
+- Kleinlaster: 2 und 3 Personen positiv (+19.000 € und +13.000 €), 4 Personen Abbruch.
+- Kleinwagen: 2 Personen positiv (+19.000 €), ab 3 Personen Abbruch.
+- Sportwagen: 2 Personen positiv (+19.000 €), ab 3 Personen Abbruch. Der Kaufpreis drückt den Kontostand auf −11.500 €.
+- Aufgaben verteilt (Team 2 bis 4 im Limousine): alle positiv (+17.500 bis +8.000 €), Zeit 62 bis 64 s.
 
 ### Kuriositätenladen
-- Wagen Limousine: Erlös 10.900 €. Ab 3 Personen negativ (−2.800 € bei 3, −6.300 € bei 4).
-- Wagen Kleinwagen und Sportwagen: Erlös 6.000 €. Ergebnis nur bei 2 Personen knapp im Minus (−200 €), bei mehr Personen negativ.
-- Wagen Kleinlaster und Kombi: Erlös 15.000 €. Positiv bei 2 Personen (+8.800 €), bei 4 Personen knapp im Minus (−700 €).
-- Teodor und Otto mit getrennten Teilen, Kleinlaster oder Kombi: Erlös 33.000 €, Ergebnis +26.800 € bei 2 Personen. Zeit 264 s.
+- Limousine: Erlös 15.000 €. 2 Personen +7.300 €, 3 Personen +1.300 €, 4 Personen −2.200 €.
+- Kleinlaster: Erlös 15.000 €. 2 Personen +8.800 €, 3 Personen +2.800 €, 4 Personen Abbruch.
+- Kombi: Erlös 15.000 €. 2 Personen +8.800 €, 3 Personen +2.800 € (Kontostand −800 €), 4 Personen −700 €.
+- Kleinwagen: Erlös 7.500 €. 2 Personen +1.300 €, ab 3 Personen Abbruch.
+- Sportwagen: Erlös 1.500 €. 2 Personen −4.700 €, ab 3 Personen Abbruch.
+- Teodor und Otto mit getrennten Teilen (2 Personen): Limousine +14.100 €, Kleinwagen +14.800 €, Kleinlaster +19.800 €, Kombi +18.800 €, Sportwagen −4.700 €.
 
 Die Auszahlung hängt also stark vom Wagen ab: Die schweren Beuteobjekte (Kassette 5 kg) passen nur in größere Wagen oder werden aufgeteilt.
 
 ## Offene Balancing-Punkte
 
-1. **Kuriositätenladen mit 3 bis 4 Personen:** Ergebnis negativ. Entscheiden: Laufkosten senken, Beute erhöhen oder das Gebäude bewusst für 2 Personen auslegen.
-2. **Kiosk mit Kleinwagen oder Sportwagen:** Lauf bricht ab. Zuerst klären, ob das Absicht ist (Kapazität) oder ein Fehler im Plan.
+1. **Kuriositätenladen mit 4 Personen:** Limousine −2.200 €, Kombi −700 €. Mit Fahrer plus zwei weiteren (3 Personen) bleibt das Ergebnis bei Limousine, Kleinlaster und Kombi im Plus. Entscheiden: Laufkosten senken, Beute erhöhen oder das Gebäude bewusst für 3 Personen auslegen.
+2. **Sportwagen:** Der Kaufpreis von 42.000 € drückt den Kontostand auch bei 2 Personen ins Minus (−35.200 € im Kuriositätenladen, −11.500 € im Kiosk). Entscheiden, ob das so gewollt ist.
 3. **Teamgröße:** Honorar für kleine Orte senken, eine Warnung im Planer oder den Kiosk bewusst als Einzelstart lassen (Entscheidung offen).
 4. **Museum:** noch nicht gebaut. Erst nach dem Bau bewerten (Beute, Polizeizeit, Schwierigkeit der Schlösser und Wachen).
 5. **Vorschau-Spanne im Planer:** Die Vorschau zeigt Beutewerte als Spanne. Festlegen, ob die Spanne bleibt oder durch den Erlös ersetzt wird.
@@ -53,6 +61,8 @@ Die Auszahlung hängt also stark vom Wagen ab: Die schweren Beuteobjekte (Kasset
 
 - Kiosk als Referenz: Beute, Erlös und Teamläufe bestimmt.
 - Kuriositätenladen: Beute halbiert (vorher 115.000 €), Erlös über den Hehler berechnet (nicht mehr geschätzt).
+- Kiosk-Abbrüche mit Kleinwagen und Sportwagen erklärt: zuerst die Zuladung (Kasse über dem Laderaum), dann die Sitzgrenze. Die Sitze gelten im Planer, in der Simulation und im Balance-Lauf.
+- Beute wiegt in kg statt in Größenklassen; der Wagen hat eine Zuladung in kg.
 - Testläufe mit verschiedenen Teamgrößen und Wagen (`tests/balance_lauf.gd`).
 - Verteilte Arbeit im Team geprüft (Kiosk und Kuriositätenladen).
 
