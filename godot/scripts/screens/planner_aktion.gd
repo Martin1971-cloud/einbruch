@@ -504,7 +504,7 @@ func _on_preview() -> void:
 	var luecke := _traglast_luecke()
 	# Ausführung ist nur bereit, wenn die Planung ohne Fehler ist und Team und Fahrzeug stimmen
 	# Die Kopfzeile wird bereit, sobald eine gespeicherte Planung alle im Auto zeigt (die Auswahl fragt dann nach)
-	Game.ausfuehrung_cfg = cfg if _gespeichert_bereit() and not Game.team.is_empty() and Game.car_id != "" else {}
+	Game.ausfuehrung_cfg = cfg if _gespeichert_bereit() and not Game.team.is_empty() and Game.car_id != "" and not _sitze_zu_klein() else {}
 	_aktualisiere_nav()
 	_zeige_fahrzeug_hinweis(fracht, koennte, luecke)
 	var msgs := _vorschau_zeilen(res, fracht, koennte, luecke)
@@ -523,15 +523,22 @@ func _on_preview() -> void:
 func _zuladung() -> int:
 	return int(GameData.CARS[Game.car_id].zuladung)
 
+## Sitzzahl des gewählten Fluchtwagens
+func _sitze() -> int:
+	return int(GameData.CARS[Game.car_id].sitze)
+
 # Auffällige Fehler und Fahrzeugprobleme im Planungsfenster: ein Hinweis, den man wegklicken muss (nur bei Änderung)
 func _zeige_fahrzeug_hinweis(fracht: float, koennte: bool, luecke: float) -> void:
-	var sig := "%s||%s||%s||%s" % [str(fracht), str(koennte), str(luecke), "|".join(_problems)]
-	if sig != _gezeigt and (fracht > 0.0 or koennte or luecke > 0.0 or not _problems.is_empty()):
-		_zeige_popup(fracht, koennte, luecke)
+	var sitze := _sitze_zu_klein()
+	var sig := "%s||%s||%s||%s||%s" % [str(fracht), str(koennte), str(luecke), str(sitze), "|".join(_problems)]
+	if sig != _gezeigt and (fracht > 0.0 or koennte or luecke > 0.0 or sitze or not _problems.is_empty()):
+		_zeige_popup(fracht, koennte, luecke, sitze)
 	_gezeigt = sig
 
-func _zeige_popup(fracht: float, koennte: bool, luecke: float) -> void:
+func _zeige_popup(fracht: float, koennte: bool, luecke: float, sitze: bool) -> void:
 	var text := ""
+	if sitze:
+		text += Texte.t("plan.sitze_zu_klein") % [Game.team.size(), _sitze()] + "\n\n"
 	if fracht > 0.0:
 		text += Texte.t("plan.zuladung_passt_nicht") % [_beute_gewicht(), _zuladung()] + "\n\n"
 	elif koennte:
@@ -571,6 +578,10 @@ func _vorschau_zeilen(res: Dictionary, fracht: float, koennte: bool, luecke: flo
 			color = "yellow"
 	msgs.append("[color=%s][b]%s[/b][/color] – %s" % [color, _status_text(res.status), res.reason])
 	msgs.append(Texte.t("plan.wagen_zuladung") % int(res.get("car_zuladung", 0.0)))
+	if Game.car_id != "":
+		msgs.append(Texte.t("plan.wagen_sitze") % _sitze())
+	if _sitze_zu_klein():
+		msgs.insert(0, "[color=salmon]%s[/color]" % (Texte.t("plan.sitze_zu_klein") % [Game.team.size(), _sitze()]))
 	if not Game.team.is_empty():
 		msgs.append(Texte.t("plan.traglast_zeile") % [_traglast_team(), _beute_gewicht()] if _beute_bekannt() else Texte.t("plan.traglast_zeile_ohne_beute") % _traglast_team())
 	msgs.append_array(_duration_lines(res))
@@ -727,6 +738,9 @@ func _folge_etage(fr: Dictionary) -> void:
 func ausfuehren() -> void:
 	if _saved_for_target().is_empty():
 		UI.hinweis(self, Texte.t("hint.achtung"), Texte.t("plan.erst_speichern"))
+		return
+	if _sitze_zu_klein():
+		UI.hinweis(self, Texte.t("hint.achtung"), Texte.t("plan.sitze_zu_klein") % [Game.team.size(), _sitze()])
 		return
 	_ask_plan_for_execution()
 

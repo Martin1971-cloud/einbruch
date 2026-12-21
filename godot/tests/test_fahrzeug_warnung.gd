@@ -14,6 +14,15 @@ func _check(cond: bool, label: String) -> void:
 		_fails += 1
 
 
+## Setzt das Team auf die ersten n Crew-Mitglieder (ohne Ausrüstung)
+func _setze_team(n: int) -> void:
+	_G.team = []
+	for i in n:
+		var d: Dictionary = GameData.CREW[i].duplicate(true)
+		d["gear"] = []
+		_G.team.append(d)
+
+
 func _process(_d: float) -> bool:
 	_frames += 1
 	if _frames == 2:
@@ -48,6 +57,17 @@ func _process(_d: float) -> bool:
 		_G.car_id = "kombi"
 		_check(p._zuladung_luecke() == 0.0, "Kombi (14 kg): keine Warnung für den Kiosk (%.1f kg Beute)" % beute)
 		_check(not p._koennte_zuladung(), "Kombi mit allen Informationen: kein allgemeiner Hinweis")
+		print("Sitze des Fluchtwagens")
+		_setze_team(3)
+		_G.car_id = "kleinwagen"
+		_check(p._sitze_zu_klein(), "3 Personen im Kleinwagen (2 Sitze): zu klein")
+		_G.car_id = "kombi"
+		_check(not p._sitze_zu_klein(), "3 Personen im Kombi (5 Sitze): passt")
+		_G.car_id = "sport"
+		_check(p._sitze_zu_klein(), "3 Personen im Sportwagen (2 Sitze): zu klein")
+		_setze_team(2)
+		_G.car_id = "kleinwagen"
+		_check(not p._sitze_zu_klein(), "2 Personen im Kleinwagen (2 Sitze): passt")
 		print("Ergebnis: %s" % ("ok" if _fails == 0 else "%d Fehler" % _fails))
 		quit(1 if _fails > 0 else 0)
 	return false

@@ -599,6 +599,10 @@ func _traglast_luecke() -> float:
 func _koennte_zuladung() -> bool:
 	return Game.car_id != "" and not alles_bekannt()
 
+## Mehr Personen im Team als Sitze im Fluchtwagen: die Planung lässt sich damit nicht ausführen.
+func _sitze_zu_klein() -> bool:
+	return Game.car_id != "" and Game.team.size() > int(GameData.CARS[Game.car_id].sitze)
+
 ## Umsehen und Informant liegen vor.
 func alles_bekannt() -> bool:
 	return Game.ermittlung_key(target.id) == "stadt.erm_beide"
