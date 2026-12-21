@@ -24,6 +24,12 @@ func _schrift() -> int:
 	return schrift_fuer(text_size, get_viewport().get_final_transform().get_scale().x)
 
 
+## Text am Balken: nur wenn genug Platz ist. Passt er nicht und gibt es ein Symbol, bleibt nur das Symbol;
+## abgeschnittene Wörter lesen sich schlechter als gar kein Text (der volle Text steht im Tooltip).
+static func text_zeigen(maxw: float, breite: float, hat_symbol: bool) -> bool:
+	return maxw > 34.0 and (breite <= maxw or not hat_symbol)
+
+
 static func schrift_fuer(basis: int, skala: float) -> int:
 	return maxi(basis, ceili(MIN_PX / maxf(skala, 0.01)))
 const RULER_H := 20.0
@@ -239,10 +245,11 @@ func _draw_schritt(s: Dictionary, c: Dictionary, y: float, labs: Array, font: Fo
 	if sym_w > 0.0:
 		_zeichne_symbol(sym, Vector2(x1 + 4.0 + SYMBOL_W * 0.5, y + _rh() * 0.5), dunkel)
 	var maxw := w - 12.0 - sym_w
-	if maxw > 34.0 and label != "":
-		# Der Pfeil steht schon im Symbol, der Text braucht ihn nicht noch einmal
-		var txt := label.trim_prefix("→ ") if sym == "pfeil" else label
-		while txt.length() > 3 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > maxw:
+	# Der Pfeil steht schon im Symbol, der Text braucht ihn nicht noch einmal
+	var txt := label.trim_prefix("→ ") if sym == "pfeil" else label
+	var breite := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x
+	if txt != "" and text_zeigen(maxw, breite, sym_w > 0.0):
+		while txt.length() > 3 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x > maxw:
 			txt = txt.substr(0, txt.length() - 2) + "…"
 		draw_string(font, Vector2(x1 + 6.0 + sym_w, y + _rh() * 0.5 + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, _schrift(), dunkel)
 
