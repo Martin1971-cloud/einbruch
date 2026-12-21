@@ -158,9 +158,15 @@ func _baue_mitte(spalte: VBoxContainer) -> void:
 	mitte.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spalte.add_child(mitte)
 	mitte.add_child(_baue_flaechen_rahmen())
+	# Rollbereich, damit ein großer Grundriss nicht über den Rand hinausragt; kleiner Grundriss bleibt zentriert
+	var rollen := ScrollContainer.new()
+	rollen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rollen.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mitte.add_child(rollen)
 	var zentrum := CenterContainer.new()
 	zentrum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mitte.add_child(zentrum)
+	zentrum.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rollen.add_child(zentrum)
 	_ansicht = GrundrissAnsicht.new()
 	_ansicht.feld_geklickt.connect(_waehle)
 	_ansicht.feld_rechtsgeklickt.connect(_rechtsklick)
@@ -950,8 +956,14 @@ func _baue_grund_dialog() -> void:
 func _baue_flaechen_rahmen() -> PanelContainer:
 	var rahmen := PanelContainer.new()
 	rahmen.custom_minimum_size = Vector2(FLAECHEN_BREITE, 0)
+	# Die Liste der Flächen darf nicht die Höhe des Fensters sprengen: sie scrollt in ihrem Bereich
+	var rollen := ScrollContainer.new()
+	rollen.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rollen.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rahmen.add_child(rollen)
 	var zeilen := VBoxContainer.new()
-	rahmen.add_child(zeilen)
+	zeilen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rollen.add_child(zeilen)
 	var titel := Label.new()
 	titel.text = Texte.t("editor.flaechen_titel")
 	zeilen.add_child(titel)
