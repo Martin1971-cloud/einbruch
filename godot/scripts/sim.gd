@@ -81,6 +81,10 @@ func _setup(target: Dictionary, team: Array, plans: Dictionary, car_cfg: Diction
 	_build_door_tiles()
 	_baue_aussenbereich()
 	_log(Texte.t("sim.start"))
+	# Sitzgrenze wie im Planer: mehr Personen als Sitze im Fluchtwagen lassen den Einbruch nicht zu
+	var sitze := int(car_cfg.get("sitze", team.size()))
+	if team.size() > sitze:
+		_end("ABBRUCH", Texte.t("end.sitze") % [team.size(), sitze])
 
 func _lege_tueren_an(target: Dictionary) -> void:
 	for d in target.doors:
