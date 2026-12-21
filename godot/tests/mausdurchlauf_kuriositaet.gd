@@ -14,6 +14,8 @@ var _G: Node
 var _plan: Array = []       # Planungsschritte: [Zelle, Auswahlbedingung, Nachgehen]
 var _warte := 0
 var _plan_laeuft := false
+var _menue_soll := -1     # Eintrag, den der letzte Menüklick treffen soll
+var _menue_id := -1       # Eintrag, den das Menü tatsächlich gemeldet hat
 var _plan_n := 0
 var _klick_offen := false
 var _etage := ""
@@ -304,11 +306,44 @@ func _menue_waehlen(pred: Callable) -> String:
 func _menue_klick(i: int, text: String) -> void:
 	if not _in_planung():
 		return
-	# Der Eintrag wird über dieselbe Auswahl-Meldung des Menüs ausgelöst, die ein Klick auf den Eintrag auslöst.
-	# Ein Klick über die Bildschirmposition traf in dieser Testumgebung oft den Eintrag darüber.
 	var m: PopupMenu = _main.current._menu
-	m.id_pressed.emit(i)
+	if not m.id_pressed.is_connected(_merke_menue_id):
+		m.id_pressed.connect(_merke_menue_id)
+	_menue_id = -1
+	_menue_soll = i
+	_maus(_menue_eintrag_pos(m, i))
 	print("  Menü: %s" % text)
+
+
+func _merke_menue_id(id: int) -> void:
+	_menue_id = id
+
+
+func _menue_eintrag_pos(m: PopupMenu, i: int) -> Vector2:
+	# Jede Zeile ist so hoch wie ihre Schrift oder ihr Symbol, dazu der Zeilenabstand des Themes.
+	var r := Rect2(Vector2(m.position), Vector2(m.size))
+	var oben: float = r.position.y + m.get_theme_stylebox("panel").get_margin(SIDE_TOP)
+	var font_h: float = m.get_theme_font("font").get_height(m.get_theme_font_size("font_size"))
+	var abstand: float = m.get_theme_constant("v_separation")
+	for k in range(i):
+		oben += _zeilenhoehe(m, k, font_h) + abstand
+	var mitte := oben + _zeilenhoehe(m, i, font_h) / 2.0
+	return Vector2(r.position.x + r.size.x / 2.0, mitte)
+
+
+func _zeilenhoehe(m: PopupMenu, k: int, font_h: float) -> float:
+	var symbol := m.get_item_icon(k)
+	return maxf(font_h, symbol.get_height() if symbol != null else 0.0)
+
+
+func _menue_pruefen() -> void:
+	# Prüft nach dem Klick, ob das Menü genau den gewünschten Eintrag gemeldet hat
+	if _menue_soll < 0:
+		return
+	if _menue_id != _menue_soll:
+		print("  FEHLER Menü: Klick hat Eintrag %d getroffen, erwartet war %d" % [_menue_id, _menue_soll])
+		quit(1)
+	_menue_soll = -1
 
 
 func _warten_ende() -> void:
@@ -410,6 +445,7 @@ func _schliesse_dialoge(n: Node) -> void:
 
 
 func _plan_schritt() -> void:
+	_menue_pruefen()
 	if _klick_offen:
 		# Nach einem Etagenwechsel gleitet die Ansicht noch: erst die Ruhelage abwarten, sonst landet der Klick auf dem falschen Feld
 		if _in_planung() and _main.current._grid._tween != null and _main.current._grid._tween.is_running():
