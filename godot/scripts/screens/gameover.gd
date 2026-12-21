@@ -44,6 +44,7 @@ func _ready() -> void:
 	root.add_child(sp)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
+	row.add_child(UI.button(Texte.t("spielende.laden"), func(): main.go("slots", {"mode": "alle"}), 240))
 	row.add_child(UI.button(Texte.t("spielende.neu"), _new_game, 240))
 	row.add_child(UI.button(Texte.t("spielende.titelbild"), func(): main.go("title"), 240))
 	root.add_child(row)
