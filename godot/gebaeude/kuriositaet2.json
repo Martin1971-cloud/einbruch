@@ -931,7 +931,6 @@
         3,
         7
       ],
-      "size": "gross",
       "value": 0,
       "weight": 0.0
     },
@@ -944,7 +943,6 @@
         6,
         5
       ],
-      "size": "mittel",
       "value": 0,
       "weight": 0.0
     },
@@ -957,7 +955,6 @@
         5,
         8
       ],
-      "size": "mittel",
       "value": 0,
       "weight": 0.0
     },
@@ -970,7 +967,6 @@
         3,
         17
       ],
-      "size": "gross",
       "value": 0,
       "weight": 0.0
     },
@@ -983,7 +979,6 @@
         7,
         16
       ],
-      "size": "mittel",
       "value": 0,
       "weight": 0.0
     },
@@ -996,7 +991,6 @@
         4,
         19
       ],
-      "size": "mittel",
       "value": 0,
       "weight": 0.0
     },
@@ -1009,7 +1003,6 @@
         11,
         20
       ],
-      "size": "klein",
       "value": 0,
       "weight": 0.0
     }

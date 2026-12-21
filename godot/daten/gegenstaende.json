@@ -4,120 +4,103 @@
   "kat": "bargeld",
   "unter": "",
   "gewicht": 0.5,
-  "groesse": "mittel",
   "icon": "kasse"
  },
  "deko_regal": {
   "name": "deko.regal_klein_1.name",
   "kat": "deko",
   "unter": "regal",
-  "gewicht": 0,
-  "groesse": "klein"
+  "gewicht": 0
  },
  "deko_kommode_2": {
   "name": "deko.kommode.name",
   "kat": "deko",
   "unter": "kommode",
-  "gewicht": 0,
-  "groesse": "klein"
+  "gewicht": 0
  },
  "deko_regal_3": {
   "name": "deko.regal_klein_2.name",
   "kat": "deko",
   "unter": "regal",
-  "gewicht": 0,
-  "groesse": "klein"
+  "gewicht": 0
  },
  "deko_zeitung": {
   "name": "deko.zeitung_1.name",
   "kat": "deko",
   "unter": "zeitung",
-  "gewicht": 0,
-  "groesse": "klein"
+  "gewicht": 0
  },
  "deko_vitrine": {
   "name": "deko.vitrine_klein.name",
   "kat": "deko",
   "unter": "vitrine",
-  "gewicht": 0,
-  "groesse": "klein"
+  "gewicht": 0
  },
  "deko_zeitung_2": {
   "name": "deko.zeitung_2.name",
   "kat": "deko",
   "unter": "zeitung",
-  "gewicht": 0,
-  "groesse": "klein"
+  "gewicht": 0
  },
  "deko_tisch": {
   "name": "deko.tisch.name",
   "kat": "deko",
   "unter": "tisch",
-  "gewicht": 0,
-  "groesse": "klein"
+  "gewicht": 0
  },
  "deko_regal_4": {
   "name": "deko.regal_klein_3.name",
   "kat": "deko",
   "unter": "regal",
-  "gewicht": 0,
-  "groesse": "klein"
+  "gewicht": 0
  },
  "deko_regal_1": {
   "name": "deko.regal_gross_1.name",
   "kat": "deko",
   "unter": "regal",
-  "gewicht": 0,
-  "groesse": "gross"
+  "gewicht": 0
  },
  "deko_vitrine_1": {
   "name": "deko.vitrine_mittel_1.name",
   "kat": "deko",
   "unter": "vitrine",
-  "gewicht": 0,
-  "groesse": "mittel"
+  "gewicht": 0
  },
  "deko_vitrine_2": {
   "name": "deko.vitrine_mittel_2.name",
   "kat": "deko",
   "unter": "vitrine",
-  "gewicht": 0,
-  "groesse": "mittel"
+  "gewicht": 0
  },
  "deko_safe_1": {
   "name": "deko.safe.name",
   "kat": "deko",
   "unter": "safe",
-  "gewicht": 0,
-  "groesse": "klein"
+  "gewicht": 0
  },
  "deko_schreibtisch_1": {
   "name": "deko.schreibtisch.name",
   "kat": "deko",
   "unter": "schreibtisch",
-  "gewicht": 0,
-  "groesse": "mittel"
+  "gewicht": 0
  },
  "deko_regal_2": {
   "name": "deko.regal_gross_2.name",
   "kat": "deko",
   "unter": "regal",
-  "gewicht": 0,
-  "groesse": "gross"
+  "gewicht": 0
  },
  "deko_vitrine_3": {
   "name": "deko.vitrine_mittel_3.name",
   "kat": "deko",
   "unter": "vitrine",
-  "gewicht": 0,
-  "groesse": "mittel"
+  "gewicht": 0
  },
  "safe": {
   "name": "beute.safe.name",
   "kat": "bargeld",
   "unter": "",
   "gewicht": 2.5,
-  "groesse": "mittel",
   "icon": "tresor"
  },
  "gemaelde": {
@@ -125,7 +108,6 @@
   "kat": "kunst",
   "unter": "gemaelde",
   "gewicht": 2,
-  "groesse": "gross",
   "icon": "gemaelde"
  },
  "landschaft": {
@@ -133,7 +115,6 @@
   "kat": "kunst",
   "unter": "gemaelde",
   "gewicht": 2,
-  "groesse": "gross",
   "icon": "landschaft"
  },
  "portraet": {
@@ -141,7 +122,6 @@
   "kat": "kunst",
   "unter": "gemaelde",
   "gewicht": 2,
-  "groesse": "gross",
   "icon": "portraet"
  },
  "skulptur": {
@@ -149,7 +129,6 @@
   "kat": "kunst",
   "unter": "",
   "gewicht": 7,
-  "groesse": "gross",
   "icon": "bronzestatue"
  },
  "diamant": {
@@ -157,7 +136,6 @@
   "kat": "schmuck",
   "unter": "diamanten",
   "gewicht": 1,
-  "groesse": "klein",
   "icon": "diamantkette"
  },
  "diamantring": {
@@ -165,7 +143,6 @@
   "kat": "schmuck",
   "unter": "diamanten",
   "gewicht": 1,
-  "groesse": "klein",
   "icon": "goldring"
  },
  "perlen": {
@@ -173,7 +150,6 @@
   "kat": "schmuck",
   "unter": "",
   "gewicht": 1,
-  "groesse": "klein",
   "icon": "perlenkette"
  },
  "gemmen": {
@@ -181,7 +157,6 @@
   "kat": "schmuck",
   "unter": "",
   "gewicht": 1,
-  "groesse": "klein",
   "icon": "gemme"
  },
  "muenzen": {
@@ -189,7 +164,6 @@
   "kat": "metall",
   "unter": "muenzen",
   "gewicht": 3,
-  "groesse": "mittel",
   "icon": "muenzsammlung"
  },
  "muenzen_og": {
@@ -197,7 +171,6 @@
   "kat": "metall",
   "unter": "muenzen",
   "gewicht": 3,
-  "groesse": "mittel",
   "icon": "muenzsammlung"
  },
  "goldbarren": {
@@ -205,7 +178,6 @@
   "kat": "metall",
   "unter": "",
   "gewicht": 6,
-  "groesse": "mittel",
   "icon": "goldbarren"
  },
  "uhren": {
@@ -213,7 +185,6 @@
   "kat": "schmuck",
   "unter": "",
   "gewicht": 3,
-  "groesse": "mittel",
   "icon": "uhr"
  },
  "besteck": {
@@ -221,7 +192,6 @@
   "kat": "metall",
   "unter": "",
   "gewicht": 4,
-  "groesse": "mittel",
   "icon": "silbergeschirr"
  },
  "kassette": {
@@ -229,7 +199,6 @@
   "kat": "bargeld",
   "unter": "",
   "gewicht": 5,
-  "groesse": "mittel",
   "icon": "geldkassette",
   "modell": "res://assets/moebel/polyhaven_lite/Dekoration/treasure_chest.glb"
  },
@@ -238,7 +207,6 @@
   "kat": "kunst",
   "unter": "",
   "gewicht": 2,
-  "groesse": "mittel",
   "icon": "pergamente"
  },
  "tresor": {
@@ -246,7 +214,6 @@
   "kat": "bargeld",
   "unter": "",
   "gewicht": 6,
-  "groesse": "mittel",
   "icon": "geldkassette"
  }
 }

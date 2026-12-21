@@ -449,6 +449,15 @@ func _do_stairs(c: Dictionary, a: Dictionary, dt: float) -> void:
 	_log(Texte.t("sim.treppe_fertig") % c.name)
 	_next(c)
 
+## Gewicht der Beute, die das Team schon trägt (kg): zählt für die Zuladung des Fluchtwagens.
+func _gewicht_im_team() -> float:
+	var summe := 0.0
+	for c in crew:
+		for lid in c.carried:
+			summe += float(loot[lid].weight)
+	return summe
+
+
 func _do_take(c: Dictionary, a: Dictionary, dt: float) -> void:
 	if not loot.has(a.loot):
 		_fail(c, Texte.t("fail.nicht_vor_beute") % c.name)
@@ -476,9 +485,9 @@ func _do_take(c: Dictionary, a: Dictionary, dt: float) -> void:
 		if carried + float(l.weight) > float(c.capacity):
 			_fail(c, Texte.t("fail.tragkraft") % [l.name, int(l.weight), c.name.split(" ")[0], int(float(c.capacity) - carried), int(c.capacity)])
 			return
-		# Fluchtwagen: ein Stück passt nur, wenn seine Größe nicht über dem Laderaum liegt
-		if GameData.SIZE_RANK[l.size] > GameData.SIZE_RANK[car_laderaum]:
-			_fail(c, Texte.t("fail.volumen") % [l.name, Texte.t("size." + l.size), Texte.t("size." + car_laderaum)])
+		# Fluchtwagen: das ganze Team zusammen darf nur so viel tragen, wie die Zuladung des Wagens erlaubt
+		if _gewicht_im_team() + float(l.weight) > car_zuladung:
+			_fail(c, Texte.t("fail.zuladung") % [l.name, float(l.weight), car_zuladung])
 			return
 		c.started = true
 		_lock(c, key)

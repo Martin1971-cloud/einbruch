@@ -518,19 +518,12 @@ func _stand_after(id: String) -> Dictionary:
 		return {"cell": Vector2i(int(e.cell[0]), int(e.cell[1])), "fine": fein, "face": Vector2i(int(e.face[0]), int(e.face[1]))}
 	return {"cell": Sim._v2i(target.points.fluchtwagen), "fine": Sim.center(Sim._v2i(target.points.fluchtwagen)), "face": Vector2i(0, 1)}
 
-## Beute, die nicht in den Laderaum des gewählten Fluchtwagens passt. Mit Informationen (Umsehen, Informant) mit Namen,
-## ohne Informationen leer (dann gibt es nur den allgemeinen Hinweis, siehe _koennte_zu_gross).
-func _zu_grosse_beute() -> Array:
-	if Game.car_id == "" or int(Game.intel.get(target.id, 0)) < 1:
-		return []
-	var raum := str(GameData.CARS[Game.car_id].laderaum)
-	var out: Array = []
-	for l in target.loot:
-		if l.get("leer", false):
-			continue
-		if GameData.SIZE_RANK[str(l.size)] > GameData.SIZE_RANK[raum]:
-			out.append(Texte.t(str(l.name)))
-	return out
+## Zu viel Gewicht für den gewählten Fluchtwagen (kg). Nur mit allen Informationen (Umsehen und Informant) rechenbar,
+## sonst 0; dann gibt es nur den allgemeinen Hinweis, siehe _koennte_zuladung.
+func _zuladung_luecke() -> float:
+	if Game.car_id == "" or not alles_bekannt():
+		return 0.0
+	return maxf(0.0, _beute_gewicht() - float(GameData.CARS[Game.car_id].zuladung))
 
 ## Traglast des Teams: zählt alle im Team. Ein Fahrer steht nur dann im Team, wenn er auch einbricht (Haken „auch einbrechen“).
 func _traglast_team() -> float:
@@ -602,15 +595,9 @@ func _traglast_luecke() -> float:
 		return 0.0
 	return maxf(0.0, _beute_gewicht() - _traglast_team())
 
-## Ohne Informationen: kann eine Beute des Ziels zu groß für den Fluchtwagen sein?
-func _koennte_zu_gross() -> bool:
-	if Game.car_id == "" or int(Game.intel.get(target.id, 0)) >= 1:
-		return false
-	var raum := str(GameData.CARS[Game.car_id].laderaum)
-	for l in target.loot:
-		if not l.get("leer", false) and GameData.SIZE_RANK[str(l.size)] > GameData.SIZE_RANK[raum]:
-			return true
-	return false
+## Ohne alle Informationen: die Zuladung könnte zu klein sein. Der Hinweis nennt keine Zahlen.
+func _koennte_zuladung() -> bool:
+	return Game.car_id != "" and not alles_bekannt()
 
 ## Umsehen und Informant liegen vor.
 func alles_bekannt() -> bool:

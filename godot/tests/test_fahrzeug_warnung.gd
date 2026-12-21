@@ -1,5 +1,6 @@
 extends SceneTree
-## Prüft die Warnung im Planer, wenn die Beute nicht in den gewählten Fluchtwagen passt (Kiosk: Kasse und Wertschrank sind „mittel“).
+## Prüft die Zuladungs-Warnung im Planer: Beute in kg gegen die Zuladung des gewählten Fluchtwagens.
+## Ohne alle Informationen (Umsehen und Informant) nur ein allgemeiner Hinweis; mit allen Informationen die Zahlen.
 ## Aufruf: godot --headless --path . --script res://tests/test_fahrzeug_warnung.gd
 var _fails := 0
 var _frames := 0
@@ -33,25 +34,20 @@ func _process(_d: float) -> bool:
 		_main.go("planner")
 	elif _frames == 6:
 		var p = _main.current
-		print("Ohne Informationen")
-		_G.intel["kiosk"] = 0
-		_check(p._koennte_zu_gross(), "Kleinwagen: allgemeiner Hinweis, dass Beute zu groß sein könnte")
-		_check(p._zu_grosse_beute().is_empty(), "Kleinwagen ohne Informationen: keine Namen")
-		print("Mit Informationen")
+		print("Ohne alle Informationen")
 		_G.intel["kiosk"] = 1
-		var namen: Array = p._zu_grosse_beute()
-		_check(not p._koennte_zu_gross(), "Mit Informationen: kein allgemeiner Hinweis mehr")
-		_check(namen.size() == 2, "Kleinwagen: genau zwei Beutestücke zu groß (%d)" % namen.size())
-		var erwartet: Array = []
-		for l in p.target.loot:
-			if not l.get("leer", false) and str(l.size) == "mittel" and float(l.get("value", 0)) > 0.0:
-				erwartet.append(Texte.t(str(l.name)))
-		_check(namen == erwartet, "Die genannten Namen sind genau die zu großen Beutestücke (%s)" % str(namen))
-		print("Wagen mit passendem Laderaum")
-		_G.car_id = "limo"
-		_check(p._zu_grosse_beute().is_empty(), "Limousine (mittel): keine Warnung für den Kiosk")
+		_G.ermittlung_quelle["kiosk"] = {"look": 1, "inf": false}
+		_check(p._koennte_zuladung(), "Kleinwagen: allgemeiner Hinweis, dass die Zuladung zu klein sein könnte")
+		_check(p._zuladung_luecke() == 0.0, "Ohne alle Informationen: keine Zahlen")
+		print("Mit allen Informationen")
+		_G.ermittlung_quelle["kiosk"] = {"look": 2, "inf": true}
+		var beute: float = p._beute_gewicht()
+		_check(not p._koennte_zuladung(), "Mit allen Informationen: kein allgemeiner Hinweis mehr")
+		_check(absf(p._zuladung_luecke() - maxf(0.0, beute - 6.0)) < 0.001, "Kleinwagen (6 kg): Überschuss %.1f kg Beute (%.1f kg)" % [p._zuladung_luecke(), beute])
+		print("Wagen mit ausreichender Zuladung")
 		_G.car_id = "kombi"
-		_check(p._zu_grosse_beute().is_empty(), "Kombi (groß): keine Warnung für den Kiosk")
+		_check(p._zuladung_luecke() == 0.0, "Kombi (14 kg): keine Warnung für den Kiosk (%.1f kg Beute)" % beute)
+		_check(not p._koennte_zuladung(), "Kombi mit allen Informationen: kein allgemeiner Hinweis")
 		print("Ergebnis: %s" % ("ok" if _fails == 0 else "%d Fehler" % _fails))
 		quit(1 if _fails > 0 else 0)
 	return false

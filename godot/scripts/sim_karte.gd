@@ -95,7 +95,7 @@ var karte_tuer := ""             # gesicherte Tür, die die Karte ruhig öffnet 
 var patrol_mittel := 180.0       # mittlerer Abstand der Streife (Sekunden)
 var hauptweg: Array = []         # Türen des Hauptwegs (Haupteingang, Schwachstelle)
 var car_auffaelligkeit := 1.0  # Auffälligkeit des Fluchtwagens: skaliert die Hitze durch Zeugen
-var car_laderaum := "mittel"  # größte Beute, die in den Fluchtwagen passt: klein, mittel, gross
+var car_zuladung := 10.0  # Zuladung des Fluchtwagens in kg: so viel Beute nimmt das Team insgesamt mit
 
 var police_v := 140.0   # Polizeitempo (km/h), abhängig von der Wachrate des Ziels
 
@@ -840,7 +840,7 @@ func result() -> Dictionary:
 		"events": events,
 		"loot_taken": _loot_keys(true),
 		"loot_missed": _loot_keys(false),
-		"car_laderaum": car_laderaum,
+		"car_zuladung": car_zuladung,
 		"chase": chase,
 		"segments": _segments(),
 		"states": _obj_states(),

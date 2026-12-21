@@ -112,7 +112,7 @@ func _lege_beute_an(target: Dictionary) -> void:
 	for l in target.loot:
 		if not use_fine:
 			_case_cells[_v2i(l.pos)] = true   # ohne feinen Grundriss blockiert die Vitrine ihr ganzes Feld
-		loot[l.id] = {"id": l.id, "key": str(l.name), "name": Texte.t(l.name), "pos": _v2i(l.pos), "value": int(l.value), "kat": str(l.kat), "weight": float(l.weight), "size": l.size,"state": "ROOM", "carrier": "", "opened": bool(l.get("open", false)), "locked": not bool(l.get("open", false)), "leer": bool(l.get("leer", false))}
+		loot[l.id] = {"id": l.id, "key": str(l.name), "name": Texte.t(l.name), "pos": _v2i(l.pos), "value": int(l.value), "kat": str(l.kat), "weight": float(l.weight), "state": "ROOM", "carrier": "", "opened": bool(l.get("open", false)), "locked": not bool(l.get("open", false)), "leer": bool(l.get("leer", false))}
 		loot_order.append(l.id)
 
 func _lege_wachen_an(target: Dictionary) -> void:
@@ -155,7 +155,7 @@ func _lege_team_an(team: Array, plans: Dictionary, target: Dictionary) -> void:
 func _setze_fluchtwagen(car_cfg: Dictionary, target: Dictionary) -> void:
 	car.eta = float(car_cfg.eta)
 	car_v = float(car_cfg.get("v", 100.0))
-	car_laderaum = str(car_cfg.get("laderaum", "mittel"))
+	car_zuladung = float(car_cfg.get("zuladung", 10.0))
 	car_auffaelligkeit = float(car_cfg.get("auffaelligkeit", 1.0))
 	police_v = 140.0 + float(target.get("guard_rate", 10.0)) * 0.25
 	escape_km = float(target.get("escape_km", 10.0))

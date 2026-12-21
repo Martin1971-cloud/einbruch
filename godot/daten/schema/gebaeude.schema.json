@@ -56,15 +56,6 @@
           "minItems": 2,
           "type": "array"
         },
-        "size": {
-          "description": "Größe, bestimmt Tragbarkeit.",
-          "enum": [
-            "gross",
-            "klein",
-            "mittel"
-          ],
-          "type": "string"
-        },
         "value": {
           "description": "Wert in Euro.",
           "minimum": 0,
@@ -84,7 +75,6 @@
         "id",
         "kat",
         "pos",
-        "size",
         "value",
         "weight"
       ],

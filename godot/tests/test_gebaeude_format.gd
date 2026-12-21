@@ -4,8 +4,7 @@ extends SceneTree
 ## ihre IDs angesprochen. Jeder Verweis muss auf einen vorhandenen Eintrag zeigen.
 ## Aufruf: godot --headless --path . --script res://tests/test_gebaeude_format.gd
 var _fails := 0
-const PFLICHT := ["id", "kat", "pos", "value", "weight", "size"]
-const GROESSEN := ["klein", "mittel", "gross"]
+const PFLICHT := ["id", "kat", "pos", "value", "weight"]
 ## Schlüssel, die nicht in die Gebäudedatei gehören: gemeinsame Daten stehen in daten/, Texte in scripts/texte.gd.
 const NICHT_IN_DATEI := ["moebel_katalog", "bilder", "hoehen", "deko_bilder", "modelle", "namen"]
 const RICHTUNGEN := ["sued", "west", "nord", "ost"]
@@ -19,7 +18,7 @@ func _init() -> void:
 			_pruefe_gebaeude(pfad.get_basename())
 	for zid in GameData.TARGETS:
 		for e in GameData.TARGETS[zid].loot:
-			_pruefe("%s: %s hat Gewicht und Größe für das Spiel" % [zid, e.id], e.has("weight") and e.has("size") and e.has("name"))
+			_pruefe("%s: %s hat Gewicht für das Spiel" % [zid, e.id], e.has("weight") and e.has("name"))
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
 
@@ -72,7 +71,6 @@ func _pruefe_gebaeude(zid: String) -> void:
 		var fehlt := PFLICHT.filter(func(k: String) -> bool: return not e.has(k))
 		_pruefe("%s: Beute %s hat alle Angaben (fehlt: %s)" % [zid, e.get("id", "?"), str(fehlt)], fehlt.is_empty())
 		_pruefe("%s: Beute %s ist in den Gegenständen bekannt" % [zid, e.get("id", "?")], GameData.ITEMS.has(e.get("id", "")))
-		_pruefe("%s: Beute %s hat eine Größe aus der Liste" % [zid, e.get("id", "?")], str(e.get("size", "")) in GROESSEN)
 		if e.get("kat", "") == "deko":
 			_pruefe("%s: Deko %s ist leer" % [zid, e.id], bool(e.get("leer", false)))
 

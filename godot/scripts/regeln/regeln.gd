@@ -21,7 +21,7 @@ const REGALE := ["R", "G"]
 ## Lautstärke, ab der ein Gebäude ohne eigenen Wert auskommt (wie in sim.gd).
 const STANDARD_LAUTSTAERKE := 30.0
 ## Werte, die die Simulation zum Aufbau braucht. Sie beeinflussen die Erreichbarkeit nicht.
-const STANDARD_BEUTE := {"name": "", "value": 0, "kat": "deko", "weight": 0.0, "size": "klein"}
+const STANDARD_BEUTE := {"name": "", "value": 0, "kat": "deko", "weight": 0.0}
 
 
 ## Alle Befunde für ein Gebäude. Leer heißt: alle Regeln eingehalten.

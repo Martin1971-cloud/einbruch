@@ -51,7 +51,7 @@ static func setze(d: Dictionary, feld: Vector2i, zeichen: String, item_id: Strin
 		return "editor.beute_nur_wand"
 	if item.kat == "deko" and not zeichen in GameData.DEKO_AUF_KACHEL.get(item.unter, []):
 		return "editor.deko_nicht_auf_kachel"
-	var eintrag := {"id": item_id, "name": item.name, "kat": item.kat, "pos": [feld.x, feld.y], "value": wert, "weight": item.gewicht, "size": item.groesse}
+	var eintrag := {"id": item_id, "name": item.name, "kat": item.kat, "pos": [feld.x, feld.y], "value": wert, "weight": item.gewicht}
 	# Gemälde hängen an der Wand: die 3D-Welt braucht das Kennzeichen, sonst wird es als Würfel gebaut
 	if item.unter == "gemaelde":
 		eintrag["wall"] = true

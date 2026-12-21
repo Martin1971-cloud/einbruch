@@ -499,15 +499,15 @@ func _on_preview() -> void:
 	var cfg := _config()
 	var res := Sim.preview(cfg.target, cfg.team, cfg.plans, cfg.car, cfg.karte)
 	_refresh_timeline(res)
-	var zu_gross := _zu_grosse_beute()
-	var koennte := _koennte_zu_gross()
+	var fracht := _zuladung_luecke()
+	var koennte := _koennte_zuladung()
 	var luecke := _traglast_luecke()
 	# Ausführung ist nur bereit, wenn die Planung ohne Fehler ist und Team und Fahrzeug stimmen
 	# Die Kopfzeile wird bereit, sobald eine gespeicherte Planung alle im Auto zeigt (die Auswahl fragt dann nach)
 	Game.ausfuehrung_cfg = cfg if _gespeichert_bereit() and not Game.team.is_empty() and Game.car_id != "" else {}
 	_aktualisiere_nav()
-	_zeige_fahrzeug_hinweis(zu_gross, koennte, luecke)
-	var msgs := _vorschau_zeilen(res, zu_gross, koennte, luecke)
+	_zeige_fahrzeug_hinweis(fracht, koennte, luecke)
+	var msgs := _vorschau_zeilen(res, fracht, koennte, luecke)
 	_fuege_laerm_zeile(msgs, res)
 	msgs.append(Texte.t("plan.auszahlung_zeile") % [_fmt(int(res.schaetzung)), int(res.heat)])
 	if Game.car_id != "":
@@ -519,19 +519,23 @@ func _on_preview() -> void:
 		msgs.insert(1, Texte.t("plan.honorar_warnung"))
 	_preview.text = "\n".join(msgs)
 
+## Zuladung des gewählten Fluchtwagens in kg, ganzzahlig für die Anzeige
+func _zuladung() -> int:
+	return int(GameData.CARS[Game.car_id].zuladung)
+
 # Auffällige Fehler und Fahrzeugprobleme im Planungsfenster: ein Hinweis, den man wegklicken muss (nur bei Änderung)
-func _zeige_fahrzeug_hinweis(zu_gross: Array, koennte: bool, luecke: float) -> void:
-	var sig := "%s||%s||%s||%s" % [str(zu_gross), str(koennte), str(luecke), "|".join(_problems)]
-	if sig != _gezeigt and (not zu_gross.is_empty() or koennte or luecke > 0.0 or not _problems.is_empty()):
-		_zeige_popup(zu_gross, koennte, luecke)
+func _zeige_fahrzeug_hinweis(fracht: float, koennte: bool, luecke: float) -> void:
+	var sig := "%s||%s||%s||%s" % [str(fracht), str(koennte), str(luecke), "|".join(_problems)]
+	if sig != _gezeigt and (fracht > 0.0 or koennte or luecke > 0.0 or not _problems.is_empty()):
+		_zeige_popup(fracht, koennte, luecke)
 	_gezeigt = sig
 
-func _zeige_popup(zu_gross: Array, koennte: bool, luecke: float) -> void:
+func _zeige_popup(fracht: float, koennte: bool, luecke: float) -> void:
 	var text := ""
-	if not zu_gross.is_empty():
-		text += Texte.t("plan.fahrzeug_passt_nicht") % [", ".join(zu_gross), Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))] + "\n\n"
+	if fracht > 0.0:
+		text += Texte.t("plan.zuladung_passt_nicht") % [_beute_gewicht(), _zuladung()] + "\n\n"
 	elif koennte:
-		text += Texte.t("plan.fahrzeug_vielleicht") % Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum)) + "\n\n"
+		text += Texte.t("plan.zuladung_vielleicht") % _zuladung() + "\n\n"
 	if luecke > 0.0:
 		text += Texte.t("plan.traglast_passt_nicht") % [_traglast_team(), _beute_gewicht(), luecke] + "\n\n"
 		if _zweite_person_reicht():
@@ -541,12 +545,12 @@ func _zeige_popup(zu_gross: Array, koennte: bool, luecke: float) -> void:
 	UI.hinweis(self, Texte.t("hint.achtung"), text)
 
 # Die Zeilen der Vorschau: Fahrzeug, Traglast, Hindernisse, Alarm, Überschneidungen, Ergebnis und Dauer.
-func _vorschau_zeilen(res: Dictionary, zu_gross: Array, koennte: bool, luecke: float) -> Array:
+func _vorschau_zeilen(res: Dictionary, fracht: float, koennte: bool, luecke: float) -> Array:
 	var msgs: Array = []
-	if koennte and zu_gross.is_empty():
-		msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.fahrzeug_vielleicht") % Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))))
-	if not zu_gross.is_empty():
-		msgs.append("[color=salmon]%s[/color]" % (Texte.t("plan.fahrzeug_passt_nicht") % [", ".join(zu_gross), Texte.t("size." + str(GameData.CARS[Game.car_id].laderaum))]))
+	if koennte and fracht <= 0.0:
+		msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.zuladung_vielleicht") % _zuladung()))
+	if fracht > 0.0:
+		msgs.append("[color=salmon]%s[/color]" % (Texte.t("plan.zuladung_passt_nicht") % [_beute_gewicht(), _zuladung()]))
 	if luecke > 0.0:
 		msgs.append("[color=salmon]%s[/color]" % (Texte.t("plan.traglast_passt_nicht") % [_traglast_team(), _beute_gewicht(), luecke]))
 		if _zweite_person_reicht():
@@ -566,7 +570,7 @@ func _vorschau_zeilen(res: Dictionary, zu_gross: Array, koennte: bool, luecke: f
 		"ENTKOMMEN_HEISS":
 			color = "yellow"
 	msgs.append("[color=%s][b]%s[/b][/color] – %s" % [color, _status_text(res.status), res.reason])
-	msgs.append(Texte.t("plan.wagen_laderaum") % Texte.t("size." + str(res.get("car_laderaum", "mittel"))))
+	msgs.append(Texte.t("plan.wagen_zuladung") % int(res.get("car_zuladung", 0.0)))
 	if not Game.team.is_empty():
 		msgs.append(Texte.t("plan.traglast_zeile") % [_traglast_team(), _beute_gewicht()] if _beute_bekannt() else Texte.t("plan.traglast_zeile_ohne_beute") % _traglast_team())
 	msgs.append_array(_duration_lines(res))
@@ -635,7 +639,7 @@ func _refresh_timeline(res: Dictionary) -> void:
 	_baue_kanban(schritte)
 	for s in schritte:
 		# Volumen-Fehler entfallen, wenn alles bekannt ist: dann warnt der Hinweis zum Fluchtwagen vorab
-		if s.fehler != "" and not (not _zu_grosse_beute().is_empty() and "Fluchtwagen" in s.fehler):
+		if s.fehler != "" and not (_zuladung_luecke() > 0.0 and "Fluchtwagen" in s.fehler):
 			_problems.append("%s %s: %s" % [Sim.clock(s.start), s.who, s.fehler])
 	if _liste_nach_person:
 		for c in Game.team:
