@@ -30,6 +30,7 @@ const COL := {
 	"FLAG_WAIT": Color(0.36, 0.9, 0.56),
 }
 const ALARM := Color(1.0, 0.35, 0.3)
+const SYMBOL_W := 14.0  # Platz für das Symbol links im Balken
 
 var segments: Dictionary = {}   # crew id -> Array of {i, t, start, end}
 var hervor := {}                 # {"id": Person, "i": Schritt}: der Balken, der über der Marke im Grundriss liegt
@@ -214,12 +215,69 @@ func _draw_schritt(s: Dictionary, c: Dictionary, y: float, labs: Array, font: Fo
 	# Abhängigkeit: orange Kante links am Balken, auch wenn der Text abgeschnitten ist
 	if label.contains(Texte.t("plan.braucht_kurz")):
 		draw_rect(Rect2(x1, y + 3, 3.0, _rh() - 6), Color(1.0, 0.65, 0.2))
-	if w > 46.0 and label != "":
-		var txt := label
-		var maxw := w - 12.0
+	# Das Symbol zeigt die Aktionsart auch dann, wenn der Text keinen Platz mehr hat
+	var sym := symbol_fuer(str(s.t))
+	var sym_w := SYMBOL_W if sym != "" and w >= SYMBOL_W + 8.0 else 0.0
+	var dunkel := Color(0.08, 0.07, 0.1)
+	if sym_w > 0.0:
+		_zeichne_symbol(sym, Vector2(x1 + 4.0 + SYMBOL_W * 0.5, y + _rh() * 0.5), dunkel)
+	var maxw := w - 12.0 - sym_w
+	if maxw > 34.0 and label != "":
+		# Der Pfeil steht schon im Symbol, der Text braucht ihn nicht noch einmal
+		var txt := label.trim_prefix("→ ") if sym == "pfeil" else label
 		while txt.length() > 3 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > maxw:
 			txt = txt.substr(0, txt.length() - 2) + "…"
-		draw_string(font, Vector2(x1 + 6, y + _rh() * 0.5 + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, text_size, Color(0.08, 0.07, 0.1))
+		draw_string(font, Vector2(x1 + 6.0 + sym_w, y + _rh() * 0.5 + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, text_size, dunkel)
+
+## Symbol je Aktionsart: einfache Formen statt Bilddateien. Unbekannte Arten bekommen keins.
+static func symbol_fuer(t: String) -> String:
+	match t:
+		"MOVE":
+			return "pfeil"
+		"OPEN":
+			return "tuer"
+		"TOOL":
+			return "schluessel"
+		"TAKE":
+			return "beute"
+		"CALL_CAR":
+			return "wagen"
+		"WAIT", "WARTE_AUF":
+			return "uhr"
+		"POSTEN":
+			return "posten"
+		"FLAG_SET", "FLAG_WAIT":
+			return "flagge"
+	return ""
+
+func _zeichne_symbol(name: String, m: Vector2, col: Color) -> void:
+	match name:
+		"pfeil":
+			draw_colored_polygon(PackedVector2Array([m + Vector2(-5, -3), m + Vector2(1, -3), m + Vector2(1, -6), m + Vector2(6, 0), m + Vector2(1, 6), m + Vector2(1, 3), m + Vector2(-5, 3)]), col)
+		"tuer":
+			draw_rect(Rect2(m + Vector2(-4, -6), Vector2(8, 12)), col, false, 1.5)
+			draw_circle(m + Vector2(2, 0), 1.2, col)
+		"schluessel":
+			draw_arc(m + Vector2(-3, 0), 3.0, 0.0, TAU, 12, col, 2.0)
+			draw_line(m + Vector2(0, 0), m + Vector2(6, 0), col, 2.0)
+			draw_line(m + Vector2(4, 0), m + Vector2(4, 3), col, 2.0)
+		"beute":
+			draw_rect(Rect2(m + Vector2(-5, -3), Vector2(10, 9)), col)
+			draw_arc(m + Vector2(0, -3), 3.0, PI, TAU, 8, col, 1.5)
+		"wagen":
+			draw_rect(Rect2(m + Vector2(-6, -3), Vector2(12, 5)), col)
+			draw_circle(m + Vector2(-3, 3), 1.8, col)
+			draw_circle(m + Vector2(3, 3), 1.8, col)
+		"uhr":
+			draw_arc(m, 5.5, 0.0, TAU, 14, col, 1.5)
+			draw_line(m, m + Vector2(0, -3), col, 1.5)
+			draw_line(m, m + Vector2(2.5, 0), col, 1.5)
+		"posten":
+			draw_circle(m + Vector2(0, -4), 2.2, col)
+			draw_rect(Rect2(m + Vector2(-3, -1), Vector2(6, 6)), col)
+		"flagge":
+			draw_line(m + Vector2(-4, -6), m + Vector2(-4, 6), col, 1.5)
+			draw_colored_polygon(PackedVector2Array([m + Vector2(-4, -6), m + Vector2(5, -3), m + Vector2(-4, 0)]), col)
 
 # Alarmmarke: rote Linie und Uhrzeit am unteren Rand
 func _draw_alarmmarke(top: float, bottom: float, font: Font) -> void:

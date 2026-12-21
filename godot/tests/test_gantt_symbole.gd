@@ -1,0 +1,22 @@
+extends SceneTree
+## Prüft die Symbole der Zeitleiste: jede Aktionsart mit Farbe hat ein Symbol, unbekannte Arten keins.
+## Aufruf: godot --headless --path . --script res://tests/test_gantt_symbole.gd
+var _fails := 0
+
+
+func _check(cond: bool, label: String) -> void:
+	print(("  ok   " if cond else "  FAIL ") + label)
+	if not cond:
+		_fails += 1
+
+
+func _init() -> void:
+	for t in Gantt.COL.keys():
+		_check(Gantt.symbol_fuer(t) != "", "Aktionsart %s hat ein Symbol" % t)
+	_check(Gantt.symbol_fuer("TOOL") != Gantt.symbol_fuer("TAKE"), "Schloss und Beute sehen verschieden aus")
+	_check(Gantt.symbol_fuer("MOVE") != Gantt.symbol_fuer("CALL_CAR"), "Gehen und Wagen sehen verschieden aus")
+	_check(Gantt.symbol_fuer("WARTE_AUF") == Gantt.symbol_fuer("WAIT"), "Warten-Arten teilen das Symbol")
+	_check(Gantt.symbol_fuer("OPEN") != "" and Gantt.symbol_fuer("OPEN") != Gantt.symbol_fuer("TOOL"), "Öffnen hat eigenes Symbol")
+	_check(Gantt.symbol_fuer("GIBTS_NICHT") == "", "Unbekannte Art hat kein Symbol")
+	print("Ergebnis: %s" % ("ok" if _fails == 0 else "%d Fehler" % _fails))
+	quit(1 if _fails > 0 else 0)
