@@ -1,4 +1,5 @@
 extends SceneTree
+const H := preload("res://tests/helfer_3d.gd")
 ## Visuelle Prüfung der Etagenansicht in der 3D-Ausführung (alle, OG, EG).
 ## Aufruf: godot --rendering-driver opengl3 --path . --script res://tests/pruef_etagen_3d.gd -- <Ordner>
 var _frames := 0
@@ -42,17 +43,12 @@ func _process(_d: float) -> bool:
 
 ## Testhaus mit viel Geld und voller Ermittlung, dann die Stadt.
 func _starte() -> void:
-	var G = root.get_node("/root/Game")
-	G.reset()
-	G.car_id = "limo"  # Leihwagen im Autoverleih gemietet
-	G.money = 30000  # Beispielteam kostet mehr als das Startkapital
+	var G = H.spiel_zuruecksetzen(root)
 	G.target_id = "testhaus"
 	G.unlocked["testhaus"] = true
 	G.intel["testhaus"] = 2
 	G.money = 1000000
-	_main = load("res://scenes/main.tscn").instantiate()
-	root.add_child(_main)
-	_main.go("town")
+	_main = H.szene_starten(root, "town")
 
 
 func _stadt() -> void:
@@ -64,18 +60,8 @@ func _stadt() -> void:
 
 ## Teo und Otto mit Ausrüstung, Otto nur als Fahrer.
 func _organisation() -> void:
-	var G = root.get_node("/root/Game")
 	var org = _main.current
-	for c in GameData.CREW:
-		org._selected[c.id] = c.id in ["teo", "otto"]
-		org._gear_pick[c.id] = ["gloves", "sneakers"] if c.id == "teo" else []
-	G.tools_owned["lockpick"] = true
-	G.gear_owned["gloves"] = true
-	G.gear_owned["sneakers"] = true
-	org._burgle["otto"] = true
-	org._build_people()
-	org._build_shop()
-	org._refresh_summary()
+	H.team_einstellen(org, root.get_node("/root/Game"))
 	org._on_confirm()
 	_step = 2
 
@@ -97,10 +83,7 @@ func _planung() -> void:
 		{"t": "CALL_CAR"},
 		{"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]
-	pl.plans["teo"] = plan.duplicate(true)
-	if pl.plans.has("otto"):
-		pl.plans["otto"] = [{"t": "MOVE", "to": "fluchtwagen", "board": true}]
-	pl._on_changed()
+	H.plan_setzen(pl, plan)
 	_step = 3
 
 
@@ -109,8 +92,7 @@ func _ausfuehren() -> void:
 	print("Vorschau: %s" % cur._res.get("status", "?"))
 	print("Problems vor Ausführung: %s" % str(cur._problems))
 	# Ausführung läuft nur mit einer gespeicherten Planung (wie im Spiel über das Auswahlfenster)
-	cur._save_plan()
-	cur._run_execution()
+	H.planung_speichern_und_starten(cur)
 	print("Problems danach: %s" % str(cur._problems))
 	_step = 4
 
