@@ -9,6 +9,8 @@ OUT="${1:-/tmp/einbruch_pruefung}"
 mkdir -p "$OUT"
 SUMMARY="$OUT/zusammenfassung.txt"
 : > "$SUMMARY"
+# Meldungen der Testumgebung (Software-Rendering, kein Tonausgerät, leerer Shader-Cache): keine Projektfehler
+UMGEBUNGS_WARNUNGEN='Could not set V-Sync mode|Failed to load cached shader|All audio drivers failed'
 fail=0
 total=0
 for f in tests/test_*.gd; do
@@ -23,9 +25,10 @@ for f in tests/test_*.gd; do
   rc=$?
   fails=$(grep -c '  FAIL' "$OUT/$t.txt")
   errs=$(grep -c 'SCRIPT ERROR\|Parse Error' "$OUT/$t.txt")
-  if [ "$rc" -ne 0 ] || [ "$fails" -ne 0 ] || [ "$errs" -ne 0 ]; then
+  warns=$(grep 'WARNING' "$OUT/$t.txt" | grep -v -E "$UMGEBUNGS_WARNUNGEN" | grep -c .)
+  if [ "$rc" -ne 0 ] || [ "$fails" -ne 0 ] || [ "$errs" -ne 0 ] || [ "$warns" -ne 0 ]; then
     fail=$((fail+1))
-    echo "FEHLER  $t  (rc=$rc, fehlgeschlagen=$fails, Skriptfehler=$errs)" | tee -a "$SUMMARY"
+    echo "FEHLER  $t  (rc=$rc, fehlgeschlagen=$fails, Skriptfehler=$errs, Warnungen=$warns)" | tee -a "$SUMMARY"
   else
     echo "ok      $t" >> "$SUMMARY"
   fi
