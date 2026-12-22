@@ -1,7 +1,7 @@
 """Wandelt eine .blend-Datei in eine GLB-Datei um, Texturen werden auf eine Maximalgröße verkleinert.
 
-Aufruf: blender -b --factory-startup --python tools/blend_zu_glb.py -- <quelle.blend> <ziel.glb> <max_px>
-Wird von tools/modelle_nachladen.py benutzt.
+Aufruf: blender -b --factory-startup --python godot/tools/blend_zu_glb.py -- <quelle.blend> <ziel.glb> <max_px>
+Wird von godot/tools/modelle_nachladen.py benutzt.
 """
 import os
 import sys
