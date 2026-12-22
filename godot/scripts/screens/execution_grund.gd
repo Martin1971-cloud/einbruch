@@ -355,12 +355,19 @@ func _tex_for(key: String, pose: String) -> Texture2D:
 			_tex[k] = load("res://assets/sprites/guard_indoor_%s.png" % pose)
 	return _tex[k]
 
+## Stehende Figur von vorn: das Richtungsbild, falls es die Figur gibt (Wache), sonst das einfache Bild.
+func _stehend_vorn(key: String) -> Texture2D:
+	var pfad := FigurRichtung.bild_pfad(key, FigurRichtung.pose_name("idle"), Vector2(0, 1))
+	if pfad != "":
+		return load(pfad)
+	return _tex_for(key, "idle")
+
 ## Pixelfigur als Sprite. Steht mit den Füßen auf dem Boden und dreht sich zur Kamera.
 func _figure(key: String) -> Node3D:
 	var root := Node3D.new()
 	var spr := Sprite3D.new()
 	spr.name = "Sprite"
-	spr.texture = _tex_for(key, "idle")
+	spr.texture = _stehend_vorn(key)
 	spr.pixel_size = FIG_H / 96.0
 	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

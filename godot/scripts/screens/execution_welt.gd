@@ -1105,8 +1105,17 @@ func _modell_halter(p: Vector3, entlang_x: bool) -> Node3D:
 	add_child(halter)
 	return halter
 
+## Ohne Besitzer: Teile, die später umgehängt werden (Türblatt, Fensterflügel), dürfen keinen Besitzer aus dem Modell tragen.
 func _lade_modell(pfad: String) -> Node3D:
-	return (load(pfad) as PackedScene).instantiate() as Node3D
+	var modell := (load(pfad) as PackedScene).instantiate() as Node3D
+	_besitzer_loesen(modell)
+	return modell
+
+
+func _besitzer_loesen(knoten: Node) -> void:
+	for kind in knoten.get_children():
+		kind.set_owner(null)
+		_besitzer_loesen(kind)
 
 ## Fensterflügel aus dem Modell, auf die Öffnung gestreckt: Feldbreite entlang der Wand, Brüstung bis Sturz.
 ## Das Glas ist ein eigener Knoten, damit beim Aufbrechen nur die Scheiben verschwinden und der Rahmen bleibt.
