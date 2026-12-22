@@ -124,14 +124,7 @@ func _process(_d: float) -> bool:
 			_i = 4
 			_next = _f + 6
 		4:
-			_snap("04_planung")
-			var f := FileAccess.open(OUT + _sprache + "_vorschau.txt", FileAccess.WRITE)
-			print("Ordner: %s" % ProjectSettings.globalize_path(OUT))
-			f.store_string(_main.current._preview.text)
-			f.close()
-			_main.current.ausfuehren()
-			_i = 5
-			_next = _f + 60
+			_planung_ausfuehren()
 		5:
 			_ausfuehrung_start()
 			_weiter(200)
@@ -140,12 +133,7 @@ func _process(_d: float) -> bool:
 			_i = 7
 			_next = _f + 2
 		7:
-			if _main.current.finished:
-				_auswertung()
-				_i = 8
-				_next = _f + 12
-			else:
-				_next = _f + 30
+			_auf_ende_warten()
 		8:
 			_snap("07_auswertung")
 			_main.go("town")
@@ -168,6 +156,29 @@ func _process(_d: float) -> bool:
 			_snap("11_optionen")
 			_ende()
 	return false
+
+
+## Vorschau sichern, dann die gespeicherte Planung starten (wie im Spiel über das Auswahlfenster).
+func _planung_ausfuehren() -> void:
+	_snap("04_planung")
+	var f := FileAccess.open(OUT + _sprache + "_vorschau.txt", FileAccess.WRITE)
+	print("Ordner: %s" % ProjectSettings.globalize_path(OUT))
+	f.store_string(_main.current._preview.text)
+	f.close()
+	_main.current._save_plan()
+	_main.current._run_execution()
+	_i = 5
+	_next = _f + 60
+
+
+## Wartet, bis die Ausführung endet, dann die Auswertung.
+func _auf_ende_warten() -> void:
+	if _main.current.finished:
+		_auswertung()
+		_i = 8
+		_next = _f + 12
+	else:
+		_next = _f + 30
 
 
 func _weiter(bilder: int) -> void:

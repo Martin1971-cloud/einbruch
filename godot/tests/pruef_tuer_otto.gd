@@ -62,7 +62,9 @@ func _process(_d: float) -> bool:
 		3:
 			var cur = _main.current
 			print("Vorschau: %s" % cur._res.get("status", "?"))
-			cur.ausfuehren()
+			# Ausführung läuft nur mit einer gespeicherten Planung (wie im Spiel über das Auswahlfenster)
+			cur._save_plan()
+			cur._run_execution()
 			_step = 4
 		4:
 			_wait += 1
