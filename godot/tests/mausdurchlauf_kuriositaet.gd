@@ -1,9 +1,13 @@
 extends SceneTree
 ## Kuriositätenladen-Durchlauf nur mit der Maus (Planung und Ausführung): echte Mausereignisse auf Schaltflächen, Stadtkarte, Grundriss und Menü.
-## Aufruf: xvfb-run ... --script res://tests/mausdurchlauf_kuriositaet.gd            (Deutsch)
-##         xvfb-run ... --script res://tests/mausdurchlauf.gd -- en     (Englisch, Ordner en/)
+## Aufruf: xvfb-run -a godot --rendering-driver opengl3 --path . --script res://tests/mausdurchlauf_kuriositaet.gd            (Deutsch)
+##         xvfb-run -a godot --rendering-driver opengl3 --path . --script res://tests/mausdurchlauf_kuriositaet.gd -- en     (Englisch, Ordner en/)
 ## Bilder: Godot-Benutzerordner unter mausdurchlauf/. Die Ausgabe nennt jeden Schritt.
 const OUT := "user://mausdurchlauf_kuriositaet/"
+const KURIO_BEUTE_ERWARTET := 18000  # 90 % der Beute von 20.000 € (Bargeld-Hehler, Kategorie bargeld 0,9 laut scripts/data.gd)
+const MAX_WARTEN := 4000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
+# Die Ausführung läuft in Echtzeit und braucht länger als eine Planungsphase; ohne eigene Grenze bricht der Wächter einen gesunden Lauf ab
+const MAX_AUSFUEHRUNG := 40000
 var _f := 0
 var _next := 2
 var _schritte: Array = []   # Ablauf: je Schritt ein Name und ein Aufruf
@@ -23,12 +27,7 @@ var _klick_zelle := Vector2i.ZERO
 var _versuche := 0
 var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
 var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
-const KURIO_BEUTE_ERWARTET := 18000  # 90 % der Beute von 20.000 € (Bargeld-Hehler, Kategorie bargeld 0,9 laut scripts/data.gd)
 var _geld_vor := 0        # Geld bei Beginn der Ausführung: der Lauf zählt nur mit Beute als Erfolg
-const MAX_WARTEN := 4000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
-# Die Ausführung läuft in Echtzeit und braucht länger als eine Planungsphase; ohne eigene Grenze bricht der Wächter einen gesunden Lauf ab
-const MAX_AUSFUEHRUNG := 40000
-
 
 func _snap(name: String) -> void:
 	var ordner := ProjectSettings.globalize_path(OUT + ("en/" if _en else ""))
@@ -50,19 +49,6 @@ func _knopf(text: String, exakt := true, nr := 0) -> Button:
 	var alle: Array = []
 	_knoepfe(root, text, exakt, alle)
 	return alle[nr] if nr < alle.size() else null
-
-
-
-## Sichtbare Schaltfläche, deren Text mit dem Anfang beginnt (Auswahl im Fenster „Mit welchem Plan ausführen?“).
-func _klick_knopf_beginnt(anfang: String) -> bool:
-	var alle: Array = []
-	_knoepfe_beginnt(root, anfang, alle)
-	if alle.is_empty():
-		print("  NICHT GEFUNDEN: „%s…“" % anfang)
-		return false
-	(alle[0] as Button).pressed.emit()
-	print("  Auswahl: %s" % (alle[0] as Button).text)
-	return true
 
 
 func _knoepfe_beginnt(n: Node, anfang: String, out: Array) -> void:
@@ -217,19 +203,6 @@ func _klick_person(name: String) -> bool:
 	return false
 
 
-## „auch einbrechen“ anklicken, aber nur einen aktiven (nicht deaktivierten) Schalter.
-func _klick_auch_einbrechen() -> bool:
-	var kandidaten: Array = []
-	_finde(root, "Button", kandidaten)
-	for b in kandidaten:
-		if str(b.text).contains(Texte.t("org.auch_einbrechen")) and not b.disabled and b.is_visible_in_tree():
-			_maus(b.get_global_rect().get_center())
-			print("  Klick: auch einbrechen")
-			return true
-	print("  KEIN AKTIVER SCHALTER: auch einbrechen")
-	return false
-
-
 func _pin_klick(id: String) -> void:
 	var karten: Array = []
 	_finde(root, "CityMap", karten)
@@ -348,15 +321,38 @@ func _menue_pruefen() -> void:
 	_menue_soll = -1
 
 
-func _warten_ende() -> void:
-	# Hier nicht schrittweise: der Ablauf prüft in _process, ob die Ausführung fertig ist
-	pass
-
-
 func _grenze() -> int:
 	if _s < _schritte.size() and _schritte[_s][0] == "Ausführung abwarten":
 		return MAX_AUSFUEHRUNG
 	return MAX_WARTEN
+
+
+## Wächter: kommt der Ablauf nicht voran, wird mit einer Meldung abgebrochen statt zu hängen. Liefert true beim Abbruch.
+func _wachen() -> bool:
+	if _s != _letzter_s:
+		_letzter_s = _s
+		_letzter_f = _f
+		return false
+	if _f - _letzter_f <= _grenze():
+		return false
+	var wo: String = str(_schritte[_s][0]) if _s < _schritte.size() else "Ende"
+	print("ZEITÜBERSCHREITUNG bei Schritt: %s (kein Fortschritt seit %d Bildern)" % [wo, MAX_WARTEN])
+	_G.delete_slot(3)
+	quit(1)
+	return true
+
+
+## Ende des Laufs: Erfolg nur bei genau der erwarteten Beute. Ein Lauf ohne Beute oder mit abweichendem Betrag ist kein Erfolg.
+func _abschluss() -> void:
+	print("Ende des Mausdurchlaufs. Geld: %d (vor der Ausführung: %d)" % [_G.money, _geld_vor])
+	_G.delete_slot(3)   # Teststand wieder entfernen
+	var beute: int = _G.money - _geld_vor
+	if beute != KURIO_BEUTE_ERWARTET:
+		print("FEHLER: Beute %d statt erwartet %d" % [beute, KURIO_BEUTE_ERWARTET])
+		quit(1)
+		return
+	print("ERFOLG: Beute %d" % beute)
+	quit(0)
 
 
 func _process(_d: float) -> bool:
@@ -366,32 +362,14 @@ func _process(_d: float) -> bool:
 		return false
 	if _f < _next:
 		return false
-	# Wächter: kommt der Ablauf nicht voran, wird mit einer Meldung abgebrochen statt zu hängen
-	if _s != _letzter_s:
-		_letzter_s = _s
-		_letzter_f = _f
-	elif _f - _letzter_f > _grenze():
-		var wo: String = str(_schritte[_s][0]) if _s < _schritte.size() else "Ende"
-		print("ZEITÜBERSCHREITUNG bei Schritt: %s (kein Fortschritt seit %d Bildern)" % [wo, MAX_WARTEN])
-		_G.delete_slot(3)
-		quit(1)
+	if _wachen():
 		return false
 	# Planungsphase: Feld anklicken, Menü abwarten, Eintrag wählen, ggf. nachgehen und erneut versuchen
 	if _plan_laeuft:
 		_plan_schritt()
 		return false
 	if _s >= _schritte.size():
-		print("Ende des Mausdurchlaufs. Geld: %d (vor der Ausführung: %d)" % [_G.money, _geld_vor])
-		_G.delete_slot(3)   # Teststand wieder entfernen
-		# Erfolg heißt: der Einbruch bringt genau die erwartete Beute (60 % der Beute, Allround-Hehler).
-		# Ein Lauf ohne Beute oder mit abweichendem Betrag ist kein Erfolg.
-		var beute: int = _G.money - _geld_vor
-		if beute != KURIO_BEUTE_ERWARTET:
-			print("FEHLER: Beute %d statt erwartet %d" % [beute, KURIO_BEUTE_ERWARTET])
-			quit(1)
-			return false
-		print("ERFOLG: Beute %d" % beute)
-		quit(0)
+		_abschluss()
 		return false
 	var name: String = _schritte[_s][0]
 	if name == "Auswahl abwarten":
@@ -422,22 +400,6 @@ func _process(_d: float) -> bool:
 	return false
 
 
-func _kurz(a: Dictionary) -> String:
-	var ziel = a.get("cell", a.get("to", a.get("on", a.get("loot", ""))))
-	if a.has("fine"):
-		ziel = a.fine
-	return "%s %s" % [a.t, str(ziel)]
-
-
-## Nur die Maus bewegen (ohne Klick), damit der Grundriss die Position kennt.
-func _mausbewegung(p: Vector2) -> void:
-	var bewegung := InputEventMouseMotion.new()
-	bewegung.position = p
-	bewegung.global_position = p
-	Input.parse_input_event(bewegung)
-
-
-## Ein Planungsschritt: Feld anklicken, Menü abwarten, Eintrag wählen. Die Planung ist fertig, wenn keine Schritte übrig sind.
 ## Sichtbare Warn-Dialoge (Planer) schließen, so wie der Spieler auf OK klickt.
 func _schliesse_dialoge(n: Node) -> void:
 	for c in n.get_children(true):
@@ -446,6 +408,7 @@ func _schliesse_dialoge(n: Node) -> void:
 		_schliesse_dialoge(c)
 
 
+## Ein Planungsschritt: Feld anklicken, Menü abwarten, Eintrag wählen. Die Planung ist fertig, wenn keine Schritte übrig sind.
 func _plan_schritt() -> void:
 	_menue_pruefen()
 	if _klick_offen:
@@ -499,7 +462,6 @@ func _plan_schritt() -> void:
 	var ergebnis := _menue_waehlen(s[1])
 	_warte = 0
 	_versuche += 1
-	_next = _f + 14
 	if ergebnis != "nachgehen" or _versuche >= 3:
 		_plan.pop_front()
 		_versuche = 0
