@@ -1,6 +1,5 @@
 extends SceneTree
-## Vitrinendeckel: liegen geschlossen waagerecht auf der Höhe des Vitrinenbildes und genau über dem
-## unsichtbaren Körper der Vitrine (1 m hoch, Ebene 0). Geprüft werden die Ziele mit Vitrinen.
+## Vitrinendeckel: der Glasdeckel des Vitrinenmodells liegt oben auf dem Körper. Geprüft werden die Ziele mit Vitrinen.
 ## Aufruf: godot --headless --path . --script res://tests/test_deckel_3d.gd
 const ZIELE := ["kuriositaet"]
 var _fails := 0
@@ -16,45 +15,45 @@ func _check(ok: bool, n: String) -> void:
 		_fails += 1
 
 
-func _kasten(knoten: Node, liste: Array) -> void:
-	for ch in knoten.get_children():
-		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh is BoxMesh:
-			liste.append(ch)
-		_kasten(ch, liste)
+
+## Liefert je Fehler eine Zeile. Jeder Deckel ist der Glasdeckel aus dem Vitrinenmodell und sitzt oben auf dem
+## Körper (Höhe zwischen 70 % und 100 % der Modellhöhe, gemessen ab dem Vitrinenhalter). Ob er gerade sichtbar ist, regelt das Öffnen (siehe _sync).
+## Der Halter, den die Vitrine im Szenenwurzelknoten ex trägt: Ursprung auf der Bodenoberkante ihres Feldes.
+func _halter(knoten: Node, ex: Node) -> Node3D:
+	var k := knoten
+	while k.get_parent() != ex:
+		k = k.get_parent()
+	return k as Node3D
 
 
-## Liefert je Fehler eine Zeile. Jeder Deckel ist ein Bild, das genau auf einem Vitrinenbild liegt
-## (gleiche Position und Größe). Ob er gerade sichtbar ist, regelt die Etagenansicht und das Öffnen (siehe _sync).
-func _sprites(knoten: Node, liste: Array) -> void:
-	for ch in knoten.get_children():
-		if ch is Sprite3D:
-			liste.append(ch)
-		_sprites(ch, liste)
+## Glas ist halbtransparent: die Fläche des Glasdeckels (oder eines Kindknotens) trägt ein Alpha-Material.
+func _halbtransparent(knoten: Node) -> bool:
+	for mi in [knoten] + knoten.find_children("*", "MeshInstance3D", true, false):
+		if not (mi is MeshInstance3D):
+			continue
+		var mat := (mi as MeshInstance3D).get_surface_override_material(0) as StandardMaterial3D
+		if mat != null and mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+			return true
+	return false
 
 
 func _deckel_fehler(ex: Node) -> Array:
 	var fehler := []
-	var sprites: Array = []
-	_sprites(ex, sprites)
-	var korpus_bilder: Array = GameData.VITRINE_KORPUS_BILD.values() + GameData.VITRINE_LANG_KORPUS_BILD.values()
-	var deckel_bilder: Array = GameData.VITRINE_DECKEL_BILD.values() + GameData.VITRINE_LANG_DECKEL_BILD.values()
-	var korpusse := sprites.filter(func(sp): return sp.texture != null and korpus_bilder.has(String(sp.texture.resource_path)))
 	var deckel: Dictionary = ex.get("_case_lids")
+	var hoehe_modell: float = GameData.VITRINE_MODELL.hoehe
 	for zelle in deckel:
 		var lage := "Vitrine bei %s" % str(zelle)
 		if (deckel[zelle] as Array).is_empty():
-			fehler.append("%s: kein Deckelbild" % lage)
+			fehler.append("%s: kein Deckel" % lage)
 		for dk in deckel[zelle]:
-			var bild := dk as Sprite3D
-			if not deckel_bilder.has(String(bild.texture.resource_path)):
-				fehler.append("%s: Deckel ist kein Deckelbild" % lage)
+			if not (dk is Node3D) or (dk as Node3D).name != "Glasdeckel":
+				fehler.append("%s: Deckel ist kein Glasdeckel aus dem Modell" % lage)
 				continue
-			var passt := false
-			for k in korpusse:
-				if (k as Sprite3D).global_position.distance_to(bild.global_position) < 0.002 and absf(k.pixel_size - bild.pixel_size) < 0.000001:
-					passt = true
-			if not passt:
-				fehler.append("%s: Deckel liegt nicht auf dem Vitrinenbild (Lage %s)" % [lage, str(bild.global_position)])
+			var hoch: float = (dk as Node3D).global_position.y - _halter(dk, ex).global_position.y
+			if hoch < hoehe_modell * 0.7 or hoch > hoehe_modell + 0.05:
+				fehler.append("%s: Deckel liegt nicht oben auf dem Körper (Höhe %.2f)" % [lage, hoch])
+			if not _halbtransparent(dk):
+				fehler.append("%s: Glasdeckel ist nicht halbtransparent" % lage)
 	return fehler
 
 

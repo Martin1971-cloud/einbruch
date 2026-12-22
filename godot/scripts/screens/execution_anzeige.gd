@@ -322,7 +322,7 @@ func _sync_vitrinen() -> void:
 			if ll.pos == cell and ll.opened:
 				case_open = true
 		for dk in _case_lids[cell]:
-			(dk as Sprite3D).visible = not case_open
+			(dk as Node3D).visible = not case_open
 
 func _sync_beute() -> void:
 	for lid in sim.loot:

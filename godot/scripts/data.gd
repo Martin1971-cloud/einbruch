@@ -273,8 +273,7 @@ const FENSTER_GLAS_FARBE := Color(0.25, 0.33, 0.38, 0.12)
 ## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
 ## 3D-Bilder der Vitrine: Körper ohne Deckel (aufrecht) und Deckel (flach, schwenkt an der Rückkante).
 ## Vitrine nach Blickrichtung (Blender-Rendering, Variante A). Gleiche Box je Richtung, damit der Maßstab überall passt.
-static var VITRINE_KORPUS_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_KORPUS_BILD
-static var VITRINE_DECKEL_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_DECKEL_BILD
+static var VITRINE_MODELL: Dictionary = BILDER_DATEN.bilder.VITRINE_MODELL
 ## Stehende Treppenbilder: Erdgeschoss (steigt) und Obergeschoss (Abgang nach unten).
 # Lange Vitrine: fünf Felder, eine Fläche ohne Trennwände. Die Bilder sind mit PX_PRO_M skaliert, nicht auf Felder.
 const VITRINE_LANG_LAENGE := 5

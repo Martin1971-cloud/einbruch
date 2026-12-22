@@ -794,11 +794,39 @@ func _baue_vitrinenbild(r: Array, feld: Rect2) -> void:
 		_objekt_bild(GameData.VITRINE_LANG_KORPUS_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_KORPUS_BILD[richtung]))
 		deckel.append(_deckel_bild(GameData.VITRINE_LANG_DECKEL_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_DECKEL_BILD[richtung])))
 	else:
-		for teil in _felder_je_bild(feld.position.x, feld.position.y, feld.end.x, feld.end.y):
-			_objekt_bild(GameData.VITRINE_KORPUS_BILD[richtung], teil, 1.0)
-		for teil in _felder_je_bild(feld.position.x, feld.position.y, feld.end.x, feld.end.y):
-			deckel.append(_deckel_bild(GameData.VITRINE_DECKEL_BILD[richtung], teil, 1.0))
+		deckel = _baue_vitrinenmodelle(feld, richtung)
 	_case_lids[_feld_anker(r)] = deckel
+
+
+## Vitrine je Feld aus dem Modell: Körper und Sockel bleiben stehen, der Glasdeckel wird beim Öffnen ausgeblendet.
+## Die lange Seite des Modells liegt bei Nord und Süd entlang der Wand, bei Ost und West quer dazu.
+func _baue_vitrinenmodelle(feld: Rect2, richtung: String) -> Array:
+	var deckel: Array = []
+	var pfad: String = GameData.VITRINE_MODELL.pfad
+	for teil in _felder_je_bild(feld.position.x, feld.position.y, feld.end.x, feld.end.y):
+		var halter := _modell_halter(teil, richtung == "nord" or richtung == "sued")
+		halter.position.y = BODEN_OBEN
+		var modell := _lade_modell(pfad)
+		_verglasen(modell)
+		halter.add_child(modell)
+		deckel.append(modell.find_child("Glasdeckel", true, false))
+	return deckel
+
+
+## Glasflächen des Vitrinenmodells werden halbtransparent gezeichnet. Das Modell trägt die Glasdarstellung
+## als Erweiterung KHR_materials_transmission, die im Spiel als undurchsichtige Fläche ankommt.
+func _verglasen(wurzel: Node) -> void:
+	var glas := StandardMaterial3D.new()
+	glas.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glas.albedo_color = Color(0.85, 0.92, 0.95, 0.22)
+	glas.roughness = 0.03
+	glas.metallic_specular = 0.8
+	glas.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for mi in wurzel.find_children("*", "MeshInstance3D", true, false):
+		var netz := (mi as MeshInstance3D).mesh
+		for i in netz.get_surface_count():
+			if netz.surface_get_material(i) != null and netz.surface_get_material(i).resource_name == "Glas":
+				(mi as MeshInstance3D).set_surface_override_material(i, glas)
 
 ## Tresor: Körper mit geschlossener Tür im Korpusbild, die offene Ansicht liegt am selben Standort und ist nur sichtbar, wenn er offen ist.
 func _baue_tresor(r: Array, feld: Rect2) -> void:

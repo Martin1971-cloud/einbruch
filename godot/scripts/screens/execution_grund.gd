@@ -20,7 +20,7 @@ var _acc := 0.0
 
 var _door_nodes := {}
 
-var _case_lids := {}          # Vitrinen-Deckel (Zelle -> Liste der Deckelbilder), verschwinden beim Öffnen
+var _case_lids := {}          # Vitrinen-Deckel (Zelle -> Liste der Glasdeckel als 3D-Knoten), verschwinden beim Öffnen
 
 var _panel_led: MeshInstance3D = null  # Lampe am Alarmpanel
 

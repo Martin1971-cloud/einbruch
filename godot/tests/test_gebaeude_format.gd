@@ -8,7 +8,7 @@ const PFLICHT := ["id", "kat", "pos", "value", "weight"]
 ## Schlüssel, die nicht in die Gebäudedatei gehören: gemeinsame Daten stehen in daten/, Texte in scripts/texte.gd.
 const NICHT_IN_DATEI := ["moebel_katalog", "bilder", "hoehen", "deko_bilder", "modelle", "namen"]
 const RICHTUNGEN := ["sued", "west", "nord", "ost"]
-const BILDER := ["TREPPE_LAEUFER", "TREPPE_AUFWAERTS", "TREPPE_ABWAERTS", "WAND_BILD", "THEKE_BILD", "THEKE_FRONT_BILD", "KASSE_AUFSATZ_BILD", "SAFE_KORPUS_BILD", "GEMAELDE_BILD", "SAFE_OFFEN_BILD", "VITRINE_KORPUS_BILD", "VITRINE_DECKEL_BILD", "VITRINE_LANG_KORPUS_BILD", "VITRINE_LANG_DECKEL_BILD", "TUER_MODELL", "FENSTER_MODELL"]
+const BILDER := ["TREPPE_LAEUFER", "TREPPE_AUFWAERTS", "TREPPE_ABWAERTS", "WAND_BILD", "THEKE_BILD", "THEKE_FRONT_BILD", "KASSE_AUFSATZ_BILD", "SAFE_KORPUS_BILD", "GEMAELDE_BILD", "SAFE_OFFEN_BILD", "VITRINE_LANG_KORPUS_BILD", "VITRINE_LANG_DECKEL_BILD", "TUER_MODELL", "FENSTER_MODELL", "VITRINE_MODELL"]
 
 
 func _init() -> void:
