@@ -5,6 +5,23 @@ var _fails := 0
 
 
 func _init() -> void:
+	_pruefe_verlauf_alleine()
+	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
+	get_root().add_child(editor)
+	await process_frame
+	editor._daten = GebaeudeDatei.lade("res://gebaeude/kiosk.json")
+	editor._verlauf.leeren()
+	var karten := _pruefe_klick(editor)
+	_pruefe_grundflaeche(editor)
+	_pruefe_tasten(editor, karten[0], karten[1])
+	_pruefe_ohne_verlauf(editor, karten[1])
+	print("Ergebnis: %d Fehler" % _fails)
+	editor.queue_free()
+	quit(_fails)
+
+
+## Der Verlauf selbst: Merken, Rückgängig, Wiederholen, Begrenzung und Kopie.
+func _pruefe_verlauf_alleine() -> void:
 	var verlauf := EditorVerlauf.new()
 	var a := {"map": ["a"]}
 	var b := {"map": ["b"]}
@@ -31,11 +48,9 @@ func _init() -> void:
 	kopie.map[0] = "zz"
 	_pruefe("Eine Kopie ist unabhängig vom Original", original.map[0] == "xy")
 
-	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
-	get_root().add_child(editor)
-	await process_frame
-	editor._daten = GebaeudeDatei.lade("res://gebaeude/kiosk.json")
-	editor._verlauf.leeren()
+
+## Ein Klick ändert die Karte; Rückgängig und Wiederholen stellen sie her. Gibt Karte vorher und nachher zurück.
+func _pruefe_klick(editor: Control) -> Array:
 	var karte_vorher := JSON.stringify(editor._daten.map)
 	_aktion_auf(editor, Vector2i(1, 1), "zeichen", "W")
 	var karte_nachher := JSON.stringify(editor._daten.map)
@@ -44,7 +59,11 @@ func _init() -> void:
 	_pruefe("Rückgängig stellt die Karte vor dem Klick wieder her", JSON.stringify(editor._daten.map) == karte_vorher)
 	editor._wiederholen()
 	_pruefe("Wiederholen stellt den Klick wieder her", JSON.stringify(editor._daten.map) == karte_nachher)
+	return [karte_vorher, karte_nachher]
 
+
+## Die Grundfläche wird um einen Rand größer und lässt sich zurücknehmen.
+func _pruefe_grundflaeche(editor: Control) -> void:
 	var breite := String(editor._daten.map[0]).length()
 	editor._rand[0].value = 1
 	editor._rand[1].value = 0
@@ -55,6 +74,9 @@ func _init() -> void:
 	editor._rueckgaengig()
 	_pruefe("Rückgängig nimmt die Grundfläche zurück", String(editor._daten.map[0]).length() == breite)
 
+
+## Tastenkürzel Strg+Z und Strg+Y.
+func _pruefe_tasten(editor: Control, karte_vorher: String, karte_nachher: String) -> void:
 	var strg_z := InputEventKey.new()
 	strg_z.keycode = KEY_Z
 	strg_z.pressed = true
@@ -68,14 +90,13 @@ func _init() -> void:
 	editor._unhandled_key_input(strg_y)
 	_pruefe("Strg+Y stellt den Klick wieder her", JSON.stringify(editor._daten.map) == karte_nachher)
 
+
+## Ohne Verlauf bleibt die Karte unverändert und der Editor meldet das.
+func _pruefe_ohne_verlauf(editor: Control, karte_nachher: String) -> void:
 	editor._verlauf.leeren()
 	editor._rueckgaengig()
 	_pruefe("Ohne Verlauf bleibt die Karte unverändert", JSON.stringify(editor._daten.map) == karte_nachher)
 	_pruefe("Ohne Verlauf erscheint eine Meldung", editor._meldung.text == Texte.t("editor.nichts_rueckgaengig"))
-
-	print("Ergebnis: %d Fehler" % _fails)
-	editor.queue_free()
-	quit(_fails)
 
 
 func _pruefe(name: String, ok: bool) -> void:

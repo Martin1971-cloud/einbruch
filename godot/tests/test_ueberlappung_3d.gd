@@ -113,56 +113,85 @@ func _zeilen_versatz(ziel: Dictionary, zeile: float) -> float:
 func _process(_d: float) -> bool:
 	_frames += 1
 	if _ex == null:
-		if _frames % 4 != 1:
-			return false
-		if _index >= _ziele.size():
-			print("Ergebnis: %d Fehler" % _fails)
-			quit(1 if _fails > 0 else 0)
-			return true
-		var G = root.get_node("/root/Game")
-		G.reset()
-		var z: String = _ziele[_index]
-		var cfg := {"target": GameData.TARGETS[z], "team": [], "plans": {}, "car": GameData.car_now("limo", 85.0), "karte": false}
-		G.ausfuehrung_cfg = cfg
-		_main = load("res://scenes/main.tscn").instantiate()
-		root.add_child(_main)
-		_main.go("execution", {"config": cfg})
-		_ex = _main.current
-		_frames = 0
-		return false
+		return _starte_naechstes()
 	if _frames < 4:
 		return false
+	_pruefe_ziel()
+	_index += 1
+	_ex = null
+	_main.queue_free()
+	_main = null
+	return false
+
+## Startet die Ausführung des nächsten Ziels. true, wenn alle Ziele geprüft sind.
+func _starte_naechstes() -> bool:
+	if _frames % 4 != 1:
+		return false
+	if _index >= _ziele.size():
+		print("Ergebnis: %d Fehler" % _fails)
+		quit(1 if _fails > 0 else 0)
+		return true
+	var G = root.get_node("/root/Game")
+	G.reset()
+	var z: String = _ziele[_index]
+	var cfg := {"target": GameData.TARGETS[z], "team": [], "plans": {}, "car": GameData.car_now("limo", 85.0), "karte": false}
+	G.ausfuehrung_cfg = cfg
+	_main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_main)
+	_main.go("execution", {"config": cfg})
+	_ex = _main.current
+	_frames = 0
+	return false
+
+## Alle Prüfungen für das aktuelle Ziel. Die Reihenfolge bestimmt die Ausgabe.
+func _pruefe_ziel() -> void:
+	var ziel: String = _ziele[_index]
 	var kasten: Array = []
 	_kasten(_ex, kasten)
 	var teile: Array = []
 	for m in kasten:
 		if _freistehend(m):
 			teile.append(m)
-	# Wände: hohe Körper ohne Tür- und Bildbezug (Wandstücke aus _wand_stueck)
+	var waende := _pruefe_waende(ziel, kasten)
+	_pruefe_wandtreffer(ziel, teile, waende)
+	_pruefe_wandluecken(ziel, kasten)
+	_pruefe_deko(ziel, teile, waende)
+	_pruefe_ueberschneidung(ziel, teile)
+	_pruefe_schweben(ziel, kasten, teile)
+	_pruefe_zargen(ziel, kasten)
+
+## Wände: hohe Körper mit Wandmaterial. Jede braucht einen Wand-Shader, sonst bliebe sie im Gebäude undurchsichtig.
+func _pruefe_waende(ziel: String, kasten: Array) -> Array:
 	var waende: Array = []
 	for m in kasten:
 		var mi := m as MeshInstance3D
 		var ws := (mi.mesh as BoxMesh).size
 		if ws.y >= 2.0 and ws.y <= 2.7 and _hat_wandmaterial(mi):
 			waende.append(mi)
-	_check(waende.size() > 0, "%s: Wände gefunden (%d), Prüfung ist nicht leer" % [_ziele[_index], waende.size()])
-	# Jede Wand trägt einen Wand-Shader: Röntgen-Kreis oder (zur Straße) die Vorderwand. Eine Wand ohne Shader bliebe im Gebäude undurchsichtig.
+	_check(waende.size() > 0, "%s: Wände gefunden (%d), Prüfung ist nicht leer" % [ziel, waende.size()])
+	# Jede Wand trägt einen Wand-Shader: Röntgen-Kreis oder (zur Straße) die Vorderwand.
 	var ohne_shader := 0
 	for w in waende:
 		var sm := (w as MeshInstance3D).material_override as ShaderMaterial
 		if sm == null or (not sm.shader.resource_path.ends_with("roentgen_kreis.gdshader") and not sm.shader.resource_path.ends_with("vordere_wand.gdshader")):
 			ohne_shader += 1
-	_check(ohne_shader == 0, "%s: jede Wand hat den Wand-Shader (%d ohne)" % [_ziele[_index], ohne_shader])
+	_check(ohne_shader == 0, "%s: jede Wand hat den Wand-Shader (%d ohne)" % [ziel, ohne_shader])
+	return waende
+
+## Keine Einrichtung steckt in einer Wand.
+func _pruefe_wandtreffer(ziel: String, teile: Array, waende: Array) -> void:
 	var wandtreffer := 0
 	for m in teile:
 		for w in waende:
 			if _ueberlappt(_aabb(m), _aabb(w)):
 				wandtreffer += 1
 				if wandtreffer <= 5:
-					print("  Wand-Durchdringung %s: %s %s in Wand %s" % [_ziele[_index], str(m.global_position), str((m.mesh as BoxMesh).size), str(w.global_position)])
-	_check(wandtreffer == 0, "%s: keine Einrichtung steckt in einer Wand (%d Fälle)" % [_ziele[_index], wandtreffer])
-	# Wände laufen aufeinander: jede Wandzelle und jede Kante zwischen zwei Wandzellen liegt in einer Wand
-	var fein := Sim.create(GameData.TARGETS[_ziele[_index]], [], {}, GameData.car_now("limo", 85.0))
+					print("  Wand-Durchdringung %s: %s %s in Wand %s" % [ziel, str(m.global_position), str((m.mesh as BoxMesh).size), str(w.global_position)])
+	_check(wandtreffer == 0, "%s: keine Einrichtung steckt in einer Wand (%d Fälle)" % [ziel, wandtreffer])
+
+## Wände laufen aufeinander: jede Wandzelle und jede Kante zwischen zwei Wandzellen liegt in einer Wand.
+func _pruefe_wandluecken(ziel: String, kasten: Array) -> void:
+	var fein := Sim.create(GameData.TARGETS[ziel], [], {}, GameData.car_now("limo", 85.0))
 	var zw := ceili(float(fein.fine_w) / Sim.SUB)
 	var zh := ceili(float(fein.fine_h) / Sim.SUB)
 	# Wandstücke: hohe Körper mit Wandmaterial. Die Vorderwand hat ein eigenes Shader-Material, auch sie zählt.
@@ -179,33 +208,43 @@ func _process(_d: float) -> bool:
 			if fein.ftile(Vector2i(x, y) * Sim.SUB + Vector2i(8, 8)) != "W":
 				continue
 			wandzellen += 1
-			var punkte := [Vector2(x + 0.5, y + 0.5)]
-			# Eckzellen (Nachbarn waagerecht und senkrecht): alle vier Eckquadrate müssen geschlossen sein
-			var waagerecht_n := (x + 1 < zw and fein.ftile(Vector2i(x + 1, y) * Sim.SUB + Vector2i(8, 8)) == "W") or (x > 0 and fein.ftile(Vector2i(x - 1, y) * Sim.SUB + Vector2i(8, 8)) == "W")
-			var senkrecht_n := (y + 1 < zh and fein.ftile(Vector2i(x, y + 1) * Sim.SUB + Vector2i(8, 8)) == "W") or (y > 0 and fein.ftile(Vector2i(x, y - 1) * Sim.SUB + Vector2i(8, 8)) == "W")
-			if waagerecht_n and senkrecht_n:
-				for dx in [-0.2, 0.2]:
-					for dy in [-0.2, 0.2]:
-						punkte.append(Vector2(x + 0.5 + dx, y + 0.5 + dy))
-			if x + 1 < zw and fein.ftile(Vector2i(x + 1, y) * Sim.SUB + Vector2i(8, 8)) == "W":
-				punkte.append(Vector2(x + 1.0, y + 0.5))
-			if y + 1 < zh and fein.ftile(Vector2i(x, y + 1) * Sim.SUB + Vector2i(8, 8)) == "W":
-				punkte.append(Vector2(x + 0.5, y + 1.0))
-			var pz_versatz := _zeilen_versatz(GameData.TARGETS[_ziele[_index]], float(y))
-			for pk in punkte:
-				var gedeckt := false
-				for a in wand_boxen:
-					if pk.x > a.position.x - 0.02 and pk.x < a.end.x + 0.02 and pk.y - pz_versatz > a.position.z - 0.02 and pk.y - pz_versatz < a.end.z + 0.02:
-						gedeckt = true
-						break
-				if not gedeckt:
-					luecken += 1
-					if luecken <= 8:
-						print("  Wandlücke %s: Zelle %s bei %s" % [_ziele[_index], str(Vector2i(x, y)), str(pk)])
-	_check(luecken == 0, "%s: Wände laufen ohne Lücke durch (%d Lücken an %d Wandzellen)" % [_ziele[_index], luecken, wandzellen])
-	# DEKO-Stühle und -Pflanzen: ihr Standfeld darf kein Möbel und keine Wand berühren
+			luecken += _zelle_luecken(fein, Vector2i(x, y), zw, zh, wand_boxen, GameData.TARGETS[ziel], ziel)
+	_check(luecken == 0, "%s: Wände laufen ohne Lücke durch (%d Lücken an %d Wandzellen)" % [ziel, luecken, wandzellen])
+
+## Lücken an einer Wandzelle: Mitte, Eckquadrate und Kanten zu Nachbarwänden müssen gedeckt sein. Gibt die Zahl der Lücken zurück.
+func _zelle_luecken(fein, zelle: Vector2i, zw: int, zh: int, wand_boxen: Array, ziel_daten: Dictionary, ziel: String) -> int:
+	var x := zelle.x
+	var y := zelle.y
+	var luecken := 0
+	var punkte := [Vector2(x + 0.5, y + 0.5)]
+	# Eckzellen (Nachbarn waagerecht und senkrecht): alle vier Eckquadrate müssen geschlossen sein
+	var waagerecht_n: bool = (x + 1 < zw and fein.ftile(Vector2i(x + 1, y) * Sim.SUB + Vector2i(8, 8)) == "W") or (x > 0 and fein.ftile(Vector2i(x - 1, y) * Sim.SUB + Vector2i(8, 8)) == "W")
+	var senkrecht_n: bool = (y + 1 < zh and fein.ftile(Vector2i(x, y + 1) * Sim.SUB + Vector2i(8, 8)) == "W") or (y > 0 and fein.ftile(Vector2i(x, y - 1) * Sim.SUB + Vector2i(8, 8)) == "W")
+	if waagerecht_n and senkrecht_n:
+		for dx in [-0.2, 0.2]:
+			for dy in [-0.2, 0.2]:
+				punkte.append(Vector2(x + 0.5 + dx, y + 0.5 + dy))
+	if x + 1 < zw and fein.ftile(Vector2i(x + 1, y) * Sim.SUB + Vector2i(8, 8)) == "W":
+		punkte.append(Vector2(x + 1.0, y + 0.5))
+	if y + 1 < zh and fein.ftile(Vector2i(x, y + 1) * Sim.SUB + Vector2i(8, 8)) == "W":
+		punkte.append(Vector2(x + 0.5, y + 1.0))
+	var pz_versatz := _zeilen_versatz(ziel_daten, float(y))
+	for pk in punkte:
+		var gedeckt := false
+		for a in wand_boxen:
+			if pk.x > a.position.x - 0.02 and pk.x < a.end.x + 0.02 and pk.y - pz_versatz > a.position.z - 0.02 and pk.y - pz_versatz < a.end.z + 0.02:
+				gedeckt = true
+				break
+		if not gedeckt:
+			luecken += 1
+			if luecken <= 8:
+				print("  Wandlücke %s: Zelle %s bei %s" % [ziel, str(Vector2i(x, y)), str(pk)])
+	return luecken
+
+## DEKO-Stühle und -Pflanzen: ihr Standfeld darf kein Möbel und keine Wand berühren.
+func _pruefe_deko(ziel: String, teile: Array, waende: Array) -> void:
 	var deko_felder: Array = []
-	for e in GameData.DEKO.get(_ziele[_index], []):
+	for e in GameData.DEKO.get(ziel, []):
 		if String(e.kind) == "stuhl" or String(e.kind) == "pflanze":
 			deko_felder.append(_deko_feld(e))
 	var deko_treffer := 0
@@ -216,16 +255,21 @@ func _process(_d: float) -> bool:
 		for w in waende:
 			if _ueberlappt(d, _aabb(w)):
 				deko_treffer += 1
-	_check(deko_treffer == 0, "%s: Stühle und Pflanzen stecken in keinem Möbel und keiner Wand (%d Fälle)" % [_ziele[_index], deko_treffer])
+	_check(deko_treffer == 0, "%s: Stühle und Pflanzen stecken in keinem Möbel und keiner Wand (%d Fälle)" % [ziel, deko_treffer])
+
+## Keine Einrichtung durchdringt eine andere.
+func _pruefe_ueberschneidung(ziel: String, teile: Array) -> void:
 	var treffer := 0
 	for i in range(teile.size()):
 		for j in range(i + 1, teile.size()):
 			if _ueberlappt(_aabb(teile[i]), _aabb(teile[j])):
 				treffer += 1
 				if treffer <= 5:
-					print("  Überschneidung %s: %s %s %s und %s %s %s" % [_ziele[_index], str(teile[i].global_position), str((teile[i].mesh as BoxMesh).size), str(teile[i].material_override.albedo_color if teile[i].material_override is StandardMaterial3D else "-"), str(teile[j].global_position), str((teile[j].mesh as BoxMesh).size), str(teile[j].material_override.albedo_color if teile[j].material_override is StandardMaterial3D else "-")])
-	_check(treffer == 0, "%s: keine Einrichtung durchdringt eine andere (%d Paare)" % [_ziele[_index], treffer])
-	# Schweben: Stützen sind alle festen Körper (auch dünne Sockel), Wände sind die hohen Körper
+					print("  Überschneidung %s: %s %s %s und %s %s %s" % [ziel, str(teile[i].global_position), str((teile[i].mesh as BoxMesh).size), str(teile[i].material_override.albedo_color if teile[i].material_override is StandardMaterial3D else "-"), str(teile[j].global_position), str((teile[j].mesh as BoxMesh).size), str(teile[j].material_override.albedo_color if teile[j].material_override is StandardMaterial3D else "-")])
+	_check(treffer == 0, "%s: keine Einrichtung durchdringt eine andere (%d Paare)" % [ziel, treffer])
+
+## Schweben: Stützen sind alle festen Körper (auch dünne Sockel), Wände sind die hohen Körper.
+func _pruefe_schweben(ziel: String, kasten: Array, teile: Array) -> void:
 	var stuetzen: Array = []
 	var waende_k: Array = []
 	for m in kasten:
@@ -238,8 +282,7 @@ func _process(_d: float) -> bool:
 			stuetzen.append(_aabb(mi))
 	# Über Türen und Fenstern liegt der Sturz; er ist Teil der Wand und hängt nicht
 	var oeffnungen: Array = []
-	var ziel: Dictionary = GameData.TARGETS[_ziele[_index]]
-	for d in ziel.get("doors", []):
+	for d in GameData.TARGETS[ziel].get("doors", []):
 		oeffnungen.append(Vector2(float(d.pos[0]) + 0.5, float(d.pos[1]) + 0.5))
 	var schwebend: Array = []
 	for m in teile:
@@ -254,9 +297,11 @@ func _process(_d: float) -> bool:
 		if not ueber_oeffnung:
 			schwebend.append(m)
 	for m in schwebend.slice(0, 3):
-		print("  schwebt %s: Unterkante %.2f, Größe %s, bei %s" % [_ziele[_index], _aabb(m).position.y, str((m.mesh as BoxMesh).size), str(m.global_position)])
-	_check(schwebend.is_empty(), "%s: keine Einrichtung schwebt (%d Teile)" % [_ziele[_index], schwebend.size()])
-	# Türzargen: dunkle Rahmen um die Öffnung reichen bis zum Boden
+		print("  schwebt %s: Unterkante %.2f, Größe %s, bei %s" % [ziel, _aabb(m).position.y, str((m.mesh as BoxMesh).size), str(m.global_position)])
+	_check(schwebend.is_empty(), "%s: keine Einrichtung schwebt (%d Teile)" % [ziel, schwebend.size()])
+
+## Türzargen: dunkle Rahmen um die Öffnung reichen bis zum Boden.
+func _pruefe_zargen(ziel: String, kasten: Array) -> void:
 	var zargen := 0
 	var zargen_hoch := 0
 	for m in kasten:
@@ -265,9 +310,4 @@ func _process(_d: float) -> bool:
 			zargen += 1
 			if _aabb(mi).position.y > 0.02:
 				zargen_hoch += 1
-	_check(zargen_hoch == 0, "%s: Türzargen stehen auf dem Boden (%d Zargen, %d hängen)" % [_ziele[_index], zargen, zargen_hoch])
-	_index += 1
-	_ex = null
-	_main.queue_free()
-	_main = null
-	return false
+	_check(zargen_hoch == 0, "%s: Türzargen stehen auf dem Boden (%d Zargen, %d hängen)" % [ziel, zargen, zargen_hoch])

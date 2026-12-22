@@ -50,16 +50,32 @@ func _init() -> void:
 	]
 	var kiosk: Dictionary = GameData.TARGETS["kiosk"]
 	var sim := _lauf(plan)
+	var genommen := ["kasse", "safe"]
+	var soll := _beutewert_soll(kiosk, genommen)
+	_pruefe_ausgang(sim)
+	_pruefe_beute_summe(sim, genommen, soll)
+	_pruefe_wertschrank(kiosk)
+	_pruefe_dekoration(sim)
+	_pruefe_tasche(sim, soll)
+	print("Ergebnis: %d Fehler" % _fails)
+	quit(1 if _fails > 0 else 0)
 
+
+func _pruefe_ausgang(sim: Sim) -> void:
 	print("Ausgang:")
 	_check(str(sim.status).begins_with("ENTKOMMEN"), "Der Einbruch gelingt (%s)" % sim.status)
 
-	# Beutewert aus den Ziel-Daten: alle Bargeld-Stücke, die der Plan nimmt
+
+## Beutewert aus den Ziel-Daten: alle Stücke, die der Plan nimmt.
+func _beutewert_soll(kiosk: Dictionary, genommen: Array) -> int:
 	var soll := 0
-	var genommen := ["kasse", "safe"]
 	for b in kiosk.loot:
 		if genommen.has(str(b.id)):
 			soll += int(b.value)
+	return soll
+
+
+func _pruefe_beute_summe(sim: Sim, genommen: Array, soll: int) -> void:
 	print("Beutesumme:")
 	var summe := 0
 	for lid in genommen:
@@ -68,7 +84,9 @@ func _init() -> void:
 		summe += int(sim.loot[lid].value)
 	_check(summe == soll, "Beutewert gleich Ziel-Daten (%d € gegen %d €)" % [summe, soll])
 
-	# Wertschrank: die Teile ergeben zusammen den Wert des Stücks
+
+## Wertschrank: die Teile ergeben zusammen den Wert des Stücks.
+func _pruefe_wertschrank(kiosk: Dictionary) -> void:
 	var safe_teile := 0
 	for b in kiosk.loot:
 		if str(b.id) == "safe":
@@ -76,14 +94,18 @@ func _init() -> void:
 				safe_teile += int(teil[1])
 			_check(safe_teile == int(b.value), "Wertschrank-Teile ergeben %d €" % safe_teile)
 
-	# Dekoration hat keinen Wert und darf nicht mitgenommen werden
+
+## Dekoration hat keinen Wert, bleibt liegen und fehlt in der Auflistung „zurückgelassen“.
+func _pruefe_dekoration(sim: Sim) -> void:
 	for lid in ["deko_regal", "deko_zeitung"]:
 		var zustand: String = str(sim.loot[lid].state)
 		_check(zustand != "CARRIED" and zustand != "DELIVERED", "%s bleibt liegen (Zustand %s)" % [lid, zustand])
-	# Die Auflistung „zurückgelassen“ zeigt nur echte Beute, keine Dekoration
 	var zurueck: Array = sim.result().get("loot_missed", [])
 	_check(zurueck.is_empty(), "Zurückgelassen ist leer, Dekoration fehlt in der Auflistung (%s)" % str(zurueck))
 
+
+## Die Tasche hat Wert, liegt nicht über dem Beutewert, und die Schätzung folgt dem Allround-Satz.
+func _pruefe_tasche(sim: Sim, soll: int) -> void:
 	print("Beute in der Tasche:")
 	var wert := 0
 	for b in sim.beute_mitgenommen:
@@ -91,6 +113,3 @@ func _init() -> void:
 	_check(wert > 0 and wert <= soll, "Die Tasche hat Wert und liegt nicht über dem Beutewert (%d €)" % wert)
 	var erwartet := GameData.schaetzung([[6000, "bargeld"], [22000, "bargeld"]])
 	_check(int(sim.result().schaetzung) == erwartet, "Die Schätzung folgt dem Allround-Satz (%d € gegen %d €)" % [int(sim.result().schaetzung), erwartet])
-
-	print("Ergebnis: %d Fehler" % _fails)
-	quit(1 if _fails > 0 else 0)

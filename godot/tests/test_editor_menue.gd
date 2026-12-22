@@ -13,8 +13,20 @@ func _init() -> void:
 	editor._lade("kuriositaet2")
 	var wand := _feld_mit(editor, "W")
 	var boden := _feld_mit(editor, ".")
+	_pruefe_wand_menue(editor._aktionen(wand))
+	var baum_boden: Array = editor._aktionen(boden)
+	_pruefe_boden_menue(baum_boden)
+	_pruefe_kategorien()
+	_pruefe_knopf_setzt_beute(editor, boden)
+	_pruefe_rechtsklick(editor, wand)
+	_pruefe_gesperrt(editor)
+	editor.queue_free()
+	print("Ergebnis: %d Fehler" % _fails)
+	quit(_fails)
 
-	var baum_wand: Array = editor._aktionen(wand)
+
+## Wand: Bauteile → Tür → Innentür und Außentür, Innentür mit Holz und Metall.
+func _pruefe_wand_menue(baum_wand: Array) -> void:
 	var tuer := _gruppe(baum_wand, Texte.t("editor.gruppe_bauteile"))
 	_pruefe("Eine Wand hat im Menü die Gruppe Bauteile", not tuer.is_empty())
 	var tuer_gruppe := _gruppe(tuer.get("kinder", []), Texte.t("editor.gruppe_tuer"))
@@ -24,7 +36,9 @@ func _init() -> void:
 	_pruefe("Die Tür-Gruppe hat Innentür und Außentür", not innen.is_empty() and not aussen.is_empty())
 	_pruefe("Innentür bietet Holz und Metall an", _blatt(innen.get("kinder", []), Texte.t("editor.material_holz")) and _blatt(innen.get("kinder", []), Texte.t("editor.material_stahl")))
 
-	var baum_boden: Array = editor._aktionen(boden)
+
+## Boden: Beute → Kunst → Gemälde, Dekoration unter Einrichtung, keine doppelten Einträge.
+func _pruefe_boden_menue(baum_boden: Array) -> void:
 	var beute := _gruppe(baum_boden, Texte.t("editor.gruppe_beute"))
 	var kunst := _gruppe(beute.get("kinder", []), Texte.t("editor.kat_kunst"))
 	var gemaelde := _gruppe(kunst.get("kinder", []), Texte.t("beute.unter.gemaelde"))
@@ -38,6 +52,9 @@ func _init() -> void:
 		namen.append(blatt.name)
 	_pruefe("Kein Eintrag steht im Menü doppelt", namen.size() == _eindeutig(namen).size())
 
+
+## Jede Beuteart und jede Kategorie hat einen Namen im Text.
+func _pruefe_kategorien() -> void:
 	var kategorien := {}
 	for id in GameData.ITEMS:
 		kategorien[GameData.ITEMS[id].kat] = true
@@ -48,6 +65,9 @@ func _init() -> void:
 	for kat in kategorien:
 		_pruefe("Kategorie %s hat einen Namen" % kat, Texte.t("editor.kat_%s" % kat) != "editor.kat_%s" % kat)
 
+
+## Eine Schaltfläche in der Liste setzt die Beute am Feld.
+func _pruefe_knopf_setzt_beute(editor: Control, boden: Vector2i) -> void:
 	editor._waehle(boden)
 	_pruefe("Die Liste hat eine Schaltfläche je Aktion", _knopf_zaehlen(editor._menue_liste) == editor._aktion_liste.size())
 	var knopf := _knopf(editor._menue_liste, Texte.t(GameData.ITEMS.gemaelde.name))
@@ -56,6 +76,9 @@ func _init() -> void:
 		knopf.pressed.emit()
 	_pruefe("Eine Schaltfläche in der Liste setzt die Beute", GebaeudeBeute.eintrag_bei(editor._daten, boden).get("id", "") == "gemaelde")
 
+
+## Rechtsklick markiert das Feld und öffnet das Menü; ohne Feld kein Menü.
+func _pruefe_rechtsklick(editor: Control, wand: Vector2i) -> void:
 	editor._waehle(wand)
 	editor._ansicht.feld_rechtsgeklickt.emit(wand, Vector2i(120, 140))
 	_pruefe("Rechtsklick markiert das Feld", editor._markiert == wand)
@@ -64,6 +87,9 @@ func _init() -> void:
 	editor._ansicht.feld_rechtsgeklickt.emit(editor.OHNE_FELD, Vector2i(10, 10))
 	_pruefe("Rechtsklick ohne Feld öffnet kein Menü", not editor._aktion_menue.visible)
 
+
+## Gesperrte Aktionen sind in der Liste abgeblendet.
+func _pruefe_gesperrt(editor: Control) -> void:
 	var gesperrt := 0
 	var passt := true
 	for a in editor._aktion_liste:
@@ -73,10 +99,6 @@ func _init() -> void:
 		var b := _knopf(editor._menue_liste, a.name)
 		passt = passt and b != null and b.modulate.a < 1.0
 	_pruefe("Gesperrte Aktionen sind abgeblendet (%d Stück)" % gesperrt, passt)
-
-	editor.queue_free()
-	print("Ergebnis: %d Fehler" % _fails)
-	quit(_fails)
 
 
 func _feld_mit(editor: Control, zeichen: String) -> Vector2i:
