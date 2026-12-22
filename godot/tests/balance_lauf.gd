@@ -392,7 +392,7 @@ func _zeile(r: Dictionary) -> String:
 	var net: int = int(r.payout) - int(r.fees) - car_rent
 	var ausr: int = int(r.werkzeug) + _kleidung_kosten(int(r.crew)) + car_kauf
 	var kontostand: int = Game.START_MONEY - ausr + net
-	return "  %-10s %d Pers.: %-16s Erlös %6d  Laufkosten %6d  Ergebnis %+8d  Erstausstattung %6d  Kontostand %+8d  Zeit %4.0f s  Alarm %-5s Hitze %5.1f" % [
+	return "  %-10s %d Pers.: %-16s Erlös %6d  Laufkosten %6d  Ergebnis %+8d  Erstausstattung %6d  Kontostand %+8d  Zeit %4.0f s  Alarm %-5s Fahndung %5.1f" % [
 		r.car, int(r.crew), str(r.status), int(r.payout), int(r.fees) + car_rent, net, ausr, kontostand, float(r.time), str(r.alarm), float(r.heat)]
 
 

@@ -55,7 +55,7 @@ Die Auszahlung hängt also stark vom Wagen ab: Die schweren Beuteobjekte (Kasset
 4. **Museum:** noch nicht gebaut. Erst nach dem Bau bewerten (Beute, Polizeizeit, Schwierigkeit der Schlösser und Wachen).
 5. **Vorschau-Spanne im Planer:** Die Vorschau zeigt Beutewerte als Spanne. Festlegen, ob die Spanne bleibt oder durch den Erlös ersetzt wird.
 6. **Dauer pro Person in der Vorschau:** Eine Anzeige „Dauer mit diesem Teammitglied“ wäre der nächste Schritt.
-7. **Spalte „Hitze“ im Balance-Lauf:** Der Wert ist 1,0 beim Kiosk und 2,9 beim Kuriositätenladen. Bedeutung im Code prüfen und in diesem Dokument erklären.
+7. **Spalte „Fahndung“ im Balance-Lauf:** Der Wert ist der Fahndungsstand am Ende des Laufs: Spuren (0,8 je Punkt), Sichtzeit (0,1 je Sekunde), +15 bei Alarm, +40 bei Festnahme (`fence_heat` in `scripts/sim_karte.gd`). Beim Kiosk 1,0 und beim Kuriositätenladen 2,9.
 
 ## Erledigt
 
