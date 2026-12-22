@@ -1,7 +1,6 @@
 extends SceneTree
 ## Profiling der 3D-Ansicht: Zeit je Bildteil (Software-Rendering, Testumgebung).
 ## Aufruf: xvfb-run godot --rendering-driver opengl3 --path . --script res://tests/profil_3d.gd -- <Ordner>
-## Aufruf: godot --rendering-driver opengl3 --path . --script res://tests/pruef_3d_kiosk.gd -- <Ordner>
 var _frames := 0
 var _step := 0
 var _main: Node

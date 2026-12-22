@@ -1,6 +1,6 @@
 extends SceneTree
 ## Visuelle Prüfung der Etagenansicht in der 3D-Ausführung (alle, OG, EG).
-## Aufruf: godot --rendering-driver opengl3 --path . --script res://tests/pruef_3d_kiosk.gd -- <Ordner>
+## Aufruf: godot --rendering-driver opengl3 --path . --script res://tests/pruef_etagen_3d.gd -- <Ordner>
 var _frames := 0
 var _step := 0
 var _main: Node

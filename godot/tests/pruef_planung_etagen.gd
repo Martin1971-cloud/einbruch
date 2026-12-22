@@ -1,6 +1,6 @@
 extends SceneTree
 ## Visuelle Prüfung der Planung im Testgebäude (Etagen-Reiter, Etage je Person).
-## Aufruf: godot --rendering-driver opengl3 --path . --script res://tests/pruef_3d_kiosk.gd -- <Ordner>
+## Aufruf: godot --rendering-driver opengl3 --path . --script res://tests/pruef_planung_etagen.gd -- <Ordner>
 var _frames := 0
 var _step := 0
 var _main: Node

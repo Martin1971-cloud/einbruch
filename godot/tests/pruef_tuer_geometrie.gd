@@ -50,7 +50,9 @@ func _process(_d: float) -> bool:
 			pl._on_changed()
 			_step = 3
 		3:
-			_main.current.ausfuehren()
+			# Ausführung läuft nur mit einer gespeicherten Planung (wie im Spiel über das Auswahlfenster)
+			_main.current._save_plan()
+			_main.current._run_execution()
 			_step = 4
 		4:
 			_wait += 1

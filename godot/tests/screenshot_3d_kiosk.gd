@@ -1,7 +1,7 @@
 extends SceneTree
 ## Screenshot der 3D-Ausführung (Kiosk, kleines Team): Teodor (Einbrecher) + Otto (Fahrer).
 ## Alle drei Beute-Stücke werden geplant. Prüft die Rechnung aus dem Durchlauf mit vollem Team.
-## Aufruf: xvfb-run -a godot --path godot --script res://tests/screenshot_3d_kiosk.gd -- <Ordner für Bild>
+## Aufruf: xvfb-run -a godot --rendering-driver opengl3 --path . --script res://tests/screenshot_3d_kiosk.gd -- <Ordner für Bild>
 var _frames := 0
 var _step := 0
 var _main: Node
