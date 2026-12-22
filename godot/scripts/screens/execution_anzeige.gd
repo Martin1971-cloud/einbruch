@@ -196,6 +196,7 @@ func _apply_floor_view() -> void:
 	for n in _static_floor:
 		var fi: int = _static_floor[n]
 		(n as Node3D).visible = fi < 0 or show < 0 or fi == show
+	var figuren := _crew_nodes.values()
 	for n in get_children():
 		if not (n is Node3D) or n is Light3D or n is Camera3D or n == _car_node or _static_floor.has(n):
 			continue
@@ -204,7 +205,7 @@ func _apply_floor_view() -> void:
 			var p: Vector3 = (n as Node3D).position
 			if p.x >= _bx0 and p.x <= _bx1 and _floor_of_y(p.y) != show:
 				hidden = true
-		if _crew_nodes.values().has(n):
+		if figuren.has(n):
 			(n as Node3D).visible = not hidden
 		elif hidden:
 			(n as Node3D).visible = false
@@ -417,9 +418,11 @@ func _alarm_light(delta: float) -> void:
 
 ## Verdachtsring am Boden: füllt sich im Uhrzeigersinn, Farbe nach Zustand.
 func _ring_mesh(frac: float) -> ArrayMesh:
+	var n := maxi(4, int(48.0 * frac))
+	if _ring_cache.has(n):
+		return _ring_cache[n]
 	var verts := PackedVector3Array()
 	var idx := PackedInt32Array()
-	var n := maxi(4, int(48.0 * frac))
 	for i in range(n + 1):
 		var a := -PI * 0.5 + TAU * frac * float(i) / float(n)
 		verts.append(Vector3(cos(a) * 0.42, 0, sin(a) * 0.42))
@@ -433,6 +436,7 @@ func _ring_mesh(frac: float) -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_ring_cache[n] = am
 	return am
 
 func _update_sight_and_rings() -> void:

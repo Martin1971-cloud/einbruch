@@ -135,6 +135,7 @@ const CREW_COL := {"mira": Color(0.4, 0.8, 1.0), "ilja": Color(0.6, 1.0, 0.5), "
 
 # ---------------------------------------------------------------- Welt
 var _mat_cache := {}
+var _ring_cache := {}  # Verdachtsring je Segmentzahl: nur 48 Stufen, nicht bei jedem Schritt neu bauen
 
 func _mat(col: Color, rough := 0.85, metal := 0.0, emit := 0.0) -> StandardMaterial3D:
 	var key := "%s|%.2f|%.2f|%.2f" % [col.to_html(), rough, metal, emit]
@@ -424,21 +425,41 @@ func _rand_tex(tex: Texture2D) -> Texture2D:
 	quelle.convert(Image.FORMAT_RGBA8)
 	var b := quelle.get_width()
 	var h := quelle.get_height()
-	var rand := Image.create(b, h, false, Image.FORMAT_RGBA8)
-	rand.fill(Color(0, 0, 0, 0))
-	for y in range(h):
-		for x in range(b):
-			if quelle.get_pixel(x, y).a > 0.5:
-				continue
-			var nah := false
-			for dy in range(-2, 3):
-				for dx in range(-2, 3):
-					var nx := x + dx
-					var ny := y + dy
-					if nx >= 0 and ny >= 0 and nx < b and ny < h and quelle.get_pixel(nx, ny).a > 0.5:
-						nah = true
-			if nah:
-				rand.set_pixel(x, y, Color(0.95, 0.8, 0.4, 1.0))
+	var rand := Image.create_from_data(b, h, false, Image.FORMAT_RGBA8, _umriss_bytes(quelle.get_data(), b, h))
 	var t := ImageTexture.create_from_image(rand)
 	_rand_cache[schluessel] = t
 	return t
+
+## Goldener Rand: alle durchsichtigen Pixel, in deren 5×5-Feld ein deckender Pixel liegt. Das Feld wird in
+## einen waagerechten und einen senkrechten Durchlauf zerlegt. Das ergibt dasselbe Bild wie das volle Feld,
+## aber mit weniger Zugriffen, damit der Hauptthread bei einer neuen Figurenpose kürzer hängt.
+func _umriss_bytes(daten: PackedByteArray, b: int, h: int) -> PackedByteArray:
+	var deckend := PackedByteArray()
+	deckend.resize(b * h)
+	for i in range(b * h):
+		deckend[i] = 1 if daten[i * 4 + 3] >= 128 else 0
+	var quer := PackedByteArray()
+	quer.resize(b * h)
+	for y in range(h):
+		for x in range(b):
+			for dx in range(-2, 3):
+				var nx := x + dx
+				if nx >= 0 and nx < b and deckend[y * b + nx] == 1:
+					quer[y * b + x] = 1
+					break
+	var aus := PackedByteArray()
+	aus.resize(b * h * 4)
+	for y in range(h):
+		for x in range(b):
+			var i := y * b + x
+			if deckend[i] == 1:
+				continue
+			for dy in range(-2, 3):
+				var ny := y + dy
+				if ny >= 0 and ny < h and quer[ny * b + x] == 1:
+					aus[i * 4] = 242
+					aus[i * 4 + 1] = 204
+					aus[i * 4 + 2] = 102
+					aus[i * 4 + 3] = 255
+					break
+	return aus
