@@ -23,6 +23,7 @@ func _init() -> void:
 			wand += 1
 			_pruefe("Gemälde %s hängt als Bild an der Wand" % lid, welt._paint_nodes.has(lid))
 			_pruefe("Gemälde %s hat keinen Würfel" % lid, not welt._loot_nodes.has(lid))
+			_pruefe("Gemälde %s liegt in keiner Vitrine" % lid, welt.sim.loot[lid].opened and not welt.sim.loot[lid].locked)
 			var bild: Node3D = welt._paint_nodes.get(lid)
 			var feld := Vector2i(int(l.pos[0]), int(l.pos[1]))
 			var blick := GebaeudeBeute.wand_blick(ziel, feld)
