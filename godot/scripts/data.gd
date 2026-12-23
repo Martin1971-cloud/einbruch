@@ -312,8 +312,8 @@ static var OBJEKT_HOEHE: Dictionary = BILDER_DATEN.hoehen
 const MOEBEL_PX_PRO_M := 512.0 / 3.4
 ## Eine Schattenregel für alle Objekte und Figuren: derselbe weiche Fleck, um denselben Versatz (x, z in m) aus der
 ## Standfläche geschoben, als käme das Licht von links hinten. GROESSE ist der Anteil der Standfläche.
-const SCHATTEN_VERSATZ := Vector2(0.32, 0.18)
-const SCHATTEN_GROESSE := 1.25
+const SCHATTEN_VERSATZ := Vector2(0.07, 0.04)
+const SCHATTEN_GROESSE := 1.15
 const SCHATTEN_DECKUNG := 0.68
 ## Standfläche einer Figur und Tiefe eines Möbelbildes (Anteil seiner kürzeren Seite).
 const SCHATTEN_FIGUR := Vector2(0.55, 0.32)
