@@ -175,13 +175,6 @@
         112.0,
         32.0,
         "R"
-      ],
-      [
-        144.0,
-        64.0,
-        160.0,
-        80.0,
-        "U"
       ]
     ],
     "sub": 16.0,
@@ -248,7 +241,7 @@
     "oooooWR.S.....Wooooo",
     "oooooW.....H..Wooooo",
     "oooooF.....K..Wooooo",
-    "oooooWZ..U.H..Wooooo",
+    "oooooWZ....H..Wooooo",
     "oooooW........Wooooo",
     "oooooWWWDWWWWWWooooo",
     "oooooooooooooooooooo",
