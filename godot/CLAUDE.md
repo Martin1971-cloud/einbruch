@@ -45,3 +45,4 @@
 - Kleine Commits mit verständlicher Nachricht. Nicht mehrere Themen in einem Commit mischen.
 - Vor jedem Commit: `tools/pruefe_alles.sh` (mit `GODOT=<Pfad zum Godot-Binary>` aufrufen).
 - Änderungen am Spielstand-Format nur mit Versionsnummer und Hinweis im Commit.
+- „Commit and push“ heißt in jeder Umgebung: auf `dekoobjekte` committen und pushen und den Stand direkt nach `main` übernehmen und pushen, ohne Pull Request. Nie mit Gewalt (`--force`); bei Konflikten erst nachfragen.
