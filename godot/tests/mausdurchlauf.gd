@@ -14,10 +14,13 @@ var _G: Node
 var _plan: Array = []       # Planungsschritte: [Zelle, Auswahlbedingung, Nachgehen]
 var _warte := 0
 var _plan_laeuft := false
+var _menue_soll := -1     # Eintrag, den der letzte Menüklick treffen soll
+var _menue_id := -1       # Eintrag, den das Menü tatsächlich gemeldet hat
 var _versuche := 0
+var _fehler := 0            # Prüfungen, die nicht stimmen (Exit-Code)
 var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
 var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
-const MAX_WARTEN := 3600   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
+const MAX_WARTEN := 4000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
 
 
 func _snap(name: String) -> void:
@@ -31,7 +34,7 @@ func _snap(name: String) -> void:
 func _finde(n: Node, klasse: String, out: Array) -> void:
 	if n.get_class() == klasse or (n.get_script() != null and n.get_script().get_global_name() == klasse):
 		out.append(n)
-	for c in n.get_children():
+	for c in n.get_children(true):
 		_finde(c, klasse, out)
 
 
@@ -42,17 +45,73 @@ func _knopf(text: String, exakt := true, nr := 0) -> Button:
 	return alle[nr] if nr < alle.size() else null
 
 
+## Auszahlung auf der Ergebnisseite gegen den Sollwert: gleiche Hehler-Regel wie im Simulationstest
+## (Kasse 6.000 € und Wertschrank 22.000 €, Wert in der Tasche). Der Text trägt Tausender-Punkte, daher nur Ziffern vergleichen.
+func _auszahlung_pruefen() -> void:
+	var soll := 28000
+	var labels: Array = []
+	_finde(root, "Label", labels)
+	var ist := ""
+	for l in labels:
+		var t: String = (l as Label).text
+		if t.begins_with("In der Tasche:") and (l as Label).is_visible_in_tree():
+			ist = t
+	var ziffern := ""
+	for z in ist.get_slice("Wert ", 1):
+		if z.is_valid_int():
+			ziffern += z
+	if ziffern == str(soll):
+		print("  ok   Wert in der Tasche %s € gleich Sollwert %d €" % [ziffern, soll])
+	else:
+		_fehler += 1
+		print("  FAIL Wert in der Tasche „%s“ gegen Sollwert %d €" % [ist, soll])
+
+
+## Sichtbare Schaltfläche, deren Text mit dem Anfang beginnt (Auswahl im Fenster „Mit welchem Plan ausführen?“).
+func _klick_knopf_beginnt(anfang: String) -> bool:
+	var alle: Array = []
+	_knoepfe_beginnt(root, anfang, alle)
+	if alle.is_empty():
+		print("  NICHT GEFUNDEN: „%s…“" % anfang)
+		return false
+	(alle[0] as Button).pressed.emit()
+	print("  Auswahl: %s" % (alle[0] as Button).text)
+	return true
+
+
+func _knoepfe_beginnt(n: Node, anfang: String, out: Array) -> void:
+	if n is Button and (n as Button).is_visible_in_tree() and (n as Button).text.begins_with(anfang):
+		out.append(n)
+	for c in n.get_children(true):
+		_knoepfe_beginnt(c, anfang, out)
+
+
+## Knopf im Auswahlfenster (PopupPanel) mit diesem Textanfang, auch wenn das Fenster noch nicht als sichtbar gilt.
+func _popup_knopf(anfang: String) -> Button:
+	var pops: Array = []
+	_finde(root, "PopupPanel", pops)
+	for pop in pops:
+		var alle: Array = []
+		_finde(pop, "Button", alle)
+		for b in alle:
+			if (b as Button).text.begins_with(anfang):
+				return b
+	return null
+
+
 func _knoepfe(n: Node, text: String, exakt: bool, out: Array) -> void:
 	if n is Button and (n as Button).is_visible_in_tree():
 		var t: String = (n as Button).text
 		if (exakt and t == text) or (not exakt and t.contains(text)):
 			out.append(n)
-	for c in n.get_children():
+	for c in n.get_children(true):
 		_knoepfe(c, text, exakt, out)
 
 
 ## Mausklick wie ein Benutzer: Bewegung, Taste nieder, Taste los.
-func _maus(p: Vector2) -> void:
+func _maus(p_spiel: Vector2) -> void:
+	# Die Position kommt aus dem Spielraum (1920×1080); Ereignisse brauchen Fensterkoordinaten
+	var p: Vector2 = root.get_final_transform() * p_spiel
 	var bewegung := InputEventMouseMotion.new()
 	bewegung.position = p
 	bewegung.global_position = p
@@ -83,6 +142,46 @@ func _klick_text(text: String, exakt := true, nr := 0) -> bool:
 	return true
 
 
+## Auswahl in einem offenen Auswahlfenster. Der Knopf wird direkt ausgelöst: Klicks auf Fenster ohne eigenes Fenster
+## treffen in dieser Testumgebung nicht zuverlässig (das Fenster schließt sich beim ersten Klick daneben).
+func _klick_im_dialog(text: String) -> bool:
+	var pops: Array = []
+	_finde(root, "PopupPanel", pops)
+	for pop in pops:
+		var alle: Array = []
+		_knoepfe(pop, text, true, alle)
+		if not alle.is_empty():
+			(alle[0] as Button).pressed.emit()
+			print("  Auswahl im Dialog: %s" % text)
+			return true
+	print("  NICHT GEFUNDEN im Dialog: „%s“" % text)
+	return false
+
+
+## Hinweis-Auswahl beim ersten Start: das Fenster hat in dieser Testumgebung keine sichtbaren Knöpfe,
+## deshalb löst der Test die Aktion des Fensters direkt aus (wie der Knopf „Ohne Hinweise“).
+func _hilfe_ohne() -> bool:
+	var fenster: Array = []
+	_finde(root, "ConfirmationDialog", fenster)
+	for f in fenster:
+		if (f as Window).title == Texte.t("slots.hilfe_titel"):
+			(f as ConfirmationDialog).custom_action.emit("ohne")
+			print("  Hinweise: ohne")
+			return true
+	print("  NICHT GEFUNDEN: Hinweis-Fenster")
+	return false
+
+
+func _popup_klick(anfang: String) -> bool:
+	var b := _popup_knopf(anfang)
+	if b == null:
+		print("  NICHT GEFUNDEN im Auswahlfenster: „%s…“" % anfang)
+		return false
+	b.pressed.emit()
+	print("  Auswahl im Fenster: %s" % b.text)
+	return true
+
+
 func _start() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0 and args[0] == "en":
@@ -98,11 +197,15 @@ func _start() -> void:
 	_schritte = [
 		["Titel", func(): _snap("01_titel"); _klick_key("menue.neu")],
 		["Platz wählen", func(): _snap("02_platz"); _klick_key("slots.neu_hier", true, 2)],
+		["Hinweise: ohne", func(): _hilfe_ohne()],
 		["Stadt", func(): _snap("03_stadt"); _klick_key("stadt.umsehen")],
 		["Stadt: zweites Umsehen", func(): _snap("04_stadt_umgesehen"); _klick_key("stadt.umsehen")],
 		["Werkzeugladen", func(): _snap("05_stadt_zweimal"); _pin_klick("laden")],
 		["Laden: Dietrich-Set kaufen", func(): _snap("06_laden"); _klick_key("werkzeug.lockpick.name")],
-		["Laden verlassen", func(): _snap("07_laden_gekauft"); _klick_key("shop.zurueck")],
+		["Laden verlassen", func(): _snap("07_laden_gekauft"); _klick_key("nav.stadt")],
+		["Autoverleih", func(): _pin_klick("autoverleih")],
+		["Leihwagen mieten", func(): _snap("07b_verleih"); _klick_key("shop.verleih_mieten")],
+		["Verleih verlassen", func(): _klick_key("nav.stadt")],
 		["Kiosk wählen", func(): _pin_klick("kiosk")],
 		["Am Kiosk umsehen", func(): _klick_text("Umsehen", false)],
 		["Organisation", func(): _snap("08_stadt_nach_laden"); _klick_key("nav.organisation")],
@@ -113,12 +216,16 @@ func _start() -> void:
 		["Grundriss: Alles", func(): _klick_key("grid.alles")],
 		["Plan bauen", func(): _plan_einrichten()],
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
-		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("plan.ausfuehrung_btn")],
+		["Planung speichern", func(): _klick_key("plan.speichern")],
+		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("plan.ausfuehren")],
+		["Auswahl abwarten", null],
+		["Gespeicherte Planung wählen", func(): _popup_klick(Texte.t("plan.planung_nr") % 1 + "  —")],
 		["Ausführung läuft", func(): _snap("15_ausfuehrung_start")],
 		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
 		["Ausführung abwarten", func(): _warten_ende()],
 		["Auswertung", func(): _snap("17_ausfuehrung_ende"); _klick_key("ausf.auswertung")],
-		["Auswertung: zurück", func(): _snap("18_auswertung"); _klick_key("res.zur_stadt")],
+		["Auszahlung prüfen", func(): _auszahlung_pruefen()],
+		["Auswertung: zurück", func(): _snap("18_auswertung"); _klick_key("nav.stadt")],
 		["Tagebuch", func(): _snap("19_stadt_nach_einbruch"); _klick_key("nav.journal")],
 		["Lexikon", func(): _snap("20_tagebuch"); _klick_key("nav.lexikon")],
 		["Optionen", func(): _snap("21_lexikon"); _klick_key("nav.optionen")],
@@ -174,13 +281,22 @@ func _plan_einrichten() -> void:
 	_plan_laeuft = true
 	# Feldkoordinaten aus den Gebäudedaten des Kiosks
 	_plan = [
-		[Vector2i(8, 8), func(a): return a.t == "MOVE", false],
-		[Vector2i(8, 7), func(a): return a.t == "TOOL" and a.get("on", "") == "eingangstuer", true],
-		[Vector2i(8, 7), func(a): return a.t == "OPEN", true],
-		[Vector2i(9, 3), func(a): return a.t == "MOVE", false],
-		[Vector2i(10, 3), func(a): return a.t == "TOOL" and a.get("on", "") == "kasse", true],
-		[Vector2i(10, 3), func(a): return a.t == "OPEN", true],
-		[Vector2i(10, 3), func(a): return a.t == "TAKE", true],
+		# Erst außen vor die Tür, dann entriegeln und öffnen, danach hinein (wie der Spieler es plant).
+		# Felder aus den Gebäudedaten: Außen (8, 7), Tür (8, 6), Kasse (11, 2), Wertschrank (8, 1)
+		[Vector2i(8, 7), func(a): return a.t == "MOVE", false],
+		[Vector2i(8, 6), func(a): return a.t == "TOOL" and a.get("on", "") == "eingangstuer", true],
+		[Vector2i(8, 6), func(a): return a.t == "OPEN", true],
+		[Vector2i(8, 4), func(a): return a.t == "MOVE", false],
+		[Vector2i(9, 2), func(a): return a.t == "MOVE", false],
+		# Kasse: Dietrich, öffnen, nehmen. Das Menü zeigt nur Objekte auf dem angeklickten Feld
+		[Vector2i(11, 2), func(a): return a.t == "TOOL" and a.get("on", "") == "kasse", true],
+		[Vector2i(11, 2), func(a): return a.t == "OPEN", true],
+		[Vector2i(11, 2), func(a): return a.t == "TAKE" and a.get("loot", "") == "kasse", true],
+		[Vector2i(8, 2), func(a): return a.t == "MOVE", false],
+		# Wertschrank: Dietrich, öffnen, nehmen
+		[Vector2i(8, 1), func(a): return a.t == "TOOL" and a.get("on", "") == "safe", true],
+		[Vector2i(8, 1), func(a): return a.t == "OPEN", true],
+		[Vector2i(8, 1), func(a): return a.t == "TAKE" and a.get("loot", "") == "safe", true],
 		[_wagen_feld(), func(a): return a.t == "BOARD", false],
 	]
 
@@ -199,6 +315,8 @@ func _zelle_pos(zelle: Vector2i) -> Vector2:
 	if not _in_planung():
 		return Vector2.ZERO
 	var g = _main.current._grid
+	# Das Raster berechnet seine Lage erst beim Layout; ohne diesen Aufruf landet der Klick auf dem falschen Feld
+	g._layout()
 	return g.get_global_transform() * g._c(zelle)
 
 
@@ -216,6 +334,7 @@ func _menue_waehlen(pred: Callable) -> String:
 		if str(eintraege[i][0]).contains("gehen (dann") or str(eintraege[i][0]).contains("neben") or str(eintraege[i][0]).contains("next to"):
 			_menue_klick(i, eintraege[i][0])
 			return "nachgehen"
+	_snap("plan_nicht_im_menue_%d" % _f)
 	print("  NICHT IM MENÜ: %s" % str(eintraege.map(func(e): return e[0])))
 	return "nichts"
 
@@ -224,9 +343,43 @@ func _menue_klick(i: int, text: String) -> void:
 	if not _in_planung():
 		return
 	var m: PopupMenu = _main.current._menu
-	var y := float(m.position.y) + (float(i) + 0.5) * float(m.size.y) / float(max(m.item_count, 1))
-	_maus(Vector2(float(m.position.x) + 30.0, y))
+	if not m.id_pressed.is_connected(_merke_menue_id):
+		m.id_pressed.connect(_merke_menue_id)
+	_menue_id = -1
+	_menue_soll = i
+	_maus(_menue_eintrag_pos(m, i))
 	print("  Menü: %s" % text)
+
+
+func _merke_menue_id(id: int) -> void:
+	_menue_id = id
+
+
+func _menue_eintrag_pos(m: PopupMenu, i: int) -> Vector2:
+	# Jede Zeile ist so hoch wie ihre Schrift oder ihr Symbol, dazu der Zeilenabstand des Themes.
+	var r := Rect2(Vector2(m.position), Vector2(m.size))
+	var oben: float = r.position.y + m.get_theme_stylebox("panel").get_margin(SIDE_TOP)
+	var font_h: float = m.get_theme_font("font").get_height(m.get_theme_font_size("font_size"))
+	var abstand: float = m.get_theme_constant("v_separation")
+	for k in range(i):
+		oben += _zeilenhoehe(m, k, font_h) + abstand
+	var mitte := oben + _zeilenhoehe(m, i, font_h) / 2.0
+	return Vector2(r.position.x + r.size.x / 2.0, mitte)
+
+
+func _zeilenhoehe(m: PopupMenu, k: int, font_h: float) -> float:
+	var symbol := m.get_item_icon(k)
+	return maxf(font_h, symbol.get_height() if symbol != null else 0.0)
+
+
+func _menue_pruefen() -> void:
+	# Prüft nach dem Klick, ob das Menü genau den gewünschten Eintrag gemeldet hat
+	if _menue_soll < 0:
+		return
+	if _menue_id != _menue_soll:
+		print("  FEHLER Menü: Klick hat Eintrag %d getroffen, erwartet war %d" % [_menue_id, _menue_soll])
+		quit(1)
+	_menue_soll = -1
 
 
 func _warten_ende() -> void:
@@ -258,9 +411,17 @@ func _process(_d: float) -> bool:
 	if _s >= _schritte.size():
 		print("Ende des Mausdurchlaufs. Geld: %d" % _G.money)
 		_G.delete_slot(3)   # Teststand wieder entfernen
-		quit(0)
+		quit(1 if _fehler > 0 else 0)
 		return false
 	var name: String = _schritte[_s][0]
+	if name == "Auswahl abwarten":
+		# Warten, bis das Fenster „Mit welchem Plan ausführen?“ mit seinen Knöpfen da ist
+		var alle: Array = []
+		if _popup_knopf(Texte.t("plan.planung_nr") % 1 + "  —") == null:
+			_next = _f + 30
+		else:
+			_s += 1
+		return false
 	if name == "Ausführung abwarten":
 		# Warten, bis der Knopf „Auswertung“ sichtbar ist (nach der Fluchtszene)
 		if _knopf(Texte.t("ausf.auswertung")) != null:
@@ -283,7 +444,16 @@ func _kurz(a: Dictionary) -> String:
 
 
 ## Ein Planungsschritt: Feld anklicken, Menü abwarten, Eintrag wählen. Die Planung ist fertig, wenn keine Schritte übrig sind.
+## Sichtbare Warn-Dialoge (Planer) schließen, so wie der Spieler auf OK klickt.
+func _schliesse_dialoge(n: Node) -> void:
+	for c in n.get_children(true):
+		if c is AcceptDialog and (c as AcceptDialog).visible:
+			(c as AcceptDialog).hide()
+		_schliesse_dialoge(c)
+
+
 func _plan_schritt() -> void:
+	_menue_pruefen()
 	if not _in_planung():
 		var sk = _main.current.get_script() if _main.current != null else null
 		print("  Planung nicht offen (offen: %s), Planungsschritte werden übersprungen" % (str(sk.resource_path) if sk != null else str(_main.current)))
@@ -293,7 +463,18 @@ func _plan_schritt() -> void:
 		_next = _f + 8
 		return
 	if _warte == 0:
+		# Während die Ansicht noch gleitet, verschieben sich die Felder: erst warten, dann die Position berechnen
+		var gleitet: bool = _main.current._grid._tween != null and _main.current._grid._tween.is_running()
+		if gleitet:
+			_next = _f + 4
+			return
 		var schritt: Array = _plan[0]
+		# Warnungen blockieren den Planer, wie beim Spieler: erst mit OK schließen
+		_schliesse_dialoge(root)
+		# Ein noch offenes Menü würde den Klick auf das nächste Feld verschlucken
+		var pl = _main.current
+		if pl._menu != null and pl._menu.visible:
+			pl._menu.hide()
 		_maus(_zelle_pos(schritt[0]))
 		print("Plan: Feld %s" % str(schritt[0]))
 		_warte = 1

@@ -55,14 +55,16 @@ func _process(_d: float) -> bool:
 				{"t": "MOVE", "to": "aussen_eingang"},
 				{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
 				{"t": "OPEN", "on": "eingangstuer"},
-				{"t": "MOVE", "to": "fluchtwagen"},
+				{"t": "MOVE", "to": "fluchtwagen", "board": true},
 			]
 			pl._on_changed()
 			_step = 3
 		3:
 			var cur = _main.current
 			print("Vorschau: %s" % cur._res.get("status", "?"))
-			cur._on_execute()
+			# Ausführung läuft nur mit einer gespeicherten Planung (wie im Spiel über das Auswahlfenster)
+			cur._save_plan()
+			cur._run_execution()
 			_step = 4
 		4:
 			_wait += 1

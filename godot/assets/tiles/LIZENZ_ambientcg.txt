@@ -1,0 +1,11 @@
+Holztexturen ambient_holz_tuer.png, ambient_holz_treppe.png
+Quelle: ambientCG (https://ambientcg.com/)
+Autor: ambientCG
+Lizenz: CC0 1.0 (gemeinfrei, ohne Namensnennung nutzbar)
+Vorlagen: WoodFloor041, Wood066, Wood051 (Farbkarte, 1K-JPG). Umwandlung in PNG.
+
+Metalltextur stahl_tuer.png
+Quelle: ambientCG (https://ambientcg.com/)
+Autor: ambientCG
+Lizenz: CC0 1.0 (gemeinfrei, ohne Namensnennung nutzbar)
+Vorlage: Metal041A (Farbkarte, 1K-JPG). Umwandlung in PNG.

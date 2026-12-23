@@ -44,6 +44,7 @@ func _ready() -> void:
 	root.add_child(sp)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
+	row.add_child(UI.button(Texte.t("spielende.laden"), func(): main.go("slots", {"mode": "alle"}), 240))
 	row.add_child(UI.button(Texte.t("spielende.neu"), _new_game, 240))
 	row.add_child(UI.button(Texte.t("spielende.titelbild"), func(): main.go("title"), 240))
 	root.add_child(row)
@@ -54,16 +55,14 @@ func _bilanz() -> String:
 	var n := Game.journal.size()
 	var ok := 0
 	var caught := 0
-	var pay := 0
 	for e in Game.journal:
 		if str(e.status).begins_with("ENTKOMMEN"):
 			ok += 1
 		if str(e.status) == "GEFASST":
 			caught += 1
-		pay += int(e.auszahlung)
 	if n == 0:
 		return Texte.t("gameover.noch_kein")
-	return Texte.t("gameover.bilanz") % [n, ok, caught, GameData.geld(pay)]
+	return Texte.t("gameover.bilanz") % [n, ok, caught, GameData.geld(Game.erloes)]
 
 
 

@@ -1,0 +1,311 @@
+{
+  "deko": [
+    {
+      "kind": "pflanze",
+      "rect": [
+        208.0,
+        16.0,
+        224.0,
+        32.0
+      ]
+    },
+    {
+      "blick": "west",
+      "kind": "stuhl",
+      "rect": [
+        192.0,
+        48.0,
+        208.0,
+        64.0
+      ]
+    },
+    {
+      "kind": "rundtisch",
+      "rect": [
+        112.0,
+        32.0,
+        128.0,
+        48.0
+      ]
+    },
+    {
+      "blick": "ost",
+      "kind": "stuhl",
+      "rect": [
+        96.0,
+        32.0,
+        112.0,
+        48.0
+      ]
+    },
+    {
+      "blick": "nord",
+      "kind": "stuhl",
+      "rect": [
+        112.0,
+        48.0,
+        128.0,
+        64.0
+      ]
+    },
+    {
+      "kind": "pflanze",
+      "rect": [
+        112.0,
+        80.0,
+        128.0,
+        96.0
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "cplx": 20.0,
+      "id": "eingangstuer",
+      "locked": true,
+      "pos": [
+        8.0,
+        6.0
+      ],
+      "res": 20.0
+    },
+    {
+      "cplx": 15.0,
+      "id": "schaufenster",
+      "kind": "glas",
+      "locked": true,
+      "pos": [
+        5.0,
+        3.0
+      ],
+      "res": 15.0
+    }
+  ],
+  "fine": {
+    "bg": "o",
+    "h": 192.0,
+    "paint": [
+      [
+        96.0,
+        16.0,
+        224.0,
+        96.0,
+        "."
+      ],
+      [
+        80.0,
+        0.0,
+        240.0,
+        16.0,
+        "W"
+      ],
+      [
+        80.0,
+        0.0,
+        96.0,
+        112.0,
+        "W"
+      ],
+      [
+        224.0,
+        0.0,
+        240.0,
+        112.0,
+        "W"
+      ],
+      [
+        80.0,
+        96.0,
+        128.0,
+        112.0,
+        "W"
+      ],
+      [
+        144.0,
+        96.0,
+        240.0,
+        112.0,
+        "W"
+      ],
+      [
+        128.0,
+        96.0,
+        144.0,
+        112.0,
+        "D"
+      ],
+      [
+        80.0,
+        48.0,
+        96.0,
+        64.0,
+        "F"
+      ],
+      [
+        128.0,
+        16.0,
+        144.0,
+        32.0,
+        "S"
+      ],
+      [
+        176.0,
+        32.0,
+        192.0,
+        80.0,
+        "H"
+      ],
+      [
+        176.0,
+        48.0,
+        192.0,
+        64.0,
+        "K"
+      ],
+      [
+        96.0,
+        64.0,
+        112.0,
+        80.0,
+        "Z"
+      ],
+      [
+        96.0,
+        16.0,
+        112.0,
+        32.0,
+        "R"
+      ]
+    ],
+    "sub": 16.0,
+    "w": 320.0
+  },
+  "lichter": [
+    {
+      "energie": 1.2,
+      "feld": [
+        8.0,
+        3.0
+      ],
+      "hoehe": 2.4,
+      "reichweite": 5.0
+    },
+    {
+      "energie": 1.2,
+      "feld": [
+        12.0,
+        4.0
+      ],
+      "hoehe": 2.4,
+      "reichweite": 5.0
+    }
+  ],
+  "loot": [
+    {
+      "id": "kasse",
+      "kat": "bargeld",
+      "pos": [
+        11.0,
+        2.0
+      ],
+      "value": 6000.0,
+      "weight": 0.5
+    },
+    {
+      "id": "deko_regal",
+      "kat": "deko",
+      "leer": true,
+      "open": false,
+      "pos": [
+        6.0,
+        1.0
+      ],
+      "value": 0.0,
+      "weight": 0.0
+    },
+    {
+      "id": "deko_zeitung",
+      "kat": "deko",
+      "leer": true,
+      "open": false,
+      "pos": [
+        6.0,
+        4.0
+      ],
+      "value": 0.0,
+      "weight": 0.0
+    },
+    {
+      "id": "safe",
+      "kat": "bargeld",
+      "parts": [
+        [
+          "ziel.kiosk.teil.safe.0",
+          16000.0
+        ],
+        [
+          "ziel.kiosk.teil.safe.1",
+          6000.0
+        ]
+      ],
+      "pos": [
+        8.0,
+        1.0
+      ],
+      "value": 22000.0,
+      "weight": 2.5
+    }
+  ],
+  "map": [
+    "oooooWWWWWWWWWWooooo",
+    "oooooWR.S.....Wooooo",
+    "oooooW.....H..Wooooo",
+    "oooooF.....K..Wooooo",
+    "oooooWZ....H..Wooooo",
+    "oooooW........Wooooo",
+    "oooooWWWDWWWWWWooooo",
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo"
+  ],
+  "oberflaeche": {
+    "aussen": "aussen_backstein",
+    "boden": "schiffsboden",
+    "wand": "kalkputz"
+  },
+  "points": {
+    "aussen_eingang": [
+      8.0,
+      7.0
+    ],
+    "eingangstuer": [
+      8.0,
+      6.0
+    ],
+    "fluchtwagen": [
+      4.0,
+      7.0
+    ],
+    "safe": [
+      8.0,
+      1.0
+    ],
+    "verkaufsraum": [
+      7.0,
+      3.0
+    ]
+  },
+  "rooms": [
+    {
+      "name": "ziel.kiosk.raum.1.name",
+      "pos": [
+        8.0,
+        3.0
+      ]
+    }
+  ],
+  "sensors": [],
+  "version": 2
+}

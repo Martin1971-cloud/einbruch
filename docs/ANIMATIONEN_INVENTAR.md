@@ -14,7 +14,7 @@
 - Beute am Objekt: pulsiert, solange daran gearbeitet wird.
 - Stahltür: grau in 3D, nur mit Schneidbrenner oder Stethoskop (Testgebäude).
 - Alarmpanel: Lampe blinkt rot bei Alarm, grün wenn überbrückt (Testgebäude).
-- Ausstellungskasten: Glasdeckel hebt sich, sobald die Vitrine offen ist (Testgebäude).
+- Ausstellungskasten: Glasdeckel verschwindet, sobald die Vitrine offen ist (Testgebäude). Der Deckel ist ein Bild in derselben Schrägansicht wie der Korpus.
 - Gemälde an der Wand: verschwindet, wenn es abgenommen ist (Testgebäude, ohne Werkzeug).
 - Steuerkasten (Klappe): die Klappe am Alarmpanel öffnet sich, sobald das Panel überbrückt ist (Testgebäude).
 - Scheinwerfer: leuchten bei Alarm (Testgebäude, am Eingang).

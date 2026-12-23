@@ -1,0 +1,379 @@
+{
+  "deko": [],
+  "doors": [
+    {
+      "cplx": 35.0,
+      "id": "eingangstuer",
+      "locked": true,
+      "pos": [
+        6.0,
+        10.0
+      ],
+      "res": 30.0
+    },
+    {
+      "cplx": 60.0,
+      "id": "stahltuer",
+      "kind": "stahl",
+      "locked": true,
+      "pos": [
+        9.0,
+        6.0
+      ],
+      "res": 80.0
+    }
+  ],
+  "fine": {
+    "bg": "o",
+    "h": 384.0,
+    "paint": [
+      [
+        40.0,
+        40.0,
+        264.0,
+        168.0,
+        "."
+      ],
+      [
+        32.0,
+        32.0,
+        272.0,
+        40.0,
+        "W"
+      ],
+      [
+        32.0,
+        168.0,
+        272.0,
+        176.0,
+        "W"
+      ],
+      [
+        32.0,
+        40.0,
+        40.0,
+        168.0,
+        "W"
+      ],
+      [
+        264.0,
+        40.0,
+        272.0,
+        168.0,
+        "W"
+      ],
+      [
+        144.0,
+        40.0,
+        152.0,
+        96.0,
+        "W"
+      ],
+      [
+        144.0,
+        112.0,
+        152.0,
+        168.0,
+        "W"
+      ],
+      [
+        64.0,
+        128.0,
+        80.0,
+        144.0,
+        "T"
+      ],
+      [
+        96.0,
+        168.0,
+        112.0,
+        176.0,
+        "D"
+      ],
+      [
+        144.0,
+        96.0,
+        152.0,
+        112.0,
+        "D"
+      ],
+      [
+        64.0,
+        64.0,
+        80.0,
+        80.0,
+        "C"
+      ],
+      [
+        192.0,
+        80.0,
+        208.0,
+        96.0,
+        "C"
+      ],
+      [
+        40.0,
+        232.0,
+        264.0,
+        360.0,
+        "."
+      ],
+      [
+        32.0,
+        224.0,
+        272.0,
+        232.0,
+        "W"
+      ],
+      [
+        32.0,
+        360.0,
+        272.0,
+        368.0,
+        "W"
+      ],
+      [
+        32.0,
+        232.0,
+        40.0,
+        360.0,
+        "W"
+      ],
+      [
+        264.0,
+        232.0,
+        272.0,
+        360.0,
+        "W"
+      ],
+      [
+        64.0,
+        320.0,
+        80.0,
+        336.0,
+        "T"
+      ],
+      [
+        64.0,
+        256.0,
+        80.0,
+        272.0,
+        "C"
+      ],
+      [
+        224.0,
+        80.0,
+        240.0,
+        96.0,
+        "V"
+      ],
+      [
+        112.0,
+        128.0,
+        128.0,
+        144.0,
+        "A"
+      ],
+      [
+        192.0,
+        144.0,
+        208.0,
+        160.0,
+        "Y"
+      ]
+    ],
+    "sub": 16.0,
+    "w": 320.0
+  },
+  "floors": [
+    {
+      "id": "eg",
+      "name": "EG",
+      "rows": [
+        0.0,
+        13.0
+      ]
+    },
+    {
+      "id": "og",
+      "name": "OG",
+      "rows": [
+        13.0,
+        24.0
+      ]
+    }
+  ],
+  "gesichert": [
+    "stahltuer"
+  ],
+  "loot": [
+    {
+      "id": "diamant",
+      "kat": "schmuck",
+      "pos": [
+        4.0,
+        4.0
+      ],
+      "value": 150000.0,
+      "weight": 1.0
+    },
+    {
+      "id": "goldbarren",
+      "kat": "metall",
+      "pos": [
+        12.0,
+        5.0
+      ],
+      "value": 240000.0,
+      "weight": 6.0
+    },
+    {
+      "id": "muenzen_og",
+      "kat": "metall",
+      "pos": [
+        4.0,
+        16.0
+      ],
+      "value": 80000.0,
+      "weight": 3.0
+    },
+    {
+      "id": "gemaelde",
+      "kat": "kunst",
+      "open": true,
+      "pos": [
+        3.0,
+        6.0
+      ],
+      "value": 60000.0,
+      "wall": true,
+      "weight": 2.0
+    }
+  ],
+  "map": [
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo",
+    "ooWWWWWWWWWWWWWWWooo",
+    "ooW......W......Wooo",
+    "ooW.C....W......Wooo",
+    "ooW......W..C.V.Wooo",
+    "ooW......D......Wooo",
+    "ooW......W......Wooo",
+    "ooW.T..A.W......Wooo",
+    "ooW......W..Y...Wooo",
+    "ooWWWWDWWWWWWWWWWooo",
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo",
+    "oooooooooooooooooooo",
+    "ooWWWWWWWWWWWWWWWooo",
+    "ooW.............Wooo",
+    "ooW.C...........Wooo",
+    "ooW.............Wooo",
+    "ooW.............Wooo",
+    "ooW.............Wooo",
+    "ooW.T...........Wooo",
+    "ooW.............Wooo",
+    "ooWWWWWWWWWWWWWWWooo",
+    "oooooooooooooooooooo"
+  ],
+  "oberflaeche": {
+    "aussen": "aussen_putz",
+    "boden": "schiffsboden",
+    "wand": "kalkputz"
+  },
+  "points": {
+    "alarmpanel": [
+      3.0,
+      3.0
+    ],
+    "aussen_eingang": [
+      6.0,
+      11.0
+    ],
+    "eingangstuer": [
+      6.0,
+      10.0
+    ],
+    "fluchtwagen": [
+      3.0,
+      11.0
+    ],
+    "halle": [
+      5.0,
+      6.0
+    ],
+    "obergeschoss": [
+      6.0,
+      18.0
+    ],
+    "stahltuer": [
+      9.0,
+      6.0
+    ],
+    "treppe_eg": [
+      4.0,
+      8.0
+    ],
+    "treppe_og": [
+      4.0,
+      20.0
+    ],
+    "tresorraum": [
+      12.0,
+      7.0
+    ]
+  },
+  "rooms": [
+    {
+      "name": "ziel.testhaus.raum.1.name",
+      "pos": [
+        5.0,
+        6.0
+      ]
+    },
+    {
+      "name": "ziel.testhaus.raum.2.name",
+      "pos": [
+        12.0,
+        7.0
+      ]
+    },
+    {
+      "name": "ziel.testhaus.raum.3.name",
+      "pos": [
+        6.0,
+        18.0
+      ]
+    }
+  ],
+  "scheinwerfer": [
+    [
+      6.0,
+      11.0
+    ]
+  ],
+  "sensors": [
+    {
+      "name": "ziel.testhaus.sensor.1.name",
+      "pos": [
+        5.0,
+        8.0
+      ],
+      "threshold": 20.0,
+      "verzoegerung": 0.0
+    }
+  ],
+  "sirene": [
+    9.0,
+    1.0
+  ],
+  "treppen": [
+    [
+      4.0,
+      8.0,
+      4.0,
+      20.0
+    ]
+  ],
+  "version": 2
+}

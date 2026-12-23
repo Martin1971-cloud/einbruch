@@ -25,7 +25,7 @@ func _process(_d: float) -> bool:
 	elif _frames == 10:
 		var org = _main.current
 		var found := false
-		for f in org._shop_box.get_children():
+		for f in org._besitz_box.get_children():
 			var txt := ""
 			for ch in f.find_children("*", "Label", true, false):
 				txt += ch.text

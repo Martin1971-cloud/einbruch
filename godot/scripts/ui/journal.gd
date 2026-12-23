@@ -9,20 +9,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UI.card_style(Color(0.06, 0.08, 0.13, 0.98)))
-	card.custom_minimum_size = Vector2(700, 540)
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	add_child(card)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	card.add_child(box)
+	var box := UI.karte_mitte(self, 700, 540, 8)
 	var head := HBoxContainer.new()
 	head.add_child(UI.label(Texte.t("journal.titel"), 22, Color(0.97, 0.82, 0.42)))
 	var sp := Control.new()
@@ -53,16 +40,16 @@ func _summary() -> String:
 	var n := Game.journal.size()
 	var ok := 0
 	var caught := 0
-	var pay := 0
 	var gain := 0
 	for e in Game.journal:
 		if str(e.status).begins_with("ENTKOMMEN"):
 			ok += 1
 		if str(e.status) == "GEFASST":
 			caught += 1
-		pay += int(e.auszahlung)
 		gain += int(e.gewinn)
-	return Texte.t("journal.summary") % [n, ok, caught, _fmt(pay), ("+" if gain >= 0 else "") + _fmt(gain)]
+	# Summe und Rang zählen nur das Geld aus Verkäufen, nicht die Schätzung
+	var pay := Game.erloes
+	return Texte.t("journal.summary") % [n, ok, caught, _fmt(pay), ("+" if gain >= 0 else "") + _fmt(gain), Texte.t(GameData.rang_key(pay))]
 
 
 func _entry(e: Dictionary) -> Control:

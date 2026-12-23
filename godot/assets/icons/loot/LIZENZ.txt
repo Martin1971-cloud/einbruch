@@ -1,0 +1,12 @@
+Icons für das Beute-Menü im Gebäude-Editor. Quellen: OpenGameArt (Lizenz CC0 1.0, gemeinfrei) bzw. gemeinfrei.
+
+landschaft.png      Oil Painting Landscapes, "Cold mountain"    https://opengameart.org/content/oil-painting-landscapes
+portraet.png        Public Domain Portraits (El Greco)          https://opengameart.org/content/public-domain-portraits
+gemaelde.png        Framed Painting (Mint), CC0, gerendert        https://mint.gg/free-3d-models/framed-painting
+gemme.png           Gems & Jewels, Rubin (CC0)                  https://opengameart.org/content/gems-jewels
+goldbarren.png      Gold bar (CC0), drei Barren gerendert  https://opengameart.org/content/gold-bar
+geldkassette.png    Treasure Chests (64 px)                     https://opengameart.org/content/treasure-chests
+pergamente.png      Fantasy Parchment Set (Schriftrolle)        https://opengameart.org/content/fantasy-parchment-set
+diamantkette.png     Eigene Geometrie, mit FreeCAD gebaut (Quelle: quellen/diamantkette_freecad.py), mit Blender Cycles gerendert (quellen/render_kette.py), HDRI Ferndale Studio 01 (Poly Haven, CC0); keine fremde Vorlage
+perlenkette.png     CC0 Jewelry Icons (7Soul1, necklace_06)     https://opengameart.org/content/cc0-jewelry-icons
+bronzestatue.png    Bronze Whale Statue (Poly Haven), CC0, Vorschaubild  https://polyhaven.com/a/bronze_whale_statue

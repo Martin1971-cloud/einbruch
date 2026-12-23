@@ -1,0 +1,12 @@
+Modelle von Riley Brown (rileyb3d), CC0 1.0 (gemeinfrei). Quelle: https://extensions.blender.org/asset-libraries/rileyb3d/
+Die Originaldateien (.blend, Blender 5.3) wurden mit Blender 5.3.1 nach GLB exportiert, die Texturen auf 1024 px verkleinert.
+
+Enthalten:
+  cash-register-6120145.glb        Kasse
+  checkout-counter-4216498.glb     Ladentheke (4 Abschnitte)
+  leather-chair-3150240.glb        Ledersessel
+  sideboard-5052802.glb            Sideboard
+  tapered-table-lamp-2883149.glb   Tischlampe
+  wall-mounted-shelf-2674769.glb   Wandregal
+  wood-cabinet-5322542.glb         Holzschrank
+  wooden-dining-table-1050054.glb  Esstisch

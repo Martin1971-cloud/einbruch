@@ -1,0 +1,5 @@
+checkout_counter.glb: Modell von Mint.gg (https://mint.gg/free-3d-models/checkout-counter), Lizenz CC0 1.0.
+wooden_display_cabinet.glb: Modell von Mint.gg (https://mint.gg/free-3d-models/wooden-display-cabinet), Lizenz CC0 1.0.
+vintage_glass_front_cabinet.glb: Modell von Mint.gg (https://mint.gg/free-3d-models/vintage-glass-front-cabinet), Lizenz CC0 1.0.
+vintage_grandfather_clock.glb: Modell von Mint.gg (https://mint.gg/free-3d-models/vintage-grandfather-clock), Lizenz CC0 1.0.
+area_rug.glb: Modell von Mint.gg (https://mint.gg/free-3d-models/area-rug), Lizenz CC0 1.0.

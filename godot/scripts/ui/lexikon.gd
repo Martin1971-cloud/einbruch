@@ -5,6 +5,8 @@ extends Control
 var _list: VBoxContainer
 var _search: LineEdit
 var _hint_btn: Button
+## Suchbegriff beim Öffnen, etwa von einem „?“ neben einem Begriff
+var start_suche := ""
 
 
 func _toggle_hints() -> void:
@@ -29,21 +31,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UI.card_style(Color(0.06, 0.08, 0.13, 0.98)))
-	card.custom_minimum_size = Vector2(640, 520)
-	# Mitte des Fensters: Anker in der Mitte, das Fenster wächst nach beiden Seiten
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	add_child(card)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	card.add_child(box)
+	var box := UI.karte_mitte(self, 640, 520, 8)
 	var head := HBoxContainer.new()
 	head.add_child(UI.label(Texte.t("lexikon.titel"), 22, Color(0.97, 0.82, 0.42)))
 	var sp := Control.new()
@@ -61,6 +49,7 @@ func _ready() -> void:
 	_refresh_hint_button()
 	_search = LineEdit.new()
 	_search.placeholder_text = Texte.t("lexikon.suche")
+	_search.text = start_suche
 	_search.text_changed.connect(func(_t: String) -> void: _fill())
 	box.add_child(_search)
 	var scroll := ScrollContainer.new()

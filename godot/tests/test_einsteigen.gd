@@ -33,7 +33,7 @@ func _process(_d: float) -> bool:
 		p._active = "teo"
 		p._add("teo", {"t": "MOVE", "to": "aussen_eingang"})
 		p._on_changed()
-		p._on_map_click(Vector2i(5, 7))
+		p._on_map_click(Vector2i(4, 7))
 		var found := false
 		for e in p._menu_entries:
 			if str(e[1].get("t", "")) == "BOARD":

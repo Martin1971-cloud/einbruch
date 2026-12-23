@@ -1,0 +1,4 @@
+stuhl_1.glb und stuhl_2.glb: 3D-Stühle von ShareTextures, über OpenGameArt bezogen (CC0 1.0, gemeinfrei).
+  Quelle: https://opengameart.org/content/free-3d-models-by-sharetextures
+  Dateien: 3d_chair_7-bl9.blend und 3d_chair_17-fea.blend, mit Blender 4 in GLB umgewandelt (Blender, Export als GLB).
+Nicht übernommen: 3d_chair_19-fje.blend (12 MB), zu groß für das Repository.

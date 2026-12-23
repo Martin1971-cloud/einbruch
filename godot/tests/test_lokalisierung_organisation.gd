@@ -19,6 +19,14 @@ func _texts(node: Node, out: Array) -> Array:
 	return out
 
 
+## Ob ein Text irgendwo vorkommt, auch als Teil eines Eintrags (Klappköpfe tragen einen Pfeil davor)
+func _enthaelt(texte: Array, teil: String) -> bool:
+	for t in texte:
+		if str(t).contains(teil):
+			return true
+	return false
+
+
 func _process(_d: float) -> bool:
 	_frames += 1
 	if _frames == 2:
@@ -31,12 +39,12 @@ func _process(_d: float) -> bool:
 		_main.go("organisation")
 	elif _frames == 4:
 		var de := _texts(_main.current, [])
-		_check(de.has("PERSONEN") and de.has("AUSRÜSTUNG UND WERKZEUG"), "Organisation zeigt die deutschen Texte")
+		_check(de.has("PERSONEN") and _enthaelt(de, "AUSRÜSTUNG UND WERKZEUG"), "Organisation zeigt die deutschen Texte")
 		Texte.sprache = "en"
 		_main.go("organisation")
 	elif _frames == 6:
 		var en := _texts(_main.current, [])
-		_check(en.has("PEOPLE") and en.has("EQUIPMENT AND TOOLS"), "Organisation wechselt auf Englisch")
+		_check(en.has("PEOPLE") and _enthaelt(en, "EQUIPMENT AND TOOLS"), "Organisation wechselt auf Englisch")
 		var fehlend := []
 		for k in Texte.TABELLE["de"]:
 			if k.begins_with("org.") and not Texte.TABELLE["en"].has(k):

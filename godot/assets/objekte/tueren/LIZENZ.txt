@@ -1,0 +1,4 @@
+Tür und Fenster: Modelle von Grab3D (https://grab3d.com), Lizenz CC0 1.0 (gemeinfrei).
+- tuer.glb: "Interior Door", https://grab3d.com/models/furniture/door/
+- fenster.glb: "Double Casement Window", https://grab3d.com/models/furniture/window/
+  Blumentöpfe auf dem Sims entfernt (Bearbeitung in Blender, Namensnennung nicht erforderlich).

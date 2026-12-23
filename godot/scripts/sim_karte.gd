@@ -11,6 +11,8 @@ const TIMEOUT := 900.0
 
 const WALK := 1.0            # Feld pro Sekunde
 
+const CASE_RES := 50.0   # Widerstand einer Vitrine gegen Aufbrechen
+const CASE_CPLX := 40.0  # Schwierigkeit einer Vitrine für Technik und Elektronik
 const SUB := 16              # Unterfelder je Feld und Richtung (Bewegung und Sicht in Unterfeldern)
 
 const LOOT_TIME := 3.0
@@ -58,6 +60,7 @@ var points := {}
 var doors := {}        # Vector2i -> Dictionary
 
 var open_cells := {}   # Vector2i -> true
+var open_since := {}    # Vector2i -> Spielzeit, zu der die Tür geöffnet wurde (für die Schonfrist der Streife)
 
 var panel := {}
 
@@ -87,7 +90,12 @@ var chase := ""  # Ergebnis der Verfolgung: "" = keine Polizei unterwegs, sonst 
 
 var car_v := 100.0      # Fahrleistung des Wagens (km/h, mit Fahrer)
 
-var car_laderaum := "mittel"  # größte Beute, die in den Fluchtwagen passt: klein, mittel, gross
+var karte := false              # Eintrittskarte vom Informanten vorhanden
+var karte_tuer := ""             # gesicherte Tür, die die Karte ruhig öffnet (aus dem Ziel)
+var patrol_mittel := 180.0       # mittlerer Abstand der Streife (Sekunden)
+var hauptweg: Array = []         # Türen des Hauptwegs (Haupteingang, Schwachstelle)
+var car_auffaelligkeit := 1.0  # Auffälligkeit des Fluchtwagens: skaliert die Hitze durch Zeugen
+var car_zuladung := 10.0  # Zuladung des Fluchtwagens in kg: so viel Beute nimmt das Team insgesamt mit
 
 var police_v := 140.0   # Polizeitempo (km/h), abhängig von der Wachrate des Ziels
 
@@ -108,7 +116,7 @@ var seen_sec := 0.0
 
 var escape_cell := Vector2i.ZERO
 
-var payout := 0
+var beute_mitgenommen: Array = []  # Beute in der Tasche am Ende: je {"id", "key", "value", "kat"} (key = Textschlüssel, übersetzt wird beim Anzeigen)
 
 var target_name := ""
 
@@ -117,15 +125,15 @@ var frames: Array = []        # Momentaufnahme jede Sekunde (für die 2D-Wiederg
 var noise_log: Array = []     # Geräusche: {t, x, y, db}
 
 var alarm_time := -1.0
+## Erster Moment, in dem eine Person im Gebäude steht (Meilenstein "einstieg"), -1 solange niemand drin ist.
+var einstieg_time := -1.0
 
 # Lärm und Streifgänge (Original: player.c, PD.currLoudness / tcAlarmByLoudness / tcAlarmByPatrol)
 const LOUD_STD := 5.0          # PLANING_LOUDNESS_STD: Grundlautstärke einer Person
 
 const LOUD_CHECK := 5.0        # Original: alle 15 Ticks (5 s) prüfen
 
-const PATROL_P := 1.0 / 7230.0 # Original: 1 zu 30*(270 - GRate/2 + 1), GRate 60 angenommen, pro Sekunde
 
-const PATROL_PCT := 5.0        # tcPATROL_ALARM
 
 var police_base := 60.0        # Polizeizeit nach Alarm (Original: PoliceTime des Gebäudes)
 
@@ -136,14 +144,17 @@ var police_fahrt := 0.0        # Fahrzeit vom Revier (Sekunden), schwankt beim s
 var max_volume := 30.0         # Original: Gebäude-Grenzwert MaxVolume (Wert hier gesetzt, im Quellcode nicht ausgelesen)
 
 var patrol_count := 0
+var _next_patrol := -1.0      # Spielzeit der nächsten Streife (negativ: noch nicht geplant)
 
 var _loud_timer := 0.0
 
 var peak_loud := 0.0            # lauteste Lautstärke während des Einbruchs (dB)
 
-var _patrol_timer := 0.0
 
 var rng := RandomNumberGenerator.new()
+var posten_zeiten: Array = []  # Zeiträume [Beginn, Ende], in denen eine Schmiere Posten hält
+var vorwarnung_bis := -1.0  # Zeitpunkt, ab dem nach einer Vorwarnung nochmals geprüft wird (-1: keine Vorwarnung)
+var pending_alarms: Array = []  # verzögerte Melder: {"at": Zeit, "sensor": Index} (Verzögerung nach dem Auslösen)
 
 var _last_snap := -1.0
 
@@ -183,6 +194,18 @@ static func _v2i(a) -> Vector2i:
 static func cell_of(v: Vector2) -> Vector2i:
 	## Feld, in dem eine Position liegt (Positionen sind in Unterfeldern angegeben).
 	return Vector2i(floori(v.x / SUB), floori(v.y / SUB))
+
+## Dauer eines Wachenschritts in Sekunden: Chloroform braucht 4 s, Klopfen und Niederschlagen mehr bei geringem Kampfsport.
+## Ist die Wache kampfstärker als die Person, dauert es länger.
+static func wache_secs(methode: String, k: float, gk: float) -> float:
+	var stretch := 1.0 + maxf(0.0, gk - k) / 50.0
+	if methode == "chloroform":
+		return 4.0 * stretch
+	return maxf(2.0, 6.0 * (1.0 - k / 150.0)) * stretch
+
+## Dauer eines Werkzeugs in Sekunden: die Werkzeugzeit steigt mit dem Widerstand des Objekts und sinkt mit dem Geschick.
+static func tool_secs(tool: Dictionary, skill: float, obj: float) -> float:
+	return maxf(float(tool.time) * (1.0 + obj / 100.0) * (1.0 - skill / 150.0), 0.5)
 
 ## Mittelpunkt eines Feldes in Unterfeldern.
 static func center(c: Vector2i) -> Vector2:
@@ -238,6 +261,11 @@ static func paint_rows(spec: Dictionary) -> Array:
 
 static var _plan_cache := {}
 
+
+## Leert den Cache der Wandpläne. Der Editor ändert Wände und muss danach neu rechnen.
+static func plan_cache_leeren() -> void:
+	_plan_cache.clear()
+
 static var _route_cache := {}
 
 ## Weg für die Planung (Anzeige): Unterfelder von a nach b. Türen gelten als passierbar, Wände,
@@ -275,6 +303,22 @@ static func plan_route(target: Dictionary, a: Vector2i, b: Vector2i) -> Array:
 	return out
 
 static var _fine_cache := {}
+
+## Einbruchssicheres Glas: für Weg und Sicht eine Wand. Die Zeichnung bleibt Glas (sie kommt aus den Paint-Daten).
+func versiegle_fenster(p: Vector2i) -> void:
+	for y in range(p.y * SUB, (p.y + 1) * SUB):
+		var row: PackedByteArray = fine_rows[y]
+		for x in range(p.x * SUB, (p.x + 1) * SUB):
+			if char(int(row[x])) == "F":
+				row[x] = "W".unicode_at(0)
+		fine_rows[y] = row
+
+## Ist das Feld ein einbruchssicheres Fenster im Ziel? Für Tooltip, Planung und Tests.
+static func sicheres_fenster_bei(target: Dictionary, cell: Vector2i) -> bool:
+	for d in target.get("doors", []):
+		if Sim._v2i(d.pos) == cell and bool(d.get("sicher", false)):
+			return true
+	return false
 
 ## Welches Werkzeug an einer Tür: Glas = Glasschneider, Stahltür = Tresor-Werkzeug (Schneidbrenner, Stethoskop), sonst Schloss.
 static func door_tool(d: Dictionary) -> String:
@@ -338,6 +382,38 @@ func door_key(f: Vector2i) -> Vector2i:
 		return _door_tile[f]
 	return anchor_of(f)
 
+var _aussen_feld := {}  # Unterfelder, die man von draußen erreicht, ohne durch eine Tür oder ein Fenster zu gehen
+
+## Vom Außenpunkt des Gebäudes aus alle Unterfelder sammeln, die ohne Tür oder Fenster erreichbar sind.
+## Türen und Fenster sind die einzigen Übergänge nach draußen; eine Tür, deren Außenseite hier liegt, ist eine Außentür.
+func _baue_aussenbereich() -> void:
+	_aussen_feld = {}
+	if not points.has("aussen_eingang"):
+		return
+	var start := center_i(points.aussen_eingang)
+	var offen: Array[Vector2i] = [start]
+	_aussen_feld[start] = true
+	while not offen.is_empty():
+		var f: Vector2i = offen.pop_back()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = f + d
+			var t := ftile(n)
+			if _aussen_feld.has(n) or t == "W" or t == "D" or t == "F":
+				continue
+			_aussen_feld[n] = true
+			offen.append(n)
+
+## Ist die Tür oder das Fenster eine Außentür? Eines ihrer Felder muss an den Außenbereich grenzen.
+## Türen zwischen Innenräumen zählen nicht: die Streife achtet nur auf offene Außentüren und Außenfenster.
+func ist_aussentuer(p: Vector2i) -> bool:
+	for f in _door_tile:
+		if _door_tile[f] != p:
+			continue
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if _aussen_feld.has(f + d):
+				return true
+	return false
+
 func _build_door_tiles() -> void:
 	_door_tile = {}
 	if not use_fine or doors.is_empty():
@@ -364,13 +440,23 @@ var _case_cells := {}  # Vitrinen mit Kollision (Original: lsTurnObject ... LS_C
 
 func passable_f(f: Vector2i) -> bool:
 	## Begehbarkeit eines Unterfeldes (Original: lsIsCollision). Wand, Fenster und Vitrine blockieren,
-	## eine Tür nur, solange sie zu ist.
+	## eine Tür nur, solange sie zu ist. Möbel blockieren immer.
 	var t := ftile(f)
-	if t == "W" or t == "C" or t == "S" or t == "K":
+	if t == "W" or t == "C" or t == "H" or t == "S" or t == "K" or t == "R" or t == "Z" or t == "P" or t == "G" or GameData.MOEBEL_NEU_CODES.has(t):
 		return false
 	if t == "D" or t == "F":  # Tür oder Schaufenster: begehbar, sobald offen
 		return open_cells.has(door_key(f))
 	return not _case_cells.has(anchor_of(f))
+
+## Zu Fuß von start aus erreichbar, auch über eine Treppe: Die Person geht zur Treppe, steigt und geht weiter.
+func erreicht(start: Vector2i, feld: Vector2i) -> bool:
+	if feld == start or not path_to(center(start), feld).is_empty():
+		return true
+	for a in stairs:
+		var b: Vector2i = stairs[a]
+		if not path_to(center(start), a).is_empty() and not path_to(center(b), feld).is_empty():
+			return true
+	return false
 
 ## Weg von einer Position (Unterfelder) zur Mitte eines Feldes. Leer, wenn schon dort oder kein Weg.
 func path_to(pos: Vector2, cell: Vector2i) -> Array:
@@ -453,17 +539,22 @@ func _ziel_name(a: Dictionary) -> String:
 
 
 func _case_word(l: Dictionary) -> String:
-	return Texte.t("obj.kasse") if str(l.get("id", "")) == "kasse" else Texte.t("obj.vitrine")
+	var id := str(l.get("id", ""))
+	if id == "kasse":
+		return Texte.t("obj.kasse")
+	return Texte.t("obj.wertschrank") if id == "safe" else Texte.t("obj.vitrine")
 
 ## Zustand aller Türen und Vitrinen, Schlüssel "x,y" (für Grafik und Planung).
 func _obj_states() -> Dictionary:
 	var out := {}
 	for p in doors:
 		var d: Dictionary = doors[p]
-		out["%d,%d" % [p.x, p.y]] = {"kind": "door", "id": d.id, "name": d.name, "locked": d.locked, "open": open_cells.has(p), "glas": str(d.get("kind", "")) == "glas", "needs": door_tool(d), "destroyed": bool(d.destroyed)}
+		if d.sicher:  # einbruchssicheres Glas: keine Aktion, nur eine Wand
+			continue
+		out["%d,%d" % [p.x, p.y]] = {"kind": "door", "id": d.id, "name": d.name, "locked": d.locked, "open": open_cells.has(p), "glas": str(d.get("kind", "")) == "glas", "needs": door_tool(d), "destroyed": bool(d.destroyed), "res": float(d.res), "cplx": float(d.cplx)}
 	for lid in loot_order:
 		var l: Dictionary = loot[lid]
-		out["%d,%d" % [l.pos.x, l.pos.y]] = {"kind": "case", "id": lid, "name": l.name, "word": _case_word(l), "locked": l.locked, "open": l.opened}
+		out["%d,%d" % [l.pos.x, l.pos.y]] = {"kind": "case", "id": lid, "name": l.name, "word": _case_word(l), "locked": l.locked, "open": l.opened, "leer": l.leer, "res": CASE_RES, "cplx": CASE_CPLX}
 	return out
 
 func _snapshot() -> void:
@@ -478,16 +569,19 @@ func _snapshot() -> void:
 		var act := ""
 		if c.get("started", false) and c.idx < c.plan.size():
 			act = str(c.plan[c.idx].t)
-		f.crew[c.id] = [cp.x, cp.y, c.seen_now, c.carried.size(), mv, dir.x, dir.y, act]
+		# Letzter Wert: Fortschritt der Treppe (0 bis 1), damit die Figur in der Darstellung ein- und ausgeblendet wird
+		var treppe := clampf(1.0 - c.timer / STAIRS_TIME, 0.0, 1.0) if act == "TREPPE" else 1.0
+		f.crew[c.id] = [cp.x, cp.y, c.seen_now, mv, dir.x, dir.y, act, c.im_auto, c.get("warte_ms", ""), treppe]
 	for g in guards:
 		var gc: Vector2 = cu(g.pos)
 		f.guards[g.id] = [gc.x, gc.y, g.state, g.suspicion, g.seen, g.facing.x, g.facing.y]
 	for oc in open_cells:
 		f.open.append([oc.x, oc.y])
-	# Zustand jeder Beute (für die Anzeige: noch im Objekt oder schon genommen)
+	# Zustand jeder Beute (für die Anzeige: noch im Objekt oder schon genommen) und wer sie trägt
 	f["loot"] = {}
 	for lid in loot_order:
 		f.loot[lid] = loot[lid].state
+	f["traeger"] = traeger_map()
 	frames.append(f)
 
 ## Zielzelle einer Aktion: direkt (cell), über Ortsnamen oder über den Namen einer Vitrine.
@@ -504,6 +598,14 @@ func _cell_of(a: Dictionary, key: String) -> Vector2i:
 		if str(doors[k].id) == nm:
 			return k
 	return Vector2i(-1, -1)
+
+## Wer welche Beute genommen hat oder schon abgegeben hat: Beute-Id -> Personen-Id.
+func traeger_map() -> Dictionary:
+	var out := {}
+	for lid in loot_order:
+		if loot[lid].state == "CARRIED" or loot[lid].state == "DELIVERED":
+			out[lid] = loot[lid].carrier
+	return out
 
 ## Vitrine (Beute) an dieser Zelle, oder "".
 func _case_at(cell: Vector2i) -> String:
@@ -675,7 +777,7 @@ func _sight_clear(a: Vector2, b: Vector2) -> bool:
 		if (ftile(f) == "S" or ftile(f) == "K") and absi(fa.x - tcell.x) <= 1 and absi(fa.y - tcell.y) <= 1:
 			continue
 		# Tresen: man kann darüber greifen (Kasse liegt auf dem Tresen), aber nicht hindurchgehen
-		if ftile(f) == "C":
+		if ftile(f) == "C" or ftile(f) == "H" or ftile(f) == "R" or ftile(f) == "Z" or ftile(f) == "P" or ftile(f) == "G":
 			continue
 		if not passable_f(f):
 			return false
@@ -703,17 +805,30 @@ func fence_heat() -> float:
 		heat += 40.0
 	return heat
 
+## Festgenommen: Bei einer Festnahme trifft es alle, die die Verfolgung eingeholt hat. Sonst jede Person,
+## die nicht am Fluchtwagen steht.
+func _gefangene_ids() -> Array:
+	var out: Array = []
+	if status != "GEFASST":
+		return out
+	for c in crew:
+		if chase == "GEFASST" or not c.im_auto:
+			out.append(c.id)
+	return out
+
 func result() -> Dictionary:
 	# Endstand jeder Person: Feld und Blickrichtung (für die Planung, damit sie weiß, wo jemand steht)
 	var ends := {}
 	for c in crew:
-		ends[c.id] = {"cell": [cell_of(c.pos).x, cell_of(c.pos).y], "face": [face4(c.get("facing", Vector2(0, 1))).x, face4(c.get("facing", Vector2(0, 1))).y]}
+		ends[c.id] = {"cell": [cell_of(c.pos).x, cell_of(c.pos).y], "fine": [c.pos.x, c.pos.y], "face": [face4(c.get("facing", Vector2(0, 1))).x, face4(c.get("facing", Vector2(0, 1))).y]}
 	return {
 		"crew_end": ends,
+	"gefangen": _gefangene_ids(),
 		"status": status,
 		"reason": ended_reason,
-		"payout": payout,
-		"heat": fence_heat(),
+		"beute_mitgenommen": beute_mitgenommen,
+		"schaetzung": GameData.schaetzung(_beute_werte()),
+		"heat": fence_heat() * car_auffaelligkeit,
 		"time": time,
 		"peak_loud": peak_loud,
 		"alarm_source": alarm_source,
@@ -723,9 +838,9 @@ func result() -> Dictionary:
 		"alarm": alarm_active,
 		"log": log_lines,
 		"events": events,
-		"loot_taken": _loot_names(true),
-		"loot_missed": _loot_names(false),
-		"car_laderaum": car_laderaum,
+		"loot_taken": _loot_keys(true),
+		"loot_missed": _loot_keys(false),
+		"car_zuladung": car_zuladung,
 		"chase": chase,
 		"segments": _segments(),
 		"states": _obj_states(),
@@ -733,8 +848,16 @@ func result() -> Dictionary:
 		"frames": frames,
 		"noise": noise_log,
 		"alarm_time": alarm_time,
+		"einstieg_time": einstieg_time,
 		"crew": _crew_info(),
 	}
+
+## Steht eine Person innerhalb des Gebäudes? Innen ist, was man vom Außenbereich aus nicht ohne Tür oder Fenster erreicht.
+func _jemand_drinnen() -> bool:
+	for c in crew:
+		if not _aussen_feld.has(Vector2i(floori(c.pos.x), floori(c.pos.y))):
+			return true
+	return false
 
 func _used_map() -> Dictionary:
 	var out := {}
@@ -754,18 +877,29 @@ func _crew_info() -> Array:
 		out.append({"id": c.id, "name": c.name})
 	return out
 
-func _loot_names(taken: bool) -> Array:
+## Wert und Kategorie der Beute in der Tasche, als Liste für GameData.auszahlung
+func _beute_werte() -> Array:
+	var out: Array = []
+	for b in beute_mitgenommen:
+		out.append([int(b.value), str(b.kat)])
+	return out
+
+
+func _loot_keys(taken: bool) -> Array:
 	var out: Array = []
 	for lid in loot_order:
 		var l: Dictionary = loot[lid]
+		# Dekoobjekte sind keine Beute: sie stehen weder bei erbeutet noch bei zurückgelassen
+		if str(l.kat) == "deko":
+			continue
 		var got: bool = l.state == "DELIVERED" or l.state == "CARRIED"
 		if got == taken:
-			out.append(l.name)
+			out.append(str(l.key))
 	return out
 
 func blocks_sight_f(f: Vector2i) -> bool:
 	var t := ftile(f)
-	if t == "W":
+	if t == "W" or GameData.MOEBEL_NEU_CODES.has(t):
 		return true
 	if t == "D" or t == "F":
 		return not open_cells.has(door_key(f))

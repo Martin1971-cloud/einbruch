@@ -1,0 +1,468 @@
+extends SceneTree
+## Kuriositätenladen-Durchlauf nur mit der Maus (Planung und Ausführung): echte Mausereignisse auf Schaltflächen, Stadtkarte, Grundriss und Menü.
+## Aufruf: xvfb-run -a godot --rendering-driver opengl3 --path . --script res://tests/mausdurchlauf_kuriositaet.gd            (Deutsch)
+##         xvfb-run -a godot --rendering-driver opengl3 --path . --script res://tests/mausdurchlauf_kuriositaet.gd -- en     (Englisch, Ordner en/)
+## Bilder: Godot-Benutzerordner unter mausdurchlauf/. Die Ausgabe nennt jeden Schritt.
+const OUT := "user://mausdurchlauf_kuriositaet/"
+const KURIO_BEUTE_ERWARTET := 18000  # 90 % der Beute von 20.000 € (Bargeld-Hehler, Kategorie bargeld 0,9 laut scripts/data.gd)
+const MAX_WARTEN := 4000   # Bilder ohne Fortschritt, dann Abbruch mit Meldung
+# Die Ausführung läuft in Echtzeit und braucht länger als eine Planungsphase; ohne eigene Grenze bricht der Wächter einen gesunden Lauf ab
+const MAX_AUSFUEHRUNG := 40000
+var _f := 0
+var _next := 2
+var _schritte: Array = []   # Ablauf: je Schritt ein Name und ein Aufruf
+var _s := 0
+var _en := false
+var _main: Node
+var _G: Node
+var _plan: Array = []       # Planungsschritte: [Zelle, Auswahlbedingung, Nachgehen]
+var _warte := 0
+var _plan_laeuft := false
+var _menue_soll := -1     # Eintrag, den der letzte Menüklick treffen soll
+var _menue_id := -1       # Eintrag, den das Menü tatsächlich gemeldet hat
+var _plan_n := 0
+var _klick_offen := false
+var _etage := ""
+var _klick_zelle := Vector2i.ZERO
+var _versuche := 0
+var _letzter_s := -1       # letzter Schritt, der vorangekommen ist
+var _letzter_f := 0        # Bildnummer, bei der er vorangekommen ist
+var _geld_vor := 0        # Geld bei Beginn der Ausführung: der Lauf zählt nur mit Beute als Erfolg
+
+func _snap(name: String) -> void:
+	var ordner := ProjectSettings.globalize_path(OUT + ("en/" if _en else ""))
+	DirAccess.make_dir_recursive_absolute(ordner)
+	root.get_texture().get_image().save_png(ordner + "/" + name + ".png")
+	print("Bild: %s" % name)
+
+
+## Alle sichtbaren Knoten einer Klasse unter n.
+func _finde(n: Node, klasse: String, out: Array) -> void:
+	if n.get_class() == klasse or (n.get_script() != null and n.get_script().get_global_name() == klasse):
+		out.append(n)
+	for c in n.get_children(true):
+		_finde(c, klasse, out)
+
+
+## Erste sichtbare Schaltfläche mit diesem Text (nr-te bei mehreren).
+func _knopf(text: String, exakt := true, nr := 0) -> Button:
+	var alle: Array = []
+	_knoepfe(root, text, exakt, alle)
+	return alle[nr] if nr < alle.size() else null
+
+
+func _knoepfe_beginnt(n: Node, anfang: String, out: Array) -> void:
+	if n is Button and (n as Button).is_visible_in_tree() and (n as Button).text.begins_with(anfang):
+		out.append(n)
+	for c in n.get_children(true):
+		_knoepfe_beginnt(c, anfang, out)
+
+## Knopf im Auswahlfenster (PopupPanel) mit diesem Textanfang, auch wenn das Fenster noch nicht als sichtbar gilt.
+func _popup_knopf(anfang: String) -> Button:
+	var pops: Array = []
+	_finde(root, "PopupPanel", pops)
+	for pop in pops:
+		var alle: Array = []
+		_finde(pop, "Button", alle)
+		for b in alle:
+			if (b as Button).text.begins_with(anfang):
+				return b
+	return null
+
+
+func _knoepfe(n: Node, text: String, exakt: bool, out: Array) -> void:
+	if n is Button and (n as Button).is_visible_in_tree():
+		var t: String = (n as Button).text
+		if (exakt and t == text) or (not exakt and t.contains(text)):
+			out.append(n)
+	for c in n.get_children(true):
+		_knoepfe(c, text, exakt, out)
+
+
+## Mausklick wie ein Benutzer: Bewegung, Taste nieder, Taste los.
+func _maus(p_spiel: Vector2) -> void:
+	# Die Position kommt aus dem Spielraum (1920×1080); Ereignisse brauchen Fensterkoordinaten
+	var p: Vector2 = root.get_final_transform() * p_spiel
+	var bewegung := InputEventMouseMotion.new()
+	bewegung.position = p
+	bewegung.global_position = p
+	Input.parse_input_event(bewegung)
+	var ev := InputEventMouseButton.new()
+	ev.position = p
+	ev.global_position = p
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	var ev2 := ev.duplicate()
+	ev2.pressed = false
+	Input.parse_input_event(ev2)
+
+
+## Klick auf eine Schaltfläche, Text aus dem Schlüssel (Deutsch und Englisch).
+func _klick_key(key: String, exakt := true, nr := 0) -> bool:
+	return _klick_text(Texte.t(key), exakt, nr)
+
+
+func _klick_text(text: String, exakt := true, nr := 0) -> bool:
+	var b := _knopf(text, exakt, nr)
+	if b == null:
+		print("  NICHT GEFUNDEN: „%s“" % text)
+		return false
+	_maus(b.get_global_rect().get_center())
+	print("  Klick: %s" % text)
+	return true
+
+
+## Hinweis-Auswahl beim ersten Start: das Fenster hat in dieser Testumgebung keine sichtbaren Knöpfe,
+## deshalb löst der Test die Aktion des Fensters direkt aus (wie der Knopf „Ohne Hinweise“).
+func _hilfe_ohne() -> bool:
+	var fenster: Array = []
+	_finde(root, "ConfirmationDialog", fenster)
+	for f in fenster:
+		if (f as Window).title == Texte.t("slots.hilfe_titel"):
+			(f as ConfirmationDialog).custom_action.emit("ohne")
+			print("  Hinweise: ohne")
+			return true
+	print("  NICHT GEFUNDEN: Hinweis-Fenster")
+	return false
+
+
+func _popup_klick(anfang: String) -> bool:
+	var b := _popup_knopf(anfang)
+	if b == null:
+		print("  NICHT GEFUNDEN im Auswahlfenster: „%s…“" % anfang)
+		return false
+	b.pressed.emit()
+	print("  Auswahl im Fenster: %s" % b.text)
+	return true
+
+
+func _start() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0 and args[0] == "en":
+		_en = true
+		Texte.sprache = "en"
+	_G = root.get_node("/root/Game")
+	_G.reset()
+	_G.money = 30000  # Beispielteam kostet mehr als das Startkapital
+	_G.delete_slot(3)   # Platz 3 leeren: Stände aus früheren Läufen würden überschrieben
+	_main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_main)
+	print("Ordner: %s" % ProjectSettings.globalize_path(OUT))
+	_schritte = [
+		["Titel", func(): _snap("01_titel"); _klick_key("menue.neu")],
+		["Platz wählen", func(): _snap("02_platz"); _klick_key("slots.neu_hier", true, 2)],
+		["Hinweise: ohne", func(): _hilfe_ohne()],
+		["Vorbereitung Kuriositätenladen", func(): _vorbereiten()],
+		["Organisation", func(): _snap("08_stadt_nach_laden"); _klick_key("nav.organisation")],
+		["Teodor wählen", func(): _snap("09_organisation"); _klick_person("Teodor Vance")],
+		["Otto wählen", func(): _snap("10_organisation_otto"); _klick_person("Otto Brenner")],
+		["Team bestätigen", func(): _snap("11_organisation_team"); _klick_key("org.bestaetigen")],
+		["Planung: Person wählen", func(): _snap("12_planung_leer"); _klick_text("Teodor Vance", false)],
+		["Grundriss: Alles", func(): _klick_key("grid.alles")],
+		["Plan bauen", func(): _plan_einrichten()],
+		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
+		["Planung speichern", func(): _klick_key("plan.speichern")],
+		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("plan.ausfuehren")],
+		["Auswahl abwarten", null],
+		["Gespeicherte Planung wählen", func(): _popup_klick(Texte.t("plan.planung_nr") % 1 + "  —")],
+		["Ausführung läuft", func(): _geld_vor = _G.money; _snap("15_ausfuehrung_start")],
+		["Ausführung Mitte", func(): _snap("16_ausfuehrung_mitte")],
+		["Ausführung abwarten", null],
+		["Auswertung", func(): _snap("17_ausfuehrung_ende"); _klick_key("ausf.auswertung")],
+		["Auswertung: Rücksprung abwarten", null],
+		["Auswertung: zurück", func(): _snap("18_auswertung"); _klick_key("nav.stadt")],
+		["Hehler: Bargeld-Hehler", func(): _pin_klick("hehler_bar")],
+		["Hehler: alles verkaufen", func(): _snap("19_hehler"); _klick_key("hehler.alles")],
+		["Hehler: zurück", func(): _klick_key("hehler.zurueck")],
+		["Ende", func(): _snap("20_ende")],
+	]
+
+
+## Vorbereitung: Ziel Kuriositätenladen, Geld und die Werkzeuge, die der Einbruch braucht. Der Kauf im Laden ist nicht Teil dieses Laufs.
+func _vorbereiten() -> void:
+	_G.target_id = "kuriositaet"
+	_G.money = 30000
+	for t in ["lockpick", "bypass", "schneidbrenner"]:
+		_G.tools_owned[t] = true
+	_G.intel["kuriositaet"] = 1
+	_G.car_id = "kombi"
+
+
+## Die Auswahl-Schaltfläche einer Person (Text beginnt mit ☐ oder ☑) anklicken.
+func _klick_person(name: String) -> bool:
+	var kandidaten: Array = []
+	_finde(root, "Button", kandidaten)
+	for b in kandidaten:
+		var t := str(b.text)
+		if (t.begins_with("☐") or t.begins_with("☑")) and t.contains(name) and b.is_visible_in_tree():
+			_maus(b.get_global_rect().get_center())
+			print("  Klick: Auswahl %s (%s)" % [name, t.left(12)])
+			return true
+	print("  KEINE AUSWAHL bei %s" % name)
+	return false
+
+
+func _pin_klick(id: String) -> void:
+	var karten: Array = []
+	_finde(root, "CityMap", karten)
+	if karten.is_empty():
+		print("  KEINE KARTE")
+		return
+	var karte = karten[0]
+	for p in karte.pins:
+		if p.id == id:
+			var punkt: Vector2 = karte.get_global_transform() * karte._px(p.pos)
+			_maus(punkt)
+			print("  Klick: Pin %s" % p.name)
+			return
+	print("  KEIN PIN %s" % id)
+
+
+## Planung: Schritte mit Feld und Auswahl. Steht die Person zu weit weg, geht sie zuerst daneben.
+func _plan_einrichten() -> void:
+	_plan_laeuft = true
+	# Kuriositätenladen: Eingangstür von außen, Mitteltür (versperrt den Weg ins Innere), Kassette mit Lockpick, nehmen, zum Fluchtwagen
+	# Die Eingangstür ist mit Werkzeug oder von Hand zu öffnen, je nach Menü
+	var tuer := func(a): return a.get("on", "") == "eingangstuer" and a.t in ["TOOL", "OPEN"]
+	var mitte := func(a): return a.t == "TOOL" and a.get("on", "") == "mitteltuer"
+	var kasse := func(a): return a.t == "TOOL" and a.get("on", "") == "kassette"
+	_plan = [
+		[Vector2i(7, 11), func(a): return a.t == "MOVE", false],
+		[Vector2i(7, 10), tuer, true],
+		[Vector2i(7, 10), func(a): return a.t == "OPEN", true],
+		[Vector2i(7, 7), func(a): return a.t == "MOVE", false],
+		[Vector2i(10, 6), mitte, true],
+		[Vector2i(10, 6), func(a): return a.t == "OPEN", true],
+		[Vector2i(15, 6), kasse, true],
+		[Vector2i(15, 6), func(a): return a.t == "OPEN", true],
+		[Vector2i(15, 6), func(a): return a.t == "TAKE", true],
+		[_wagen_feld(), func(a): return a.t == "BOARD", false],
+	]
+
+
+func _wagen_feld() -> Vector2i:
+	var p = GameData.TARGETS[root.get_node("/root/Game").target_id].points.fluchtwagen
+	return Vector2i(int(p[0]), int(p[1]))
+
+
+func _in_planung() -> bool:
+	var sc = _main.current
+	return sc != null and sc.get_script() != null and str(sc.get_script().resource_path).ends_with("planner.gd")
+
+
+func _zelle_pos(zelle: Vector2i) -> Vector2:
+	if not _in_planung():
+		return Vector2.ZERO
+	var g = _main.current._grid
+	# Das Raster berechnet seine Lage erst beim Layout; ohne diesen Aufruf landet der Klick auf dem falschen Feld
+	g._layout()
+	return g.get_global_transform() * g._c(zelle)
+
+
+## Im geöffneten Menü den Eintrag wählen. Liefert "ok", "nachgehen" (Person geht zuerst daneben) oder "nichts".
+func _menue_waehlen(pred: Callable) -> String:
+	if not _in_planung():
+		return "nichts"
+	var pl = _main.current
+	var eintraege: Array = pl._menu_entries
+	for i in range(eintraege.size()):
+		if pred.call(eintraege[i][1]) and not eintraege[i][1].is_empty() and bool(eintraege[i][2]):
+			_menue_klick(i, eintraege[i][0])
+			return "ok"
+	for i in range(eintraege.size()):
+		if str(eintraege[i][0]).contains("gehen (dann") or str(eintraege[i][0]).contains("neben") or str(eintraege[i][0]).contains("next to"):
+			_menue_klick(i, eintraege[i][0])
+			return "nachgehen"
+	print("  NICHT IM MENÜ: %s" % str(eintraege.map(func(e): return e[0])))
+	return "nichts"
+
+
+func _menue_klick(i: int, text: String) -> void:
+	if not _in_planung():
+		return
+	var m: PopupMenu = _main.current._menu
+	if not m.id_pressed.is_connected(_merke_menue_id):
+		m.id_pressed.connect(_merke_menue_id)
+	_menue_id = -1
+	_menue_soll = i
+	_maus(_menue_eintrag_pos(m, i))
+	print("  Menü: %s" % text)
+
+
+func _merke_menue_id(id: int) -> void:
+	_menue_id = id
+
+
+func _menue_eintrag_pos(m: PopupMenu, i: int) -> Vector2:
+	# Jede Zeile ist so hoch wie ihre Schrift oder ihr Symbol, dazu der Zeilenabstand des Themes.
+	var r := Rect2(Vector2(m.position), Vector2(m.size))
+	var oben: float = r.position.y + m.get_theme_stylebox("panel").get_margin(SIDE_TOP)
+	var font_h: float = m.get_theme_font("font").get_height(m.get_theme_font_size("font_size"))
+	var abstand: float = m.get_theme_constant("v_separation")
+	for k in range(i):
+		oben += _zeilenhoehe(m, k, font_h) + abstand
+	var mitte := oben + _zeilenhoehe(m, i, font_h) / 2.0
+	return Vector2(r.position.x + r.size.x / 2.0, mitte)
+
+
+func _zeilenhoehe(m: PopupMenu, k: int, font_h: float) -> float:
+	var symbol := m.get_item_icon(k)
+	return maxf(font_h, symbol.get_height() if symbol != null else 0.0)
+
+
+func _menue_pruefen() -> void:
+	# Prüft nach dem Klick, ob das Menü genau den gewünschten Eintrag gemeldet hat
+	if _menue_soll < 0:
+		return
+	if _menue_id != _menue_soll:
+		print("  FEHLER Menü: Klick hat Eintrag %d getroffen, erwartet war %d" % [_menue_id, _menue_soll])
+		quit(1)
+	_menue_soll = -1
+
+
+func _grenze() -> int:
+	if _s < _schritte.size() and _schritte[_s][0] == "Ausführung abwarten":
+		return MAX_AUSFUEHRUNG
+	return MAX_WARTEN
+
+
+## Wächter: kommt der Ablauf nicht voran, wird mit einer Meldung abgebrochen statt zu hängen. Liefert true beim Abbruch.
+func _wachen() -> bool:
+	if _s != _letzter_s:
+		_letzter_s = _s
+		_letzter_f = _f
+		return false
+	if _f - _letzter_f <= _grenze():
+		return false
+	var wo: String = str(_schritte[_s][0]) if _s < _schritte.size() else "Ende"
+	print("ZEITÜBERSCHREITUNG bei Schritt: %s (kein Fortschritt seit %d Bildern)" % [wo, MAX_WARTEN])
+	_G.delete_slot(3)
+	quit(1)
+	return true
+
+
+## Ende des Laufs: Erfolg nur bei genau der erwarteten Beute. Ein Lauf ohne Beute oder mit abweichendem Betrag ist kein Erfolg.
+func _abschluss() -> void:
+	print("Ende des Mausdurchlaufs. Geld: %d (vor der Ausführung: %d)" % [_G.money, _geld_vor])
+	_G.delete_slot(3)   # Teststand wieder entfernen
+	var beute: int = _G.money - _geld_vor
+	if beute != KURIO_BEUTE_ERWARTET:
+		print("FEHLER: Beute %d statt erwartet %d" % [beute, KURIO_BEUTE_ERWARTET])
+		quit(1)
+		return
+	print("ERFOLG: Beute %d" % beute)
+	quit(0)
+
+
+func _process(_d: float) -> bool:
+	_f += 1
+	if _f == 2:
+		_start()
+		return false
+	if _f < _next:
+		return false
+	if _wachen():
+		return false
+	# Planungsphase: Feld anklicken, Menü abwarten, Eintrag wählen, ggf. nachgehen und erneut versuchen
+	if _plan_laeuft:
+		_plan_schritt()
+		return false
+	if _s >= _schritte.size():
+		_abschluss()
+		return false
+	var name: String = _schritte[_s][0]
+	if name == "Auswahl abwarten":
+		# Warten, bis das Fenster „Mit welchem Plan ausführen?“ mit seinen Knöpfen da ist
+		if _popup_knopf(Texte.t("plan.planung_nr") % 1 + "  —") == null:
+			_next = _f + 30
+		else:
+			_s += 1
+		return false
+	if name == "Auswertung: Rücksprung abwarten":
+		# Warten, bis die Auswertung den Knopf „Stadt“ zeigt; ein Klick davor geht ins Leere
+		if _knopf(Texte.t("nav.stadt")) != null:
+			_s += 1
+		else:
+			_next = _f + 30
+		return false
+	if name == "Ausführung abwarten":
+		# Warten, bis der Knopf „Auswertung“ sichtbar ist (nach der Fluchtszene)
+		if _knopf(Texte.t("ausf.auswertung")) != null:
+			_s += 1
+		else:
+			_next = _f + 30
+		return false
+	print("Schritt: %s" % name)
+	_schritte[_s][1].call()
+	_s += 1
+	_next = _f + 10
+	return false
+
+
+## Sichtbare Warn-Dialoge (Planer) schließen, so wie der Spieler auf OK klickt.
+func _schliesse_dialoge(n: Node) -> void:
+	for c in n.get_children(true):
+		if c is AcceptDialog and (c as AcceptDialog).visible:
+			(c as AcceptDialog).hide()
+		_schliesse_dialoge(c)
+
+
+## Ein Planungsschritt: Feld anklicken, Menü abwarten, Eintrag wählen. Die Planung ist fertig, wenn keine Schritte übrig sind.
+func _plan_schritt() -> void:
+	_menue_pruefen()
+	if _klick_offen:
+		# Nach einem Etagenwechsel gleitet die Ansicht noch: erst die Ruhelage abwarten, sonst landet der Klick auf dem falschen Feld
+		if _in_planung() and _main.current._grid._tween != null and _main.current._grid._tween.is_running():
+			_next = _f + 5
+			return
+		_klick_offen = false
+		# Position erst jetzt bestimmen: die Ansicht hat sich nach der letzten Aktion verschoben
+		if _in_planung():
+			_main.current._grid.follow = false
+		_maus(_zelle_pos(_klick_zelle))
+		_warte = 1
+		_next = _f + 6
+		return
+	if not _in_planung():
+		var sk = _main.current.get_script() if _main.current != null else null
+		print("  Planung nicht offen (offen: %s), Planungsschritte werden übersprungen" % (str(sk.resource_path) if sk != null else str(_main.current)))
+		_plan.clear()
+	if _plan.is_empty():
+		_plan_laeuft = false
+		_next = _f + 8
+		return
+	if _warte == 0:
+		var schritt: Array = _plan[0]
+		# Warnungen blockieren den Planer, wie beim Spieler: erst mit OK schließen
+		_schliesse_dialoge(root)
+		_snap("plan_%02d_%d_%d" % [_plan_n, schritt[0].x, schritt[0].y])
+		_plan_n += 1
+		# Nach jeder Aktion spielt der Planer den neuen Abschnitt ab und folgt der Person: anhalten, bevor der Grundriss angeklickt wird
+		# Nur anhalten, wenn der Planer gerade abspielt; sonst steht dort „Abspielen“
+		if _knopf(Texte.t("plan.pause")) != null:
+			_klick_text(Texte.t("plan.pause"))
+		# Ein noch offenes Menü würde den Klick auf das Feld nur schließen
+		if _in_planung() and _main.current._menu != null and _main.current._menu.visible:
+			_main.current._menu.hide()
+		# Erst die Maus auf das Feld bewegen, einige Bilder später klicken (der Grundriss nimmt nach dem Menü sonst keinen Klick an)
+		_klick_zelle = schritt[0]
+		# Etage wechseln, wie der Spieler mit dem Etagen-Reiter, dann die Ansicht ruhen lassen
+		var etage := "OG" if schritt[0].y >= 13 else "EG"
+		if etage != _etage:
+			_klick_text(etage)
+			_etage = etage
+			_next = _f + 30
+			return
+		print("Plan: Feld %s" % str(schritt[0]))
+		_klick_offen = true
+		_next = _f + 12
+		return
+	var s: Array = _plan[0]
+	var ergebnis := _menue_waehlen(s[1])
+	_warte = 0
+	_versuche += 1
+	if ergebnis != "nachgehen" or _versuche >= 3:
+		_plan.pop_front()
+		_versuche = 0
+	_next = _f + 8

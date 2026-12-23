@@ -1,0 +1,307 @@
+{
+  "$defs": {
+    "bedarf": {
+      "additionalProperties": false,
+      "description": "Mindestwert einer Fähigkeit mit Begründung.",
+      "properties": {
+        "grund": {
+          "description": "Textschlüssel der Begründung.",
+          "pattern": "^[A-Za-z0-9_.]+$",
+          "type": "string"
+        },
+        "wert": {
+          "description": "Mindestwert der Fähigkeit, 0 bis 100.",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "wert",
+        "grund"
+      ],
+      "title": "Bedarf",
+      "type": "object"
+    },
+    "panel": {
+      "additionalProperties": false,
+      "description": "Die Alarmanlage des Gebäudes. Der Einbrecher muss sie überwinden, sonst löst sie aus.",
+      "properties": {
+        "cplx": {
+          "description": "Schwierigkeit bei Technik und Elektronik.",
+          "type": "number"
+        },
+        "id": {
+          "description": "ID des Alarmpanels (Beute-ID im Gebäude).",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "pos": {
+          "description": "Feld des Panels [x, y].",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "res": {
+          "description": "Widerstand gegen Kraft und Werkzeuge.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "pos",
+        "res",
+        "cplx"
+      ],
+      "title": "Alarmpanel",
+      "type": "object"
+    },
+    "wache": {
+      "additionalProperties": false,
+      "description": "Eine Wache im Gebäude: Figur mit Route, Sicht, Gehör und Reaktion.",
+      "properties": {
+        "bild": {
+          "description": "Bildschlüssel der Figur (Wache im Gebäude).",
+          "type": "string"
+        },
+        "dwell": {
+          "description": "Verweildauer in Sekunden an einem Haltepunkt der Route.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "effizienz": {
+          "description": "Effizienz der Wache (1 = Standard).",
+          "minimum": 0,
+          "type": "number"
+        },
+        "hearing": {
+          "description": "Hörweite in Feldern.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "id": {
+          "description": "ID der Wache.",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "kampf": {
+          "description": "Kampfkraft 0 bis 100. Bestimmt die Chance, eine Wache zu überwinden.",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "name": {
+          "description": "Textschlüssel des Namens.",
+          "pattern": "^[A-Za-z0-9_.]+$",
+          "type": "string"
+        },
+        "reaction": {
+          "description": "Reaktionszeit in Sekunden, bis die Wache auf einen Reiz reagiert.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "route": {
+          "description": "Patrouillenroute als Liste von Feldern [x, y]. Die Wache läuft sie in Schleife ab.",
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "start": {
+          "description": "Startfeld [x, y].",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "type": {
+          "description": "Art der Wache. Bisher nur INDOOR (im Gebäude).",
+          "enum": [
+            "INDOOR"
+          ],
+          "type": "string"
+        },
+        "vision": {
+          "description": "Sichtweite in Feldern.",
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "bild",
+        "type",
+        "kampf",
+        "start",
+        "route",
+        "vision",
+        "hearing",
+        "reaction",
+        "effizienz",
+        "dwell"
+      ],
+      "title": "Wache",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Die Daten eines Ziels, die nicht im Grundriss stehen: Ort auf der Stadtkarte, Wache, Polizei, Preis und Texte. Der Grundriss liegt in gebaeude/<id>.json, das gebaeude.schema.json beschreibt.",
+  "properties": {
+    "bedarf": {
+      "additionalProperties": false,
+      "description": "Mindestwerte der Fähigkeiten für dieses Ziel, mit Begründung. Die Schlüssel sind die Fähigkeiten.",
+      "properties": {
+        "ELECTRONICS": {
+          "$ref": "#/$defs/bedarf"
+        },
+        "FAHREN": {
+          "$ref": "#/$defs/bedarf"
+        },
+        "FORCE": {
+          "$ref": "#/$defs/bedarf"
+        },
+        "TECH": {
+          "$ref": "#/$defs/bedarf"
+        }
+      },
+      "type": "object"
+    },
+    "boden_helligkeit": {
+      "description": "Helligkeit des Innenbodens. 1 ist Standard. Holzdielen brauchen mehr Licht.",
+      "minimum": 0,
+      "type": "number"
+    },
+    "desc": {
+      "description": "Textschlüssel der Beschreibung.",
+      "pattern": "^[A-Za-z0-9_.]+$",
+      "type": "string"
+    },
+    "dialog": {
+      "description": "Textschlüssel des Einstiegsdialogs mit der Ansprechperson.",
+      "pattern": "^[A-Za-z0-9_.]+$",
+      "type": "string"
+    },
+    "escape_km": {
+      "description": "Fluchtweg in Kilometern.",
+      "minimum": 0,
+      "type": "number"
+    },
+    "facts": {
+      "description": "Fakten zum Gebäude im Stadtplan: je ein Paar [Name, Textschlüssel].",
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "guard_rate": {
+      "description": "Wachrate (Original GRate). Bestimmt das Tempo der Polizei.",
+      "minimum": 0,
+      "type": "number"
+    },
+    "guards": {
+      "description": "Wachen im Gebäude. Eine leere Liste heißt: keine Wache.",
+      "items": {
+        "$ref": "#/$defs/wache"
+      },
+      "type": "array"
+    },
+    "hauptweg": {
+      "description": "Türen, die die Streife bis zum Schließen schützen (Haupteingang und Schwachstelle).",
+      "items": {
+        "description": "ID: klein geschrieben, ASCII, mit Unterstrich.",
+        "pattern": "^[a-z][a-z0-9_]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "id": {
+      "description": "ID des Gebäudes. Gleich dem Schlüssel in daten/ziele.json und dem Dateinamen gebaeude/<id>.json.",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+    },
+    "info": {
+      "description": "Textschlüssel der Kurzinfo im Stadtplan.",
+      "pattern": "^[A-Za-z0-9_.]+$",
+      "type": "string"
+    },
+    "karte": {
+      "description": "Ort auf dem Stadtplan als Anteile [Breite, Höhe] zwischen 0 und 1. Pflicht für jedes Gebäude der Reihenfolge ORDER in scripts/data.gd; das Prüfgebäude hat keinen Ort.",
+      "items": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "karte_tuer": {
+      "description": "ID der Tür, die die Eintrittskarte des Informanten öffnet, ohne Alarm auszulösen. Der Einstieg ist sonst nur über eine Schwachstelle möglich.",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+    },
+    "max_volume": {
+      "description": "Lautstärke-Grenze. Übersteigt der Lärm der Crew sie, löst das Alarm aus.",
+      "minimum": 0,
+      "type": "number"
+    },
+    "name": {
+      "description": "Textschlüssel des Namens.",
+      "pattern": "^[A-Za-z0-9_.]+$",
+      "type": "string"
+    },
+    "panel": {
+      "$ref": "#/$defs/panel",
+      "description": "Alarmanlage. Fehlt dieser Eintrag, hat das Gebäude keine Alarmanlage."
+    },
+    "price_intel": {
+      "description": "Preis der Information über das Gebäude im Stadtplan (Euro).",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "sprecher": {
+      "description": "ID der Ansprechperson (Liste SPRECHER in scripts/data.gd).",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+    },
+    "vorplatz_ab": {
+      "description": "Ab dieser Kartenzeile des Erdgeschosses beginnt der Vorplatz mit dem Belag \"vorplatz\".",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "info",
+    "desc",
+    "sprecher",
+    "dialog",
+    "guard_rate",
+    "escape_km",
+    "max_volume",
+    "guards",
+    "facts",
+    "bedarf",
+    "price_intel"
+  ],
+  "title": "Ziel (Eintrag in daten/ziele.json)",
+  "type": "object"
+}

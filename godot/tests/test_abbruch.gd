@@ -28,11 +28,11 @@ func _init() -> void:
 		{"t": "TOOL", "tool": "lockpick", "on": "gemaelde"},
 		{"t": "OPEN", "on": "gemaelde"},
 		{"t": "TAKE", "loot": "gemaelde"},
-		{"t": "MOVE", "to": "fluchtwagen"},
+		{"t": "MOVE", "to": "fluchtwagen", "board": true},
 	]}
-	var s := Sim.create(GameData.TARGETS.museum, team_of("teo"), plans, GameData.car_now("limo", 85.0))
+	var s := Sim.create(GameData.TARGETS.testhaus, team_of("teo"), plans, GameData.car_now("limo", 85.0))
 	print("Start:")
-	_check(Vector2(s.crew[0].pos) == Sim.center(s.escape_cell), "Teodor startet am Fluchtwagen")
+	_check(Sim.cheb(Sim.cell_of(Vector2(s.crew[0].pos)), s.escape_cell) <= 1, "Teodor startet am Fluchtwagen (höchstens ein Feld weg)")
 	for i in range(100):
 		s.step(Sim.DT)
 	print("Abbruch nach 10 s:")
