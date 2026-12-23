@@ -267,7 +267,7 @@ func _fuege_team_zeile(i: int, c: Dictionary) -> void:
 
 # Teamgröße mit Kosten (sofort) und voraussichtlicher Zeit (nach der ersten Vorschau): die Abwägung bewusst treffen
 func _zeige_teamabwaegung() -> void:
-	var kosten_team: int = Game.team_fee_total() + (0 if Game.driver.is_empty() or Game.team.any(func(c): return c.id == Game.driver.get("id", "")) else int(Game.driver.get("fee", 0))) + int(GameData.car_now(Game.car_id, 85.0).get("rent", 0))
+	var kosten_team: int = Game.einsatzkosten()
 	var zeit_txt: String = Sim.clock(float(_res.get("time", 0.0))) if _res.has("time") else Texte.t("plan.zeit_offen")
 	_team_box.add_child(_l(Texte.t("plan.team_abwaegung") % [Game.team.size(), _fmt(kosten_team), zeit_txt], 12, Color(0.92, 0.85, 0.55)))
 	var geld := Game.geldhinweis(kosten_team)

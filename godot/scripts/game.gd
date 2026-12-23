@@ -551,6 +551,22 @@ func team_fee_total() -> int:
 	return total
 
 
+## Honorare für Team und Fahrer plus Miete für den Fluchtwagen.
+func einsatzkosten() -> int:
+	var fahrer := 0
+	if not driver.is_empty() and not team.any(func(c): return c.id == driver.get("id", "")):
+		fahrer = int(driver.get("fee", 0))
+	return team_fee_total() + fahrer + int(GameData.car_now(car_id, 85.0).get("rent", 0))
+
+
+## Bezahlt wird erst beim Start der Ausführung, Planen und Abbrechen kosten nichts. Gibt false zurück, wenn das Geld fehlt.
+func bezahle_einsatz() -> bool:
+	if money < einsatzkosten():
+		return false
+	money -= einsatzkosten()
+	return true
+
+
 ## Optionen des Spielers: eigene Datei, unabhängig vom Spielstand.
 const SETTINGS_PATH := "user://einbruch_optionen.cfg"
 var settings := {"music": 80, "text_size": 13, "fullscreen": false, "einfach": false}
