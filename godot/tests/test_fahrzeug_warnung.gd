@@ -72,7 +72,7 @@ func _pruefe_zuladung(p) -> void:
 	_check(absf(p._zuladung_luecke() - maxf(0.0, beute - 6.0)) < 0.001, "Kleinwagen (6 kg): Überschuss %.1f kg Beute (%.1f kg)" % [p._zuladung_luecke(), beute])
 	print("Wagen mit ausreichender Zuladung")
 	_G.car_id = "kombi"
-	_check(p._zuladung_luecke() == 0.0, "Kombi (14 kg): keine Warnung für den Kiosk (%.1f kg Beute)" % beute)
+	_check(p._zuladung_luecke() == 0.0, "Kombi (20 kg): keine Warnung für den Kiosk (%.1f kg Beute)" % beute)
 	_check(not p._koennte_zuladung(), "Kombi mit allen Informationen: kein allgemeiner Hinweis")
 	_pruefe_sitze(p)
 	_pruefe_speicherwarnung(p)
