@@ -34,6 +34,8 @@ func _init() -> void:
 			var n = welt._loot_nodes.get(lid)
 			_pruefe("Beute %s wird als Icon gezeigt" % lid, n is MeshInstance3D and (n as MeshInstance3D).mesh is QuadMesh)
 	_pruefe("Das Testgebäude hat Gemälde an der Wand", wand > 0)
+	var ecke: Vector2i = Sim._v2i(welt.sim.loot["portraet"].pos)
+	_pruefe("Gemälde in der Ecke hängt an der sichtbaren hinteren Wand", GebaeudeBeute.wand_blick(ziel, ecke) == "sued")
 	_pruefe("Das Testgebäude hat Beute als Icon", icons > 0)
 
 	print("Ergebnis: %d Fehler" % _fails)

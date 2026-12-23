@@ -117,7 +117,7 @@ func _on_floor_pick(id: String) -> void:
 		_cam.transform = _cam_home
 	else:
 		_move_cam_to_floor(_follow_floor if id == "folgen" else _floor_index_by_id(id))
-	_apply_floor_view()  # sofort, damit die Wahl auch bei angehaltenem Ablauf wirkt
+	_sync()  # sofort, damit die Wahl auch bei angehaltenem Ablauf wirkt und Ausgeblendetes wiederkommt
 
 func _move_cam_to_floor(idx: int) -> void:
 	var fl: Dictionary = cfg.target.floors[idx]

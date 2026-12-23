@@ -61,6 +61,7 @@ func _pruefe_eingestiegen() -> void:
 	_check(not og_teile.is_empty() and og_teile.all(func(n): return not n.visible), "EG blendet das OG auch bei Pause aus")
 	_ex._on_floor_pick("og")
 	_check(og_teile.all(func(n): return n.visible), "OG ist nach der Wahl auch bei Pause zu sehen")
+	_check(_ex._paint_nodes["portraet"].visible, "Gemälde im OG ist nach der Wahl auch bei Pause zu sehen")
 	drin.im_auto = true
 	for etage in ["eg", "og", "alle", "folgen"]:
 		_ex._on_floor_pick(etage)

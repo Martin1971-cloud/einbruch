@@ -7,20 +7,21 @@ extends RefCounted
 const OHNE_BEUTE := ["o", "W", "D", "F"]
 
 
-## Blickrichtung eines Bildes auf feld: von der Wand in den Raum. Liegt die Wand links und rechts, zeigt es zur Raummitte.
+## Blickrichtung eines Bildes auf feld: von der Wand in den Raum. Die hintere Wand (oben im Grundriss) hat Vorrang, weil man
+## Bilder an den Seitenwänden in der Ausführung nur von der Kante sieht. Liegt die Wand links und rechts, zeigt es zur Raummitte.
 ## Ohne Wand am Feld ist das Ergebnis "" (kein Bild möglich).
 static func wand_blick(d: Dictionary, feld: Vector2i) -> String:
 	var karte: Array = d.get("map", [])
 	var mitte := Vector2i(String(karte[0]).length() / 2, karte.size() / 2) if not karte.is_empty() else Vector2i.ZERO
+	if _wand(karte, feld + Vector2i(0, -1)):
+		return "sued"
 	var links := _wand(karte, feld + Vector2i(-1, 0))
 	var rechts := _wand(karte, feld + Vector2i(1, 0))
 	if links or rechts:
 		if links and rechts:
 			return "ost" if mitte.x > feld.x else "west"
 		return "ost" if links else "west"
-	if _wand(karte, feld + Vector2i(0, -1)) or _wand(karte, feld + Vector2i(0, 1)):
-		return "sued" if mitte.y > feld.y else "nord"
-	return ""
+	return "nord" if _wand(karte, feld + Vector2i(0, 1)) else ""
 
 
 static func _wand(karte: Array, f: Vector2i) -> bool:
