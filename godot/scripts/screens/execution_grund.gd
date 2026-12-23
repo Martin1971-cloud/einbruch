@@ -363,6 +363,37 @@ func _stehend_vorn(key: String) -> Texture2D:
 	return _tex_for(key, "idle")
 
 ## Pixelfigur als Sprite. Steht mit den Füßen auf dem Boden und dreht sich zur Kamera.
+const BODEN_OBEN := 0.1
+
+## Der eine Schatten für alles, was auf dem Boden steht. stand: Mitte der Standfläche, groesse: Breite und Tiefe.
+func _schatten(stand: Vector3, groesse: Vector2) -> MeshInstance3D:
+	var flaeche := PlaneMesh.new()
+	flaeche.size = groesse * GameData.SCHATTEN_GROESSE
+	var mi := MeshInstance3D.new()
+	mi.mesh = flaeche
+	mi.material_override = _schatten_mat()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = stand + Vector3(GameData.SCHATTEN_VERSATZ.x, 0.004, GameData.SCHATTEN_VERSATZ.y)
+	mi.set_meta("stand", stand)
+	return mi
+
+## Runder, nach außen auslaufender dunkler Fleck.
+func _schatten_mat() -> StandardMaterial3D:
+	var verlauf := Gradient.new()
+	var dunkel := Color(0, 0, 0, GameData.SCHATTEN_DECKUNG)
+	verlauf.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	verlauf.colors = PackedColorArray([dunkel, Color(0, 0, 0, dunkel.a * 0.7), Color(0, 0, 0, 0)])
+	var bild := GradientTexture2D.new()
+	bild.gradient = verlauf
+	bild.fill = GradientTexture2D.FILL_RADIAL
+	bild.fill_from = Vector2(0.5, 0.5)
+	bild.fill_to = Vector2(1.0, 0.5)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = bild
+	return m
+
 func _figure(key: String) -> Node3D:
 	var root := Node3D.new()
 	var spr := Sprite3D.new()
@@ -393,6 +424,7 @@ func _figure(key: String) -> Node3D:
 	rand.position = spr.position
 	rand.visible = false
 	root.add_child(rand)
+	root.add_child(_schatten(Vector3(0, BODEN_OBEN, 0), GameData.SCHATTEN_FIGUR))
 	root.set_meta("key", key)
 	root.set_meta("last", Vector3.ZERO)
 	root.set_meta("dir", Vector2(0, 1))
