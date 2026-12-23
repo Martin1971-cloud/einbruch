@@ -115,11 +115,9 @@ func _on_floor_pick(id: String) -> void:
 	_etagen_ansicht(id == "alle")
 	if id == "alle":
 		_cam.transform = _cam_home
-		return
-	if id == "folgen":
-		_move_cam_to_floor(_follow_floor)
-		return
-	_move_cam_to_floor(_floor_index_by_id(id))
+	else:
+		_move_cam_to_floor(_follow_floor if id == "folgen" else _floor_index_by_id(id))
+	_apply_floor_view()  # sofort, damit die Wahl auch bei angehaltenem Ablauf wirkt
 
 func _move_cam_to_floor(idx: int) -> void:
 	var fl: Dictionary = cfg.target.floors[idx]
@@ -181,6 +179,10 @@ func _floor_of_y(y: float) -> int:
 	var n: int = cfg.target.get("floors", []).size()
 	return clampi(int(floor(y / LEVEL_H)), 0, maxi(n - 1, 0))
 
+func _sitzt_im_wagen(figur: Node) -> bool:
+	var id: Variant = _crew_nodes.find_key(figur)
+	return sim.crew.any(func(c): return c.id == id and c.get("im_auto", false))
+
 func _apply_floor_view() -> void:
 	if cfg.target.get("floors", []).is_empty():
 		return
@@ -206,7 +208,7 @@ func _apply_floor_view() -> void:
 			if p.x >= _bx0 and p.x <= _bx1 and _floor_of_y(p.y) != show:
 				hidden = true
 		if figuren.has(n):
-			(n as Node3D).visible = not hidden
+			(n as Node3D).visible = not hidden and not _sitzt_im_wagen(n)
 		elif hidden:
 			(n as Node3D).visible = false
 

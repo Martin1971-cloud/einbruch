@@ -1,5 +1,5 @@
 extends SceneTree
-## Ansicht "Alle": EG und OG liegen nebeneinander, die OG-Beute wandert mit, und beim Zurückschalten
+## Eingestiegene bleiben unsichtbar. Ansicht "Alle": EG und OG liegen nebeneinander, die OG-Beute wandert mit, und beim Zurückschalten
 ## auf eine Etage stehen alle Teile wieder gestapelt wie im Spiel.
 ## Aufruf: xvfb-run godot --path . --script res://tests/test_etagen_alle.gd
 var _fails := 0
@@ -47,16 +47,35 @@ func _pruefe() -> void:
 	_check(not _ex._alle_ansicht, "EG schaltet zurück auf gestapelt")
 	_check(beute.position.y > 2.0, "OG-Beute ist nach dem Zurückschalten wieder oben (y %.2f)" % beute.position.y)
 	_check(beute.position.x < float(_ex._bx1) + 1.0, "OG-Beute liegt wieder über dem EG (x %.2f)" % beute.position.x)
+	_pruefe_eingestiegen()
 	print("Fehler: %d" % _fails)
 	quit(1 if _fails > 0 else 0)
 
+
+## Wer im Wagen sitzt, bleibt in jeder Etagenansicht unsichtbar; wer draußen ist, bleibt sichtbar.
+func _pruefe_eingestiegen() -> void:
+	var drin: Dictionary = _ex.sim.crew[0]
+	var draussen: Dictionary = _ex.sim.crew[1]
+	_ex._on_floor_pick("eg")
+	var og_teile: Array = _ex._static_floor.keys().filter(func(n): return _ex._static_floor[n] == 1)
+	_check(not og_teile.is_empty() and og_teile.all(func(n): return not n.visible), "EG blendet das OG auch bei Pause aus")
+	_ex._on_floor_pick("og")
+	_check(og_teile.all(func(n): return n.visible), "OG ist nach der Wahl auch bei Pause zu sehen")
+	drin.im_auto = true
+	for etage in ["eg", "og", "alle", "folgen"]:
+		_ex._on_floor_pick(etage)
+		_ex._sync()
+		_check(not _ex._crew_nodes[drin.id].visible, "Eingestiegene Person ist unsichtbar (%s)" % etage)
+	_ex._on_floor_pick("eg")
+	_ex._sync()
+	_check(_ex._crew_nodes[draussen.id].visible, "Person vor dem Wagen bleibt sichtbar")
 
 func _process(_d: float) -> bool:
 	_f += 1
 	var G = root.get_node("/root/Game")
 	if _f == 2:
 		G.reset()
-		var cfg := {"target": GameData.TARGETS.kuriositaet, "team": [], "plans": {}, "car": GameData.car_now("limo", 85.0), "karte": false}
+		var cfg := {"target": GameData.TARGETS.kuriositaet, "team": [GameData.driver_by_id("otto"), GameData.driver_by_id("rosa")], "plans": {}, "car": GameData.car_now("limo", 85.0), "karte": false}
 		G.ausfuehrung_cfg = cfg
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)
