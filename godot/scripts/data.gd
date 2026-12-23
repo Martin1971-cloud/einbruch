@@ -505,18 +505,21 @@ static func wert_text(betrag: int, lvl: int) -> String:
 ## Die Stückzahl steht immer da, der Wert ist eine Spanne bis die Ermittlung genau ist. "Noch übrig"
 ## nur bei genauer Kenntnis (Stufe 2), sonst ist unbekannt, wie viel überhaupt da ist.
 ## traeger: Beute-Id -> Personen-Id für alles, was genommen oder schon abgegeben ist. namen: Personen-Id -> Vorname.
-static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen: Dictionary) -> String:
+static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen: Dictionary, zuladung := 0.0) -> String:
 	var wert := {}
+	var kg := {}
 	var anzahl := 0
 	var gesamt := 0
 	for l in target.loot:
 		if bool(l.get("leer", false)):
 			continue  # Dekoobjekt: keine Beute
 		wert[l.id] = int(l.value)
+		kg[l.id] = float(l.weight)
 		anzahl += 1
 		gesamt += int(l.value)
 	var genommen := 0
 	var summe := 0
+	var gewicht := 0.0
 	var je := {}  # Personen-Id -> [Anzahl, Wert]
 	for lid in traeger:
 		if not wert.has(lid):
@@ -527,11 +530,14 @@ static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen:
 		je[traeger[lid]] = eintrag
 		genommen += 1
 		summe += int(wert[lid])
+		gewicht += float(kg[lid])
 	# Die Gesamtzahl kennt man erst ab Stufe 1 (Umsehen), vorher nur, was schon genommen ist
 	var kopf := [Texte.t("beute.stand") % [genommen, anzahl, wert_text(summe, lvl), wert_text(gesamt, lvl)] if lvl >= 1 else Texte.t("beute.stand_ohne_zahl") % [genommen, wert_text(summe, lvl), wert_text(gesamt, lvl)]]
 	if lvl >= 2:
 		var rest := anzahl - genommen
 		kopf.append(Texte.t("beute.komplett") if rest == 0 else Texte.t("beute.rest") % rest)
+	if zuladung > 0.0:  # nur im Planer: in der Ausführung ist die Statuszeile dafür zu schmal
+		kopf.append(Texte.t("beute.gewicht") % [gewicht, int(zuladung), maxf(0.0, zuladung - gewicht)])
 	var personen: Array = []
 	for pid in namen:
 		if je.has(pid):

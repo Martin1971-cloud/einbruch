@@ -746,7 +746,7 @@ func _process(delta: float) -> void:
 func _show_at(t: float) -> void:
 	var frames: Array = _res.get("frames", [])
 	var fr := {} if frames.is_empty() else _interp_frame(frames, t)
-	_beute_lbl.text = GameData.beute_text(target, fr.get("traeger", {}), int(Game.intel.get(target.id, 0)), GameData.vornamen(Game.team))
+	_beute_lbl.text = GameData.beute_text(target, fr.get("traeger", {}), int(Game.intel.get(target.id, 0)), GameData.vornamen(Game.team), float(_res.get("car_zuladung", 0.0)))
 	if frames.is_empty():
 		return
 	_endstand_lbl.text = GameData.endstand_text(frames.back(), GameData.vornamen(Game.team))
