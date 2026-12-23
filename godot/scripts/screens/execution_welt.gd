@@ -784,11 +784,23 @@ func _baue_tisch_mit_beute(r: Array) -> bool:
 	return true
 
 ## Vitrinenbild in der Schrägansicht der Vorderseite. Der Glasdeckel liegt auf dem Korpus und verschwindet beim Öffnen (siehe _sync).
+## Lange Vitrine: die Malzeile hat dieselben Koordinaten wie ein Rechteck in den Daten. Der Vergleich über `in`
+## schlägt bei Zahlen fehl, weil Ganzzahl und Kommazahl dort nicht gleich gelten, deshalb Zahl für Zahl.
+func _ist_lange_vitrine(r: Array) -> bool:
+	for rect in cfg.target.get("vitrinen_lang", []):
+		var gleich := true
+		for i in 4:
+			gleich = gleich and float(r[i]) == float(rect[i])
+		if gleich:
+			return true
+	return false
+
+
 func _baue_vitrinenbild(r: Array, feld: Rect2) -> void:
 	# Die Vorderseite zeigt in den Raum, daher das Bild der Richtung, in die die Front schaut
 	var richtung := blick_name(moebel_front(cfg.target, r))
 	var deckel: Array = []
-	if r.slice(0, 4) in cfg.target.get("vitrinen_lang", []):
+	if _ist_lange_vitrine(r):
 		# Lange Vitrine: ein Korpus- und ein Deckelbild über die ganze Länge
 		var mitte := _mitte3(feld)
 		_objekt_bild(GameData.VITRINE_LANG_KORPUS_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_KORPUS_BILD[richtung]))

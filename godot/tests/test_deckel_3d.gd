@@ -45,7 +45,11 @@ func _deckel_fehler(ex: Node) -> Array:
 		var lage := "Vitrine bei %s" % str(zelle)
 		if (deckel[zelle] as Array).is_empty():
 			fehler.append("%s: kein Deckel" % lage)
+		if (deckel[zelle] as Array).size() > 1:
+			fehler.append("%s: %d Deckel an einer Vitrine, erwartet 1" % [lage, (deckel[zelle] as Array).size()])
 		for dk in deckel[zelle]:
+			if dk is Sprite3D:
+				continue  # Deckel einer langen Vitrine ist ein Bild über die ganze Länge, kein Modell
 			if not (dk is Node3D) or (dk as Node3D).name != "Glasdeckel":
 				fehler.append("%s: Deckel ist kein Glasdeckel aus dem Modell" % lage)
 				continue
