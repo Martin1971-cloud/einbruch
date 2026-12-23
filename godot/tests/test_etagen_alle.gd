@@ -62,6 +62,11 @@ func _pruefe_eingestiegen() -> void:
 	_ex._on_floor_pick("og")
 	_check(og_teile.all(func(n): return n.visible), "OG ist nach der Wahl auch bei Pause zu sehen")
 	_check(_ex._paint_nodes["portraet"].visible, "Gemälde im OG ist nach der Wahl auch bei Pause zu sehen")
+	var og_lampen: Array = og_teile.filter(func(n): return n is OmniLight3D)
+	_check(not og_lampen.is_empty() and og_lampen.all(func(n): return n.shadow_enabled), "OG hat eigene Lampen mit Schatten")
+	_ex._on_floor_pick("eg")
+	_check(og_lampen.all(func(n): return not n.visible), "Lampen des OG leuchten nicht ins EG")
+	_ex._on_floor_pick("og")
 	drin.im_auto = true
 	for etage in ["eg", "og", "alle", "folgen"]:
 		_ex._on_floor_pick(etage)

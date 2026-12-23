@@ -231,15 +231,18 @@ func _baue_umgebung() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.42, 0.44, 0.52)
 	env.ambient_light_energy = 0.32
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.tonemap_white = 2.5
-	env.glow_enabled = false
-	env.glow_intensity = 0.45
-	env.glow_bloom = 0.08
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC  # warme Lampen laufen weich aus statt zu überstrahlen
+	env.tonemap_white = 4.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.3
+	env.glow_bloom = 0.02
 	env.glow_hdr_threshold = 1.0
-	env.ssao_enabled = false  # Cel-Look: keine weichen Schatten in den Ecken
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 1.6
+	# Verschattung in Ecken und indirektes Licht von den angestrahlten Flächen (nur Forward+)
+	env.ssao_enabled = true
+	env.ssao_radius = 0.8
+	env.ssao_intensity = 2.5
+	env.ssil_enabled = true
+	env.ssil_intensity = 1.2
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -1071,15 +1074,19 @@ const BODEN_OBEN := 0.1
 
 ## Objekt als aufrecht stehendes Bild (wie das Fahrzeug): Breite in Metern, Fuß auf der Höhe fuss.
 ## Einrichtungsbild mit echter Höhe in Metern. Die Breite folgt aus dem Bild, damit nichts gestreckt wird.
-## Lampen je Eintrag der Zieldaten "lichter": eine warme Lichtinsel auf dem Feld, ohne Schatten.
+## Lampen je Eintrag der Zieldaten "lichter": warmes Licht mit Schatten. Jede Lampe gehört zu ihrer Etage,
+## sonst leuchtete das ausgeblendete Obergeschoss ins Erdgeschoss.
 func _build_lichter(liste: Array) -> void:
 	for l in liste:
 		var lampe := OmniLight3D.new()
 		lampe.light_color = Color(1.0, 0.78, 0.48)
 		lampe.light_energy = float(l.energie)
 		lampe.omni_range = float(l.reichweite)
-		lampe.shadow_enabled = false
+		lampe.omni_attenuation = 1.1
+		lampe.shadow_enabled = true
 		lampe.position = Vector3(float(l.feld[0]) + 0.5, float(l.hoehe), float(l.feld[1]) + 0.5)
+		_static_floor[lampe] = _floor_idx_z(lampe.position.z) if cfg.target.has("floors") else -1
+		_in_etage_heben(lampe)
 		add_child(lampe)
 
 ## Versatz eines Bildes: höchstens ein Achtel Feld in beide Richtungen, fest aus der Lage berechnet.
