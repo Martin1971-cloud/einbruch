@@ -75,7 +75,7 @@ var saved_plans := {}
 
 ## Spielstand speichern (in der Stadt, zwischen den Einbrüchen). Fehler werden still übergangen.
 ## Hinweis, wenn das Geld für die Kosten eines Einbruchs nicht reicht. Leer, wenn es reicht.
-## Verkaufen bringt Geld zurück (Wagen und Werkzeuge), darauf verweist der Hinweis.
+## Verkaufen bringt Geld (Beute, Wagen, Werkzeuge), darauf verweist der Hinweis.
 func geldhinweis(kosten: int) -> String:
 	if money >= kosten:
 		return ""
@@ -225,6 +225,10 @@ func _apply_save(parsed: Dictionary) -> void:
 	hilfe_ausfuehrlich = bool(parsed.get("hilfe_ausfuehrlich", false))
 	journal = parsed.get("journal", [])
 	game_over_reason = str(parsed.get("game_over_reason", ""))
+	# Ältere Stände wurden als pleite gesperrt, obwohl noch etwas zu verkaufen war
+	if game_over_reason == "pleite" and not _zahlungsunfaehig():
+		game_over = false
+		game_over_reason = ""
 
 
 ## Ist die Person gerade in Haft?
@@ -593,8 +597,34 @@ func min_job_cost() -> int:
 
 
 func check_pleite() -> void:
-	if not game_over and money < min_job_cost():
+	if not game_over and _zahlungsunfaehig():
 		_end_game("pleite")
+
+
+func _zahlungsunfaehig() -> bool:
+	return money + verkaufswert() < min_job_cost()
+
+
+## Was sich noch zu Geld machen lässt: Beute beim besten Hehler, Werkzeuge und Kleidung zum Kaufpreis, Wagen zum Rückkaufwert.
+func verkaufswert() -> int:
+	var summe := 0
+	for stueck in beute:
+		var bestes := 0
+		for hehler in GameData.HEHLER_ORDER:
+			bestes = maxi(bestes, GameData.auszahlung([[int(stueck.value), str(stueck.kat)]], hehler))
+		summe += bestes
+	for tid in tools_owned:
+		summe += int(GameData.TOOLS[tid].price)
+	for gid in gear_owned:
+		summe += int(GameData.GEAR[gid].price)
+	for cid in cars_owned:
+		summe += rueckkaufwert(cid)
+	return summe
+
+
+## Gekaufte Wagen bringen beim Verkauf die Hälfte, der Leihwagen nichts.
+func rueckkaufwert(cid: String) -> int:
+	return 0 if cid == "limo" else int(GameData.CARS[cid].price) / 2
 
 
 func _end_game(reason: String) -> void:
