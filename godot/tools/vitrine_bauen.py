@@ -1,159 +1,177 @@
-"""Baut die Glasvitrine (Sockel mit Füßen, Holzeckpfosten, Glasseiten, Holzboden, Glasdeckel mit Holzrand) als GLB.
+"""Baut die Glasvitrine (konische Füße, profilierter Holzsockel, Eckpfosten, Glas mit Metallkanten, Glasdeckel im Holzrahmen) als GLB.
 
-Eigene Geometrie, Maße nach einer Vorlage in Schrägansicht geschätzt, Maße in Metern, Boden bei z=0.
-Das Holz ist eine prozedurale Maserung, die in ein Bild gebacken und als Farbtextur exportiert wird.
-Der Deckel heißt "Glasdeckel" und verschwindet beim Öffnen.
+Eigene Geometrie. Die Maße sind perspektivisch aus einer Vorlage in Schrägansicht berechnet (Länge = 1), Boden bei z=0.
+Das Holz ist die Textur vitrine_holz.jpg neben dem Ziel. Der Deckel heißt "Glasdeckel" und verschwindet beim Öffnen.
 Aufruf (aus dem Ordner godot/): blender -b --factory-startup --python tools/vitrine_bauen.py -- assets/objekte/einrichtung/vitrine_modell.glb
-Lange Vitrine: dieselbe Zeile mit dem Ziel vitrine_lang_modell.glb und der Korpuslänge 4.92 dahinter.
+Lange Vitrine: dieselbe Zeile mit dem Ziel vitrine_lang_modell.glb und der Länge 4.75 dahinter.
 """
+import os
 import sys
+import bmesh
 import bpy
 
 argumente = sys.argv[sys.argv.index("--") + 1:]
 ziel = argumente[0]
-L, D = float(argumente[1]) if len(argumente) > 1 else 1.0, 0.6
-FELDER = max(1, round(L))  # je Meter Länge ein Glasfeld mit eigenen Pfosten und Füßen
-FUSS_H, SOCKEL_H = 0.12, 0.14
-KORPUS_Z0 = FUSS_H + SOCKEL_H
-KORPUS_H = 0.55
-DECKEL_Z = KORPUS_Z0 + KORPUS_H
-POST = 0.03
-GLAS = 0.008
+LAENGE = float(argumente[1]) if len(argumente) > 1 else 1.0
+FELDER = max(1, round(LAENGE))  # je Längeneinheit ein Glasfeld mit eigenen Pfosten und Füßen
+MASSSTAB = 1.05                 # Längeneinheit der Vorlage in Metern
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+# Maße aus der Vorlage (Anteile der Länge eines Feldes)
+TIEFE, HOEHE = 0.507, 0.732
+FUSS_H, SOCKEL_OBEN = 0.106, 0.264
+RAHMEN_H, RAHMEN_B = 0.042, 0.036
+PFOSTEN = 0.030
+SIMS_L, SIMS_T = LAENGE + 0.040, TIEFE + 0.016
+KOERPER_L, KOERPER_T = LAENGE + 0.000, TIEFE - 0.017
+GLAS, KANTE = 0.006, 0.009
 
 
-def mat(name, farbe, rough, glas=False):
+def material(name, farbe, rauheit, metall=0.0, textur=None, leuchten=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = farbe
-    b.inputs["Roughness"].default_value = rough
-    if glas:
-        b.inputs["Transmission Weight"].default_value = 1.0
-        b.inputs["IOR"].default_value = 1.5
+    b.inputs["Roughness"].default_value = rauheit
+    b.inputs["Metallic"].default_value = metall
+    b.inputs["Emission Color"].default_value = farbe
+    b.inputs["Emission Strength"].default_value = leuchten
+    if textur:
+        bild = m.node_tree.nodes.new("ShaderNodeTexImage")
+        bild.image = bpy.data.images.load(textur)
+        m.node_tree.links.new(bild.outputs["Color"], b.inputs["Base Color"])
+        if leuchten:
+            m.node_tree.links.new(bild.outputs["Color"], b.inputs["Emission Color"])
     return m
 
 
-holz = mat("Mahagoni", (0.08, 0.02, 0.01, 1.0), 0.4)
-glas = mat("Glas", (0.85, 0.92, 0.95, 1.0), 0.03, glas=True)
+def uv_entlang(netz, masse):
+    """Faserrichtung: die Textur läuft mit ihrer Hochachse entlang der längsten Kante des Bauteils."""
+    lang = max(range(3), key=lambda i: masse[i])
+    uv = netz.uv_layers.new(name="UVMap")
+    for flaeche in netz.polygons:
+        n = max(range(3), key=lambda i: abs(flaeche.normal[i]))
+        a, b = [i for i in range(3) if i != n]
+        if a == lang:
+            a, b = b, a
+        for li in flaeche.loop_indices:
+            p = netz.vertices[netz.loops[li].vertex_index].co
+            uv.data[li].uv = (p[a] * 2.2 + 0.13 * n, p[b] * 0.9)
 
 
-def kasten(name, x, y, z, sx, sy, sz, m):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + sz / 2))
-    o = bpy.context.active_object
-    o.name = name
-    o.scale = (sx, sy, sz)
-    o.data.materials.append(m)
+def quader(name, mitte, masse, m, oben=1.0, fase=0.0025):
+    """Quader um mitte; oben < 1 verjüngt die Unterseite (Füße)."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        f = oben if v.co.z < 0 else 1.0
+        v.co = (v.co.x * masse[0] * f, v.co.y * masse[1] * f, v.co.z * masse[2])
+    if fase:
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=fase, segments=1, affect="EDGES", profile=0.5)
+    netz = bpy.data.meshes.new(name)
+    bm.to_mesh(netz)
+    bm.free()
+    uv_entlang(netz, masse)
+    netz.materials.append(m)
+    o = bpy.data.objects.new(name, netz)
+    o.location = mitte
+    bpy.context.collection.objects.link(o)
     return o
 
 
-# Sockel und Füße
-kasten("Sockel", 0, 0, FUSS_H, L + 0.08, D + 0.08, SOCKEL_H, holz)
-for i in range(FELDER + 1):
-    for sy in (-1, 1):
-        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.04, radius2=0.025, depth=FUSS_H,
-                                        location=(-L / 2 + 0.05 + i * (L - 0.1) / FELDER, sy * (D / 2 - 0.05), FUSS_H / 2))
-        fuss = bpy.context.active_object
-        fuss.name = "Fuss"
-        fuss.rotation_euler = (0, 0, 0.785398)
-        fuss.data.materials.append(holz)
-# eingelassenes Frontfeld am Sockel: dunkler, leicht vor der Sockelfläche
-kasten("Frontfeld", 0, -(D / 2 + 0.04) - 0.002, FUSS_H + 0.025, L * 0.8, 0.004, SOCKEL_H - 0.05, mat("Frontfeld", (0.22, 0.05, 0.03, 1.0), 0.5))
-
-# Holzboden im Inneren
-kasten("Innenboden", 0, 0, KORPUS_Z0, L - 2 * POST, D - 2 * POST, 0.02, holz)
-
-# Eckpfosten und, bei langen Vitrinen, die Pfosten zwischen den Glasfeldern
-for i in range(FELDER + 1):
-    for sy in (-1, 1):
-        kasten("Pfosten", -L / 2 + POST / 2 + i * (L - POST) / FELDER, sy * (D / 2 - POST / 2), KORPUS_Z0, POST, POST, KORPUS_H, holz)
-
-# Glasseiten (Front, Rück, links, rechts)
-kasten("Glas_Sued", 0, -D / 2 + POST / 2, KORPUS_Z0, L - 2 * POST, GLAS, KORPUS_H, glas)
-kasten("Glas_Nord", 0, D / 2 - POST / 2, KORPUS_Z0, L - 2 * POST, GLAS, KORPUS_H, glas)
-kasten("Glas_West", -L / 2 + POST / 2, 0, KORPUS_Z0, GLAS, D - 2 * POST, KORPUS_H, glas)
-kasten("Glas_Ost", L / 2 - POST / 2, 0, KORPUS_Z0, GLAS, D - 2 * POST, KORPUS_H, glas)
-
-# Oberer Holzrand und Glasdeckel
-RAND = 0.035
-RAND_H = 0.03
-kasten("Rand_Sued", 0, -D / 2 + RAND / 2, DECKEL_Z, L, RAND, RAND_H, holz)
-kasten("Rand_Nord", 0, D / 2 - RAND / 2, DECKEL_Z, L, RAND, RAND_H, holz)
-kasten("Rand_West", -L / 2 + RAND / 2, 0, DECKEL_Z, RAND, D - 2 * RAND, RAND_H, holz)
-kasten("Rand_Ost", L / 2 - RAND / 2, 0, DECKEL_Z, RAND, D - 2 * RAND, RAND_H, holz)
-kasten("Glasdeckel", 0, 0, DECKEL_Z + RAND_H * 0.5, L - 2 * RAND, D - 2 * RAND, GLAS, glas)
+def ring(name, l, t, z, hoehe, breite, m):
+    """Rechteckiger Rahmen aus vier Leisten, Außenmaß l × t."""
+    return [quader(name, (0, s * (t - breite) / 2, z), (l, breite, hoehe), m) for s in (-1, 1)] + \
+        [quader(name, (s * (l - breite) / 2, 0, z), (breite, t - 2 * breite, hoehe), m) for s in (-1, 1)]
 
 
-# Holzteile zu einem Objekt verbinden, Glasteile bleiben getrennt
-holz_objekte = [o for o in bpy.data.objects if o.type == "MESH" and not o.name.startswith("Glas")]
-bpy.ops.object.select_all(action="DESELECT")
-for o in holz_objekte:
-    o.select_set(True)
-bpy.context.view_layer.objects.active = holz_objekte[0]
-bpy.ops.object.join()
-holz_obj = bpy.context.active_object
-holz_obj.name = "Holz"
-holz_obj.data.materials.clear()
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01)
-bpy.ops.object.mode_set(mode="OBJECT")
+def stellen(l, breite):
+    """x-Lagen der Pfosten: an beiden Enden und zwischen den Glasfeldern."""
+    return [-l / 2 + breite / 2 + i * (l - breite) / FELDER for i in range(FELDER + 1)]
 
-# Prozedurale Maserung, dann in ein Bild gebacken
-wood = bpy.data.materials.new("Holzmaserung")
-wood.use_nodes = True
-nt = wood.node_tree
-for n in list(nt.nodes):
-    if n.type != "OUTPUT_MATERIAL":
-        nt.nodes.remove(n)
-out = nt.nodes["Material Output"]
-koord = nt.nodes.new("ShaderNodeTexCoord")
-mapping = nt.nodes.new("ShaderNodeMapping")
-mapping.inputs["Scale"].default_value = (1.0, 10.0, 1.0)
-nt.links.new(koord.outputs["Object"], mapping.inputs["Vector"])
-welle = nt.nodes.new("ShaderNodeTexWave")
-welle.wave_type = "BANDS"
-welle.bands_direction = "Y"
-welle.inputs["Scale"].default_value = 3.0
-welle.inputs["Distortion"].default_value = 10.0
-welle.inputs["Detail"].default_value = 3.0
-nt.links.new(mapping.outputs["Vector"], welle.inputs["Vector"])
-rampe = nt.nodes.new("ShaderNodeValToRGB")
-rampe.color_ramp.elements[0].color = (0.02, 0.004, 0.002, 1.0)
-rampe.color_ramp.elements[1].color = (0.13, 0.03, 0.015, 1.0)
-nt.links.new(welle.outputs["Fac"], rampe.inputs["Fac"])
-bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-bsdf.inputs["Roughness"].default_value = 0.45
-nt.links.new(rampe.outputs["Color"], bsdf.inputs["Base Color"])
-nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-holz_obj.data.materials.append(wood)
 
-kante = 1024 if FELDER == 1 else 2048
-bild = bpy.data.images.new("Holz_Farbe", kante, kante)
-knoten = nt.nodes.new("ShaderNodeTexImage")
-knoten.image = bild
-nt.nodes.active = knoten
-sc = bpy.context.scene
-sc.render.engine = "CYCLES"
-sc.cycles.device = "CPU"
-sc.cycles.samples = 1
-bpy.ops.object.select_all(action="DESELECT")
-holz_obj.select_set(True)
-bpy.context.view_layer.objects.active = holz_obj
-sc.render.bake.use_pass_direct = False
-sc.render.bake.use_pass_indirect = False
-sc.render.bake.use_pass_color = True
-bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, margin=4)
+def fuesse(holz):
+    for x in stellen(KOERPER_L - 0.012, 0.064):
+        for s in (-1, 1):
+            y = s * (KOERPER_T / 2 - 0.038)
+            quader("Fussklotz", (x, y, FUSS_H - 0.012), (0.066, 0.066, 0.024), holz)
+            quader("Fuss", (x, y, (FUSS_H - 0.024) / 2), (0.060, 0.060, FUSS_H - 0.024), holz, oben=0.64)
 
-# Nach dem Backen nur das Bild als Farbe behalten
-for n in list(nt.nodes):
-    if n.type not in ("OUTPUT_MATERIAL", "TEX_IMAGE"):
-        nt.nodes.remove(n)
-bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-bsdf.inputs["Roughness"].default_value = 0.45
-nt.links.new(knoten.outputs["Color"], bsdf.inputs["Base Color"])
-nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
-bpy.ops.export_scene.gltf(filepath=ziel, export_format="GLB", use_selection=False)
-print("GLB_OK", ziel)
+def sockel(holz, dunkel):
+    z0, z1 = FUSS_H, SOCKEL_OBEN - 0.034
+    mitte, hoch = (z0 + z1) / 2, z1 - z0
+    quader("Koerper", (0, 0, mitte), (KOERPER_L - 0.016, KOERPER_T - 0.016, hoch), dunkel)
+    # vorstehende Rahmenleisten: so liegt das Feld dazwischen vertieft
+    ring("Fries_oben", KOERPER_L - 0.003, KOERPER_T - 0.003, z1 - 0.016, 0.032, 0.014, holz)
+    ring("Fries_unten", KOERPER_L - 0.003, KOERPER_T - 0.003, z0 + 0.019, 0.038, 0.014, holz)
+    for x in stellen(KOERPER_L, 0.052):
+        for s in (-1, 1):
+            quader("Lisene", (x, s * (KOERPER_T / 2 - 0.007), mitte), (0.052, 0.014, hoch), holz)
+    for s in (-1, 1):
+        for t in (-1, 1):
+            quader("Lisene_Seite", (s * (KOERPER_L / 2 - 0.0082), t * (KOERPER_T / 2 - 0.040), mitte), (0.014, 0.050, hoch), holz)
+    ring("Perlleiste", KOERPER_L + 0.012, KOERPER_T + 0.012, z0 + 0.004, 0.012, 0.016, holz)
+    # Gesims in zwei Stufen
+    quader("Sims_unten", (0, 0, z1 + 0.008), (SIMS_L - 0.018, SIMS_T - 0.018, 0.016), holz, fase=0.005)
+    quader("Sims_oben", (0, 0, z1 + 0.025), (SIMS_L, SIMS_T, 0.018), holz, fase=0.006)
+
+
+def kasten(holz, boden, metall, glas):
+    z0, z1 = SOCKEL_OBEN, HOEHE - RAHMEN_H
+    mitte, hoch = (z0 + z1) / 2, z1 - z0
+    innen_l, innen_t = LAENGE - 0.006, TIEFE - 0.020
+    quader("Innenboden", (0, 0, z0 + 0.002), (innen_l - 0.03, innen_t - 0.03, 0.006), boden, fase=0)
+    for x in stellen(innen_l, PFOSTEN):
+        for s in (-1, 1):
+            y = s * (innen_t - PFOSTEN) / 2
+            quader("Pfosten", (x, y, mitte), (PFOSTEN, PFOSTEN, hoch), holz)
+            quader("Kante_senkrecht", (x, y - s * (PFOSTEN + KANTE) / 2, mitte), (KANTE, KANTE, hoch), metall, fase=0)
+    for s in (-1, 1):
+        quader("Glas_Sued" if s < 0 else "Glas_Nord", (0, s * (innen_t / 2 - 0.012), mitte), (innen_l - 2 * PFOSTEN, GLAS, hoch), glas, fase=0)
+        quader("Glas_West" if s < 0 else "Glas_Ost", (s * (innen_l / 2 - 0.012), 0, mitte), (GLAS, innen_t - 2 * PFOSTEN, hoch), glas, fase=0)
+    ring("Kante_unten", innen_l - 0.028, innen_t - 0.028, z0 + 0.010, KANTE, KANTE, metall)
+    ring("Rahmen", LAENGE + 0.012, TIEFE, HOEHE - RAHMEN_H / 2, RAHMEN_H, RAHMEN_B, holz)
+
+
+def deckel(metall, glas):
+    """Glas und seine Metallkante bilden ein Objekt, damit beim Öffnen beides verschwindet."""
+    l, t = LAENGE + 0.012 - 2 * RAHMEN_B, TIEFE - 2 * RAHMEN_B
+    z = HOEHE - 0.010
+    teile = [quader("Glasdeckel", (0, 0, z), (l, t, GLAS), glas, fase=0)]
+    teile += ring("Deckelkante", l, t, z + 0.004, 0.005, KANTE, metall)
+    verbinden(teile, "Glasdeckel")
+
+
+def verbinden(teile, name):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in teile:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = teile[0]
+    bpy.ops.object.join()
+    teile[0].name = name
+
+
+def bauen():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    textur = os.path.join(os.path.dirname(os.path.abspath(ziel)), "vitrine_holz.jpg")
+    holz = material("Holz", (1, 1, 1, 1), 0.32, textur=textur)
+    dunkel = material("Holz_Feld", (0.11, 0.028, 0.016, 1), 0.35)
+    boden = material("Innenboden", (1, 1, 1, 1), 0.45, textur=textur, leuchten=0.16)  # Licht in der Vitrine
+    metall = material("Metallkante", (0.72, 0.78, 0.82, 1), 0.25, metall=0.25, leuchten=0.12)
+    glas = material("Glas", (0.85, 0.93, 0.96, 1), 0.03)
+    b = glas.node_tree.nodes["Principled BSDF"]
+    b.inputs["Transmission Weight"].default_value = 1.0
+    b.inputs["IOR"].default_value = 1.5
+    fuesse(holz)
+    sockel(holz, dunkel)
+    kasten(holz, boden, metall, glas)
+    deckel(metall, glas)
+    verbinden([o for o in bpy.data.objects if not o.name.startswith("Glas")], "Holz")
+    for o in bpy.data.objects:
+        o.location *= MASSSTAB
+        o.data.transform(__import__("mathutils").Matrix.Scale(MASSSTAB, 4))
+    bpy.ops.export_scene.gltf(filepath=ziel, export_format="GLB")
+    print("GLB_OK", ziel, [round(v, 3) for v in bpy.data.objects["Holz"].dimensions])
+
+
+bauen()

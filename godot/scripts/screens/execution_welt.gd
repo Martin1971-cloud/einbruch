@@ -826,15 +826,27 @@ func _baue_vitrine_aus(daten: Dictionary, p: Vector3, entlang_x: bool) -> Node:
 func _verglasen(wurzel: Node) -> void:
 	var glas := StandardMaterial3D.new()
 	glas.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glas.albedo_color = Color(0.85, 0.92, 0.95, 0.22)
-	glas.roughness = 0.03
-	glas.metallic_specular = 0.8
-	glas.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glas.albedo_texture = _glanzstreifen()
+	glas.roughness = 0.04
+	glas.metallic_specular = 1.0  # deutlicher Glanz, damit die klare Scheibe als Glas erkennbar bleibt
 	for mi in wurzel.find_children("*", "MeshInstance3D", true, false):
 		var netz := (mi as MeshInstance3D).mesh
 		for i in netz.get_surface_count():
 			if netz.surface_get_material(i) != null and netz.surface_get_material(i).resource_name == "Glas":
 				(mi as MeshInstance3D).set_surface_override_material(i, glas)
+
+## Glasfarbe mit zwei schrägen, weichen Lichtstreifen wie auf der Vorlage. Anfang und Ende sind gleich, damit sie kachelt.
+func _glanzstreifen() -> GradientTexture2D:
+	var verlauf := Gradient.new()
+	var klar := Color(0.8, 0.92, 1.0, 0.06)
+	var hell := Color(0.95, 0.98, 1.0, 0.17)
+	verlauf.offsets = PackedFloat32Array([0.0, 0.3, 0.38, 0.46, 0.56, 0.6, 0.64, 1.0])
+	verlauf.colors = PackedColorArray([klar, klar, hell, klar, klar, hell, klar, klar])
+	var bild := GradientTexture2D.new()
+	bild.gradient = verlauf
+	bild.fill_to = Vector2(0.5, 0.5)  # schräg, wiederholt sich über die Diagonale
+	bild.repeat = GradientTexture2D.REPEAT
+	return bild
 
 ## Tresor: Körper mit geschlossener Tür im Korpusbild, die offene Ansicht liegt am selben Standort und ist nur sichtbar, wenn er offen ist.
 func _baue_tresor(r: Array, feld: Rect2) -> void:

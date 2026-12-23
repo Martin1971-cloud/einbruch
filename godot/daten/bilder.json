@@ -19,15 +19,15 @@
       "pfad": "res://assets/objekte/tueren/tuer.glb"
     },
     "VITRINE_LANG_MODELL": {
-      "breite": 5.0,
-      "tiefe": 0.684,
-      "hoehe": 0.84,
+      "breite": 5.03,
+      "tiefe": 0.549,
+      "hoehe": 0.769,
       "pfad": "res://assets/objekte/einrichtung/vitrine_lang_modell.glb"
     },
     "VITRINE_MODELL": {
-      "breite": 1.08,
-      "tiefe": 0.684,
-      "hoehe": 0.84,
+      "breite": 1.092,
+      "tiefe": 0.549,
+      "hoehe": 0.769,
       "pfad": "res://assets/objekte/einrichtung/vitrine_modell.glb"
     },
     "WAND_BILD": "res://assets/tiles/mauer.png"
