@@ -800,29 +800,25 @@ func _baue_vitrinenbild(r: Array, feld: Rect2) -> void:
 	# Die Vorderseite zeigt in den Raum, daher das Bild der Richtung, in die die Front schaut
 	var richtung := blick_name(moebel_front(cfg.target, r))
 	var deckel: Array = []
+	var quer := richtung == "nord" or richtung == "sued"
 	if _ist_lange_vitrine(r):
-		# Lange Vitrine: ein Korpus- und ein Deckelbild über die ganze Länge
-		var mitte := _mitte3(feld)
-		_objekt_bild(GameData.VITRINE_LANG_KORPUS_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_KORPUS_BILD[richtung]))
-		deckel.append(_deckel_bild(GameData.VITRINE_LANG_DECKEL_BILD[richtung], mitte, _breite_lang(GameData.VITRINE_LANG_DECKEL_BILD[richtung])))
+		deckel.append(_baue_vitrine_aus(GameData.VITRINE_LANG_MODELL, _mitte3(feld), quer))
 	else:
-		deckel = _baue_vitrinenmodelle(feld, richtung)
+		# Je Feld ein Modell
+		for teil in _felder_je_bild(feld.position.x, feld.position.y, feld.end.x, feld.end.y):
+			deckel.append(_baue_vitrine_aus(GameData.VITRINE_MODELL, teil, quer))
 	_case_lids[_feld_anker(r)] = deckel
 
 
-## Vitrine je Feld aus dem Modell: Körper und Sockel bleiben stehen, der Glasdeckel wird beim Öffnen ausgeblendet.
+## Vitrine aus dem Modell: Körper und Sockel bleiben stehen, der zurückgegebene Glasdeckel wird beim Öffnen ausgeblendet.
 ## Die lange Seite des Modells liegt bei Nord und Süd entlang der Wand, bei Ost und West quer dazu.
-func _baue_vitrinenmodelle(feld: Rect2, richtung: String) -> Array:
-	var deckel: Array = []
-	var pfad: String = GameData.VITRINE_MODELL.pfad
-	for teil in _felder_je_bild(feld.position.x, feld.position.y, feld.end.x, feld.end.y):
-		var halter := _modell_halter(teil, richtung == "nord" or richtung == "sued")
-		halter.position.y = BODEN_OBEN
-		var modell := _lade_modell(pfad)
-		_verglasen(modell)
-		halter.add_child(modell)
-		deckel.append(modell.find_child("Glasdeckel", true, false))
-	return deckel
+func _baue_vitrine_aus(daten: Dictionary, p: Vector3, entlang_x: bool) -> Node:
+	var halter := _modell_halter(p, entlang_x)
+	halter.position.y = BODEN_OBEN
+	var modell := _lade_modell(daten.pfad)
+	_verglasen(modell)
+	halter.add_child(modell)
+	return modell.find_child("Glasdeckel", true, false)
 
 
 ## Glasflächen des Vitrinenmodells werden halbtransparent gezeichnet. Das Modell trägt die Glasdarstellung
@@ -1093,16 +1089,6 @@ func _felder_je_bild(x0: float, y0: float, x1: float, y1: float) -> Array:
 		for fx in range(int(round(x0)), int(round(x1))):
 			mitten.append(Vector3(fx + 0.5, 0, fy + 0.5))
 	return mitten
-
-## Breite eines langen Vitrinenbildes in Metern: Pixel durch Maßstab, damit die Bilder gleich groß sind wie die übrigen Möbel.
-func _breite_lang(pfad: String) -> float:
-	return float(load(pfad).get_width()) / GameData.VITRINE_LANG_PX_PRO_M
-
-## Glasdeckel: halbdurchsichtig, deshalb ohne Alpha-Schnitt (sonst wird er zu einer undurchsichtigen Platte).
-func _deckel_bild(pfad: String, p: Vector3, breite: float) -> Sprite3D:
-	var dk := _objekt_bild(pfad, p, breite)
-	dk.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
-	return dk
 
 ## Frontseite der Theke am Südende, also der Seite, die von der Kamera gesehen wird: ein Schubladenfeld, aufrecht, Unterkante am Boden.
 func _theke_front(p: Vector3, sz: Vector3) -> void:

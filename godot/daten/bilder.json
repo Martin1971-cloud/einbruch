@@ -18,23 +18,17 @@
       "hoehe": 2.073,
       "pfad": "res://assets/objekte/tueren/tuer.glb"
     },
+    "VITRINE_LANG_MODELL": {
+      "breite": 5.0,
+      "tiefe": 0.684,
+      "hoehe": 0.84,
+      "pfad": "res://assets/objekte/einrichtung/vitrine_lang_modell.glb"
+    },
     "VITRINE_MODELL": {
       "breite": 1.08,
       "tiefe": 0.684,
       "hoehe": 0.84,
       "pfad": "res://assets/objekte/einrichtung/vitrine_modell.glb"
-    },
-    "VITRINE_LANG_DECKEL_BILD": {
-      "nord": "res://assets/objekte/einrichtung/vitrine_lang/deckel_nord.png",
-      "ost": "res://assets/objekte/einrichtung/vitrine_lang/deckel_ost.png",
-      "sued": "res://assets/objekte/einrichtung/vitrine_lang/deckel_sued.png",
-      "west": "res://assets/objekte/einrichtung/vitrine_lang/deckel_west.png"
-    },
-    "VITRINE_LANG_KORPUS_BILD": {
-      "nord": "res://assets/objekte/einrichtung/vitrine_lang/korpus_nord.png",
-      "ost": "res://assets/objekte/einrichtung/vitrine_lang/korpus_ost.png",
-      "sued": "res://assets/objekte/einrichtung/vitrine_lang/korpus_sued.png",
-      "west": "res://assets/objekte/einrichtung/vitrine_lang/korpus_west.png"
     },
     "WAND_BILD": "res://assets/tiles/mauer.png"
   },

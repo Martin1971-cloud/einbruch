@@ -1,5 +1,5 @@
 extends SceneTree
-## Vitrinenmodell: die GLB-Datei hat einen Glasdeckel und ihre Maße stimmen mit den Daten in GameData.VITRINE_MODELL überein.
+## Vitrinenmodelle (kurz und lang): jede GLB-Datei hat einen Glasdeckel und ihre Maße stimmen mit den Daten in GameData überein.
 ## Aufruf: godot --headless --path . --script res://tests/test_vitrine_modell.gd
 var _fails := 0
 
@@ -21,11 +21,16 @@ func _relativ(knoten: Node3D, wurzel: Node3D) -> Transform3D:
 
 
 func _init() -> void:
-	var m: Dictionary = GameData.VITRINE_MODELL
+	for m in [GameData.VITRINE_MODELL, GameData.VITRINE_LANG_MODELL]:
+		_pruefe_modell(m)
+	print("Ergebnis: %d Fehler" % _fails)
+	quit(1 if _fails > 0 else 0)
+
+
+func _pruefe_modell(m: Dictionary) -> void:
 	var szene := load(m.pfad) as PackedScene
 	_check(szene != null, "Modell lädt: %s" % m.pfad)
 	if szene == null:
-		quit(1)
 		return
 	var modell := szene.instantiate() as Node3D
 	root.add_child(modell)
@@ -44,5 +49,3 @@ func _init() -> void:
 	_check(absf(groesse.y - float(m.hoehe)) < 0.02, "Höhe %.3f passt zu %.3f" % [groesse.y, float(m.hoehe)])
 	_check(absf(rahmen.position.y) < 0.01, "Modell steht auf dem Boden (Unterkante %.3f)" % rahmen.position.y)
 	modell.queue_free()
-	print("Ergebnis: %d Fehler" % _fails)
-	quit(1 if _fails > 0 else 0)

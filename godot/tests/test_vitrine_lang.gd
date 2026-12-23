@@ -1,6 +1,6 @@
 extends SceneTree
 ## Lange Vitrinen (Schlüssel "vitrinen_lang" im Ziel): genau so lang wie das Vierrichtungs-Bild
-## (VITRINE_LANG_LAENGE Felder), als Vitrinenfeld ("C") gezeichnet und mit Bildern in allen Richtungen.
+## (VITRINE_LANG_LAENGE Felder), als Vitrinenfeld ("C") gezeichnet und mit eigenem Modell.
 ## Aufruf: godot --headless --path . --script res://tests/test_vitrine_lang.gd
 var _fails := 0
 
@@ -22,8 +22,6 @@ func _init() -> void:
 			for p in ziel.fine.paint:
 				gefunden = gefunden or (p.slice(0, 4) == rect and String(p[4]) == "C")
 			_check(gefunden, "%s: lange Vitrine %s ist als Vitrinenfeld (C) gezeichnet" % [id, str(rect)])
-			for richtung in ["sued", "west", "nord", "ost"]:
-				_check(ResourceLoader.exists(GameData.VITRINE_LANG_KORPUS_BILD[richtung]), "%s: Korpusbild %s fehlt" % [id, richtung])
-				_check(ResourceLoader.exists(GameData.VITRINE_LANG_DECKEL_BILD[richtung]), "%s: Deckelbild %s fehlt" % [id, richtung])
+			_check(ResourceLoader.exists(GameData.VITRINE_LANG_MODELL.pfad), "%s: Modell der langen Vitrine fehlt" % id)
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(1 if _fails > 0 else 0)

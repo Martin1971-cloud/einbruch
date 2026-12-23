@@ -4,12 +4,15 @@ Eigene Geometrie, Maße nach einer Vorlage in Schrägansicht geschätzt, Maße i
 Das Holz ist eine prozedurale Maserung, die in ein Bild gebacken und als Farbtextur exportiert wird.
 Der Deckel heißt "Glasdeckel" und verschwindet beim Öffnen.
 Aufruf (aus dem Ordner godot/): blender -b --factory-startup --python tools/vitrine_bauen.py -- assets/objekte/einrichtung/vitrine_modell.glb
+Lange Vitrine: dieselbe Zeile mit dem Ziel vitrine_lang_modell.glb und der Korpuslänge 4.92 dahinter.
 """
 import sys
 import bpy
 
-ziel = sys.argv[sys.argv.index("--") + 1]
-L, D = 1.0, 0.6
+argumente = sys.argv[sys.argv.index("--") + 1:]
+ziel = argumente[0]
+L, D = float(argumente[1]) if len(argumente) > 1 else 1.0, 0.6
+FELDER = max(1, round(L))  # je Meter Länge ein Glasfeld mit eigenen Pfosten und Füßen
 FUSS_H, SOCKEL_H = 0.12, 0.14
 KORPUS_Z0 = FUSS_H + SOCKEL_H
 KORPUS_H = 0.55
@@ -47,10 +50,10 @@ def kasten(name, x, y, z, sx, sy, sz, m):
 
 # Sockel und Füße
 kasten("Sockel", 0, 0, FUSS_H, L + 0.08, D + 0.08, SOCKEL_H, holz)
-for sx in (-1, 1):
+for i in range(FELDER + 1):
     for sy in (-1, 1):
         bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.04, radius2=0.025, depth=FUSS_H,
-                                        location=(sx * (L / 2 - 0.05), sy * (D / 2 - 0.05), FUSS_H / 2))
+                                        location=(-L / 2 + 0.05 + i * (L - 0.1) / FELDER, sy * (D / 2 - 0.05), FUSS_H / 2))
         fuss = bpy.context.active_object
         fuss.name = "Fuss"
         fuss.rotation_euler = (0, 0, 0.785398)
@@ -61,10 +64,10 @@ kasten("Frontfeld", 0, -(D / 2 + 0.04) - 0.002, FUSS_H + 0.025, L * 0.8, 0.004, 
 # Holzboden im Inneren
 kasten("Innenboden", 0, 0, KORPUS_Z0, L - 2 * POST, D - 2 * POST, 0.02, holz)
 
-# Eckpfosten
-for sx in (-1, 1):
+# Eckpfosten und, bei langen Vitrinen, die Pfosten zwischen den Glasfeldern
+for i in range(FELDER + 1):
     for sy in (-1, 1):
-        kasten("Pfosten", sx * (L / 2 - POST / 2), sy * (D / 2 - POST / 2), KORPUS_Z0, POST, POST, KORPUS_H, holz)
+        kasten("Pfosten", -L / 2 + POST / 2 + i * (L - POST) / FELDER, sy * (D / 2 - POST / 2), KORPUS_Z0, POST, POST, KORPUS_H, holz)
 
 # Glasseiten (Front, Rück, links, rechts)
 kasten("Glas_Sued", 0, -D / 2 + POST / 2, KORPUS_Z0, L - 2 * POST, GLAS, KORPUS_H, glas)
@@ -126,7 +129,8 @@ nt.links.new(rampe.outputs["Color"], bsdf.inputs["Base Color"])
 nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 holz_obj.data.materials.append(wood)
 
-bild = bpy.data.images.new("Holz_Farbe", 1024, 1024)
+kante = 1024 if FELDER == 1 else 2048
+bild = bpy.data.images.new("Holz_Farbe", kante, kante)
 knoten = nt.nodes.new("ShaderNodeTexImage")
 knoten.image = bild
 nt.nodes.active = knoten

@@ -277,9 +277,7 @@ static var VITRINE_MODELL: Dictionary = BILDER_DATEN.bilder.VITRINE_MODELL
 ## Stehende Treppenbilder: Erdgeschoss (steigt) und Obergeschoss (Abgang nach unten).
 # Lange Vitrine: fünf Felder, eine Fläche ohne Trennwände. Die Bilder sind mit PX_PRO_M skaliert, nicht auf Felder.
 const VITRINE_LANG_LAENGE := 5
-const VITRINE_LANG_PX_PRO_M := 1024.0 / 5.6
-static var VITRINE_LANG_KORPUS_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_LANG_KORPUS_BILD
-static var VITRINE_LANG_DECKEL_BILD: Dictionary = BILDER_DATEN.bilder.VITRINE_LANG_DECKEL_BILD
+static var VITRINE_LANG_MODELL: Dictionary = BILDER_DATEN.bilder.VITRINE_LANG_MODELL
 # Treppe als Geometrie: Steigung je Stufe und Trittlänge in m, Höhe des Geländers über der Stufe
 const TREPPE_STUFENHOEHE := 0.2
 ## Das Läuferbild zeigt zwei Stufen, es wiederholt sich entlang der Treppe.
