@@ -33,7 +33,9 @@ static func text_zeigen(maxw: float, breite: float, hat_symbol: bool) -> bool:
 static func schrift_fuer(basis: int, skala: float) -> int:
 	return maxi(basis, ceili(MIN_PX / maxf(skala, 0.01)))
 const RULER_H := 20.0
-const MS_H := 18.0  # Zeile der Meilensteine über den Personenzeilen
+const MS_H := 18.0  # eine Zeile der Meilensteine über den Personenzeilen
+const MS_D := 5.0  # halbe Größe der Raute eines Meilensteins
+const MS_LUFT := 8.0  # Mindestabstand zwischen zwei Beschriftungen in derselben Zeile
 const PAD := 8.0
 const COL := {
 	"MOVE": Color(0.96, 0.78, 0.38),
@@ -76,8 +78,12 @@ func set_data(p_segments: Dictionary, p_labels: Dictionary, p_crew: Array, p_max
 	crew = p_crew
 	max_time = maxf(p_max, 60.0)
 	alarm_time = p_alarm
-	custom_minimum_size = Vector2(560, _top() + ROW_H * maxi(crew.size(), 4) + PAD + LEGENDE_H)  # Platz für mindestens 4 Personen
+	_mindesthoehe()
 	queue_redraw()
+
+
+func _mindesthoehe() -> void:
+	custom_minimum_size = Vector2(560, _top() + ROW_H * maxi(crew.size(), 4) + PAD + LEGENDE_H)  # Platz für mindestens 4 Personen
 
 
 
@@ -86,32 +92,73 @@ func _rh() -> float:
 	return clampf((size.y - _top() - PAD - LEGENDE_H) / float(maxi(crew.size(), 4)), ROW_H, 44.0)
 
 
-## Oberkante der Personenzeilen: unter Zeitskala und Meilenstein-Zeile.
+## Oberkante der Personenzeilen: unter Zeitskala und Meilenstein-Zeilen.
 func _top() -> float:
-	return RULER_H + MS_H
+	return RULER_H + MS_H * _ms_reihen
 
 
-## Meilensteine: Liste aus {t, text, color}. Sie stehen in einer eigenen Zeile über den Personen.
+## Meilensteine: Liste aus {t, text, color}. Sie stehen über den Personen; überlappende Beschriftungen rücken in weitere Zeilen.
 var milestones: Array = []
+var _ms_reihen := 1
 
 func set_milestones(p_milestones: Array) -> void:
 	milestones = p_milestones
 	queue_redraw()
 
 
-func _draw_milestones() -> void:
+## Zeile je Bereich (x = Anfang, y = Ende, nach Anfang sortiert): die erste Zeile, in der er nichts überdeckt.
+static func ms_zeilen(bereiche: Array) -> Array:
+	var enden: Array = []
+	var zeilen: Array = []
+	for b in bereiche:
+		var z := 0
+		while z < enden.size() and b.x < enden[z] + MS_LUFT:
+			z += 1
+		if z == enden.size():
+			enden.append(b.y)
+		else:
+			enden[z] = b.y
+		zeilen.append(z)
+	return zeilen
+
+
+## Lage jedes Meilensteins: Raute (x), Textanfang (px), belegter Bereich und Zeile.
+func _ms_lage() -> Array:
 	var font := ThemeDB.fallback_font
-	var mitte := RULER_H + MS_H * 0.5
+	var lage: Array = []
 	for m in milestones:
 		var x := _x(float(m.t))
-		var d := 5.0
-		draw_colored_polygon(PackedVector2Array([Vector2(x, mitte - d), Vector2(x + d, mitte), Vector2(x, mitte + d), Vector2(x - d, mitte)]), m.color)
 		var txt := "%s %s" % [Sim.clock(float(m.t)), m.text]
 		var breite := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x
 		# Am rechten Rand schreibt die Beschriftung nach links, damit sie nicht aus dem Bild läuft
-		var links := x + 8 + breite > size.x
-		var px := x - 8 - breite if links else x + 8
-		draw_string(font, Vector2(px, mitte + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), m.color)
+		var px := x - 8 - breite if x + 8 + breite > size.x else x + 8
+		var bereich := Vector2(minf(x - MS_D, px), maxf(x + MS_D, px + breite))
+		lage.append({"x": x, "px": px, "text": txt, "color": m.color, "bereich": bereich})
+	lage.sort_custom(func(p, q): return p.bereich.x < q.bereich.x)
+	var zeilen := ms_zeilen(lage.map(func(e): return e.bereich))
+	for i in lage.size():
+		lage[i]["zeile"] = zeilen[i]
+	return lage
+
+
+func _draw_milestones(lage: Array) -> void:
+	var font := ThemeDB.fallback_font
+	for m in lage:
+		var mitte := RULER_H + MS_H * (float(m.zeile) + 0.5)
+		var x: float = m.x
+		draw_rect(Rect2(m.bereich.x - 2, mitte - MS_H * 0.5 + 1, m.bereich.y - m.bereich.x + 4, MS_H - 2), Color(0.05, 0.08, 0.14, 0.92))
+		draw_colored_polygon(PackedVector2Array([Vector2(x, mitte - MS_D), Vector2(x + MS_D, mitte), Vector2(x, mitte + MS_D), Vector2(x - MS_D, mitte)]), m.color)
+		draw_string(font, Vector2(m.px, mitte + 4), m.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), m.color)
+
+
+## Zahl der Meilenstein-Zeilen übernehmen; die Mindesthöhe folgt nach dem Zeichnen.
+func _ms_reihen_setzen(lage: Array) -> void:
+	var reihen := 1
+	for m in lage:
+		reihen = maxi(reihen, int(m.zeile) + 1)
+	if reihen != _ms_reihen:
+		_ms_reihen = reihen
+		_mindesthoehe.call_deferred()
 
 
 func set_playhead(t: float) -> void:
@@ -162,14 +209,16 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
+	var lage := _ms_lage()
+	_ms_reihen_setzen(lage)
 	var top := _top()
 	var bottom := top + _rh() * maxi(crew.size(), 1)
 	_draw_spur(top, bottom)
 	_draw_zeitlineal(top, bottom, font)
-	_draw_milestones()
 	_draw_zeilen(top, font)
 	_draw_alarmmarke(top, bottom, font)
 	_draw_abspielmarke(bottom, font)
+	_draw_milestones(lage)  # nach der Abspielmarke, damit die Linie keine Beschriftung durchstreicht
 	_draw_legende(bottom, font)
 
 # Hintergrund der Spur, dahinter die Polizei-Phase nach dem Alarm (schraffiert)
@@ -191,10 +240,10 @@ func _draw_zeitlineal(top: float, bottom: float, font: Font) -> void:
 		var x2 := _x(t)
 		var major := int(t) % 120 == 0
 		var h := 8.0 if major else 4.0
-		draw_line(Vector2(x2, top - h), Vector2(x2, top), Color(0.6, 0.66, 0.78, 0.8 if major else 0.4), 1.0)
+		draw_line(Vector2(x2, RULER_H - h), Vector2(x2, RULER_H), Color(0.6, 0.66, 0.78, 0.8 if major else 0.4), 1.0)
 		if major:
 			draw_line(Vector2(x2, top), Vector2(x2, bottom), Color(1, 1, 1, 0.06), 1.0)
-			draw_string(font, Vector2(x2 + 3, top - 9), Sim.clock(t), HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), Color(0.7, 0.75, 0.84))
+			draw_string(font, Vector2(x2 + 3, RULER_H - 9), Sim.clock(t), HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), Color(0.7, 0.75, 0.84))
 		t += 30.0
 
 # Eine Zeile je Person: Name, Farbpunkt und die Schritte als Balken

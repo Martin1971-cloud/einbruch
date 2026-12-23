@@ -1,5 +1,5 @@
 extends SceneTree
-## Prüft die Symbole der Zeitleiste: jede Aktionsart mit Farbe hat ein Symbol, unbekannte Arten keins.
+## Prüft Symbole, Schrift und Meilenstein-Zeilen der Zeitleiste: jede Aktionsart mit Farbe hat ein Symbol, unbekannte Arten keins.
 ## Aufruf: godot --headless --path . --script res://tests/test_gantt_symbole.gd
 var _fails := 0
 
@@ -27,5 +27,8 @@ func _init() -> void:
 	_check(not Gantt.text_zeigen(40.0, 80.0, true), "Zu langer Text verschwindet, wenn ein Symbol da ist")
 	_check(Gantt.text_zeigen(40.0, 80.0, false), "Ohne Symbol wird der Text gekürzt gezeigt")
 	_check(not Gantt.text_zeigen(20.0, 10.0, false), "Zu schmaler Balken zeigt keinen Text")
+	_check(Gantt.ms_zeilen([Vector2(0, 100), Vector2(20, 150), Vector2(200, 260)]) == [0, 1, 0], "Überlappende Meilensteine stehen in getrennten Zeilen")
+	_check(Gantt.ms_zeilen([Vector2(0, 100), Vector2(104, 150)]) == [0, 1], "Zu knapper Abstand rückt in die nächste Zeile")
+	_check(Gantt.ms_zeilen([]) == [], "Ohne Meilensteine keine Zeilen")
 	print("Ergebnis: %s" % ("ok" if _fails == 0 else "%d Fehler" % _fails))
 	quit(1 if _fails > 0 else 0)
