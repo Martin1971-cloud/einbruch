@@ -212,6 +212,7 @@ func _build_world() -> void:
 	_build_extras()
 	_baue_beute(fine_on)
 	_baue_etagen()
+	_baue_bodenschatten()
 	_baue_figuren()
 	_baue_fluchtwagen()
 
@@ -759,6 +760,7 @@ func _baue_theke(r: Array, feld: Rect2) -> void:
 		_moebel_darstellen(_typ_fuer_code("H"), r)
 	else:
 		theke.layers = 1
+		add_child(_schatten(p + Vector3(0, BODEN_OBEN, 0), Vector2(sz.x, sz.z)))
 		_theke_deckflaeche(p, sz)
 		_theke_front(p, sz)
 
@@ -821,6 +823,7 @@ func _baue_vitrine_aus(daten: Dictionary, p: Vector3, entlang_x: bool) -> Node:
 	var modell := _lade_modell(daten.pfad)
 	_verglasen(modell)
 	halter.add_child(modell)
+	_modell_schatten(modell, halter.transform)
 	return modell.find_child("Glasdeckel", true, false)
 
 
@@ -859,6 +862,7 @@ func _baue_tresor(r: Array, feld: Rect2) -> void:
 	# Das Korpusbild zeigt die geschlossene Tresortür schon. Eine zweite Tür darüber würde doppelt gezeichnet.
 	var anc_s := _feld_anker(r)
 	_safe_korpus[anc_s] = _objekt_bild(GameData.SAFE_KORPUS_BILD, p, sz.x)
+	_safe_korpus[anc_s].set_meta("mit_schatten", true)
 	var innen := _objekt_bild(GameData.SAFE_OFFEN_BILD, p, sz.x)
 	innen.visible = false
 	_safe_innen[anc_s] = innen
@@ -982,7 +986,13 @@ func _moebel_modell(typ: String, r: Array, blick: String) -> float:
 	var gestellt := Transform3D(basis, Vector3.ZERO) * box
 	var mitte := gestellt.get_center()
 	modell.transform = Transform3D(basis, Vector3(grund.get_center().x - mitte.x, -gestellt.position.y, grund.get_center().z - mitte.z))
+	_modell_schatten(modell, Transform3D.IDENTITY)
 	return gestellt.size.y
+
+## Schatten eines stehenden 3D-Modells aus seiner Standfläche. halter: Lage des Elternknotens.
+func _modell_schatten(modell: Node3D, halter: Transform3D) -> void:
+	var box := halter * modell.transform * _modell_box(modell)
+	add_child(_schatten(Vector3(box.get_center().x, BODEN_OBEN, box.get_center().z), Vector2(box.size.x, box.size.z)))
 
 ## Drehwinkel um die Hochachse, der eine Blickrichtung (sued, nord, ost, west) auf die Modellvorderseite legt.
 static func _blick_winkel(blick: String) -> float:
@@ -1003,7 +1013,54 @@ func _modell_box(modell: Node3D) -> AABB:
 func _moebel_sprite(typ: String, blick: String, p: Vector3) -> void:
 	var pfad: String = GameData.MOEBEL_BILD[typ][blick]
 	var tex: Texture2D = load(pfad)
-	_objekt_bild(pfad, p, float(tex.get_width()) / GameData.MOEBEL_PX_PRO_M)
+	_objekt_bild(pfad, p, float(tex.get_width()) / GameData.MOEBEL_PX_PRO_M).set_meta("mit_schatten", true)
+
+## Schatten unter den Möbelbildern: ihr Stand hängt von Kamera und Stockwerk ab, darum erst nach den Etagen.
+func _baue_bodenschatten() -> void:
+	for sp in get_children().filter(func(n): return n.has_meta("mit_schatten")):
+		_bodenschatten(sp)
+
+## Viele Bilder haben durchsichtige Ränder und hängen darum im Raum über dem Boden. Der Schatten liegt dort, wo aus
+## Sicht der Spielkamera dieses Stockwerks die sichtbare Unterkante auf den Boden fällt.
+func _bodenschatten(sp: Sprite3D) -> void:
+	var sichtbar := _deckendes_rechteck(sp.texture)
+	var etage: int = _etagen_versatz.get(sp, 0)
+	var kamera := _cam_home.origin
+	if etage > 0:
+		var reihen: Array = cfg.target.floors[etage].rows
+		var mitte_z := (float(reihen[0]) + float(reihen[1])) * 0.5 - (float(reihen[0]) - float(cfg.target.floors[0].rows[0]))
+		kamera = _cam_pose(Vector3(_cam_mid.x, etage * LEVEL_H, mitte_z), _cam_dist).origin
+	var px := sp.pixel_size
+	var quer := (float(sichtbar.get_center().x) - float(sp.texture.get_width()) * 0.5) * px
+	var unter := (float(sichtbar.end.y) - float(sp.texture.get_height()) * 0.5) * px
+	var kante := sp.position + _cam_home.basis.x * quer - _cam_home.basis.y * unter
+	var boden := etage * LEVEL_H + BODEN_OBEN
+	var strecke := (kamera.y - boden) / (kamera.y - kante.y)
+	var breite := float(sichtbar.size.x) * px * strecke
+	var tiefe := minf(float(sichtbar.size.x), float(sichtbar.size.y)) * px * strecke * GameData.SCHATTEN_BILD_TIEFE
+	var fuss := kamera + (kante - kamera) * strecke
+	var mi := _schatten(Vector3(fuss.x, etage * LEVEL_H + BODEN_OBEN, fuss.z - tiefe * 0.3), Vector2(breite, tiefe))
+	add_child(mi)
+	_static_floor[mi] = _static_floor.get(sp, -1)
+	if etage > 0:
+		_etagen_versatz[mi] = etage
+
+## Rechteck der deckenden Bildpunkte. Image.get_used_rect zählt auch fast unsichtbare Reste mit, das verschöbe den Schatten.
+func _deckendes_rechteck(textur: Texture2D) -> Rect2i:
+	var bild := textur.get_image().duplicate() as Image
+	if bild.is_compressed():
+		bild.decompress()
+	bild.convert(Image.FORMAT_RGBA8)
+	var daten := bild.get_data()
+	var breite := bild.get_width()
+	var von := Vector2i(breite, bild.get_height())
+	var bis := Vector2i.ZERO
+	for i in range(3, daten.size(), 4):
+		if daten[i] > 127:
+			var punkt := Vector2i((i / 4) % breite, (i / 4) / breite)
+			von = von.min(punkt)
+			bis = bis.max(punkt + Vector2i.ONE)
+	return Rect2i(von, bis - von)
 
 ## Id der Beute, die auf dieser Fläche liegt und ein eigenes Möbelbild hat (Zieldaten "bild_unter"); leer, wenn keine.
 func _bild_unter_beute(r: Array) -> String:
@@ -1070,11 +1127,10 @@ func _kollisionskasten(size: Vector3, pos: Vector3, col := Color(0.93, 0.9, 0.86
 	return mi
 
 ## Standard-Fuß: die Oberkante der Bodenplatte (0,1 m), sonst steht das Bild im Boden.
-const BODEN_OBEN := 0.1
 
 ## Objekt als aufrecht stehendes Bild (wie das Fahrzeug): Breite in Metern, Fuß auf der Höhe fuss.
 ## Einrichtungsbild mit echter Höhe in Metern. Die Breite folgt aus dem Bild, damit nichts gestreckt wird.
-## Lampen je Eintrag der Zieldaten "lichter": warmes Licht mit Schatten. Jede Lampe gehört zu ihrer Etage,
+## Lampen je Eintrag der Zieldaten "lichter": warmes Licht ohne Schattenwurf (siehe SCHATTEN_VERSATZ). Jede Lampe gehört zu ihrer Etage,
 ## sonst leuchtete das ausgeblendete Obergeschoss ins Erdgeschoss.
 func _build_lichter(liste: Array) -> void:
 	for l in liste:
@@ -1083,7 +1139,7 @@ func _build_lichter(liste: Array) -> void:
 		lampe.light_energy = float(l.energie)
 		lampe.omni_range = float(l.reichweite)
 		lampe.omni_attenuation = 1.1
-		lampe.shadow_enabled = true
+		lampe.shadow_enabled = false
 		lampe.position = Vector3(float(l.feld[0]) + 0.5, float(l.hoehe), float(l.feld[1]) + 0.5)
 		_static_floor[lampe] = _floor_idx_z(lampe.position.z) if cfg.target.has("floors") else -1
 		_in_etage_heben(lampe)

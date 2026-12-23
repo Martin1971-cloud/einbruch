@@ -310,6 +310,14 @@ static var OBJEKT_HOEHE: Dictionary = BILDER_DATEN.hoehen
 ## Möbel und Deko in vier Blickrichtungen (Sitz, Vorderseite und Front zeigen dorthin), gerendert im Stil der Vitrine A.
 ## Alle Bilder haben denselben Maßstab (MOEBEL_PX_PRO_M Pixel je Meter), die Breite folgt aus dem Bild.
 const MOEBEL_PX_PRO_M := 512.0 / 3.4
+## Eine Schattenregel für alle Objekte und Figuren: derselbe weiche Fleck, um denselben Versatz (x, z in m) aus der
+## Standfläche geschoben, als käme das Licht von links hinten. GROESSE ist der Anteil der Standfläche.
+const SCHATTEN_VERSATZ := Vector2(0.07, 0.04)
+const SCHATTEN_GROESSE := 1.15
+const SCHATTEN_DECKUNG := 0.68
+## Standfläche einer Figur und Tiefe eines Möbelbildes (Anteil seiner kürzeren Seite).
+const SCHATTEN_FIGUR := Vector2(0.55, 0.32)
+const SCHATTEN_BILD_TIEFE := 0.7
 # Anteil der Bildhöhe, auf dem die Tischplatte im Möbelbild liegt (von unten): dort liegt Beute, die auf dem Möbel steht
 const MOEBEL_PLATTE_ANTEIL := 0.65
 ## Grundriss-Code eines Möbelstücks ohne Beute und sein Typ im Bildschlüssel MOEBEL_BILD.
