@@ -597,7 +597,6 @@ func _on_confirm() -> void:
 	if Game.money < _cost():
 		_warnen("org.msg_geld")
 		return
-	Game.money -= _cost()
 	var best: String = drivers[0]
 	for id in drivers:
 		if int(_crew_by_id(id).skills.get("FAHREN", 0)) > int(_crew_by_id(best).skills.get("FAHREN", 0)):

@@ -121,6 +121,9 @@ func go(screen: String, args: Dictionary = {}) -> void:
 		Game.check_pleite()
 		if Game.game_over:
 			screen = "gameover"
+	if screen == "execution" and not Game.bezahle_einsatz():
+		UI.hinweis(current, Texte.t("hint.achtung"), Game.geldhinweis(Game.einsatzkosten()))
+		return
 	# Stand sichern, wenn man in der Stadt ankommt (zwischen den Einbrüchen)
 	if screen == "town":
 		Game.save_game()

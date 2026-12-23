@@ -336,7 +336,7 @@ func sell_car(cid: String) -> void:
 	if cid == "limo" or not Game.cars_owned.has(cid):
 		return
 	var c: Dictionary = GameData.CARS[cid]
-	var erloes := int(c.price) / 2
+	var erloes := Game.rueckkaufwert(cid)
 	Game.cars_owned.erase(cid)
 	Game.money += erloes
 	if Game.car_id == cid:
