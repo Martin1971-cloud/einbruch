@@ -1,7 +1,7 @@
 class_name Gantt
 extends Control
 ## Zeitleiste des Einbruchs: je Person eine Zeile mit abgerundeten Balken. Die Namensspalte ist zugleich die Teamliste,
-## der Pfeil davor klappt die Schritte der Person als Liste auf.
+## ein Klick auf den Namen wählt die Person (ihre Schritte stehen dann neben dem Grundriss).
 ## Zeigt Abspielmarke, Alarmzeitpunkt und die Polizei-Phase. Klick setzt die Zeit.
 
 signal seek(t: float)
@@ -41,8 +41,7 @@ const MS_H := 18.0  # eine Zeile der Meilensteine über den Personenzeilen
 const MS_D := 5.0  # halbe Größe der Raute eines Meilensteins
 const MS_LUFT := 8.0  # Mindestabstand zwischen zwei Beschriftungen in derselben Zeile
 const PAD := 8.0
-const ZEILE_H := 19.0  # eine Zeile der aufgeklappten Schrittliste
-const KLAPP_W := 20.0  # Klickfläche des Pfeils vor dem Namen
+const KLICK_PX := 12.0  # so breit ist auch der kürzeste Balken für die Maus
 const STATUS_W_BASE := 130.0  # rechte Spalte: im Auto ab wann
 const COL := {
 	"MOVE": Color(0.96, 0.78, 0.38),
@@ -72,8 +71,6 @@ var max_time := 900.0
 var alarm_time := -1.0
 var playhead := 0.0
 var gewaehlt := ""             # gewählte Person: ihre Zeile ist in der Personenfarbe hinterlegt
-var offen := {}                # crew id -> Schrittliste ist aufgeklappt
-var listen: Dictionary = {}    # crew id -> Array of {i, text, fehler}
 var status: Dictionary = {}    # crew id -> {text, color}
 var person_tip := Callable()   # Tooltip am Namen: (crew id) -> String
 
@@ -94,43 +91,22 @@ func set_data(p_segments: Dictionary, p_labels: Dictionary, p_crew: Array, p_max
 	queue_redraw()
 
 
-func set_personen(p_listen: Dictionary, p_status: Dictionary) -> void:
-	listen = p_listen
+func set_status(p_status: Dictionary) -> void:
 	status = p_status
-	_mindesthoehe()
-	queue_redraw()
-
-
-func klappe(crew_id: String) -> void:
-	offen[crew_id] = not offen.get(crew_id, false)
-	_mindesthoehe()
 	queue_redraw()
 
 
 func _mindesthoehe() -> void:
-	custom_minimum_size = Vector2(560, _top() + ROW_H * maxi(crew.size(), 4) + _listen_h(crew.size()) + PAD + LEGENDE_H)  # Platz für mindestens 4 Personen
-
+	custom_minimum_size = Vector2(560, _top() + ROW_H * maxi(crew.size(), 4) + PAD + LEGENDE_H)  # Platz für mindestens 4 Personen
 
 
 ## Zeilenhöhe: füllt die verfügbare Höhe, mindestens ROW_H (Platz für 4 Personen ist immer da).
 func _rh() -> float:
-	return clampf((size.y - _top() - PAD - LEGENDE_H - _listen_h(crew.size())) / float(maxi(crew.size(), 4)), ROW_H, 44.0)
-
-
-## Höhe der aufgeklappten Liste unter einer Zeile (0, wenn zugeklappt).
-func _liste_h(crew_id: String) -> float:
-	return ZEILE_H * maxi(listen.get(crew_id, []).size(), 1) + 6.0 if offen.get(crew_id, false) else 0.0
-
-
-func _listen_h(bis: int) -> float:
-	var h := 0.0
-	for i in range(mini(bis, crew.size())):
-		h += _liste_h(crew[i].id)
-	return h
+	return clampf((size.y - _top() - PAD - LEGENDE_H) / float(maxi(crew.size(), 4)), ROW_H, 44.0)
 
 
 func _row_y(i: int) -> float:
-	return _top() + i * _rh() + _listen_h(i)
+	return _top() + i * _rh()
 
 
 ## Oberkante der Personenzeilen: unter Zeitskala und Meilenstein-Zeilen.
@@ -219,7 +195,7 @@ func _x(t: float) -> float:
 	return _label_w() + clampf(t / max_time, 0.0, 1.0) * _track_w()
 
 
-## Zeile samt aufgeklappter Liste, in der der Punkt liegt (-1: keine).
+## Zeile, in der der Punkt liegt (-1: keine).
 func _row_at(p: Vector2) -> int:
 	for i in range(crew.size()):
 		if p.y >= _row_y(i) and p.y < _row_y(i + 1):
@@ -227,24 +203,32 @@ func _row_at(p: Vector2) -> int:
 	return -1
 
 
-## Schritt an diesem Punkt: ein Balken oder eine Zeile der Liste (-1: keiner).
-func _schritt_bei(p: Vector2) -> int:
+## Alle Schritte unter der Maus, der nächstliegende zuerst. Kurze Balken sind dafür mindestens KLICK_PX breit.
+func _schritte_bei(p: Vector2) -> Array:
 	var i := _row_at(p)
-	if i < 0:
+	if i < 0 or p.x < _label_w():
+		return []
+	var treffer: Array = []
+	for sg in segments.get(crew[i].id, []):
+		var x1 := _x(float(sg.start))
+		var x2 := maxf(_x(float(sg.end)), x1 + 3.0)
+		var zugabe := maxf(KLICK_PX - (x2 - x1), 0.0) * 0.5
+		if p.x >= x1 - zugabe and p.x <= x2 + zugabe:
+			treffer.append({"abstand": absf(p.x - (x1 + x2) * 0.5), "schritt": sg})
+	treffer.sort_custom(func(a, b): return a.abstand < b.abstand)
+	return treffer.map(func(t): return t.schritt)
+
+
+## Schritt für einen Klick (-1: keiner). Liegen mehrere übereinander, wählt der nächste Klick den folgenden.
+func _schritt_bei(p: Vector2) -> int:
+	var alle := _schritte_bei(p)
+	if alle.is_empty():
 		return -1
-	var id: String = crew[i].id
-	var tief := p.y - _row_y(i) - _rh()
-	if tief >= 0.0:
-		var liste: Array = listen.get(id, [])
-		var nr := int(tief / ZEILE_H)
-		return int(liste[nr].i) if nr < liste.size() else -1
-	if p.x < _label_w():
-		return -1
-	var t := (p.x - _label_w()) / _track_w() * max_time
-	for sg in segments.get(id, []):
-		if t >= float(sg.start) and t <= float(sg.end):
-			return int(sg.i)
-	return -1
+	var i := _row_at(p)
+	for n in alle.size():
+		if crew[i].id == hervor.get("id", "") and int(alle[n].i) == int(hervor.get("i", -1)):
+			return int(alle[(n + 1) % alle.size()].i)
+	return int(alle[0].i)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -255,11 +239,8 @@ func _gui_input(event: InputEvent) -> void:
 	if schritt >= 0:
 		bar_clicked.emit(crew[i].id, schritt)
 	elif event.position.x < _label_w():
-		if i >= 0 and event.position.y < _row_y(i) + _rh():
-			if event.position.x < KLAPP_W:
-				klappe(crew[i].id)
-			else:
-				person_clicked.emit(crew[i].id)
+		if i >= 0:
+			person_clicked.emit(crew[i].id)
 	else:
 		seek.emit(clampf((event.position.x - _label_w()) / _track_w() * max_time, 0.0, max_time))
 
@@ -285,7 +266,6 @@ func _draw() -> void:
 	_draw_zeilen(top, font)
 	_draw_alarmmarke(top, bottom, font)
 	_draw_abspielmarke(bottom, font)
-	_draw_listen(font)  # nach den Marken, damit keine Linie durch den Text läuft
 	_draw_milestones(lage)  # nach der Abspielmarke, damit die Linie keine Beschriftung durchstreicht
 	_draw_legende(bottom, font)
 
@@ -372,7 +352,7 @@ func _draw_schritt(s: Dictionary, c: Dictionary, y: float, labs: Array, font: Fo
 			txt = txt.substr(0, txt.length() - 2) + "…"
 		draw_string(font, Vector2(x1 + 6.0 + sym_w, y + _rh() * 0.5 + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, _schrift(), dunkel)
 
-# Zeilenkopf: Aufklapp-Pfeil, Farbpunkt, Name; rechts, ob die Person im Auto ankommt
+# Zeilenkopf: Farbpunkt, Name; rechts, ob die Person im Auto ankommt
 func _draw_name(c: Dictionary, y: float, font: Font) -> void:
 	var mitte := y + _rh() * 0.5
 	if c.id == gewaehlt:
@@ -380,29 +360,12 @@ func _draw_name(c: Dictionary, y: float, font: Font) -> void:
 		draw_rect(Rect2(0, y + 1, _label_w() - 2, _rh() - 2), c.color, false, 1.5)
 	if y > _top():
 		draw_line(Vector2(0, y), Vector2(size.x, y), Color(1, 1, 1, 0.05), 1.0)
-	var pfeil := [Vector2(6, -3), Vector2(14, -3), Vector2(10, 4)] if offen.get(c.id, false) else [Vector2(7, -5), Vector2(14, 0), Vector2(7, 5)]
-	draw_colored_polygon(PackedVector2Array(pfeil.map(func(p): return p + Vector2(0, mitte))), Color(0.89, 0.71, 0.35))
-	draw_circle(Vector2(28, mitte), 6.0, c.color)
-	draw_circle(Vector2(28, mitte), 6.0, Color(0, 0, 0, 0.3), false, 1.5)
-	draw_string(font, Vector2(40, mitte + 4), c.name, HORIZONTAL_ALIGNMENT_LEFT, _label_w() - 44, _schrift() + 1, Color(0.94, 0.92, 0.88))
+	draw_circle(Vector2(14, mitte), 6.0, c.color)
+	draw_circle(Vector2(14, mitte), 6.0, Color(0, 0, 0, 0.3), false, 1.5)
+	draw_string(font, Vector2(26, mitte + 4), c.name, HORIZONTAL_ALIGNMENT_LEFT, _label_w() - 30, _schrift() + 1, Color(0.94, 0.92, 0.88))
 	var st: Dictionary = status.get(c.id, {})
 	if not st.is_empty():
 		draw_string(font, Vector2(size.x - _status_w(), mitte + 4), st.text, HORIZONTAL_ALIGNMENT_LEFT, _status_w(), _schrift(), st.color)
-
-# Die aufgeklappten Schritte einer Person, eine Zeile je Schritt
-func _draw_listen(font: Font) -> void:
-	for i in range(crew.size()):
-		var id: String = crew[i].id
-		if not offen.get(id, false):
-			continue
-		var y := _row_y(i) + _rh()
-		draw_rect(Rect2(KLAPP_W, y, size.x - KLAPP_W - PAD, _liste_h(id) - 3.0), Color(0.08, 0.11, 0.18, 0.98))
-		var liste: Array = listen.get(id, [])
-		if liste.is_empty():
-			draw_string(font, Vector2(40, y + 15), Texte.t("plan.keine_aktionen"), HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift() + 1, Color(0.6, 0.62, 0.68))
-		for nr in liste.size():
-			var farbe := Color(1.0, 0.55, 0.5) if liste[nr].fehler else Color(0.9, 0.92, 0.96)
-			draw_string(font, Vector2(40, y + ZEILE_H * nr + 15), liste[nr].text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 40 - PAD, _schrift() + 1, farbe)
 
 ## Legende unter der Zeitleiste: nur die Symbole, die im Plan vorkommen, in fester Reihenfolge
 func _draw_legende(bottom: float, font: Font) -> void:
@@ -530,14 +493,14 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var c: Dictionary = crew[i]
 	if at_position.x < _label_w():
 		return person_tip.call(c.id) if person_tip.is_valid() else ""
-	var t := (at_position.x - _label_w()) / _track_w() * max_time
 	var labs: Array = labels_voll.get(c.id, labels.get(c.id, []))
-	for s in segments.get(c.id, []):
-		if t >= float(s.start) and t <= float(s.end):
-			var lab: String = labs[int(s.i)] if int(s.i) < labs.size() else String(s.t)
-			var db := float(s.get("loud", 0.0))
-			var extra := "\n" + Texte.t("gantt.laerm") % int(db) if db > LOUD_STD + 0.5 else ""
-			var ergebnis := "\n→ %s" % s.msg if str(s.get("msg", "")) != "" else ""
-			var fehler := "\n✗ %s" % s.fail if str(s.get("fail", "")) != "" else ""
-			return "%s: %s\n%s – %s%s%s%s" % [c.name, lab, Sim.clock(float(s.start)), Sim.clock(float(s.end)), extra, ergebnis, fehler]
-	return ""
+	return "\n\n".join(_schritte_bei(at_position).map(func(sg): return _schritt_tip(c.name, sg, labs)))
+
+
+func _schritt_tip(wer: String, s: Dictionary, labs: Array) -> String:
+	var lab: String = labs[int(s.i)] if int(s.i) < labs.size() else String(s.t)
+	var db := float(s.get("loud", 0.0))
+	var extra := "\n" + Texte.t("gantt.laerm") % int(db) if db > LOUD_STD + 0.5 else ""
+	var ergebnis := "\n→ %s" % s.msg if str(s.get("msg", "")) != "" else ""
+	var fehler := "\n✗ %s" % s.fail if str(s.get("fail", "")) != "" else ""
+	return "%s: %s\n%s – %s%s%s%s" % [wer, lab, Sim.clock(float(s.start)), Sim.clock(float(s.end)), extra, ergebnis, fehler]

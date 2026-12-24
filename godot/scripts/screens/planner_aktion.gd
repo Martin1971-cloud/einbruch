@@ -8,7 +8,6 @@ func _on_floor(fl: Dictionary) -> void:
 	_grid.view_floor = _floor_list().find(fl)
 	_grid.queue_redraw()
 	_grid.focus_on(Vector2(10, (float(rows[0]) + float(rows[1])) * 0.5), 1.0, true)  # ganze Etage sichtbar, dann selbst vergrößern
-	_melde(Texte.t("plan.etage_angezeigt") % Texte.t(str(fl.name)))
 
 ## Alle Etagen übereinander zeigen (ohne Verdeckung), Ansicht auf das ganze Gebäude.
 func _on_alle_etagen() -> void:
@@ -28,6 +27,7 @@ func _set_text_size(v: int) -> void:
 	if _gantt != null:
 		_gantt.text_size = _text_size - 2  # Zeitleiste etwas kleiner als die Textfelder
 		_gantt.queue_redraw()
+		_zeige_liste()
 	# Knöpfe der Zeitleiste folgen dem Regler
 	if _timeline_col != null:
 		_shrink_text(_timeline_col, _text_size)
@@ -130,10 +130,14 @@ func _baue_kanban(schritte: Array) -> void:
 ## Klick auf einen Balken: den Schritt auswählen und seine Details zeigen (Bearbeiten über die Detailzeile).
 func _select_step(crew_id: String, idx: int) -> void:
 	_sel = {"id": crew_id, "i": idx}
+	if _active != crew_id:  # die Liste daneben zeigt die Person des Schritts
+		_active = crew_id
+		_grid.selected_id = crew_id
 	_grid.marked_step = {"id": crew_id, "i": idx}
 	_grid.zeige_schritt(crew_id, idx)
 	_grid.queue_redraw()
-	_detail_btn.visible = true
+	_gantt.hervor = {"id": crew_id, "i": idx}
+	_markiere_person()
 
 ## Hover über einer Marke im Grundriss: der Balken in der Zeitleiste wird größer. Leer = zurücknehmen.
 func _hervorheben(crew_id: String, idx: int) -> void:
@@ -214,7 +218,7 @@ func _setze_person(id: String) -> void:
 		if c.id == id and c.has("start"):
 			_grid.focus_on(Vector2(Sim._v2i(c.start)), GridView.FOCUS_ZOOM, true)
 	_markiere_person()
-	_melde(Texte.t("plan.ausgewaehlt_hinweis") % _crew_name(_active))
+	_melde("")  # wer gewählt ist, zeigen Zeitleiste und Schrittliste; eine alte Meldung verschwindet
 
 ## Klick auf den Namen in der Zeitleiste: auswählen, ein zweiter Klick hebt die Auswahl auf.
 func _on_name(id: String) -> void:
@@ -224,11 +228,20 @@ func _on_name(id: String) -> void:
 	_active = ""
 	_grid.selected_id = ""
 	_markiere_person()
-	_melde(Texte.t("plan.keine_person"))
+	_melde("")
 
 func _markiere_person() -> void:
 	_gantt.gewaehlt = _active
 	_gantt.queue_redraw()
+	_zeige_liste()
+
+## Liste neben dem Grundriss: nur, wenn jemand gewählt ist und die Person im Team ist.
+func _zeige_liste() -> void:
+	_liste.visible = _zeilen_je_person.has(_active)
+	if not _liste.visible:
+		return
+	var gewaehlt := int(_sel.get("i", -1)) if _sel.get("id", "") == _active else -1
+	_liste.zeige(Texte.t("plan.schritte_von") % _crew_name(_active), _zeilen_je_person[_active], gewaehlt, _text_size)
 
 func _add(id: String, action: Dictionary) -> void:
 	plans[id].append(action)
@@ -702,7 +715,9 @@ func _zeige_personen(schritte: Array) -> void:
 			status[c.id] = {"text": Texte.t("plan.person_im_auto") % Sim.clock(ende), "color": Color(0.55, 0.9, 0.55)}
 		else:
 			status[c.id] = {"text": Texte.t("plan.person_offen"), "color": Color(1.0, 0.65, 0.3)}
-	_gantt.set_personen(listen, status)
+	_zeilen_je_person = listen
+	_gantt.set_status(status)
+	_zeige_liste()
 
 func _on_play() -> void:
 	_einf_ereignis("zeitleiste")
@@ -1049,7 +1064,6 @@ func _on_menu_pick(i: int) -> void:
 			_add(_active, {"t": "MOVE", "to": "fluchtwagen", "board": true})
 		_on_changed()
 		_watch_last(_active, plans[_active].size() - 1)
-		_melde(Texte.t("plan.steigt_ein") % _crew_name(_active))
 		return
 	var erste_neue: int = plans[_active].size()
 	if act.has("approach"):
@@ -1059,4 +1073,3 @@ func _on_menu_pick(i: int) -> void:
 	_add(_active, act)
 	_on_changed()
 	_watch_last(_active, erste_neue)
-	_melde("[color=lightgreen]%s: %s[/color]" % [_crew_name(_active), e[0]])

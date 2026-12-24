@@ -72,6 +72,8 @@ var _text_lbl: Label
 
 var _timeline_col: Control
 var _detail_btn: Button          # öffnet den Bearbeitungsdialog des ausgewählten Schritts
+var _liste: Schrittliste         # Schritte der gewählten Person neben dem Grundriss
+var _zeilen_je_person: Dictionary = {}  # crew id -> Array aus {i, text, fehler}
 var _labels_voll := {}           # volle Texte der Schritte, für den Tooltip der Zeitleiste
 var _sel := {}                   # ausgewählter Schritt: {"id": Person, "i": Index im Plan}
 

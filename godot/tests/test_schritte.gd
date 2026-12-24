@@ -73,6 +73,22 @@ func _pruefe_plan() -> void:
 	_check(probe == p._status_text("ENTKOMMEN"), "Probelauf des Beispielplans meldet Entkommen (%s)" % probe)
 
 
+## Jeder Balken, auch ein sehr kurzer, lässt sich anklicken und zeigt beim Darüberfahren seinen Text.
+func _pruefe_kurze_balken(g, segs: Array, mitte: float) -> void:
+	var alle := true
+	for sg in segs:
+		var p := Vector2((g._x(float(sg.start)) + g._x(float(sg.end))) * 0.5, mitte)
+		alle = alle and g._schritte_bei(p).any(func(t): return t.i == sg.i) and g._get_tooltip(p) != ""
+	_check(alle, "Jeder Balken ist mit der Maus zu treffen")
+	var kurz := Vector2(g._label_w() + 200.0, mitte)
+	g.segments = {"teo": [{"i": 0, "t": "OPEN", "start": 0.0, "end": 0.0}, {"i": 1, "t": "OPEN", "start": 0.0, "end": 0.0}]}
+	kurz.x = g._x(0.0) + 4.0
+	g.hervor = {}
+	var erster: int = g._schritt_bei(kurz)
+	g.hervor = {"id": "teo", "i": erster}
+	_check(erster >= 0 and g._schritt_bei(kurz) >= 0 and g._schritt_bei(kurz) != erster, "Übereinanderliegende Schritte sind nacheinander wählbar")
+
+
 ## Jeder Simulationsschritt ist genau einmal drin, zeitlich sortiert, mit Person.
 func _pruefe_schritte_daten(schritte: Array, res: Dictionary) -> void:
 	var anzahl := 0
@@ -89,34 +105,31 @@ func _pruefe_schritte_daten(schritte: Array, res: Dictionary) -> void:
 	_check(schritte.size() > 0 and str(schritte[0].text) != "", "jeder Schritt hat einen Text")
 
 
-## Schrittliste je Person in der Zeitleiste, auf- und zuklappbar.
+## Schrittliste der gewählten Person neben dem Grundriss; kurze Balken sind mit der Maus zu treffen.
 func _pruefe_liste(p, _schritte: Array, res: Dictionary) -> void:
 	print("Liste")
 	p._refresh_timeline(res)
-	_check(p._gantt.listen.has("teo") and not p._gantt.listen["teo"].is_empty(), "Zeitleiste kennt die Schritte je Person")
-	var hoehe: float = p._gantt.custom_minimum_size.y
-	p._gantt.klappe("teo")
-	_check(p._gantt.offen["teo"] and p._gantt.custom_minimum_size.y > hoehe, "Pfeil klappt die Schritte auf")
-	p._gantt.klappe("teo")
-	_check(is_equal_approx(p._gantt.custom_minimum_size.y, hoehe), "Zuklappen nimmt die Höhe zurück")
 	_check(p._gantt.status.has("teo"), "Zeile der Person sagt, ob sie im Auto ankommt")
 	p._gantt.size = Vector2(1200, 300)
 	var mitte: float = p._gantt._row_y(0) + p._gantt._rh() * 0.5
 	p._active = ""
+	p._markiere_person()
+	_check(not p._liste.visible, "Ohne gewählte Person gibt es keine Liste")
 	_klick(p._gantt, Vector2(60, mitte))
 	_check(p._active == "teo" and p._gantt.gewaehlt == "teo", "Klick auf den Namen wählt die Person")
-	_klick(p._gantt, Vector2(10, mitte))
-	_check(p._gantt.offen["teo"], "Klick auf den Pfeil klappt auf")
-	var teo_schritt := int(p._gantt.listen["teo"][0].i)
-	_check(p._gantt._schritt_bei(Vector2(60, p._gantt._row_y(0) + p._gantt._rh() + 5)) == teo_schritt, "Zeile der Liste trifft den Schritt")
-	_klick(p._gantt, Vector2(10, mitte))
+	_check(p._liste.visible and p._liste.eintraege.size() == res.segments.teo.size(), "Die Liste zeigt jeden Schritt der Person")
+	p._liste.eintraege[1].pressed.emit()
+	_check(int(p._sel.i) == int(res.segments.teo[1].i) and p._detail_btn.visible, "Klick auf eine Zeile wählt den Schritt")
+	_pruefe_kurze_balken(p._gantt, res.segments.teo, mitte)
 	_klick(p._gantt, Vector2(60, mitte))
-	_check(p._active == "" and p._gantt.gewaehlt == "", "Zweiter Klick hebt die Auswahl auf")
+	_check(p._active == "" and not p._liste.visible, "Zweiter Klick hebt die Auswahl auf")
 
 	p._on_preview()
 	for name in Statuszeile.FELDER:
 		_check(p._status.felder[name].text != "", "Statuszeile füllt das Feld %s" % name)
 	_check(not p._status.felder["gewinn"].tooltip_text.contains("[b]"), "Tooltip ohne Auszeichnung")
+	p._setze_person("teo")
+	_check(not p._preview.text.contains("Teodor Vance"), "Die Auswahl steht nicht noch einmal in den Hinweisen")
 	var warnungen: String = p._preview.text
 	p._melde("Testmeldung")
 	_check(p._preview.text.begins_with("Testmeldung") and p._preview.text.ends_with(warnungen), "Meldung lässt die Warnungen stehen")

@@ -66,6 +66,7 @@ func _baue_spalten(root: VBoxContainer) -> void:
 	left.add_child(_hinweis_fold())
 	row_a.add_child(left)
 	row_a.add_child(_center_column())  # Grundriss in der Mitte
+	row_a.add_child(_schritt_spalte())  # rechts die Schritte der gewählten Person
 	var row_b := HBoxContainer.new()
 	row_b.add_theme_constant_override("separation", 10)
 	# Höhe teilen: Grundriss und Zeitleiste bekommen beide Platz (Zeitleiste etwa ein Drittel)
@@ -324,7 +325,7 @@ func _baue_speicher_leiste(bar: HBoxContainer) -> void:
 	run_btn.tooltip_text = Texte.t("plan.ausfuehren_tip")
 	bar.add_child(run_btn)
 
-# Zeitleiste, Kanban-Ansicht, Bearbeiten-Knopf.
+# Zeitleiste und Kanban-Ansicht.
 func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_gantt = Gantt.new()
 	_gantt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -344,13 +345,14 @@ func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_kanban.visible = false
 	col.add_child(_kanban)
 	_gantt.tooltip_text = Texte.t("plan.gantt_tip")  # ohne Tooltip-Text fragt Godot _get_tooltip nicht ab
-	# Bearbeiten-Knopf des angeklickten Schritts; die Details zeigt der Zeitstrahl beim Darüberfahren
-	var detail_zeile := HBoxContainer.new()
-	detail_zeile.alignment = BoxContainer.ALIGNMENT_END
-	_detail_btn = UI.button(Texte.t("plan.bearbeiten"), func() -> void: _open_editor(str(_sel.get("id", "")), int(_sel.get("i", -1))), 110)
-	_detail_btn.visible = false
-	detail_zeile.add_child(_detail_btn)
-	col.add_child(detail_zeile)
+
+## Schritte der gewählten Person; „Bearbeiten“ öffnet den gewählten Schritt.
+func _schritt_spalte() -> Control:
+	_liste = Schrittliste.new()
+	_liste.schritt_geklickt.connect(func(i: int) -> void: _select_step(_active, i))
+	_liste.bearbeiten_gedrueckt.connect(func() -> void: _open_editor(str(_sel.get("id", "")), int(_sel.get("i", -1))))
+	_detail_btn = _liste.knopf
+	return _liste
 
 func _vsep() -> Control:
 	var v := ColorRect.new()
