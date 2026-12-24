@@ -143,7 +143,7 @@ func _clamp_pan() -> void:
 	var bw := float(b.size.x) * sc
 	var bh := float(b.size.y) * sc
 	var min_vis := 160.0
-	var x_off := sc * 0.5           # linker Rand des Gebäudes ohne Verschiebung
+	var x_off := (size.x - bw) * 0.5  # linker Rand des Gebäudes ohne Verschiebung
 	var y_off := (size.y - bh) * 0.5  # oberer Rand ohne Verschiebung
 	var lo_x := min_vis - bw - x_off
 	var hi_x := size.x - min_vis - x_off
@@ -166,10 +166,10 @@ func _fit_scale() -> float:
 	var b := _bounds()
 	return minf(size.x / float(b.size.x), size.y / float(b.size.y))
 
-## Ursprung ohne Verschiebung: horizontal linksbündig mit kleinem Rand, vertikal zentriert.
+## Ursprung ohne Verschiebung: das Gebäude steht mittig in der Fläche.
 func _base_origin(sc: float) -> Vector2:
 	var b := _bounds()
-	return Vector2(sc * 0.5, (size.y - float(b.size.y) * sc) * 0.5) - Vector2(b.position) * sc
+	return (size - Vector2(b.size) * sc) * 0.5 - Vector2(b.position) * sc
 
 ## Rechteck (in Feldern) um das Gebäude: alle belegten Felder außer Freiflächen, dazu Wagen und Beute, mit Rand von 2 Feldern.
 ## Mit gewählter Etage zählt nur deren Zeilenbereich. Feingrundrisse (Unterfelder) werden über ihre Zeichen gelesen.
