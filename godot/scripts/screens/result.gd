@@ -232,7 +232,7 @@ func _ev_text(ev: Dictionary) -> String:
 	var txt := ""
 	match str(ev.kind):
 		"MOVE":
-			txt = Texte.t("res.geh_nach") % Texte.t(str(ev.obj))
+			txt = Texte.t("res.geh_nach") % Texte.t(str(ev.obj)) if str(ev.obj) != "" else Texte.t("res.geht")
 		"TOOL":
 			txt = Texte.t("res.werkzeug_an") % [Texte.t(str(ev.tool)), Texte.t(str(ev.obj))]
 		"OPEN":

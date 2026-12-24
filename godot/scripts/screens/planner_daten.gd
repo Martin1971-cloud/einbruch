@@ -298,11 +298,14 @@ func _phase(a: Dictionary) -> String:
 func _describe(a: Dictionary) -> String:
 	match a.t:
 		"MOVE":
+			var ort := ""
 			if a.has("fine"):
-				return Texte.t("res.geh_nach") % Texte.t(_point_label(Vector2i(int(a.fine[0]), int(a.fine[1]))))
-			if a.has("cell"):
-				return Texte.t("res.geh_nach") % Texte.t(_name_at(a.cell))
-			return Texte.t("res.geh_nach") % Texte.t(GameData.name_von(str(a.get("to", "?"))))
+				ort = _point_label(Vector2i(int(a.fine[0]), int(a.fine[1])))
+			elif a.has("cell"):
+				ort = _name_at(a.cell)
+			else:
+				ort = GameData.name_von(str(a.get("to", "?")))
+			return Texte.t("res.geh_nach") % Texte.t(ort) if ort != "" else Texte.t("res.geht")
 		"TOOL":
 			return Texte.t("res.werkzeug_an") % [Texte.t(GameData.TOOLS[a.tool].name), Texte.t(GameData.name_von(a.on))]
 		"OPEN":
@@ -689,7 +692,7 @@ func _name_at(cell) -> String:
 	for k in target.points:
 		if Sim._v2i(target.points[k]) == v:
 			return GameData.name_von(k)
-	return Texte.t("plan.feld")
+	return ""
 
 func _fmt(n: int) -> String:
 	return GameData.geld(n)
@@ -758,7 +761,7 @@ func _point_label(f: Vector2i) -> String:
 	for k in target.points:
 		if Vector2(Sim.center(Sim._v2i(target.points[k]))).distance_to(Vector2(f)) <= sb:
 			return GameData.name_von(k)
-	return Texte.t("plan.punkt_pos") % [f.x / sb, f.y / sb]
+	return ""
 
 ## Zwischen zwei Sekundenbildern: Positionen gleiten gleichmäßig (Laufbewegung).
 func _interp_frame(frames: Array, t: float) -> Dictionary:

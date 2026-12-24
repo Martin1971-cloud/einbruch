@@ -126,7 +126,8 @@ func _do_move(c: Dictionary, a: Dictionary, dt: float) -> void:
 			return
 		c.path = bfs(here, goal)
 		if c.path.is_empty() and here != goal:
-			_fail(c, Texte.t("fail.kein_weg") % _goal_name(a))
+			var ziel := _goal_name(a)
+			_fail(c, Texte.t("fail.kein_weg") % ziel if ziel != "" else Texte.t("fail.kein_weg_dorthin"))
 			return
 		return
 	if _walk(c, dt):

@@ -531,11 +531,7 @@ func blockers_between(a: Vector2, b: Vector2) -> float:
 func _ziel_name(a: Dictionary) -> String:
 	if a.has("to"):
 		return _disp(str(a.to))
-	if a.has("fine"):
-		return Texte.t("sim.punkt") % [int(a.fine[0]), int(a.fine[1])]
-	if a.has("cell"):
-		return Texte.t("plan.feld_pos") % [int(a.cell[0]), int(a.cell[1])]
-	return ""
+	return ""  # ein bloßes Feld hat keinen Namen: Koordinaten kennt der Spieler nicht
 
 
 func _case_word(l: Dictionary) -> String:
