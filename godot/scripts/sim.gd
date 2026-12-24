@@ -117,7 +117,7 @@ func _lege_beute_an(target: Dictionary) -> void:
 		if not use_fine:
 			_case_cells[_v2i(l.pos)] = true   # ohne feinen Grundriss blockiert die Vitrine ihr ganzes Feld
 		var offen: bool = bool(l.get("open", false)) or bool(l.get("wall", false))  # an der Wand hängt es frei
-		loot[l.id] = {"id": l.id, "key": str(l.name), "name": Texte.t(l.name), "pos": _v2i(l.pos), "value": int(l.value), "kat": str(l.kat), "weight": float(l.weight), "state": "ROOM", "carrier": "", "opened": offen, "locked": not offen, "leer": bool(l.get("leer", false))}
+		loot[l.id] = {"id": l.id, "key": str(l.name), "name": Texte.t(l.name), "pos": _v2i(l.pos), "value": int(l.value), "kat": str(l.kat), "weight": float(l.weight), "state": "ROOM", "carrier": "", "opened": offen, "locked": not offen, "wall": bool(l.get("wall", false)), "leer": bool(l.get("leer", false))}
 		loot_order.append(l.id)
 
 func _lege_wachen_an(target: Dictionary) -> void:

@@ -509,6 +509,8 @@ func _do_take(c: Dictionary, a: Dictionary, dt: float) -> void:
 	c.carried.append(l.id)
 	c["msg"] = Texte.t("sim.msg_genommen") % Texte.t(str(l.name))
 	_log(Texte.t("sim.nimmt") % [c.name, l.name])
+	if l.wall:  # ein Bild wird nicht geöffnet: ein Alarmkontakt meldet sich beim Abnehmen
+		_pruefe_alarmkontakt(l.id)
 	_next(c)
 
 func _update_car() -> void:

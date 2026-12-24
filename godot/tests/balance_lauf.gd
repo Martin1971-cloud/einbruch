@@ -251,8 +251,9 @@ func _gebaeude_teile(tid: String) -> Dictionary:
 			push_warning("kein Anlauf für %s" % l.id)
 			continue
 		var block: Array = _hin(stand)
-		block.append({"t": "TOOL", "tool": "lockpick", "on": l.id})
-		block.append({"t": "OPEN", "on": l.id})
+		if not l.get("wall", false):  # ein Bild hängt frei: nichts zu knacken oder zu öffnen
+			block.append({"t": "TOOL", "tool": "lockpick", "on": l.id})
+			block.append({"t": "OPEN", "on": l.id})
 		block.append({"t": "TAKE", "loot": l.id})
 		beute.append({"gewicht": float(l.weight), "aktionen": block})
 	return {
