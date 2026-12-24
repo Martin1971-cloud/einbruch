@@ -672,6 +672,7 @@ func _zeichne_wege() -> void:
 	# Geplante Wege je Person. Jede Person bekommt einen kleinen seitlichen Versatz, damit sich Wege an
 	# Engstellen (Tür, Tresen) nicht überdecken. Haltepunkte und Objekt-Aktionen sind anklickbar (Hover).
 	_waypoints.clear()
+	var marken: Array = []  # gesammelt, damit übereinanderliegende Marken auffächern können
 	var nteam := team.size()
 	for ti in range(nteam):
 		var c: Dictionary = team[ti]
@@ -681,7 +682,7 @@ func _zeichne_wege() -> void:
 		var pos := _c(c.start) + shift
 		var n := 1
 		var actions: Array = plans.get(c.id, [])
-		var pts: Array = [pos]          # Haltepunkte (für die Nummern)
+		var pts: Array = []             # Haltepunkte (Index in _waypoints), für die Nummern
 		var line: Array = [pos]         # Weg entlang der begehbaren Unterfelder
 		var prev_f: Vector2i = Sim.center_i(Sim._v2i(c.start))
 		for ai in range(actions.size()):
@@ -709,17 +710,51 @@ func _zeichne_wege() -> void:
 			if line.size() == 1:
 				line.append(_fpos(goal) + shift)
 			var gp := _fpos(goal) + shift
-			pts.append(gp)
-			_waypoints.append({"pos": gp, "action": a, "who": c.name, "color": col, "id": c.id, "i": ai})
 			prev_f = goal
+			# Einsteigen bekommt keine Marke: dort enden alle Wege, und die Zeitleiste nennt die Ankunft am Wagen
+			if a.get("board", false) or a.get("to", "") == "fluchtwagen":
+				continue
+			pts.append(_waypoints.size())
+			_waypoints.append({"pos": gp, "action": a, "who": c.name, "color": col, "id": c.id, "i": ai})
 		# Keine Laufwege mehr: nur die nummerierten Aktionsmarken. Die Marken der gewählten Person sind größer.
 		var mr := _cell * (0.44 if c.id == selected_id else 0.36)
-		for i in range(1, pts.size()):
-			var q: Vector2 = pts[i]
-			draw_circle(q + Vector2(1, 2), mr, Color(0, 0, 0, 0.35 * fade))
-			draw_circle(q, mr, Color(col, fade))
-			_text_center(q, str(n), Color(0.05, 0.05, 0.08), _cell * 0.4)
+		for wp in pts:
+			marken.append({"wp": wp, "n": n, "r": mr, "color": Color(col, fade), "fade": fade})
 			n += 1
+	_zeichne_marken(marken)
+
+
+## Zeichnet die Haltepunkte; Marken an derselben Stelle stehen nebeneinander und bleiben lesbar und anklickbar.
+func _zeichne_marken(marken: Array) -> void:
+	var orte := faechere_auf(marken.map(func(m): return _waypoints[m.wp].pos), _cell * 0.8)
+	for i in marken.size():
+		var m: Dictionary = marken[i]
+		var q: Vector2 = orte[i]
+		_waypoints[m.wp].pos = q
+		draw_circle(q + Vector2(1, 2), m.r, Color(0, 0, 0, 0.35 * m.fade))
+		draw_circle(q, m.r, m.color)
+		_text_center(q, str(m.n), Color(0.05, 0.05, 0.08), _cell * 0.4)
+
+
+## Punkte, die näher als abstand beieinanderliegen, als Reihe mit diesem Abstand um ihre Mitte anordnen.
+static func faechere_auf(punkte: Array, abstand: float) -> Array:
+	var gruppen: Array = []
+	for i in punkte.size():
+		var passt := gruppen.filter(func(g): return g.any(func(j): return punkte[j].distance_to(punkte[i]) < abstand))
+		var neu: Array = [i]
+		for g in passt:
+			neu = g + neu
+			gruppen.erase(g)
+		gruppen.append(neu)
+	var out := punkte.duplicate()
+	for g in gruppen:
+		var mitte := Vector2.ZERO
+		for j in g:
+			mitte += punkte[j] / float(g.size())
+		for k in g.size():
+			if g.size() > 1:
+				out[g[k]] = mitte + Vector2((k - (g.size() - 1) * 0.5) * abstand, 0)
+	return out
 
 
 ## Der gewählte Schritt bekommt einen Ring.
