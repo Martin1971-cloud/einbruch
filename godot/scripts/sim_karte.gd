@@ -535,10 +535,8 @@ func _ziel_name(a: Dictionary) -> String:
 
 
 func _case_word(l: Dictionary) -> String:
-	var id := str(l.get("id", ""))
-	if id == "kasse":
-		return Texte.t("obj.kasse")
-	return Texte.t("obj.wertschrank") if id == "safe" else Texte.t("obj.vitrine")
+	var art: String = str(GameData.ITEMS.get(str(l.get("id", "")), {}).get("behaelter", "vitrine"))
+	return Texte.t("obj.%s" % art)
 
 ## Zustand aller Türen und Vitrinen, Schlüssel "x,y" (für Grafik und Planung).
 func _obj_states() -> Dictionary:

@@ -1,5 +1,6 @@
 {
  "kasse": {
+  "behaelter": "kasse",
   "name": "beute.kasse.name",
   "kat": "bargeld",
   "unter": "",
@@ -7,24 +8,28 @@
   "icon": "kasse"
  },
  "deko_regal": {
+  "behaelter": "regal",
   "name": "deko.regal_klein_1.name",
   "kat": "deko",
   "unter": "regal",
   "gewicht": 0
  },
  "deko_kommode_2": {
+  "behaelter": "kommode",
   "name": "deko.kommode.name",
   "kat": "deko",
   "unter": "kommode",
   "gewicht": 0
  },
  "deko_regal_3": {
+  "behaelter": "regal",
   "name": "deko.regal_klein_2.name",
   "kat": "deko",
   "unter": "regal",
   "gewicht": 0
  },
  "deko_zeitung": {
+  "behaelter": "zeitung",
   "name": "deko.zeitung_1.name",
   "kat": "deko",
   "unter": "zeitung",
@@ -37,24 +42,28 @@
   "gewicht": 0
  },
  "deko_zeitung_2": {
+  "behaelter": "zeitung",
   "name": "deko.zeitung_2.name",
   "kat": "deko",
   "unter": "zeitung",
   "gewicht": 0
  },
  "deko_tisch": {
+  "behaelter": "tisch",
   "name": "deko.tisch.name",
   "kat": "deko",
   "unter": "tisch",
   "gewicht": 0
  },
  "deko_regal_4": {
+  "behaelter": "regal",
   "name": "deko.regal_klein_3.name",
   "kat": "deko",
   "unter": "regal",
   "gewicht": 0
  },
  "deko_regal_1": {
+  "behaelter": "regal",
   "name": "deko.regal_gross_1.name",
   "kat": "deko",
   "unter": "regal",
@@ -73,18 +82,21 @@
   "gewicht": 0
  },
  "deko_safe_1": {
+  "behaelter": "wertschrank",
   "name": "deko.safe.name",
   "kat": "deko",
   "unter": "safe",
   "gewicht": 0
  },
  "deko_schreibtisch_1": {
+  "behaelter": "schreibtisch",
   "name": "deko.schreibtisch.name",
   "kat": "deko",
   "unter": "schreibtisch",
   "gewicht": 0
  },
  "deko_regal_2": {
+  "behaelter": "regal",
   "name": "deko.regal_gross_2.name",
   "kat": "deko",
   "unter": "regal",
@@ -97,6 +109,7 @@
   "gewicht": 0
  },
  "safe": {
+  "behaelter": "wertschrank",
   "name": "beute.safe.name",
   "kat": "bargeld",
   "unter": "",
@@ -195,6 +208,7 @@
   "icon": "silbergeschirr"
  },
  "kassette": {
+  "behaelter": "kassette",
   "name": "beute.kassette.name",
   "kat": "bargeld",
   "unter": "",
@@ -210,6 +224,7 @@
   "icon": "pergamente"
  },
  "tresor": {
+  "behaelter": "wertschrank",
   "name": "beute.tresor.name",
   "kat": "bargeld",
   "unter": "",
