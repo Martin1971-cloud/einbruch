@@ -113,6 +113,32 @@ const STADT_EINFUEHRUNG := ["karte", "umsehen", "informant"]
 ## Testhilfen (Beispielteam, Beispielplan) im Spiel anzeigen. Im Spiel ausgeblendet; zum Testen auf true setzen.
 const TESTHILFEN := false
 
+## Beispielpläne der Testhilfe je Ziel und Person. Die zwei Schritte vor einem Objekt stellen die Blickrichtung ein.
+const BEISPIELPLAENE := {
+	"kiosk": {
+		"teo": [
+			{"t": "MOVE", "to": "aussen_eingang"},
+			{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"}, {"t": "OPEN", "on": "eingangstuer"},
+			{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [10, 2]},
+			{"t": "TOOL", "tool": "lockpick", "on": "kasse"}, {"t": "OPEN", "on": "kasse"}, {"t": "TAKE", "loot": "kasse"},
+			{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true},
+		],
+		"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+	},
+	"kuriositaet": {
+		"teo": [
+			{"t": "MOVE", "to": "aussen_eingang"},
+			{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"}, {"t": "OPEN", "on": "eingangstuer"},
+			{"t": "MOVE", "cell": [8, 6]}, {"t": "MOVE", "cell": [9, 6]},
+			{"t": "TOOL", "tool": "lockpick", "on": "mitteltuer"}, {"t": "OPEN", "on": "mitteltuer"},
+			{"t": "MOVE", "cell": [13, 6]}, {"t": "MOVE", "cell": [14, 6]},
+			{"t": "TOOL", "tool": "lockpick", "on": "kassette"}, {"t": "OPEN", "on": "kassette"}, {"t": "TAKE", "loot": "kassette"},
+			{"t": "CALL_CAR"}, {"t": "MOVE", "to": "fluchtwagen", "board": true},
+		],
+		"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
+	},
+}
+
 const ORDER := ["kiosk", "kuriositaet", "kuriositaet2"]  # auswählbare Gebäude in Reihenfolge; jeder Erfolg schaltet das nächste frei
 ## Gebäude für die Sicherungsstufen: das Testgebäude zählt mit, ist aber nicht auf der Karte wählbar.
 const STUFEN_GEBAEUDE := ["kiosk", "testhaus"]

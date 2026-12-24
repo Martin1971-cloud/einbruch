@@ -866,43 +866,9 @@ func _run_execution() -> void:
 
 ## Testhilfe: Beispielplan mit Lockpick an der Eingangstür, Gemälde, Fluchtwagen.
 func _on_example() -> void:
-	if Game.target_id == "kiosk":
-		var kex := {
-			"teo": [
-				{"t": "MOVE", "to": "aussen_eingang"},
-				{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
-				{"t": "OPEN", "on": "eingangstuer"},
-				{"t": "MOVE", "cell": [8, 4]}, {"t": "MOVE", "cell": [10, 2]},
-				{"t": "TOOL", "tool": "lockpick", "on": "kasse"},
-				{"t": "OPEN", "on": "kasse"},
-				{"t": "TAKE", "loot": "kasse"},
-				{"t": "CALL_CAR"},
-				{"t": "MOVE", "to": "fluchtwagen", "board": true},
-			],
-			"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
-			"rosa": [{"t": "MOVE", "to": "fluchtwagen", "board": true}],
-		}
-		for id in plans:
-			plans[id] = kex[id].duplicate(true) if kex.has(id) else []
-		_on_changed()
-		return
-	var ex := {
-		"teo": [
-			{"t": "MOVE", "cell": [0, 5]}, {"t": "MOVE", "cell": [1, 5]},
-			{"t": "TOOL", "tool": "lockpick", "on": "eingangstuer"},
-			{"t": "OPEN", "on": "eingangstuer"},
-			{"t": "MOVE", "cell": [5, 5]}, {"t": "MOVE", "cell": [5, 4]},
-			{"t": "TOOL", "tool": "lockpick", "on": "gemaelde"},
-			{"t": "OPEN", "on": "gemaelde"},
-			{"t": "TAKE", "loot": "gemaelde"},
-			{"t": "CALL_CAR"},
-			{"t": "MOVE", "to": "fluchtwagen", "board": true},
-		],
-		"ilja": [{"t": "MOVE", "to": "aussen_eingang"}, {"t": "MOVE", "to": "fluchtwagen", "board": true}],
-		"rosa": [{"t": "MOVE", "to": "fluchtwagen", "board": true}],
-	}
-	for id in plans:
-		plans[id] = ex[id].duplicate(true) if ex.has(id) else []
+	var ex: Dictionary = GameData.BEISPIELPLAENE.get(Game.target_id, GameData.BEISPIELPLAENE.kuriositaet)
+	for id in plans:  # wer im Beispiel keine Aufgabe hat, steigt nur ein: sonst bliebe die Person zurück
+		plans[id] = ex.get(id, [{"t": "MOVE", "to": "fluchtwagen", "board": true}]).duplicate(true)
 	_on_changed()
 
 ## Einmaliger Hinweis (nach dem Klick, damit er das Menü nicht stört).
