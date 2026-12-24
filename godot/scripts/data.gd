@@ -511,6 +511,19 @@ static func wert_text(betrag: int, lvl: int) -> String:
 ## Die Stückzahl steht immer da, der Wert ist eine Spanne bis die Ermittlung genau ist. "Noch übrig"
 ## nur bei genauer Kenntnis (Stufe 2), sonst ist unbekannt, wie viel überhaupt da ist.
 ## traeger: Beute-Id -> Personen-Id für alles, was genommen oder schon abgegeben ist. namen: Personen-Id -> Vorname.
+## Stückzahl und Gewicht (kg) der genommenen Beute und wie viele Stücke es gibt (ohne Dekoobjekte).
+static func beute_zahlen(target: Dictionary, traeger: Dictionary) -> Dictionary:
+	var z := {"genommen": 0, "anzahl": 0, "gewicht": 0.0}
+	for l in target.loot:
+		if bool(l.get("leer", false)):
+			continue
+		z.anzahl += 1
+		if traeger.has(l.id):
+			z.genommen += 1
+			z.gewicht += float(l.weight)
+	return z
+
+
 static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen: Dictionary, zuladung := 0.0) -> String:
 	var wert := {}
 	var kg := {}
@@ -552,26 +565,6 @@ static func beute_text(target: Dictionary, traeger: Dictionary, lvl: int, namen:
 	if not personen.is_empty():
 		text += "  |  " + ", ".join(personen)
 	return text
-
-
-## Endstand des Ablaufs aus dem letzten Bild: Zustand jeder Vitrine oder Kasse, und wer im Auto sitzt.
-## Steht oben im Zeitplan, damit man den Ausgang sieht und nicht den Stand eines einzelnen Schritts.
-static func endstand_text(fr: Dictionary, namen: Dictionary) -> String:
-	var teile: Array = []
-	var objekte: Dictionary = fr.get("obj", {})
-	for k in objekte:
-		var o: Dictionary = objekte[k]
-		if o.get("kind", "") != "case" or bool(o.get("leer", false)):
-			continue
-		var zustand := "plan.end_offen" if bool(o.get("open", false)) else "plan.end_verschlossen"
-		teile.append(Texte.t(zustand) % str(o.name))
-	var crew: Dictionary = fr.get("crew", {})
-	for pid in namen:
-		if not crew.has(pid):
-			continue
-		var im_auto := bool(crew[pid][7])
-		teile.append(Texte.t("plan.end_im_auto" if im_auto else "plan.end_nicht_im_auto") % namen[pid])
-	return Texte.t("plan.endstand") % ", ".join(teile)
 
 
 ## Wandblöcke aus den W-Feldern des Grundrisses, ohne die Öffnungen (D Tür, F Fenster) und ohne Überlappung.

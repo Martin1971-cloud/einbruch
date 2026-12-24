@@ -72,12 +72,7 @@ func _pruefe_personenmenue(p) -> void:
 		p._on_menu_pick(idx)
 	var plan: Array = p.plans["teo"]
 	_check(not plan.is_empty() and plan[-1].t == "WARTE_AUF" and plan[-1].ms == "tuer_offen", "Auswahl schreibt WARTE_AUF in den Plan der Person")
-	p._refresh_team()
-	var hinweis := false
-	for ch in p._team_box.get_children():
-		if ch is Label and ch.text.contains("wartet auf"):
-			hinweis = true
-	_check(hinweis, "Teamkarte zeigt 'wartet auf' bei wartender Person")
+	_check(p._person_tip("teo").contains("wartet auf"), "Tooltip am Namen zeigt 'wartet auf' bei wartender Person")
 
 
 ## Auf dem Feld der Tür: Feldaktionen und Wartebefehl im selben Menü, Wartebefehl nur einmal.

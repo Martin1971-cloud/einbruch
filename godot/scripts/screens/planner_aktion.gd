@@ -8,7 +8,7 @@ func _on_floor(fl: Dictionary) -> void:
 	_grid.view_floor = _floor_list().find(fl)
 	_grid.queue_redraw()
 	_grid.focus_on(Vector2(10, (float(rows[0]) + float(rows[1])) * 0.5), 1.0, true)  # ganze Etage sichtbar, dann selbst vergrößern
-	_preview.text = Texte.t("plan.etage_angezeigt") % Texte.t(str(fl.name))
+	_melde(Texte.t("plan.etage_angezeigt") % Texte.t(str(fl.name)))
 
 ## Alle Etagen übereinander zeigen (ohne Verdeckung), Ansicht auf das ganze Gebäude.
 func _on_alle_etagen() -> void:
@@ -17,46 +17,22 @@ func _on_alle_etagen() -> void:
 	_grid.queue_redraw()
 	_grid.focus_on(Vector2(10, float(target.map.size()) * 0.5), 1.0, true)
 
-## Schriftgröße für Ablaufplan und Vorschau, zwischen TEXT_MIN und TEXT_MAX.
-## Schrift für Fehlermeldungen (Vorschau und Ablaufplan): so klein, dass jede Meldung in eine Zeile passt.
-const FEHLER_GROESSE := 11
+## Schriftgröße für Zeitleiste und Vorschau, zwischen TEXT_MIN und TEXT_MAX.
 
 func _set_text_size(v: int) -> void:
 	_text_size = clampi(v, TEXT_MIN, TEXT_MAX)
 	if _text_lbl != null:
 		_text_lbl.text = str(_text_size)
-	for rt in [_steps_rt, _preview]:
-		if rt != null:
-			rt.add_theme_font_size_override("normal_font_size", _text_size)
+	if _preview != null:
+		_preview.add_theme_font_size_override("normal_font_size", _text_size)
 	if _gantt != null:
 		_gantt.text_size = _text_size - 2  # Zeitleiste etwas kleiner als die Textfelder
 		_gantt.queue_redraw()
-	# Team und Knöpfe der Zeitleiste folgen dem Regler
+	# Knöpfe der Zeitleiste folgen dem Regler
 	if _timeline_col != null:
 		_shrink_text(_timeline_col, _text_size)
-	if _team_box != null:
-		_refresh_team()
 
 ## Pulldown zum Bearbeiten einer Aktion (öffnet sich beim Klick auf den Balken).
-## Eine Zeile im Ablaufplan: Zeitraum, Person (nur in der zeitlichen Ansicht), Aktion und Ergebnis.
-func _schritt_zeile(s: Dictionary, mit_name: bool) -> String:
-	var span := "[color=#f0c060]%s–%s[/color]" % [Sim.clock(s.start), Sim.clock(s.end)]
-	var wer := "  %s:" % s.who if mit_name else ""
-	if s.fehler != "":
-		return "[font_size=%d]%s%s [color=salmon]✗ %s[/color][/font_size]" % [FEHLER_GROESSE, span, wer, s.text]
-	var res_txt := "  [color=lightgreen]→ %s[/color]" % s.ergebnis if s.ergebnis != "" else ""
-	return "%s%s %s%s" % [span, wer, s.text, res_txt]
-
-## Kopf eines Personenblocks: Name und Ergebnis (im Auto ab wann, oder steigt nicht ein).
-func _person_kopf(c: Dictionary, schritte: Array) -> String:
-	if not _endet_am_wagen(plans[c.id]):
-		return "[b]%s[/b]  [color=orange]%s[/color]" % [c.name, Texte.t("plan.person_offen")]
-	var ende := 0.0
-	for s in schritte:
-		if s.id == c.id:
-			ende = maxf(ende, float(s.end))
-	return "[b]%s[/b]  [color=lightgreen]%s[/color]" % [c.name, Texte.t("plan.person_im_auto") % Sim.clock(ende)]
-
 ## Meilensteine aus der Simulation: Haupttür offen, Alarm aus, alle im Auto. Nur erreichte Ereignisse, ohne Fehler.
 ## Wartezeit bis zu einem Meilenstein: Abstand zwischen dem Ende des Plans der Person und dem Eintreffen in der Vorschau.
 ## Ist der Meilenstein in der Vorschau nicht erreicht, bleibt die Dauer offen.
@@ -151,13 +127,6 @@ func _baue_kanban(schritte: Array) -> void:
 			karten.add_child(karte)
 		_kanban.add_child(spalte)
 
-## Umschalter der Liste: nach Person oder zeitlich.
-func _toggle_liste() -> void:
-	_liste_nach_person = not _liste_nach_person
-	_liste_btn.text = Texte.t("plan.ansicht_zeit" if _liste_nach_person else "plan.ansicht_person")
-	if _res != null:
-		_refresh_timeline(_res)
-
 ## Klick auf einen Balken: den Schritt auswählen und seine Details zeigen (Bearbeiten über die Detailzeile).
 func _select_step(crew_id: String, idx: int) -> void:
 	_sel = {"id": crew_id, "i": idx}
@@ -193,7 +162,6 @@ func _open_editor(crew_id: String, idx: int) -> void:
 
 func _refresh_all() -> void:
 	_refresh_grid()
-	_refresh_team()
 	_refresh_checklist()
 
 func _refresh_grid() -> void:
@@ -204,78 +172,26 @@ func _refresh_grid() -> void:
 	var schluessel := Game.ermittlung_key(target.id)
 	_intel_label.text = "" if schluessel == "stadt.erm_beide" else Texte.t("stadt.ermittlung") % Texte.t(schluessel)
 
-func _refresh_team() -> void:
-	for c in _team_box.get_children():
-		c.queue_free()
-	_team_btns = {}
-	_team_box.add_child(_l(Texte.t("plan.person_waehlen"), 12, Color(0.89, 0.71, 0.35)))
-	for i in range(Game.team.size()):
-		_fuege_team_zeile(i, Game.team[i])
-	if not Game.driver.is_empty():
-		_team_box.add_child(_l(Texte.t("plan.fahrer_zeile") % [Game.driver.name, int(Game.driver.skills.get("FAHREN", 0))], 12, Color(0.85, 0.85, 0.9)))
-	_zeige_teamabwaegung()
-	_shrink_text(_team_box, _text_size)
-	_update_team_floors()
+## Tooltip am Namen in der Zeitleiste: Rolle, Fähigkeiten, Honorar, Etage und worauf die Person wartet.
+func _person_tip(id: String) -> String:
+	for c in Game.team:
+		if c.id != id:
+			continue
+		var parts: Array = []
+		for k in c.skills:
+			parts.append("%s %d %%" % [{"TECH": Texte.t("skill.technik"), "FORCE": Texte.t("skill.kampf"), "ELECTRONICS": Texte.t("skill.elektronik"), "FAHREN": Texte.t("skill.fahren")}.get(k, k), int(c.skills[k])])
+		var role: String = Texte.t(str(c.get("role", "")))
+		var etage := _crew_floor(id)
+		var zeilen: Array = [c.name + ("  ·  " + role if role != "" else "") + ("  ·  " + etage if etage != "" else "")]
+		zeilen.append(Texte.t("plan.faehig_tip") % ", ".join(parts))
+		zeilen.append(Texte.t("org.honorar") % _fmt(int(c.get("fee", 0))) + " €")
+		for act in plans.get(id, []):
+			if str(act.get("t", "")) == "WARTE_AUF":
+				zeilen.append(Texte.t("plan.wartet_auf") % Texte.t("ms." + str(act.get("ms", ""))))
+		return "\n".join(zeilen)
+	return ""
 
-# Eine Person in der Teamliste: Auswahlknopf mit Fähigkeiten, Haken und Farbpunkt, darunter ggf. ihr Warten.
-func _fuege_team_zeile(i: int, c: Dictionary) -> void:
-	var role: String = Texte.t(str(c.get("role", "")))
-	var b := UI.button("%d   %s%s" % [i + 1, c.name, "  ·  " + role if role != "" else ""], _on_pick.bind(c.id), 0)
-	b.set_meta("base", b.text)
-	b.add_theme_font_size_override("font_size", _text_size)
-	b.custom_minimum_size = Vector2(0, 24)
-	b.toggle_mode = true
-	b.button_pressed = _active == c.id
-	b.custom_minimum_size = Vector2(0, 36)
-	var sk: Dictionary = c.skills
-	var parts: Array = []
-	for k in sk:
-		parts.append("%s %d %%" % [{"TECH": Texte.t("skill.technik"), "FORCE": Texte.t("skill.kampf"), "ELECTRONICS": Texte.t("skill.elektronik"), "FAHREN": Texte.t("skill.fahren")}.get(k, k), int(sk[k])])
-	b.tooltip_text = Texte.t("plan.faehig_tip") % ", ".join(parts)
-	var col: Color = CREW_COL.get(c.id, Color.WHITE)
-	b.add_theme_color_override("font_color", col)
-	# Gewählte Person: farbiger Rahmen und Hintergrund in der Personenfarbe
-	if _active == c.id:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(col, 0.22)
-		sb.set_border_width_all(2)
-		sb.border_color = col
-		sb.set_corner_radius_all(4)
-		for st in ["normal", "hover", "pressed", "focus"]:
-			b.add_theme_stylebox_override(st, sb)
-	# Tickbox: angehakt = diese Person ist ausgewählt (auch über die Zahlentasten)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var cb := CheckBox.new()
-	cb.button_pressed = _active == c.id
-	cb.toggled.connect(_on_check.bind(c.id))
-	row.add_child(cb)
-	# Farbpunkt: dieselbe Farbe wie die Aktionsmarken im Grundriss
-	var dot := ColorRect.new()
-	dot.color = col
-	dot.custom_minimum_size = Vector2(12, 12)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(dot)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(b)
-	_team_box.add_child(row)
-	_team_btns[c.id] = b
-	# Wartet die Person auf einen Zustand, steht das in der Teamkarte (sonst übersieht man es leicht)
-	for act in plans.get(c.id, []):
-		if str(act.get("t", "")) == "WARTE_AUF":
-			_team_box.add_child(_l("    " + Texte.t("plan.wartet_auf") % Texte.t("ms." + str(act.get("ms", ""))), 12, Color(0.92, 0.85, 0.55)))
-
-# Teamgröße mit Kosten (sofort) und voraussichtlicher Zeit (nach der ersten Vorschau): die Abwägung bewusst treffen
-func _zeige_teamabwaegung() -> void:
-	var kosten_team: int = Game.einsatzkosten()
-	var zeit_txt: String = Sim.clock(float(_res.get("time", 0.0))) if _res.has("time") else Texte.t("plan.zeit_offen")
-	_team_box.add_child(_l(Texte.t("plan.team_abwaegung") % [Game.team.size(), _fmt(kosten_team), zeit_txt], 12, Color(0.92, 0.85, 0.55)))
-	var geld := Game.geldhinweis(kosten_team)
-	if geld != "":
-		_team_box.add_child(_l(geld, 12, Color(0.92, 0.55, 0.45)))
-	_team_box.add_child(_l(Texte.t("plan.aktion_anklicken"), 12, Color(0.89, 0.71, 0.35)))
-
-## Person auswählen (Team-Schaltfläche, Klick auf die Figur im Grundriss oder Zahlentaste 1 bis 9).
+## Person auswählen (Name in der Zeitleiste, Klick auf die Figur im Grundriss oder Zahlentaste 1 bis 9).
 ## Eine Handlung der Einführung ist erledigt: der Schritt verschwindet aus der Leiste.
 func _einf_ereignis(schritt: String) -> void:
 	if not Game.hints_enabled:
@@ -297,18 +213,22 @@ func _setze_person(id: String) -> void:
 	for c in Game.team:
 		if c.id == id and c.has("start"):
 			_grid.focus_on(Vector2(Sim._v2i(c.start)), GridView.FOCUS_ZOOM, true)
-	_refresh_team()
-	_preview.text = Texte.t("plan.ausgewaehlt_hinweis") % _crew_name(_active)
+	_markiere_person()
+	_melde(Texte.t("plan.ausgewaehlt_hinweis") % _crew_name(_active))
 
-## Tickbox neben einer Person: an = auswählen, aus = Auswahl aufheben.
-func _on_check(on: bool, id: String) -> void:
-	if on:
+## Klick auf den Namen in der Zeitleiste: auswählen, ein zweiter Klick hebt die Auswahl auf.
+func _on_name(id: String) -> void:
+	if _active != id:
 		_on_pick(id)
-	elif _active == id:
-		_active = ""
-		_grid.selected_id = ""
-		_refresh_team()
-		_preview.text = Texte.t("plan.keine_person")
+		return
+	_active = ""
+	_grid.selected_id = ""
+	_markiere_person()
+	_melde(Texte.t("plan.keine_person"))
+
+func _markiere_person() -> void:
+	_gantt.gewaehlt = _active
+	_gantt.queue_redraw()
 
 func _add(id: String, action: Dictionary) -> void:
 	plans[id].append(action)
@@ -369,7 +289,7 @@ func _save_plan() -> void:
 	Game.save_game()
 	_refresh_saved_list()
 	_on_preview()
-	_preview.text = Texte.t("plan.gespeichert") % nm
+	_melde(Texte.t("plan.gespeichert") % nm)
 	var warnung := _speicher_warnung()
 	if warnung != "":
 		UI.hinweis(self, Texte.t("hint.achtung"), warnung)
@@ -397,11 +317,11 @@ func _load_plan() -> void:
 	for c in Game.team:
 		plans[c.id] = entry.plans.get(c.id, []).duplicate(true) if entry.plans.has(c.id) else []
 	_on_changed()
-	_preview.text = Texte.t("plan.geladen") % entry.name
+	_melde(Texte.t("plan.geladen") % entry.name)
 
 func _undo() -> void:
 	if _history.is_empty():
-		_preview.text = Texte.t("plan.nichts_zurueck")
+		_melde(Texte.t("plan.nichts_zurueck"))
 		return
 	var id: String = _history.pop_back()
 	if plans[id].is_empty():
@@ -414,7 +334,7 @@ func _undo() -> void:
 	for s in segs:
 		if int(s.get("i", -1)) == last_idx:
 			_playhead = float(s.start)
-	_preview.text = Texte.t("plan.zurueckgenommen") % _crew_name(id)
+	_melde(Texte.t("plan.zurueckgenommen") % _crew_name(id))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ESCAPE or (event.keycode == KEY_Z and event.ctrl_pressed)):
@@ -441,7 +361,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_palette(kind: String) -> void:
 	if _active == "":
-		_preview.text = Texte.t("plan.zuerst_person")
+		_melde(Texte.t("plan.zuerst_person"))
 		return
 	_on_dropped(_active, kind)
 
@@ -451,20 +371,10 @@ func _refresh_checklist() -> void:
 	var quelle: Dictionary = Game.quelle_of(target.id)
 	var hat_umsehen := int(quelle.get("look", 0)) >= 1
 	var hat_informant := bool(quelle.get("inf", false))
-	var has_door := false
-	var has_car_call := false
-	var has_car_move := false
-	for c in Game.team:
-		for a in plans[c.id]:
-			if a.t == "TOOL":
-				has_door = true
-			if a.t == "CALL_CAR":
-				has_car_call = true
-			if a.t == "MOVE" and a.get("to", "") == "fluchtwagen":
-				has_car_move = true
+	var has_door := Game.team.any(func(p): return plans[p.id].any(func(a): return a.t == "TOOL"))
 	var items := [
 		[Texte.t("plan.chk_info"), hat_umsehen or hat_informant],
-		[Texte.t("plan.chk_grundriss"), true],
+		[Texte.t("plan.chk_grundriss"), hat_umsehen],
 		[Texte.t("plan.chk_sicherheit"), hat_informant],
 		[Texte.t("plan.chk_zugang"), has_door],
 		[Texte.t("plan.chk_flucht"), all_at_car()],
@@ -480,7 +390,7 @@ func _refresh_checklist() -> void:
 func _on_dropped(crew_id: String, kind: String) -> void:
 	var action := _default_action(kind)
 	if action.t == "TOOL" and not Game.tools_owned.has(action.tool):
-		_preview.text = Texte.t("plan.kein_werkzeug")
+		_melde(Texte.t("plan.kein_werkzeug"))
 		return
 	_add(crew_id, action)
 	_on_changed()
@@ -544,17 +454,77 @@ func _on_preview() -> void:
 	Game.ausfuehrung_cfg = cfg if _gespeichert_bereit() and not Game.team.is_empty() and Game.car_id != "" and not _sitze_zu_klein() else {}
 	_aktualisiere_nav()
 	_zeige_fahrzeug_hinweis(fracht, koennte, luecke)
-	var msgs := _vorschau_zeilen(res, fracht, koennte, luecke)
-	_fuege_laerm_zeile(msgs, res)
-	msgs.append(Texte.t("plan.auszahlung_zeile") % [_fmt(int(res.schaetzung)), int(res.heat)])
-	if Game.car_id != "":
-		msgs.append(Game.auffaelligkeit_anzeige(Game.car_id))
+	_warnungen = _warn_zeilen(res, fracht, koennte, luecke)
+	_melde("")
+	_zeige_status(res, fracht > 0.0 or luecke > 0.0 or _sitze_zu_klein())
+
+## Kurze Meldung über den Warnungen; die Warnungen bleiben dabei stehen.
+func _melde(text: String) -> void:
+	var zeilen: Array = [text] if text != "" else []
+	zeilen.append_array(_warnungen)
+	if _warnungen.is_empty():
+		zeilen.append("[color=gray]%s[/color]" % Texte.t("plan.keine_warnungen"))
+	_preview.text = "\n".join(zeilen)
+
+func _zeige_status(res: Dictionary, fahrzeug_problem: bool) -> void:
+	var farbe: Color = {"ENTKOMMEN": Statuszeile.GUT, "ENTKOMMEN_HEISS": Statuszeile.WARNUNG}.get(res.status, Statuszeile.SCHLECHT)
+	_status.setze("urteil", "%s – %s" % [_status_text(res.status), res.reason], farbe)
+	_status_dauer(res)
+	_status_gewinn(res)
+	_status_beute(res, fahrzeug_problem)
+	_status_laerm(res)
+	var n := _problems.size()
+	_status.setze("fehler", Texte.t("plan.st_fehler") % n if n > 0 else Texte.t("plan.st_keine_fehler"), Statuszeile.SCHLECHT if n > 0 else Statuszeile.GUT, "\n".join(_problems))
+
+# Dauer gegen Polizei; beim Darüberfahren der laute Alarm und die Dauer je Person
+func _status_dauer(res: Dictionary) -> void:
+	var polizei := GameData.police_text(target, bool(Game.quelle_of(target.id).get("inf", false)))
+	var zeilen: Array = [Texte.t("plan.polizei") % polizei]
+	zeilen.append(Texte.t("plan.polizei_laut") % ["%d" % roundi(GameData.LAUT_MIN_S / 60.0), "%d" % roundi(GameData.LAUT_MAX_S / 60.0)])
+	zeilen.append_array(_duration_lines(res))
+	_status.setze("dauer", Texte.t("plan.st_dauer") % [Sim.clock(float(res.time)), polizei], Statuszeile.NEUTRAL, "\n".join(zeilen))
+
+# Gewinn; beim Darüberfahren Kosten, Erlös, Fahndung, Wagen und Fahrer
+func _status_gewinn(res: Dictionary) -> void:
 	var kosten := _kosten_aufteilung()
-	msgs.insert(0, _team_kosten_zeile(res, kosten))
-	# Warnung nur, wenn der Spieler die Beute kennt: sonst verriete sie den Wert
-	if GameData.verlustgefahr(int(res.schaetzung), kosten.cost) and _beute_bekannt():
-		msgs.insert(1, Texte.t("plan.honorar_warnung"))
-	_preview.text = "\n".join(msgs)
+	var netto: int = int(res.schaetzung) - int(kosten.cost)
+	var zeilen: Array = [_team_kosten_zeile(res, kosten), Texte.t("plan.auszahlung_zeile") % [_fmt(int(res.schaetzung)), int(res.heat)]]
+	if Game.car_id != "":
+		zeilen.append(Game.auffaelligkeit_anzeige(Game.car_id))
+	if not Game.driver.is_empty():
+		zeilen.append(Texte.t("plan.fahrer_zeile") % [Game.driver.name, int(Game.driver.skills.get("FAHREN", 0))])
+	var text := Texte.t("plan.st_gewinn") % [("+" if netto >= 0 else "") + _fmt(netto)]
+	_status.setze("gewinn", text, Statuszeile.GUT if netto >= 0 else Statuszeile.SCHLECHT, "\n".join(zeilen))
+
+# Beute am Ende des Plans gegen die Zuladung; beim Darüberfahren Werte, Sitze und Traglast
+func _status_beute(res: Dictionary, problem: bool) -> void:
+	var frames: Array = res.get("frames", [])
+	var traeger: Dictionary = {} if frames.is_empty() else frames.back().get("traeger", {})
+	var lvl := int(Game.intel.get(target.id, 0))
+	var zuladung := float(res.get("car_zuladung", 0.0))
+	var z := GameData.beute_zahlen(target, traeger)
+	# Die Gesamtzahl kennt man erst nach dem Umsehen
+	var text: String = Texte.t("plan.st_beute") % [z.genommen, z.anzahl, z.gewicht, int(zuladung)] if lvl >= 1 else Texte.t("plan.st_beute_ohne_zahl") % [z.genommen, z.gewicht, int(zuladung)]
+	if Texte.sprache == "de":
+		text = text.replace(".", ",")
+	var zeilen: Array = [GameData.beute_text(target, traeger, lvl, GameData.vornamen(Game.team), zuladung)]
+	if Game.car_id != "":
+		zeilen.append(Texte.t("plan.wagen_sitze") % _sitze())
+	if not Game.team.is_empty():
+		zeilen.append(Texte.t("plan.traglast_zeile") % [_traglast_team(), _beute_gewicht()] if _beute_bekannt() else Texte.t("plan.traglast_zeile_ohne_beute") % _traglast_team())
+	_status.setze("beute", text, Statuszeile.SCHLECHT if problem else Statuszeile.NEUTRAL, "\n".join(zeilen))
+
+# Lautstärke: lauteste Aktion gegen die Grenze des Gebäudes (Original: Lärm löst den Alarm aus)
+func _status_laerm(res: Dictionary) -> void:
+	var peak: float = float(res.get("peak_loud", 0.0))
+	var lim: float = float(res.get("max_volume", 0.0))
+	if peak > LOUD_HINT_DB:
+		_show_hint.call_deferred("laut")
+	# Farbe UND Wort: die Bedeutung hängt nicht allein an der Farbe (Barrierefreiheit)
+	var stufe := 0 if peak <= lim * 0.7 else (1 if peak <= lim else 2)
+	var wort := Texte.t(["laerm.leise", "laerm.hoerbar", "laerm.alarm"][stufe])
+	var farbe: Color = [Statuszeile.GUT, Statuszeile.WARNUNG, Statuszeile.SCHLECHT][stufe]
+	_status.setze("laerm", "%d dB · %s" % [int(peak), wort], farbe, Texte.t("plan.lautstaerke") % [int(peak), wort, int(lim)])
 
 ## Zuladung des gewählten Fluchtwagens in kg, ganzzahlig für die Anzeige
 func _zuladung() -> int:
@@ -588,52 +558,51 @@ func _zeige_popup(fracht: float, koennte: bool, luecke: float, sitze: bool) -> v
 		text += Texte.t("plan.n_aktionen_kaputt_plain") % _problems.size() + "\n" + "\n".join(_problems)
 	UI.hinweis(self, Texte.t("hint.achtung"), text)
 
-# Die Zeilen der Vorschau: Fahrzeug, Traglast, Hindernisse, Alarm, Überschneidungen, Ergebnis und Dauer.
-func _vorschau_zeilen(res: Dictionary, fracht: float, koennte: bool, luecke: float) -> Array:
+# Nur was Aufmerksamkeit braucht: Fahrzeug, Geld, offene Wege, Alarm, Überschneidungen und gescheiterte Schritte
+func _warn_zeilen(res: Dictionary, fracht: float, koennte: bool, luecke: float) -> Array:
 	var msgs: Array = []
-	if koennte and fracht <= 0.0:
-		msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.zuladung_vielleicht") % _zuladung()))
+	var rot := "[color=salmon]%s[/color]"
+	var orange := "[color=orange]%s[/color]"
+	if _sitze_zu_klein():
+		msgs.append(rot % (Texte.t("plan.sitze_zu_klein") % [Game.team.size(), _sitze()]))
 	if fracht > 0.0:
-		msgs.append("[color=salmon]%s[/color]" % (Texte.t("plan.zuladung_passt_nicht") % [_beute_gewicht(), _zuladung()]))
+		msgs.append(rot % (Texte.t("plan.zuladung_passt_nicht") % [_beute_gewicht(), _zuladung()]))
+	elif koennte:
+		msgs.append(orange % (Texte.t("plan.zuladung_vielleicht") % _zuladung()))
 	if luecke > 0.0:
-		msgs.append("[color=salmon]%s[/color]" % (Texte.t("plan.traglast_passt_nicht") % [_traglast_team(), _beute_gewicht(), luecke]))
+		msgs.append(rot % (Texte.t("plan.traglast_passt_nicht") % [_traglast_team(), _beute_gewicht(), luecke]))
 		if _zweite_person_reicht():
-			msgs.append("[color=orange]%s[/color]" % Texte.t("plan.traglast_zweite_person"))
-	# Unfertige Planung: nur ein Hinweis in der Vorschau, kein Popup (der Plan ist ja noch nicht fertig)
+			msgs.append(orange % Texte.t("plan.traglast_zweite_person"))
+	msgs.append_array(_geld_warnungen(res))
+	# Unfertige Planung: nur ein Hinweis, kein Popup (der Plan ist ja noch nicht fertig)
 	for hinweis in _nicht_am_wagen():
-		msgs.append("[color=orange]%s[/color]" % hinweis)
+		msgs.append(orange % hinweis)
 	# Alarm durch Sensor oder Lärm: der auslösende Melder wird genannt
 	if str(res.get("alarm_source", "")) != "":
-		msgs.append("[color=salmon]⚠ %s[/color]" % (Texte.t("sim.alarm") % [res.alarm_source, float(res.get("alarm_time", 0.0))]).split(" Police", 1)[0])
+		msgs.append(rot % ("⚠ " + (Texte.t("sim.alarm") % [res.alarm_source, float(res.get("alarm_time", 0.0))]).split(" Police", 1)[0]))
 	for line in res.get("ueberschneidung_zeilen", []):
-		msgs.append("[color=orange]%s[/color]" % (Texte.t("plan.ueberschneidung") % str(line)))
-	var color := "salmon"
-	match res.status:
-		"ENTKOMMEN":
-			color = "lightgreen"
-		"ENTKOMMEN_HEISS":
-			color = "yellow"
-	msgs.append("[color=%s][b]%s[/b][/color] – %s" % [color, _status_text(res.status), res.reason])
-	msgs.append(Texte.t("plan.wagen_zuladung") % int(res.get("car_zuladung", 0.0)))
-	if Game.car_id != "":
-		msgs.append(Texte.t("plan.wagen_sitze") % _sitze())
-	if _sitze_zu_klein():
-		msgs.insert(0, "[color=salmon]%s[/color]" % (Texte.t("plan.sitze_zu_klein") % [Game.team.size(), _sitze()]))
-	if not Game.team.is_empty():
-		msgs.append(Texte.t("plan.traglast_zeile") % [_traglast_team(), _beute_gewicht()] if _beute_bekannt() else Texte.t("plan.traglast_zeile_ohne_beute") % _traglast_team())
-	msgs.append_array(_duration_lines(res))
+		msgs.append(orange % (Texte.t("plan.ueberschneidung") % str(line)))
+	# Gleiche Meldungen nur einmal, mit Anzahl
+	var anzahl := {}
+	for problem in _problems:
+		anzahl[problem] = int(anzahl.get(problem, 0)) + 1
+	var nr := 0
+	for problem in anzahl:
+		var mal := "  (%d×)" % anzahl[problem] if anzahl[problem] > 1 else ""
+		msgs.append(rot % ("[url=%d]✗ %s%s[/url]" % [nr, problem, mal]))
+		nr += 1
 	return msgs
 
-# Lautstärke: lauteste Aktion gegen die Grenze des Gebäudes (Original: Lärm löst den Alarm aus)
-func _fuege_laerm_zeile(msgs: Array, res: Dictionary) -> void:
-	var peak: float = float(res.get("peak_loud", 0.0))
-	var lim: float = float(res.get("max_volume", 0.0))
-	var lcol := "lightgreen" if peak <= lim * 0.7 else ("yellow" if peak <= lim else "salmon")
-	if peak > LOUD_HINT_DB:
-		_show_hint.call_deferred("laut")
-	# Farbe UND Wort: die Bedeutung hängt nicht allein an der Farbe (Barrierefreiheit)
-	var lwort := Texte.t("laerm.leise") if peak <= lim * 0.7 else (Texte.t("laerm.hoerbar") if peak <= lim else Texte.t("laerm.alarm"))
-	msgs.insert(1, Texte.t("plan.lautstaerke") % [lcol, int(peak), lwort, int(lim)])
+func _geld_warnungen(res: Dictionary) -> Array:
+	var kosten: int = _kosten_aufteilung().cost
+	var msgs: Array = []
+	var geld := Game.geldhinweis(kosten)
+	if geld != "":
+		msgs.append("[color=salmon]%s[/color]" % geld)
+	# Nur wenn der Spieler die Beute kennt: sonst verriete die Warnung den Wert
+	if GameData.verlustgefahr(int(res.schaetzung), kosten) and _beute_bekannt():
+		msgs.append(Texte.t("plan.honorar_warnung"))
+	return msgs
 
 # Kosten des Teams: Honorare der Personen (inklusive Fahrer), Miete des Wagens und Gesamtsumme
 func _kosten_aufteilung() -> Dictionary:
@@ -682,25 +651,58 @@ func _refresh_timeline(res: Dictionary) -> void:
 	_show_at(_playhead)
 	var lines: Array = []
 	_problems = []
+	_problem_orte = {}
 	_grid.set_planned_obj(res.get("states", {}))
 	var schritte: Array = _schritte(res)
 	_baue_kanban(schritte)
 	for s in schritte:
 		# Volumen-Fehler entfallen, wenn alles bekannt ist: dann warnt der Hinweis zum Fluchtwagen vorab
 		if s.fehler != "" and not (_zuladung_luecke() > 0.0 and "Fluchtwagen" in s.fehler):
-			_problems.append("%s %s: %s" % [Sim.clock(s.start), s.who, s.fehler])
-	if _liste_nach_person:
-		for c in Game.team:
-			lines.append(_person_kopf(c, schritte))
-			for s in schritte:
-				if s.id == c.id:
-					lines.append("   " + _schritt_zeile(s, false))
-	else:
+			_merke_problem(s)
+	_zeige_personen(schritte)
+
+## Fehler eines Schritts ohne den doppelten Namen („Teodor: Teodor Vance steht …“), mit dem Ort für den Sprung.
+func _merke_problem(s: Dictionary) -> void:
+	var fehler := str(s.fehler)
+	for c in Game.team:
+		if c.id == s.id and fehler.begins_with(c.name + " "):
+			fehler = fehler.trim_prefix(c.name + " ")
+			fehler = fehler.left(1).to_upper() + fehler.substr(1)
+	var text := "%s %s: %s" % [Sim.clock(s.start), s.who, fehler]
+	_problems.append(text)
+	if not _problem_orte.has(text):
+		_problem_orte[text] = [s.id, int(s.i), float(s.start)]
+
+## Klick auf einen Fehler in den Hinweisen: Person wählen, Zeitpunkt und Schritt zeigen (Bearbeiten steht dann bereit).
+func _zeige_problem(meta: Variant) -> void:
+	var nr := int(str(meta))
+	if nr < 0 or nr >= _problem_orte.size():
+		return
+	var ort: Array = _problem_orte.values()[nr]
+	_setze_person(ort[0])
+	_seek(ort[2])
+	_select_step(ort[0], ort[1])
+	_hervorheben(ort[0], ort[1])
+
+## Je Person die Schrittliste und, rechts in ihrer Zeile, ob und wann sie im Auto sitzt.
+func _zeige_personen(schritte: Array) -> void:
+	var listen := {}
+	var status := {}
+	for c in Game.team:
+		var zeilen: Array = []
+		var ende := 0.0
 		for s in schritte:
-			lines.append(_schritt_zeile(s, true))
-	if lines.is_empty():
-		lines.append("[color=gray]%s[/color]" % Texte.t("plan.keine_aktionen"))
-	_steps_rt.text = "\n".join(lines)
+			if s.id != c.id:
+				continue
+			ende = maxf(ende, float(s.end))
+			var nachsatz := "  ✗" if s.fehler != "" else ("  → %s" % s.ergebnis if s.ergebnis != "" else "")
+			zeilen.append({"i": int(s.i), "fehler": s.fehler != "", "text": "%s–%s  %s%s" % [Sim.clock(s.start), Sim.clock(s.end), s.text, nachsatz]})
+		listen[c.id] = zeilen
+		if _endet_am_wagen(plans[c.id]):
+			status[c.id] = {"text": Texte.t("plan.person_im_auto") % Sim.clock(ende), "color": Color(0.55, 0.9, 0.55)}
+		else:
+			status[c.id] = {"text": Texte.t("plan.person_offen"), "color": Color(1.0, 0.65, 0.3)}
+	_gantt.set_personen(listen, status)
 
 func _on_play() -> void:
 	_einf_ereignis("zeitleiste")
@@ -746,16 +748,13 @@ func _process(delta: float) -> void:
 func _show_at(t: float) -> void:
 	var frames: Array = _res.get("frames", [])
 	var fr := {} if frames.is_empty() else _interp_frame(frames, t)
-	_beute_lbl.text = GameData.beute_text(target, fr.get("traeger", {}), int(Game.intel.get(target.id, 0)), GameData.vornamen(Game.team), float(_res.get("car_zuladung", 0.0)))
 	if frames.is_empty():
 		return
-	_endstand_lbl.text = GameData.endstand_text(frames.back(), GameData.vornamen(Game.team))
 	_grid.show_end = not _playing
 	_grid.set_frame(fr, _res.get("noise", []))
 	_folge_etage(fr)
 	_gantt.set_playhead(t)
 	_time_lbl.text = Sim.clock(t)   # keine Gesamtzeit: die Dauer richtet sich nach den Personen, nur die Polizei setzt eine Grenze
-	_update_team_floors()
 
 ## Der Bildausschnitt folgt der gewählten Person: Steigt sie die Treppe, wechselt die Ansicht auf ihre neue Etage.
 func _folge_etage(fr: Dictionary) -> void:
@@ -1084,7 +1083,7 @@ func _on_menu_pick(i: int) -> void:
 			_add(_active, {"t": "MOVE", "to": "fluchtwagen", "board": true})
 		_on_changed()
 		_watch_last(_active, plans[_active].size() - 1)
-		_preview.text = Texte.t("plan.steigt_ein") % _crew_name(_active)
+		_melde(Texte.t("plan.steigt_ein") % _crew_name(_active))
 		return
 	var erste_neue: int = plans[_active].size()
 	if act.has("approach"):
@@ -1094,4 +1093,4 @@ func _on_menu_pick(i: int) -> void:
 	_add(_active, act)
 	_on_changed()
 	_watch_last(_active, erste_neue)
-	_preview.text = "[color=lightgreen]%s: %s[/color]" % [_crew_name(_active), e[0]]
+	_melde("[color=lightgreen]%s: %s[/color]" % [_crew_name(_active), e[0]])

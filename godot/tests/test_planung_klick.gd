@@ -34,7 +34,7 @@ func _process(_delta: float) -> bool:
 		p._on_palette("WAIT")
 		_check(p.plans["teo"].is_empty(), "Aktion ohne Auswahl wird nicht gesetzt")
 		print("Mit Person:")
-		p._team_btns["teo"].pressed.emit()
+		p._gantt.person_clicked.emit("teo")
 		_check(p._active == "teo", "Teodor ist ausgewählt")
 		p._on_palette("WAIT")
 		p._on_palette("CALL_CAR")

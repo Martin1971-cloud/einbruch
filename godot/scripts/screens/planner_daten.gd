@@ -13,21 +13,20 @@ var plans := {}
 var _grid: GridView
 
 var _gantt: Gantt
-var _beute_lbl: Label             # Beutestand zum Abspielzeitpunkt (Stückzahl, Wert, wer trägt was)
-var _endstand_lbl: Label          # Endstand des Ablaufs: Zustand der Behälter und wer im Auto sitzt
+var _status: Statuszeile          # Kennzahlen des Plans in der Werkzeugzeile
+var _problem_orte := {}            # Fehlertext -> [Personen-Id, Schritt, Zeit] für den Sprung dorthin
+var _warnungen: Array = []        # Warnzeilen der letzten Vorschau, stehen unter jeder Meldung
 var _kanban: HBoxContainer       # Kanban-Ansicht der Schritte (Umschalter zur Zeitleiste)
 var _zeit_btn: Button
 var _phasen_btn: Button
 
 var _preview: RichTextLabel
 
-var _steps_rt: RichTextLabel
 
 var _options := {}
 
 var _checklist: VBoxContainer
 
-var _team_box: VBoxContainer
 
 var _intel_label: Label
 
@@ -53,7 +52,6 @@ var _time_lbl: Label
 
 var _active := ""          # ausgewählte Person im Team
 
-var _team_btns := {}
 
 const CREW_COL := GridView.COLORS
 
@@ -64,7 +62,7 @@ const LEFT_W := 560
 const RIGHT_W := 560
 
 
-const TEXT_MIN := 10  # kleinste Schriftgröße in Ablaufplan und Vorschau
+const TEXT_MIN := 10  # kleinste Schriftgröße in Zeitleiste und Vorschau
 
 const TEXT_MAX := 18
 
@@ -74,9 +72,6 @@ var _text_lbl: Label
 
 var _timeline_col: Control
 var _detail_btn: Button          # öffnet den Bearbeitungsdialog des ausgewählten Schritts
-var _liste_nach_person := true  # Umschalter der Liste: nach Person (Standard) oder zeitlich
-var _liste_btn: Button
-var _steps_fold: Control         # Klappe mit dem Ablaufplan (liegt unter der Zeitleiste)
 var _labels_voll := {}           # volle Texte der Schritte, für den Tooltip der Zeitleiste
 var _sel := {}                   # ausgewählter Schritt: {"id": Person, "i": Index im Plan}
 
@@ -106,14 +101,6 @@ func _crew_floor(id: String) -> String:
 			if c.id == id and c.has("start"):
 				y = float(Sim._v2i(c.start).y)
 	return _floor_name_at_row(y)
-
-## Etagenangabe in den Team-Schaltflächen aktualisieren (beim Abspielen mit).
-func _update_team_floors() -> void:
-	for id in _team_btns:
-		var b: Button = _team_btns[id]
-		var base: String = str(b.get_meta("base", b.text))
-		var fl := _crew_floor(id)
-		b.text = base if fl == "" else "%s  ·  %s" % [base, fl]
 
 func _legend_row(col: Color, text: String) -> HBoxContainer:
 	var h := HBoxContainer.new()
@@ -232,7 +219,7 @@ func _crew_name(id: String) -> String:
 
 var _problems: Array = []  # Aktionen, die in der Vorschau nicht ausgeführt werden können
 
-## Alle Schritte der Simulation als eine zeitlich sortierte Liste. Grundlage für Ablaufplan und Zeitleiste:
+## Alle Schritte der Simulation als eine zeitlich sortierte Liste. Grundlage für die Schrittlisten und die Zeitleiste:
 ## jede Ansicht liest nur diese Liste, die Texte entstehen an einer Stelle.
 func _schritte(res: Dictionary) -> Array:
 	var out: Array = []

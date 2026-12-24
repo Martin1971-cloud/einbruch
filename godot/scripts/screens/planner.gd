@@ -54,24 +54,17 @@ func _baue_rahmen() -> VBoxContainer:
 	scroll.add_child(mg)
 	return root
 
-# Obere Reihe: Informationen, Team und Grundriss; darunter die Zeitleiste mit gleichem Platz.
+# Obere Reihe: Informationen und Grundriss; darunter die Zeitleiste mit gleichem Platz.
 func _baue_spalten(root: VBoxContainer) -> void:
 	var row_a := HBoxContainer.new()
 	row_a.add_theme_constant_override("separation", 10)
 	row_a.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row_a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.add_child(row_a)
-	# Layout: Ort, Vorbereitung, Team, Ablauf und Vorschau links; Grundriss rechts davon
-	var right := _right_column()
+	# Layout: Ort, Vorbereitung und Hinweise links; Grundriss rechts davon
 	var left := _left_column()
-	var idx := 0
-	for c in left.get_children():
-		left.remove_child(c)
-		right.add_child(c)
-		right.move_child(c, idx)
-		idx += 1
-	left.queue_free()
-	row_a.add_child(right)  # Informationen und Team links
+	left.add_child(_hinweis_fold())
+	row_a.add_child(left)
 	row_a.add_child(_center_column())  # Grundriss in der Mitte
 	var row_b := HBoxContainer.new()
 	row_b.add_theme_constant_override("separation", 10)
@@ -119,9 +112,9 @@ func _header() -> PanelContainer:
 	werkzeuge.add_theme_constant_override("separation", 12)
 	werkzeuge.add_child(_l(Texte.t("plan.titel"), 15, Color(0.62, 0.7, 0.8)))
 	werkzeuge.add_child(_l(Texte.t("plan.tag_zeit") % [Game.day, Game.clock_text()], 15, Color(0.85, 0.88, 0.94)))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	werkzeuge.add_child(sp)
+	_status = Statuszeile.new()
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	werkzeuge.add_child(_status)
 	if GameData.TESTHILFEN:
 		werkzeuge.add_child(UI.button(Texte.t("plan.beispiel"), _on_example, 170))
 	werkzeuge.add_child(_schrift_zeile())
@@ -157,11 +150,6 @@ func _left_column() -> Control:
 	info.add_child(_l(Texte.t("plan.vorhaben"), 11, Color(0.6, 0.66, 0.74)))
 	info.add_child(_l(Texte.t(target.name), 17, Color(0.97, 0.85, 0.55)))
 	info.add_child(_l(Texte.t("plan.beutewert") % GameData.loot_text(target, int(Game.intel.get(target.id, 0))), 13, Color(0.85, 0.88, 0.94)))
-	var polizei := _l(Texte.t("plan.polizei") % GameData.police_text(target, bool(Game.quelle_of(target.id).get("inf", false))), 12, Color(0.85, 0.88, 0.94))
-	polizei.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_child(polizei)
-	var laut := _l(Texte.t("plan.polizei_laut") % ["%d" % roundi(GameData.LAUT_MIN_S / 60.0), "%d" % roundi(GameData.LAUT_MAX_S / 60.0)], 12, Color(0.85, 0.88, 0.94))
-	info.add_child(laut)
 	if target.has("panel"):
 		var alarm := _l(Texte.t("plan.alarm_sichert") % _gesichert_namen(target), 12, Color(0.6, 0.85, 1.0))
 		alarm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -237,16 +225,18 @@ func _center_column() -> Control:
 	col.add_child(mid_card)
 	return col
 
-func _right_column() -> Control:
-	var col := VBoxContainer.new()
-	col.custom_minimum_size = Vector2(RIGHT_W, 0)
-	col.add_theme_constant_override("separation", 10)
-	_team_box = VBoxContainer.new()
-	_team_box.add_theme_constant_override("separation", 5)
-	var team_fold := UI.fold(Texte.t("plan.team"), _team_box, true)
-	team_fold.size_flags_vertical = Control.SIZE_EXPAND_FILL  # Team nutzt den restlichen Platz links
-	col.add_child(team_fold)
-	return col
+## Hinweise: Warnungen und Fehler bleiben immer sichtbar neben dem Grundriss, darüber die letzte Meldung
+func _hinweis_fold() -> Control:
+	_preview = RichTextLabel.new()
+	_preview.bbcode_enabled = true
+	_preview.meta_clicked.connect(_zeige_problem)
+	_preview.add_theme_color_override("default_color", Color(0.85, 0.87, 0.9))
+	_preview.add_theme_font_size_override("normal_font_size", _text_size)
+	_preview.custom_minimum_size = Vector2(LEFT_W - 30, 150)
+	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var fold := UI.fold(Texte.t("plan.hinweise"), _preview, true)
+	fold.size_flags_vertical = Control.SIZE_EXPAND_FILL  # nutzt den restlichen Platz links
+	return fold
 
 ## Schriftgröße: A− und A+ in der Werkzeugzeile, Mindestwert TEXT_MIN
 func _schrift_zeile() -> Control:
@@ -258,40 +248,6 @@ func _schrift_zeile() -> Control:
 	size_row.add_child(_text_lbl)
 	size_row.add_child(UI.button("A+", func() -> void: _set_text_size(_text_size + 1), 36))
 	return size_row
-
-## Ablaufplan unter der Zeitleiste: oben die Zusammenfassung des Vorschau-Laufs, darunter die Schritte
-func _ablauf_fold() -> Control:
-	_steps_rt = RichTextLabel.new()
-	_steps_rt.bbcode_enabled = true
-	_steps_rt.fit_content = false
-	_steps_rt.scroll_following = false
-	_steps_rt.custom_minimum_size = Vector2(0, 40)
-	_steps_rt.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_steps_rt.size_flags_stretch_ratio = 1.0
-	_steps_rt.add_theme_color_override("default_color", Color(0.88, 0.9, 0.94))
-	_steps_rt.add_theme_font_size_override("normal_font_size", _text_size)
-	# Ablaufplan und Vorschau scrollen im eigenen Bereich, damit der Text die Höhe der Seite nicht vergrößert
-	var steps_scroll := ScrollContainer.new()
-	steps_scroll.custom_minimum_size = Vector2(0, 90)
-	steps_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL  # die Schritte nutzen den restlichen Platz
-	steps_scroll.add_child(_steps_rt)
-	_steps_rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_preview = RichTextLabel.new()
-	_preview.bbcode_enabled = true
-	_preview.fit_content = true
-	_preview.add_theme_color_override("default_color", Color(0.85, 0.87, 0.9))
-	_preview.add_theme_font_size_override("normal_font_size", _text_size)
-	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Umschalter: die Liste nach Person gegliedert oder zeitlich
-	_liste_btn = UI.button(Texte.t("plan.ansicht_person"), _toggle_liste, 180)
-	var liste_box := VBoxContainer.new()
-	liste_box.add_child(_liste_btn)
-	liste_box.add_child(_preview)  # wächst mit dem Text, kein fester Platz
-	liste_box.add_child(HSeparator.new())  # trennt die Zusammenfassung von den Schritten
-	liste_box.add_child(steps_scroll)
-	_steps_fold = UI.fold(Texte.t("plan.ablauf"), liste_box, false)
-	return _steps_fold
-
 
 func _timeline_card() -> Control:
 	var col := VBoxContainer.new()
@@ -368,7 +324,7 @@ func _baue_speicher_leiste(bar: HBoxContainer) -> void:
 	run_btn.tooltip_text = Texte.t("plan.ausfuehren_tip")
 	bar.add_child(run_btn)
 
-# Zeitleiste mit Beute- und Endstand, Kanban-Ansicht, Bearbeiten-Knopf und Ablaufplan.
+# Zeitleiste, Kanban-Ansicht, Bearbeiten-Knopf.
 func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_gantt = Gantt.new()
 	_gantt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -376,12 +332,10 @@ func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_gantt.seek.connect(_seek)
 	_gantt.dropped.connect(_on_dropped)
 	_gantt.bar_clicked.connect(_select_step)
+	_gantt.person_clicked.connect(_on_name)
+	_gantt.person_tip = _person_tip
 	_grid.step_clicked.connect(_select_step)
 	_grid.step_hovered.connect(_hervorheben)
-	_beute_lbl = _l("", 13, Color(0.97, 0.85, 0.55))
-	col.add_child(_beute_lbl)
-	_endstand_lbl = _l("", 13, Color(0.75, 0.85, 0.95))
-	col.add_child(_endstand_lbl)
 	col.add_child(_gantt)
 	# Kanban: dieselben Schritte als Spalten nach Phase. Umschalter in der Leiste, die Zeitleiste bleibt die Hauptansicht.
 	_kanban = HBoxContainer.new()
@@ -389,7 +343,7 @@ func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_kanban.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_kanban.visible = false
 	col.add_child(_kanban)
-	_gantt.tooltip_text = Texte.t("plan.gantt_tip")
+	_gantt.tooltip_text = Texte.t("plan.gantt_tip")  # ohne Tooltip-Text fragt Godot _get_tooltip nicht ab
 	# Bearbeiten-Knopf des angeklickten Schritts; die Details zeigt der Zeitstrahl beim Darüberfahren
 	var detail_zeile := HBoxContainer.new()
 	detail_zeile.alignment = BoxContainer.ALIGNMENT_END
@@ -397,8 +351,6 @@ func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_detail_btn.visible = false
 	detail_zeile.add_child(_detail_btn)
 	col.add_child(detail_zeile)
-	# Ablaufplan unter der Zeitleiste, über die volle Breite: Namen und Zeiten passen hier in eine Zeile
-	col.add_child(_ablauf_fold())
 
 func _vsep() -> Control:
 	var v := ColorRect.new()

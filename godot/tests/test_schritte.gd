@@ -89,16 +89,67 @@ func _pruefe_schritte_daten(schritte: Array, res: Dictionary) -> void:
 	_check(schritte.size() > 0 and str(schritte[0].text) != "", "jeder Schritt hat einen Text")
 
 
-## Personenliste und zeitliche Ansicht, mit Umschalter.
+## Schrittliste je Person in der Zeitleiste, auf- und zuklappbar.
 func _pruefe_liste(p, _schritte: Array, res: Dictionary) -> void:
 	print("Liste")
 	p._refresh_timeline(res)
-	_check(p._liste_nach_person, "Standard: nach Person")
-	_check(str(p._steps_rt.text).contains("Teodor"), "Liste nach Person nennt die Person im Kopf")
-	p._toggle_liste()
-	_check(not p._liste_nach_person, "Umschalter wechselt zur zeitlichen Ansicht")
-	_check(not str(p._steps_rt.text).contains("im Auto ab"), "zeitliche Ansicht zeigt keinen Personenkopf")
-	p._toggle_liste()
+	_check(p._gantt.listen.has("teo") and not p._gantt.listen["teo"].is_empty(), "Zeitleiste kennt die Schritte je Person")
+	var hoehe: float = p._gantt.custom_minimum_size.y
+	p._gantt.klappe("teo")
+	_check(p._gantt.offen["teo"] and p._gantt.custom_minimum_size.y > hoehe, "Pfeil klappt die Schritte auf")
+	p._gantt.klappe("teo")
+	_check(is_equal_approx(p._gantt.custom_minimum_size.y, hoehe), "Zuklappen nimmt die Höhe zurück")
+	_check(p._gantt.status.has("teo"), "Zeile der Person sagt, ob sie im Auto ankommt")
+	p._gantt.size = Vector2(1200, 300)
+	var mitte: float = p._gantt._row_y(0) + p._gantt._rh() * 0.5
+	p._active = ""
+	_klick(p._gantt, Vector2(60, mitte))
+	_check(p._active == "teo" and p._gantt.gewaehlt == "teo", "Klick auf den Namen wählt die Person")
+	_klick(p._gantt, Vector2(10, mitte))
+	_check(p._gantt.offen["teo"], "Klick auf den Pfeil klappt auf")
+	var teo_schritt := int(p._gantt.listen["teo"][0].i)
+	_check(p._gantt._schritt_bei(Vector2(60, p._gantt._row_y(0) + p._gantt._rh() + 5)) == teo_schritt, "Zeile der Liste trifft den Schritt")
+	_klick(p._gantt, Vector2(10, mitte))
+	_klick(p._gantt, Vector2(60, mitte))
+	_check(p._active == "" and p._gantt.gewaehlt == "", "Zweiter Klick hebt die Auswahl auf")
+
+	p._on_preview()
+	for name in Statuszeile.FELDER:
+		_check(p._status.felder[name].text != "", "Statuszeile füllt das Feld %s" % name)
+	_check(not p._status.felder["gewinn"].tooltip_text.contains("[b]"), "Tooltip ohne Auszeichnung")
+	var warnungen: String = p._preview.text
+	p._melde("Testmeldung")
+	_check(p._preview.text.begins_with("Testmeldung") and p._preview.text.ends_with(warnungen), "Meldung lässt die Warnungen stehen")
+	_check(_haken(p, {}) == false, "Ohne Umsehen ist „Grundrisse“ nicht abgehakt")
+	_check(_haken(p, {"look": 1}) == true, "Nach dem Umsehen ist „Grundrisse“ abgehakt")
+
+	p._problems = []
+	p._problem_orte = {}
+	p._merke_problem({"id": "teo", "i": 0, "who": "Teodor", "start": 3.0, "fehler": "Teodor Vance steht nicht vor der Beute."})
+	_check(p._problems[0].ends_with("Teodor: Steht nicht vor der Beute."), "Fehlertext nennt den Namen nur einmal (%s)" % p._problems[0])
+	p._active = ""
+	p._zeige_problem("0")
+	_check(p._active == "teo" and p._sel == {"id": "teo", "i": 0}, "Klick auf den Fehler wählt Person und Schritt")
+
+	var ohne_ort: String = p._describe({"t": "MOVE", "cell": [5, 4]})
+	_check(ohne_ort == Texte.t("res.geht"), "Gehen auf ein Feld nennt keine Koordinaten (%s)" % ohne_ort)
+
+
+func _haken(p, quelle: Dictionary) -> bool:
+	root.get_node("/root/Game").ermittlung_quelle[p.target.id] = quelle
+	for alt in p._checklist.get_children():
+		p._checklist.remove_child(alt)
+		alt.queue_free()
+	p._refresh_checklist()
+	return p._checklist.get_child(1).get_child(1).text == "✓"
+
+
+func _klick(ziel: Control, ort: Vector2) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	ev.position = ort
+	ziel._gui_input(ev)
 
 
 ## Phasen-Ansicht (Kanban) und Zeitleiste mit ihren Knöpfen.
