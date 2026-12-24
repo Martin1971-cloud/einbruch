@@ -12,6 +12,8 @@ signal person_clicked(crew_id: String)
 const ROW_H := 28.0
 const LOUD_STD := 5.0  # Grundlautstärke einer Person (dB): darüber zeigt der Balken den Lärm
 var text_size := 11  # Schriftgröße der Zeitleiste (vom Planer über A−/A+ gesteuert)
+const MIN_SPANNE_S := 20.0
+const KURZ_S := 120.0  # bis hier beschriftet das Lineal Sekunden
 const LABEL_W_BASE := 154.0  # Breite der Namensspalte bei Standardschrift
 const MIN_PX := 10.0  # kleinste Schrift auf dem Bildschirm in Pixeln: bei kleinen Fenstern wird die Schrift im Spielraum größer
 
@@ -86,7 +88,7 @@ func set_data(p_segments: Dictionary, p_labels: Dictionary, p_crew: Array, p_max
 	labels = p_labels
 	labels_voll = p_voll
 	crew = p_crew
-	max_time = maxf(p_max, 60.0)
+	max_time = maxf(p_max, MIN_SPANNE_S)  # kurze Pläne nutzen die Breite, sonst sind die Balken winzig
 	alarm_time = p_alarm
 	_mindesthoehe()
 	queue_redraw()
@@ -299,18 +301,24 @@ func _draw_spur(top: float, bottom: float) -> void:
 			draw_line(Vector2(x, top), Vector2(x + 6, bottom), pattern, 1.0)
 			x += 10.0
 
+## Abstand der beschrifteten Striche: bei kurzen Plänen Sekunden, sonst zwei Minuten.
+func _hauptstrich_s() -> int:
+	if max_time > KURZ_S:
+		return 120
+	return 5 if max_time <= KURZ_S * 0.5 else 15
+
 # Zeitlineal: Sekundenstriche, Minutenbeschriftung
 func _draw_zeitlineal(top: float, bottom: float, font: Font) -> void:
 	var t: float = 0.0
 	while t <= max_time + 0.1:
 		var x2 := _x(t)
-		var major := int(t) % 120 == 0
+		var major := int(t) % _hauptstrich_s() == 0
 		var h := 8.0 if major else 4.0
 		draw_line(Vector2(x2, RULER_H - h), Vector2(x2, RULER_H), Color(0.6, 0.66, 0.78, 0.8 if major else 0.4), 1.0)
 		if major:
 			draw_line(Vector2(x2, top), Vector2(x2, bottom), Color(1, 1, 1, 0.06), 1.0)
 			draw_string(font, Vector2(x2 + 3, RULER_H - 9), Sim.clock(t), HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), Color(0.7, 0.75, 0.84))
-		t += 30.0
+		t += _hauptstrich_s() if max_time <= KURZ_S else 30.0
 
 # Eine Zeile je Person: Name, Farbpunkt und die Schritte als Balken
 func _draw_zeilen(top: float, font: Font) -> void:
