@@ -139,7 +139,7 @@ static func ecken(karte: Array, zeichen: String, id: String, text: String) -> Ar
 static func aussenzugang(karte: Array, daten: Dictionary) -> Array:
 	var out := []
 	var punkte_daten: Dictionary = daten.get("points", {})
-	var aussen := _aussenbereich(karte, Sim._v2i(punkte_daten.get("aussen_eingang", OHNE_FELD)))
+	var aussen := aussenbereich(karte, Sim._v2i(punkte_daten.get("aussen_eingang", OHNE_FELD)))
 	# Ohne Haupteingang fehlt der Startpunkt. Die Meldung nennt dann den Grund, nicht nur das Fenster.
 	var text := "regel.a03" if punkte_daten.has("aussen_eingang") else "regel.a03_kein_eingang"
 	for f in _felder(karte, "F"):
@@ -153,7 +153,7 @@ static func aussenzugang(karte: Array, daten: Dictionary) -> Array:
 
 
 ## Alle Felder, die vom Außeneingang aus ohne Wand, Tür oder Fenster erreichbar sind: der Vorplatz und das Freie.
-static func _aussenbereich(karte: Array, start: Vector2i) -> Dictionary:
+static func aussenbereich(karte: Array, start: Vector2i) -> Dictionary:
 	var aussen := {}
 	if not _im_raster(karte, start) or _wandteil(karte, start):
 		return aussen

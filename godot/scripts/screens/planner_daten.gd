@@ -248,8 +248,7 @@ func _vorbedingung(a: Dictionary) -> String:
 		zelle = Sim._v2i(target.points[a.to])
 	if zelle.x < 0 or zelle.y < 0 or zelle.y >= target.map.size():
 		return ""
-	# "." ist das Innere des Gebäudes, "o" das Gelände davor
-	if String(target.map[zelle.y]).substr(zelle.x, 1) != ".":
+	if String(target.map[zelle.y]).substr(zelle.x, 1) != "." or _ist_draussen(zelle):
 		return ""
 	return "tuer_offen" if _tuer_wird_geoeffnet() else ""
 
@@ -700,10 +699,17 @@ func _zielfeld(a: Dictionary) -> Vector2i:
 		return Vector2i(floori(a.fine[0] / float(Sim.SUB)), floori(a.fine[1] / float(Sim.SUB)))
 	return Sim._v2i(a.cell)
 
+## Außerhalb der Mauern: auch der Vorplatz zählt, obwohl er im Plan wie Fußboden aussieht.
+func _ist_draussen(feld: Vector2i) -> bool:
+	var zeilen: Array = target.map
+	if feld.y < 0 or feld.y >= zeilen.size() or feld.x < 0 or feld.x >= str(zeilen[feld.y]).length():
+		return true
+	var eingang := Sim._v2i(target.points.get("aussen_eingang", [-1, -1]))
+	return str(zeilen[feld.y])[feld.x] == "o" or Regeln.aussenbereich(zeilen, eingang).has(feld)
+
 ## Wo ein unbenanntes Feld liegt, in Worten: draußen, bei einer Tür oder Beute, sonst die Etage.
 func _lage(feld: Vector2i) -> String:
-	var zeilen: Array = target.map
-	if feld.y < 0 or feld.y >= zeilen.size() or feld.x < 0 or feld.x >= str(zeilen[feld.y]).length() or str(zeilen[feld.y])[feld.x] == "o":
+	if _ist_draussen(feld):
 		return Texte.t("ort.draussen")
 	var nahe: Array = []
 	for d in target.doors:
