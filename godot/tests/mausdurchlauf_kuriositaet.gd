@@ -98,6 +98,21 @@ func _maus(p_spiel: Vector2) -> void:
 	Input.parse_input_event(ev2)
 
 
+## Die Namen in der Zeitleiste sind gezeichnet, keine Knöpfe: angeklickt wird die Zeile der Person.
+func _klick_zeitleiste(name: String) -> bool:
+	var leisten: Array = []
+	_finde(root, "Gantt", leisten)
+	for g in leisten:
+		if g is Gantt and g.is_visible_in_tree():
+			for i in g.crew.size():
+				if g.crew[i].name.ends_with(name):
+					_maus(g.get_global_position() + Vector2(60, g._row_y(i) + g._rh() * 0.5))
+					print("  Klick: %s (Zeitleiste)" % name)
+					return true
+	print("  NICHT GEFUNDEN: „%s“" % name)
+	return false
+
+
 ## Klick auf eine Schaltfläche, Text aus dem Schlüssel (Deutsch und Englisch).
 func _klick_key(key: String, exakt := true, nr := 0) -> bool:
 	return _klick_text(Texte.t(key), exakt, nr)
@@ -158,7 +173,7 @@ func _start() -> void:
 		["Teodor wählen", func(): _snap("09_organisation"); _klick_person("Teodor Vance")],
 		["Otto wählen", func(): _snap("10_organisation_otto"); _klick_person("Otto Brenner")],
 		["Team bestätigen", func(): _snap("11_organisation_team"); _klick_key("org.bestaetigen")],
-		["Planung: Person wählen", func(): _snap("12_planung_leer"); _klick_text("Teodor Vance", false)],
+		["Planung: Person wählen", func(): _snap("12_planung_leer"); _klick_zeitleiste("Teodor Vance")],
 		["Grundriss: Alles", func(): _klick_key("grid.alles")],
 		["Plan bauen", func(): _plan_einrichten()],
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],

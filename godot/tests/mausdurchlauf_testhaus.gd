@@ -13,6 +13,8 @@ var _main: Node
 var _G: Node
 var _plan: Array = []       # Planungsschritte: [Zelle, Auswahlbedingung, Nachgehen]
 var _warte := 0
+var _menue_soll := -1     # Eintrag, den der letzte Menüklick treffen soll
+var _menue_id := -1       # Eintrag, den das Menü tatsächlich gemeldet hat
 var _plan_laeuft := false
 var _plan_n := 0
 var _klick_offen := false
@@ -94,6 +96,35 @@ func _maus(p: Vector2) -> void:
 	Input.parse_input_event(ev2)
 
 
+## Hinweis-Auswahl beim ersten Start: das Fenster hat in dieser Testumgebung keine sichtbaren Knöpfe,
+## deshalb löst der Test die Aktion des Fensters direkt aus (wie der Knopf „Ohne Hinweise“).
+func _hilfe_ohne() -> bool:
+	var fenster: Array = []
+	_finde(root, "ConfirmationDialog", fenster)
+	for f in fenster:
+		if (f as Window).title == Texte.t("slots.hilfe_titel"):
+			(f as ConfirmationDialog).custom_action.emit("ohne")
+			print("  Hinweise: ohne")
+			return true
+	print("  NICHT GEFUNDEN: Hinweis-Fenster")
+	return false
+
+
+## Die Namen in der Zeitleiste sind gezeichnet, keine Knöpfe: angeklickt wird die Zeile der Person.
+func _klick_zeitleiste(name: String) -> bool:
+	var leisten: Array = []
+	_finde(root, "Gantt", leisten)
+	for g in leisten:
+		if g is Gantt and g.is_visible_in_tree():
+			for i in g.crew.size():
+				if g.crew[i].name.ends_with(name):
+					_maus(g.get_global_position() + Vector2(60, g._row_y(i) + g._rh() * 0.5))
+					print("  Klick: %s (Zeitleiste)" % name)
+					return true
+	print("  NICHT GEFUNDEN: „%s“" % name)
+	return false
+
+
 ## Klick auf eine Schaltfläche, Text aus dem Schlüssel (Deutsch und Englisch).
 func _klick_key(key: String, exakt := true, nr := 0) -> bool:
 	return _klick_text(Texte.t(key), exakt, nr)
@@ -124,17 +155,18 @@ func _start() -> void:
 	_schritte = [
 		["Titel", func(): _snap("01_titel"); _klick_key("menue.neu")],
 		["Platz wählen", func(): _snap("02_platz"); _klick_key("slots.neu_hier", true, 2)],
+		["Hinweise: ohne", func(): _hilfe_ohne()],
 		["Vorbereitung Testhaus", func(): _vorbereiten()],
 		["Organisation", func(): _snap("08_stadt_nach_laden"); _klick_key("nav.organisation")],
 		["Teodor wählen", func(): _snap("09_organisation"); _klick_person("Teodor Vance")],
 		["Otto wählen", func(): _snap("10_organisation_otto"); _klick_person("Otto Brenner")],
 		["Team bestätigen", func(): _snap("11_organisation_team"); _klick_key("org.bestaetigen")],
-		["Planung: Person wählen", func(): _snap("12_planung_leer"); _klick_text("Teodor Vance", false)],
+		["Planung: Person wählen", func(): _snap("12_planung_leer"); _klick_zeitleiste("Teodor Vance")],
 		["Grundriss: Alles", func(): _klick_key("grid.alles")],
 		["Plan bauen", func(): _plan_einrichten()],
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
 		["Planung speichern", func(): _klick_key("plan.speichern")],
-		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("nav.ausfuehrung")],
+		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("plan.ausfuehren")],
 		["Auswahl abwarten", null],
 		["Gespeicherte Planung wählen", func(): _klick_knopf_beginnt(Texte.t("plan.planung_nr") % 1 + "  —")],
 		["Ausführung läuft", func(): _snap("15_ausfuehrung_start")],
@@ -155,6 +187,7 @@ func _vorbereiten() -> void:
 		_G.tools_owned[t] = true
 	_G.intel["testhaus"] = 1
 	_G.car_id = "kombi"
+	_G.cars_owned["kombi"] = true
 
 
 ## Die Auswahl-Schaltfläche einer Person (Text beginnt mit ☐ oder ☑) anklicken.
@@ -274,9 +307,33 @@ func _menue_klick(i: int, text: String) -> void:
 	if not _in_planung():
 		return
 	var m: PopupMenu = _main.current._menu
-	var y := float(m.position.y) + (float(i) + 0.5) * float(m.size.y) / float(max(m.item_count, 1))
-	_maus(Vector2(float(m.position.x) + 30.0, y))
+	if not m.id_pressed.is_connected(_merke_menue_id):
+		m.id_pressed.connect(_merke_menue_id)
+	_menue_id = -1
+	_menue_soll = i
+	_maus(_menue_eintrag_pos(m, i))
 	print("  Menü: %s" % text)
+
+
+func _merke_menue_id(id: int) -> void:
+	_menue_id = id
+
+
+func _menue_eintrag_pos(m: PopupMenu, i: int) -> Vector2:
+	# Jede Zeile ist so hoch wie ihre Schrift oder ihr Symbol, dazu der Zeilenabstand des Themes.
+	var r := Rect2(Vector2(m.position), Vector2(m.size))
+	var oben: float = r.position.y + m.get_theme_stylebox("panel").get_margin(SIDE_TOP)
+	var font_h: float = m.get_theme_font("font").get_height(m.get_theme_font_size("font_size"))
+	var abstand: float = m.get_theme_constant("v_separation")
+	for k in range(i):
+		oben += _zeilenhoehe(m, k, font_h) + abstand
+	var mitte := oben + _zeilenhoehe(m, i, font_h) / 2.0
+	return Vector2(r.position.x + r.size.x / 2.0, mitte)
+
+
+func _zeilenhoehe(m: PopupMenu, k: int, font_h: float) -> float:
+	var symbol := m.get_item_icon(k)
+	return maxf(font_h, symbol.get_height() if symbol != null else 0.0)
 
 
 func _warten_ende() -> void:
