@@ -4,7 +4,7 @@
   "name": "beute.kasse.name",
   "kat": "bargeld",
   "unter": "",
-  "gewicht": 0.5,
+  "gewicht": 1,
   "icon": "kasse"
  },
  "deko_regal": {
@@ -113,7 +113,7 @@
   "name": "beute.safe.name",
   "kat": "bargeld",
   "unter": "",
-  "gewicht": 2.5,
+  "gewicht": 3,
   "icon": "tresor"
  },
  "gemaelde": {

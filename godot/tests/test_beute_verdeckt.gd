@@ -55,7 +55,7 @@ func _process(_d: float) -> bool:
 			if l.id == "kasse":
 				kasse = Sim._v2i(l.pos)
 		var G = root.get_node("/root/Game")
-		var kg_text := "0.5 kg"
+		var kg_text := "1 kg"
 
 		G.intel["kiosk"] = 0
 		var ohne := _beschriftung(p, kasse, "kasse")

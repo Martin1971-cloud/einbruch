@@ -293,7 +293,7 @@ func _beute_tooltip(cell: Vector2i, wp_txt: String) -> String:
 				parts_txt = " (%s)" % ", ".join(ps)
 			var state := str(_frame.get("loot", {}).get(l.id, "ROOM")) if not _frame.is_empty() else "ROOM"
 			var status := "" if state == "ROOM" else " – genommen"
-			var loot_txt := "Beute: %s – %d €%s, Gewicht %.1f kg%s" % [Texte.t(l.name), int(l.value), parts_txt, float(l.weight), status]
+			var loot_txt := "Beute: %s – %d €%s, Gewicht %d kg%s" % [Texte.t(l.name), int(l.value), parts_txt, float(l.weight), status]
 			return loot_txt if wp_txt == "" else loot_txt + "\n" + wp_txt
 	return ""
 
