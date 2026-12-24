@@ -132,7 +132,10 @@ func _pruefe_liste(p, _schritte: Array, res: Dictionary) -> void:
 	_check(p._active == "teo" and p._sel == {"id": "teo", "i": 0}, "Klick auf den Fehler wählt Person und Schritt")
 
 	var ohne_ort: String = p._describe({"t": "MOVE", "cell": [5, 4]})
-	_check(ohne_ort == Texte.t("res.geht"), "Gehen auf ein Feld nennt keine Koordinaten (%s)" % ohne_ort)
+	_check(ohne_ort.begins_with(Texte.t("res.geht_ort") % "") and not ohne_ort.contains("["), "Gehen auf ein Feld nennt die Lage, keine Koordinaten (%s)" % ohne_ort)
+	_check(p._lage(Vector2i(0, 5)) == Texte.t("ort.draussen"), "Feld außerhalb der Mauern heißt draußen (%s)" % p._lage(Vector2i(0, 5)))
+	var beute: Dictionary = p.target.loot[0]
+	_check(p._lage(Sim._v2i(beute.pos) + Vector2i(1, 0)).contains(Texte.t(beute.name)) or p._lage(Sim._v2i(beute.pos) + Vector2i(1, 0)).begins_with(Texte.t("ort.bei") % ""), "Neben der Beute steht „bei …“")
 
 
 func _haken(p, quelle: Dictionary) -> bool:

@@ -285,14 +285,8 @@ func _phase(a: Dictionary) -> String:
 func _describe(a: Dictionary) -> String:
 	match a.t:
 		"MOVE":
-			var ort := ""
-			if a.has("fine"):
-				ort = _point_label(Vector2i(int(a.fine[0]), int(a.fine[1])))
-			elif a.has("cell"):
-				ort = _name_at(a.cell)
-			else:
-				ort = GameData.name_von(str(a.get("to", "?")))
-			return Texte.t("res.geh_nach") % Texte.t(ort) if ort != "" else Texte.t("res.geht")
+			var ort := _ort_name(a)
+			return Texte.t("res.geh_nach") % ort if ort != "" else Texte.t("res.geht_ort") % _lage(_zielfeld(a))
 		"TOOL":
 			return Texte.t("res.werkzeug_an") % [Texte.t(GameData.TOOLS[a.tool].name), Texte.t(GameData.name_von(a.on))]
 		"OPEN":
@@ -656,8 +650,9 @@ func _kurz(a: Dictionary) -> String:
 		"MOVE":
 			if a.get("board", false) or a.get("to", "") == "fluchtwagen":
 				return "→ " + Texte.t("kurz.wagen")
-			# Der Ortsname steht im Tooltip; am Balken reicht das Kürzel, sonst ist er abgeschnitten
-			return "→ " + Texte.t("kurz.ort")
+			# Am Balken die kurze Lage („draußen“, „bei …“); den genauen Namen nennen Tooltip und Liste
+			var feld := Sim._v2i(target.points[a.to]) if a.has("to") else _zielfeld(a)
+			return "→ " + _lage(feld)
 		"TOOL":
 			return Texte.t("kurz.schloss")
 		"OPEN":
@@ -689,6 +684,39 @@ func _guard_name(id: String) -> String:
 		if g.id == id:
 			return Texte.t(g.name)
 	return id
+
+## Name des Ziels, wenn es ein benannter Punkt ist (leer: ein bloßes Feld).
+func _ort_name(a: Dictionary) -> String:
+	if a.has("fine"):
+		var punkt := _point_label(Vector2i(int(a.fine[0]), int(a.fine[1])))
+		return Texte.t(punkt) if punkt != "" else ""
+	if a.has("cell"):
+		var feld := _name_at(a.cell)
+		return Texte.t(feld) if feld != "" else ""
+	return Texte.t(GameData.name_von(str(a.get("to", "?"))))
+
+func _zielfeld(a: Dictionary) -> Vector2i:
+	if a.has("fine"):
+		return Vector2i(floori(a.fine[0] / float(Sim.SUB)), floori(a.fine[1] / float(Sim.SUB)))
+	return Sim._v2i(a.cell)
+
+## Wo ein unbenanntes Feld liegt, in Worten: draußen, bei einer Tür oder Beute, sonst die Etage.
+func _lage(feld: Vector2i) -> String:
+	var zeilen: Array = target.map
+	if feld.y < 0 or feld.y >= zeilen.size() or feld.x < 0 or feld.x >= str(zeilen[feld.y]).length() or str(zeilen[feld.y])[feld.x] == "o":
+		return Texte.t("ort.draussen")
+	var nahe: Array = []
+	for d in target.doors:
+		if target.points.has(d.id):
+			nahe.append([Sim._v2i(target.points[d.id]), d.name])
+	for l in target.loot:
+		if not bool(l.get("leer", false)):  # Dekoobjekte sind für den Spieler kein Orientierungspunkt
+			nahe.append([Sim._v2i(l.pos), l.name])
+	for n in nahe:
+		if maxi(absi(n[0].x - feld.x), absi(n[0].y - feld.y)) <= 1:
+			return Texte.t("ort.bei") % Texte.t(n[1])
+	var etage := _floor_name_at_row(float(feld.y))
+	return Texte.t("ort.etage") % etage if etage != "" else Texte.t("ort.drinnen")
 
 ## Klick auf den Grundriss: Person geht dorthin oder Menü zum Gegenstand.
 var _menu: PopupMenu
