@@ -129,11 +129,26 @@ func setze_zoom(neu: float, punkt := Vector2.ZERO) -> void:
 		_verschiebe(stelle - global_position - punkt * zoom)
 
 
+## Rollt den Ausschnitt so, dass das Feld in der Mitte steht, soweit sich rollen lässt.
+func zeige_feld(feld: Vector2i) -> void:
+	var rollen := get_parent().get_parent() as ScrollContainer if get_parent() != null else null
+	if rollen == null or not is_inside_tree():
+		return
+	await get_tree().process_frame  # nach einem Etagenwechsel kennt der Rollbereich erst dann die Größe
+	var mitte := global_position + (Vector2(feld - Vector2i(0, von)) + Vector2(0.5, 0.5)) * FELD * zoom
+	_verschiebe(rollen.get_global_rect().get_center() - mitte)
+
+
 func _verschiebe(weg: Vector2) -> void:
 	var rollen := get_parent().get_parent() as ScrollContainer if get_parent() != null else null
 	if rollen != null:
 		rollen.scroll_horizontal -= int(round(weg.x))
 		rollen.scroll_vertical -= int(round(weg.y))
+
+
+## Ob gerade mit gedrückter Taste gemalt wird.
+func malt_gerade() -> bool:
+	return _strich != OHNE_FELD
 
 
 func _feld_bei(p: Vector2) -> Vector2i:

@@ -49,6 +49,8 @@ var _grund_dialog: AcceptDialog
 var _flaechen: Dictionary = {}  # Rolle -> ButtonGroup der Kachel-Galerie
 var _legende: HFlowContainer
 var _flaechen_kopf: Button
+var _befunde: EditorBefunde
+var _befunde_veraltet := false  # nach einer Änderung einmal neu prüfen, nicht je gemaltem Feld
 var _neu_id: LineEdit
 var _neu_breite: SpinBox
 var _neu_hoehe: SpinBox
@@ -86,6 +88,10 @@ func _notification(was: int) -> void:
 
 ## Ein Stern hinter dem Gebäude zeigt: Hier gibt es Änderungen, die noch nicht gespeichert sind.
 func _zeige_stand() -> void:
+	# Die Prüfung dauert spürbar: beim Malen erst am Ende des Strichs
+	if _befunde.visible and not _befunde_veraltet and not _ansicht.malt_gerade():
+		_befunde_veraltet = true
+		_aktualisiere_befunde.call_deferred()
 	for i in _auswahl.item_count:
 		if _auswahl.get_item_metadata(i) == _zid:
 			_auswahl.set_item_text(i, "%s *" % _name(_zid) if _sicherung.geaendert(_daten) else _name(_zid))
@@ -220,9 +226,14 @@ func _baue_mitte(spalte: VBoxContainer) -> void:
 	_ansicht.feld_verschoben.connect(_verschieben_gewaehlt)
 	_ansicht.strich_begonnen.connect(func() -> void: _strich += 1)
 	_ansicht.feld_gemalt.connect(_male)
-	_ansicht.strich_beendet.connect(func() -> void: _waehle(_markiert))
+	_ansicht.strich_beendet.connect(func() -> void:
+		_waehle(_markiert)
+		_zeige_stand())
 	_ansicht.beschreibe = _beschreibe_feld
 	zentrum.add_child(_ansicht)
+	_befunde = EditorBefunde.new()
+	_befunde.feld_gewaehlt.connect(_springe_zu)
+	mitte.add_child(_befunde)
 	_baue_legende()
 
 ## Alle Gebäudedateien. Fehlt der Ordner neben der EXE, gelten die mitgelieferten Dateien.
@@ -1200,13 +1211,28 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_ansicht.setze_zoom(1.0)
 
 
-## Regeln prüfen: meldet die Anzahl der Hinweise und den ersten, sonst dass alle Regeln eingehalten sind.
+## Regeln prüfen: alle Hinweise stehen als Liste rechts, die Meldung nennt nur die Anzahl.
 func _pruefen() -> void:
+	_befunde.visible = true
+	var anzahl := _aktualisiere_befunde()
+	_meldung.text = Texte.t("regel.ok") if anzahl == 0 else Texte.t("regel.anzahl") % anzahl
+
+
+func _aktualisiere_befunde() -> int:
+	_befunde_veraltet = false
 	var befunde := Regeln.pruefe(_zid, _daten)
-	if befunde.is_empty():
-		_meldung.text = Texte.t("regel.ok")
-		return
-	_meldung.text = Texte.t("regel.anzahl") % [befunde.size(), Regeln.beschreibe(befunde[0])]
+	_befunde.zeige(befunde, _daten.get("floors", []))
+	return befunde.size()
+
+
+## Zeigt die Etage des Feldes, markiert es und rollt es in die Mitte.
+func _springe_zu(feld: Vector2i) -> void:
+	var etagen: Array = _daten.get("floors", [])
+	for nr in etagen.size():
+		if feld.y >= int(etagen[nr].rows[0]) and feld.y < int(etagen[nr].rows[1]):
+			_zeige_etage(nr)
+	_waehle(feld)
+	_ansicht.zeige_feld(feld)
 
 
 ## Speichert immer. Regelverletzungen stehen danach als Hinweis in der Meldung; der Bauherr entscheidet.
