@@ -21,7 +21,13 @@ func _init() -> void:
 	for z in zeichen.keys():
 		_pruefe("Zeichen %s aus den Karten steht in der Legende" % z, z in legende)
 	_pruefe("Die Legende zeigt je Zeichen einen Eintrag, die Einträge für Punkte, Beute und Blickpfeil", editor._legende.get_child_count() == legende.size() + 3)
-	_pruefe("Die Legende steht unten im Fenster", editor._legende.get_parent().get_index() == editor._wurzel.get_child_count() - 1)
+	var rahmen: Control = editor._legende.get_parent().get_parent()
+	_pruefe("Die Legende steht unten im Fenster", rahmen.get_index() == editor._wurzel.get_child_count() - 1)
+	var kopf: Button = editor._legende.get_parent().get_child(0)
+	kopf.button_pressed = false
+	_pruefe("Zugeklappt ist die Legende weg", not editor._legende.visible)
+	kopf.button_pressed = true
+	_pruefe("Aufgeklappt ist die Legende wieder da", editor._legende.visible)
 	var bedeutungen := []
 	var eintraege: Array[Node] = editor._legende.get_children()
 	eintraege.pop_back()

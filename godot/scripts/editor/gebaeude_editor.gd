@@ -220,10 +220,8 @@ func _baue_neu_dialog() -> void:
 
 ## Legende dauerhaft unten im Fenster: je Zeichen Farbfeld, Zeichen und Bedeutung, alphabetisch nach Bedeutung.
 func _baue_legende() -> void:
-	var leiste := PanelContainer.new()
-	_wurzel.add_child(leiste)
 	_legende = HFlowContainer.new()
-	leiste.add_child(_legende)
+	_wurzel.add_child(UI.fold(Texte.t("editor.legende"), _legende, true))
 	var zeichen := LEGENDE_ZEICHEN + GebaeudeMoebel.CODES
 	zeichen.sort_custom(func(a: String, b: String): return _feldart(a).nocasecmp_to(_feldart(b)) < 0)
 	for z in zeichen:
@@ -393,13 +391,14 @@ func _baue_liste(box: VBoxContainer, knoten: Array, tiefe: int) -> void:
 			kopf.toggle_mode = true
 			kopf.flat = true
 			kopf.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			kopf.text = "▸ %s" % k.name
+			kopf.text = k.name
+			kopf.icon = UI.pfeil("rechts")
 			var kinder := VBoxContainer.new()
 			kinder.visible = false
 			var einzug := MarginContainer.new()
 			einzug.add_theme_constant_override("margin_left", 16)
 			einzug.add_child(kinder)
-			kopf.toggled.connect(_gruppe_umschalten.bind(kopf, kinder, k.name))
+			kopf.toggled.connect(_gruppe_umschalten.bind(kopf, kinder))
 			box.add_child(kopf)
 			box.add_child(einzug)
 			_baue_liste(kinder, k.kinder, tiefe + 1)
@@ -426,9 +425,9 @@ func _baue_liste(box: VBoxContainer, knoten: Array, tiefe: int) -> void:
 			box.add_child(zeile)
 
 
-func _gruppe_umschalten(an: bool, kopf: Button, kinder: VBoxContainer, name: String) -> void:
+func _gruppe_umschalten(an: bool, kopf: Button, kinder: VBoxContainer) -> void:
 	kinder.visible = an
-	kopf.text = ("▾ %s" if an else "▸ %s") % name
+	kopf.icon = UI.pfeil("unten" if an else "rechts")
 
 
 ## Eine Aktion aus der Liste: das Menü schließt sich, gesperrte Aktionen tun nichts.
@@ -733,13 +732,19 @@ func _beute_gruppen(feld: Vector2i, deko: bool) -> Array:
 		var it: Dictionary = GameData.ITEMS[id]
 		if deko != (it.kat == "deko"):
 			continue
-		var teil: Dictionary = kategorien.get_or_add(it.kat, {"direkt": [], "unter": {}})
+		# "menue" ordnet einen Gegenstand im Menü anders ein, zum Beispiel Doppelstücke fürs Prüfgebäude
+		var kat: String = it.get("menue", it.kat)
+		var teil: Dictionary = kategorien.get_or_add(kat, {"direkt": [], "unter": {}})
 		var zusatz := {"wert": 0, "deko": true} if deko else {"wert": int(_beute_wert.value), "deko": false}
 		var aktion := _aktion(feld, "beute_setzen", id, Texte.t(it.name), zusatz)
-		if it.unter == "":
+		if it.unter == "" or it.has("menue"):
 			teil.direkt.append(aktion)
 		else:
 			teil.unter.get_or_add(it.unter, []).append(aktion)
+	if kategorien.has("pruefung"):  # ans Ende: im Spiel kommt diese Gruppe nicht vor
+		var pruefung: Dictionary = kategorien.pruefung
+		kategorien.erase("pruefung")
+		kategorien["pruefung"] = pruefung
 	return kategorien.keys().map(func(kat: String) -> Dictionary:
 		var teil: Dictionary = kategorien[kat]
 		var kinder: Array = teil.unter.keys().map(func(u: String) -> Dictionary: return _gruppe("beute.unter.%s" % u, teil.unter[u]))
