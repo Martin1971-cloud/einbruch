@@ -10,13 +10,13 @@ func _init() -> void:
 	await process_frame
 	editor._lade("kiosk")
 	var s: EditorSicherung = editor._sicherung
-	_pruefe("Frisch geladen ist nichts geändert", not s.geaendert(editor._daten) and _name(editor) == "kiosk")
+	_pruefe("Frisch geladen ist nichts geändert", not s.geaendert(editor._daten) and _name(editor) == Texte.t("ziel.kiosk.name"))
 	var feld := _freies_feld(editor)
 	editor._waehle(feld)
 	editor._fuehre_aus(feld, editor._aktion(feld, "zeichen", "W", "Wand"))
-	_pruefe("Nach einer Änderung steht ein Stern am Gebäude", _name(editor) == "kiosk *")
+	_pruefe("Nach einer Änderung steht ein Stern am Gebäude", _name(editor) == Texte.t("ziel.kiosk.name") + " *")
 	editor._rueckgaengig()
-	_pruefe("Rückgängig bis zum gespeicherten Stand nimmt den Stern weg", _name(editor) == "kiosk")
+	_pruefe("Rückgängig bis zum gespeicherten Stand nimmt den Stern weg", _name(editor) == Texte.t("ziel.kiosk.name"))
 	editor._wiederholen()
 
 	var index: int = editor._auswahl.selected
@@ -44,7 +44,7 @@ func _init() -> void:
 	editor._waehle(feld)
 	editor._fuehre_aus(feld, editor._aktion(feld, "zeichen", "W", "Wand"))
 	_taste(editor, KEY_S, true)
-	_pruefe("Strg+S speichert und nimmt den Stern weg", _name(editor) == "kiosk" and FileAccess.file_exists(kopie))
+	_pruefe("Strg+S speichert und nimmt den Stern weg", _name(editor) == Texte.t("ziel.kiosk.name") and FileAccess.file_exists(kopie))
 	editor._waehle(feld)
 	_taste(editor, KEY_DELETE)
 	editor.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

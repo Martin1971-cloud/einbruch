@@ -16,8 +16,8 @@ func _init() -> void:
 	for titel in ["editor.menue_datei", "editor.menue_bearbeiten", "editor.menue_ansicht"]:
 		_pruefe("Kopfleiste hat das Menü %s" % Texte.t(titel), menues.has(Texte.t(titel)))
 	_pruefe("Datei enthält Neu und Speichern", _eintraege(menues.get(Texte.t("editor.menue_datei"))) == [Texte.t("editor.neu"), Texte.t("editor.speichern")])
-	_pruefe("Bearbeiten enthält Rückgängig und Wiederholen", _eintraege(menues.get(Texte.t("editor.menue_bearbeiten"))) == [Texte.t("editor.rueckgaengig"), Texte.t("editor.wiederholen")])
-	_pruefe("Ansicht enthält die Grundfläche", _eintraege(menues.get(Texte.t("editor.menue_ansicht"))) == [Texte.t("editor.grundflaeche_oeffnen")])
+	_pruefe("Bearbeiten enthält Rückgängig, Wiederholen und Grundfläche", _eintraege(menues.get(Texte.t("editor.menue_bearbeiten"))) == [Texte.t("editor.rueckgaengig"), Texte.t("editor.wiederholen"), Texte.t("editor.grundflaeche_oeffnen")])
+	_pruefe("Ansicht enthält den Zoom", _eintraege(menues.get(Texte.t("editor.menue_ansicht"))) == [Texte.t("editor.zoom_gross"), Texte.t("editor.zoom_klein"), Texte.t("editor.zoom_normal")])
 
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)

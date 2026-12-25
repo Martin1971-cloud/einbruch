@@ -34,7 +34,7 @@ func _init() -> void:
 	eintraege.pop_back()
 	eintraege.pop_back()
 	for eintrag in eintraege:
-		bedeutungen.append(eintrag.get_child(1).text.strip_edges().substr(2).strip_edges())
+		bedeutungen.append(eintrag.get_child(1).text.strip_edges())
 	var sortiert := bedeutungen.duplicate()
 	sortiert.sort_custom(func(a: String, b: String): return a.nocasecmp_to(b) < 0)
 	_pruefe("Die Legende ist alphabetisch nach Bedeutung sortiert", bedeutungen == sortiert)

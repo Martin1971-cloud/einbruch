@@ -48,6 +48,7 @@ var _neu_dialog: AcceptDialog
 var _grund_dialog: AcceptDialog
 var _flaechen: Dictionary = {}  # Rolle -> ButtonGroup der Kachel-Galerie
 var _legende: HFlowContainer
+var _flaechen_kopf: Button
 var _neu_id: LineEdit
 var _neu_breite: SpinBox
 var _neu_hoehe: SpinBox
@@ -87,7 +88,7 @@ func _notification(was: int) -> void:
 func _zeige_stand() -> void:
 	for i in _auswahl.item_count:
 		if _auswahl.get_item_metadata(i) == _zid:
-			_auswahl.set_item_text(i, "%s *" % _zid if _sicherung.geaendert(_daten) else _zid)
+			_auswahl.set_item_text(i, "%s *" % _name(_zid) if _sicherung.geaendert(_daten) else _name(_zid))
 
 
 # Kopfzeile: Gebäudeauswahl, Datei, Bearbeiten (Rückgängig, Wiederholen), Ansicht (Etagen, Prüfen)
@@ -102,8 +103,10 @@ func _baue_kopfleiste() -> void:
 	_baue_grund_dialog()
 	kopf.add_child(VSeparator.new())
 	kopf.add_child(_baue_menue("editor.menue_datei", [["editor.neu", func() -> void: _sicherung.frage(_daten, _neu_oeffnen), "editor.tipp_neu"], ["editor.speichern", _speichern, "editor.tipp_speichern"]]))
-	kopf.add_child(_baue_menue("editor.menue_bearbeiten", [["editor.rueckgaengig", _rueckgaengig, "editor.tipp_rueckgaengig"], ["editor.wiederholen", _wiederholen, "editor.tipp_wiederholen"]]))
-	kopf.add_child(_baue_menue("editor.menue_ansicht", [["editor.grundflaeche_oeffnen", _grundflaeche_oeffnen, "editor.tipp_grundflaeche"]]))
+	kopf.add_child(_baue_menue("editor.menue_bearbeiten", [["editor.rueckgaengig", _rueckgaengig, "editor.tipp_rueckgaengig"], ["editor.wiederholen", _wiederholen, "editor.tipp_wiederholen"], ["editor.grundflaeche_oeffnen", _grundflaeche_oeffnen, "editor.tipp_grundflaeche"]]))
+	kopf.add_child(_baue_menue("editor.menue_ansicht", [["editor.zoom_gross", _zoome.bind(GrundrissAnsicht.ZOOM_SCHRITT), "editor.tipp_zoom"],
+		["editor.zoom_klein", _zoome.bind(1.0 / GrundrissAnsicht.ZOOM_SCHRITT), "editor.tipp_zoom"],
+		["editor.zoom_normal", func() -> void: _ansicht.setze_zoom(1.0), "editor.tipp_zoom_normal"]]))
 	kopf.add_child(VSeparator.new())
 	_etagen_knoepfe = HBoxContainer.new()
 	kopf.add_child(_etagen_knoepfe)
@@ -120,6 +123,10 @@ func _baue_kopfleiste() -> void:
 	_fuelle_auswahl()
 	_auswahl.item_selected.connect(func(i: int): _sicherung.frage(_daten, _lade.bind(_auswahl.get_item_metadata(i))))
 	kopf.add_child(_auswahl)
+
+func _zoome(faktor: float) -> void:
+	_ansicht.setze_zoom(_ansicht.zoom * faktor)
+
 
 ## Ein Menü der Kopfleiste. Die Einträge sind Befehle, der Titel nennt die Gruppe. Jeder Eintrag: Textschlüssel, Befehl, Tipp.
 func _baue_menue(titel: String, eintraege: Array) -> MenuButton:
@@ -165,6 +172,12 @@ func _baue_aktionsleiste(spalte: VBoxContainer) -> void:
 # Popup mit der Liste der Aktionen links und der Vorschau rechts.
 func _baue_aktionsmenue() -> void:
 	_aktion_menue = PopupPanel.new()
+	var grund := StyleBoxFlat.new()  # deckend, damit die Legende dahinter nicht durchscheint
+	grund.bg_color = Color(0.11, 0.12, 0.15)
+	grund.set_border_width_all(1)
+	grund.border_color = Color(0.89, 0.71, 0.35)
+	grund.set_content_margin_all(8)
+	_aktion_menue.add_theme_stylebox_override("panel", grund)
 	var zeile := HBoxContainer.new()
 	_aktion_menue.add_child(zeile)
 	var rollbar := ScrollContainer.new()
@@ -219,7 +232,7 @@ func _fuelle_auswahl() -> void:
 	_auswahl.add_item(Texte.t("editor.kopf_gebaeude"))
 	_auswahl.set_item_disabled(0, true)
 	for zid in _gebaeude_ids():
-		_auswahl.add_item(zid)
+		_auswahl.add_item(_name(zid))
 		_auswahl.set_item_metadata(_auswahl.item_count - 1, zid)
 	_auswahl.select(0)
 
@@ -259,27 +272,16 @@ func _baue_legende() -> void:
 	var zeichen := LEGENDE_ZEICHEN + GebaeudeMoebel.CODES
 	zeichen.sort_custom(func(a: String, b: String): return _feldart(a).nocasecmp_to(_feldart(b)) < 0)
 	for z in zeichen:
-		var eintrag := HBoxContainer.new()
-		var farbfeld := ColorRect.new()
-		farbfeld.custom_minimum_size = Vector2(14, 14)
-		farbfeld.color = GrundrissAnsicht.FARBEN.get(z, GrundrissAnsicht.MOEBEL_FARBE)
-		eintrag.add_child(farbfeld)
-		var bedeutung := Label.new()
-		bedeutung.text = " %s  %s   " % [z, _feldart(z)]
-		eintrag.add_child(bedeutung)
-		_legende.add_child(eintrag)
+		_legende_eintrag(GrundrissAnsicht.FARBEN.get(z, GrundrissAnsicht.MOEBEL_FARBE), _feldart(z), z)
 	_legende_eintrag(GrundrissAnsicht.PUNKT_FARBE, Texte.t("editor.legende_punkt"))
 	_legende_eintrag(GrundrissAnsicht.BEUTE_FARBE, Texte.t("editor.legende_beute"))
 	_legende_eintrag(GrundrissAnsicht.PFEIL_FARBE, Texte.t("editor.legende_blick"))
 
 
-## Ein Eintrag der Legende mit Farbfeld und Erklärung, für Zeichen, die nicht als Buchstabe im Grundriss stehen.
-func _legende_eintrag(farbe: Color, text: String) -> void:
+## Ein Eintrag der Legende: Bild oder Farbfeld und die Bedeutung.
+func _legende_eintrag(farbe: Color, text: String, zeichen := "") -> void:
 	var eintrag := HBoxContainer.new()
-	var farbfeld := ColorRect.new()
-	farbfeld.custom_minimum_size = Vector2(14, 14)
-	farbfeld.color = farbe
-	eintrag.add_child(farbfeld)
+	eintrag.add_child(EditorBilder.legende(zeichen, farbe))
 	var erklaerung := Label.new()
 	erklaerung.text = " %s   " % text
 	eintrag.add_child(erklaerung)
@@ -329,7 +331,14 @@ func _neu_bestaetigt() -> void:
 	_neu_dialog.hide()
 	_fuelle_auswahl()
 	_lade(zid)
-	_meldung.text = Texte.t("editor.neu_angelegt") % zid
+	_meldung.text = Texte.t("editor.neu_angelegt") % _name(zid)
+
+
+## Der Name eines Gebäudes wie im Spiel. Ein neues Gebäude ohne Namenstext zeigt seine Kennung.
+func _name(zid: String) -> String:
+	var schluessel := "ziel.%s.name" % zid
+	var name := Texte.t(schluessel)
+	return zid if name == schluessel else name
 
 
 func _gebaeude_ids() -> Array:
@@ -361,7 +370,7 @@ func _lade(zid: String) -> void:
 	_zeige_etage(0)
 	_zeige_flaechen()
 	_aktualisiere_groesse()
-	_meldung.text = Texte.t("editor.geladen") % zid
+	_meldung.text = Texte.t("editor.geladen") % _name(zid)
 
 
 ## Ein Knopf je Etage des Gebäudes; ohne "floors" gibt es nur einen Knopf für die ganze Karte.
@@ -392,6 +401,7 @@ func _zeige_etage(nr: int) -> void:
 	_ansicht.beute_felder = _beute_felder()
 	Sim.plan_cache_leeren()
 	_ansicht.blick_objekte = _blick_objekte()
+	_ansicht.bilder = EditorBilder.im_grundriss(karte, _ansicht.blick_objekte.filter(func(o): return o.has("code")))
 	_ansicht.von = 0
 	_ansicht.bis = karte.size()
 	if not etagen.is_empty():
@@ -1007,17 +1017,21 @@ func _baue_grund_dialog() -> void:
 func _baue_flaechen_rahmen() -> PanelContainer:
 	var rahmen := PanelContainer.new()
 	rahmen.custom_minimum_size = Vector2(FLAECHEN_BREITE, 0)
+	var spalte := VBoxContainer.new()
+	rahmen.add_child(spalte)
 	# Die Liste der Flächen darf nicht die Höhe des Fensters sprengen: sie scrollt in ihrem Bereich
 	var rollen := ScrollContainer.new()
 	rollen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rollen.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	rahmen.add_child(rollen)
+	_flaechen_kopf = UI.button(Texte.t("editor.flaechen_titel"), func() -> void: _klappe_flaechen(rahmen, rollen))
+	_flaechen_kopf.flat = true
+	_flaechen_kopf.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_flaechen_kopf.icon = UI.pfeil("links")
+	spalte.add_child(_flaechen_kopf)
+	spalte.add_child(rollen)
 	var zeilen := VBoxContainer.new()
 	zeilen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rollen.add_child(zeilen)
-	var titel := Label.new()
-	titel.text = Texte.t("editor.flaechen_titel")
-	zeilen.add_child(titel)
 	for rolle in GebaeudeOberflaeche.ROLLEN:
 		var frage := Label.new()
 		frage.text = Texte.t("editor.flaeche_" + rolle)
@@ -1032,6 +1046,15 @@ func _baue_flaechen_rahmen() -> PanelContainer:
 		zeilen.add_child(galerie)
 		_flaechen[rolle] = gruppe
 	return rahmen
+
+
+## Zugeklappt bleibt von der Flächenauswahl nur der Pfeil; der Grundriss bekommt den Platz.
+func _klappe_flaechen(rahmen: Control, rollen: Control) -> void:
+	rollen.visible = not rollen.visible
+	rahmen.custom_minimum_size.x = FLAECHEN_BREITE if rollen.visible else 0
+	_flaechen_kopf.text = Texte.t("editor.flaechen_titel") if rollen.visible else ""
+	_flaechen_kopf.tooltip_text = "" if rollen.visible else Texte.t("editor.flaechen_titel")
+	_flaechen_kopf.icon = UI.pfeil("links" if rollen.visible else "rechts")
 
 
 ## Eine Kachel der Galerie: Vorschaubild und Name. "" ist die Standard-Kachel ohne Bild.
@@ -1198,7 +1221,7 @@ func _speichern() -> bool:
 	_sicherung.merke(_daten)
 	_zeige_stand()
 	if befunde.is_empty():
-		_meldung.text = Texte.t("editor.gespeichert") % _zid
+		_meldung.text = Texte.t("editor.gespeichert") % _name(_zid)
 	else:
-		_meldung.text = Texte.t("editor.gespeichert_hinweis") % [_zid, Regeln.beschreibe(befunde[0])]
+		_meldung.text = Texte.t("editor.gespeichert_hinweis") % [_name(_zid), Regeln.beschreibe(befunde[0])]
 	return true

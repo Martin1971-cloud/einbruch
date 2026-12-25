@@ -48,6 +48,8 @@ var punkte := {}
 var beute_felder: Array = []
 ## Möbel mit gespeicherter Blickrichtung (Einträge aus der Möbel-Liste des Gebäudes).
 var blick_objekte: Array = []
+## Möbel und Bedienstellen als Bild: {feld, groesse, bild}. Felder ohne Bild zeigen ihr Zeichen als Buchstaben.
+var bilder: Array = []
 ## Beschreibung eines Feldes für den Tooltip, vom Editor gesetzt.
 var beschreibe := Callable()
 
@@ -158,19 +160,21 @@ func _loslassen(nach: Vector2i) -> void:
 func _draw() -> void:
 	var font := get_theme_default_font()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(zoom, zoom))
+	var mit_bild := _felder_mit_bild()
 	for y in range(von, bis):
 		var zeile: String = zeilen[y] if y < zeilen.size() else ""
 		for x in range(zeile.length()):
 			var c := zeile[x]
 			var r := Rect2(x * FELD, (y - von) * FELD, FELD, FELD)
 			draw_rect(r, FARBEN.get(c, MOEBEL_FARBE))
-			if not FARBEN.has(c) and c != " ":
+			if not FARBEN.has(c) and c != " " and not mit_bild.has(Vector2i(x, y)):
 				draw_string(font, r.position + Vector2(9, 22), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
 	for y in range(bis - von + 1):
 		draw_line(Vector2(0, y * FELD), Vector2(zeilen[0].length() * FELD if zeilen.size() > 0 else 0, y * FELD), Color(0, 0, 0, 0.15))
 	if zeilen.size() > 0:
 		for x in range(zeilen[0].length() + 1):
 			draw_line(Vector2(x * FELD, 0), Vector2(x * FELD, (bis - von) * FELD), Color(0, 0, 0, 0.15))
+	_zeichne_bilder()
 	_rahmen(auswahl, AUSWAHL_FARBE, 2.0)
 	for id in punkte:
 		var feld := Sim._v2i(punkte[id])
@@ -181,9 +185,10 @@ func _draw() -> void:
 	for feld in beute_felder:
 		if feld.y < von or feld.y >= bis:
 			continue
-		var mitte := Vector2((feld.x + 0.5) * FELD, (feld.y - von + 0.5) * FELD)
-		draw_circle(mitte, FELD * 0.2, BEUTE_FARBE)
-		draw_arc(mitte, FELD * 0.2, 0.0, TAU, 16, Color.BLACK, 1.5)
+		# Klein in der oberen rechten Ecke, damit das Bild darunter zu erkennen bleibt
+		var mitte := Vector2((feld.x + 0.76) * FELD, (feld.y - von + 0.24) * FELD)
+		draw_circle(mitte, FELD * 0.16, BEUTE_FARBE)
+		draw_arc(mitte, FELD * 0.16, 0.0, TAU, 16, Color.BLACK, 1.5)
 	for objekt in blick_objekte:
 		var pfeil := pfeil_punkte(objekt)
 		if pfeil[0].y < von or pfeil[0].y >= bis:
@@ -198,6 +203,26 @@ func _draw() -> void:
 		draw_line(start, spitze, PFEIL_FARBE, 4.0)
 		draw_colored_polygon(kopf, PFEIL_FARBE)
 		draw_polyline(PackedVector2Array([kopf[0], kopf[1], kopf[2], kopf[0]]), PFEIL_RAND_FARBE, 2.0)
+
+
+func _felder_mit_bild() -> Dictionary:
+	var out := {}
+	for b in bilder:
+		for y in b.groesse.y:
+			for x in b.groesse.x:
+				out[b.feld + Vector2i(x, y)] = true
+	return out
+
+
+## Jedes Bild füllt seine Grundfläche, ohne verzerrt zu werden.
+func _zeichne_bilder() -> void:
+	for b in bilder:
+		if b.feld.y < von or b.feld.y >= bis:
+			continue
+		var platz := Rect2(Vector2(b.feld - Vector2i(0, von)) * FELD, Vector2(b.groesse) * FELD).grow(-1.0)
+		var mass: Vector2 = b.bild.get_size()
+		var faktor := minf(platz.size.x / mass.x, platz.size.y / mass.y)
+		draw_texture_rect(b.bild, Rect2(platz.get_center() - mass * faktor / 2.0, mass * faktor), false)
 
 
 ## Anfang und Spitze des Blickpfeils in Feldern, vom Mittelpunkt der Grundfläche aus. Die Länge folgt der kleineren Seite,
