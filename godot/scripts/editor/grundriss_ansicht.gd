@@ -1,16 +1,23 @@
 class_name GrundrissAnsicht
 extends Control
 ## Grundriss im Editor: zeichnet die Felder einer Etage, meldet Klicks als Feldkoordinaten und zeigt das
-## markierte Feld. Entscheiden tut der Editor.
+## markierte Feld. Entscheiden tut der Editor. Das Mausrad vergrößert, die mittlere Taste verschiebt den Ausschnitt.
 
 signal feld_geklickt(feld: Vector2i)
 ## Rechtsklick: die Bildschirmposition öffnet das Aktionsmenü an der Maus.
 signal feld_rechtsgeklickt(feld: Vector2i, bildschirm: Vector2i)
 ## Ziehen mit der linken Taste von einem Feld auf ein anderes: das Möbel oder der Gegenstand wird verschoben.
 signal feld_verschoben(von: Vector2i, nach: Vector2i)
+## Malen: ein Strich beginnt, läuft über Felder und endet beim Loslassen.
+signal strich_begonnen
+signal feld_gemalt(feld: Vector2i)
+signal strich_beendet
 
 const FELD := 32.0
 const OHNE_FELD := Vector2i(-1, -1)
+const ZOOM_MIN := 0.5
+const ZOOM_MAX := 4.0
+const ZOOM_SCHRITT := 1.15
 const FARBEN := {
 	"W": Color(0.2, 0.24, 0.34), "D": Color(0.48, 0.3, 0.16), "F": Color(0.55, 0.8, 0.95),
 	".": Color(0.72, 0.6, 0.42), "o": Color(0.1, 0.12, 0.16),
@@ -29,6 +36,10 @@ var von := 0
 var bis := 0
 ## Das markierte Feld.
 var auswahl := OHNE_FELD
+## Ob die linke Taste malt statt zu wählen und zu verschieben.
+var malen := false
+var zoom := 1.0
+var _strich := OHNE_FELD  # zuletzt gemaltes Feld, solange ein Strich läuft
 ## Feld, auf dem die linke Taste gedrückt wurde. Leer, solange nichts gedrückt ist.
 var _druck := OHNE_FELD
 ## Punkte des Gebäudes (Fluchtwagen, Eingang, ...): Kennung und Feld. Jeder Punkt erscheint als gelber Punkt ohne Buchstaben,
@@ -50,20 +61,82 @@ func _get_tooltip(at_position: Vector2) -> String:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		var m := event as InputEventMouseButton
-		if m.button_index != MOUSE_BUTTON_LEFT and m.button_index != MOUSE_BUTTON_RIGHT:
-			return
-		if m.button_index == MOUSE_BUTTON_RIGHT:
+		_taste(event as InputEventMouseButton)
+	elif event is InputEventMouseMotion:
+		var m := event as InputEventMouseMotion
+		if m.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+			_verschiebe(m.relative)
+		elif _strich != OHNE_FELD:
+			_male_bis(_feld_bei(m.position))
+
+
+func _taste(m: InputEventMouseButton) -> void:
+	match m.button_index:
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if m.pressed:
+				setze_zoom(zoom * (ZOOM_SCHRITT if m.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / ZOOM_SCHRITT), m.position / zoom)
+			accept_event()  # sonst rollt der Rollbereich zugleich
+		MOUSE_BUTTON_RIGHT:
 			if m.pressed:
 				feld_rechtsgeklickt.emit(_feld_bei(m.position), Vector2i(m.global_position))
-		elif m.pressed:
-			_druck = _feld_bei(m.position)
-		else:
-			_loslassen(_feld_bei(m.position))
+		MOUSE_BUTTON_LEFT:
+			if malen:
+				_strich_taste(m)
+			elif m.pressed:
+				_druck = _feld_bei(m.position)
+			else:
+				_loslassen(_feld_bei(m.position))
+
+
+func _strich_taste(m: InputEventMouseButton) -> void:
+	var feld := _feld_bei(m.position)
+	if m.pressed and feld != OHNE_FELD:
+		strich_begonnen.emit()
+		_strich = feld
+		feld_gemalt.emit(feld)
+	elif not m.pressed and _strich != OHNE_FELD:
+		_strich = OHNE_FELD
+		strich_beendet.emit()
+
+
+## Malt alle Felder zwischen dem letzten und dem neuen, damit eine schnelle Maus keine Lücken lässt.
+func _male_bis(ziel: Vector2i) -> void:
+	if ziel == OHNE_FELD or ziel == _strich:
+		return
+	var start := _strich
+	var schritte := maxi(absi(ziel.x - start.x), absi(ziel.y - start.y))
+	for i in range(1, schritte + 1):
+		_strich = Vector2i(Vector2(start).lerp(Vector2(ziel), float(i) / schritte).round())
+		feld_gemalt.emit(_strich)
+
+
+## Größe des Grundrisses beim aktuellen Zoom.
+func passe_groesse_an() -> void:
+	var breite: int = zeilen[0].length() if zeilen.size() > 0 else 0
+	custom_minimum_size = Vector2(breite, bis - von) * FELD * zoom if breite > 0 else Vector2.ZERO
+	queue_redraw()
+
+
+## Vergrößert oder verkleinert. punkt (in ungezoomten Maßen) bleibt dabei unter der Maus, soweit sich rollen lässt.
+func setze_zoom(neu: float, punkt := Vector2.ZERO) -> void:
+	var stelle := global_position + punkt * zoom
+	zoom = clampf(neu, ZOOM_MIN, ZOOM_MAX)
+	passe_groesse_an()
+	if is_inside_tree() and punkt != Vector2.ZERO:
+		await get_tree().process_frame  # erst dann kennt der Rollbereich die neue Größe
+		_verschiebe(stelle - global_position - punkt * zoom)
+
+
+func _verschiebe(weg: Vector2) -> void:
+	var rollen := get_parent().get_parent() as ScrollContainer if get_parent() != null else null
+	if rollen != null:
+		rollen.scroll_horizontal -= int(round(weg.x))
+		rollen.scroll_vertical -= int(round(weg.y))
 
 
 func _feld_bei(p: Vector2) -> Vector2i:
-	var feld := Vector2i(floori(p.x / FELD), floori(p.y / FELD) + von)
+	# Die Maus meldet Punkte des vergrößerten Grundrisses, gezeichnet wird in Feldern der Grundgröße
+	var feld := Vector2i(floori(p.x / zoom / FELD), floori(p.y / zoom / FELD) + von)
 	if feld.y < von or feld.y >= bis:
 		return OHNE_FELD
 	return feld
@@ -84,6 +157,7 @@ func _loslassen(nach: Vector2i) -> void:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(zoom, zoom))
 	for y in range(von, bis):
 		var zeile: String = zeilen[y] if y < zeilen.size() else ""
 		for x in range(zeile.length()):

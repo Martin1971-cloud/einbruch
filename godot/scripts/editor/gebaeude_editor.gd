@@ -3,7 +3,8 @@ extends Control
 ## Starten: godot --path godot res://scenes/editor/gebaeude_editor.tscn
 ## Bedienung: Ein Klick auf ein Feld wählt es aus und zeigt, was dort liegt. Rechtsklick öffnet das Menü mit den
 ## Aktionen für dieses Feld. Nicht mögliche Aktionen sind ausgegraut, mit Grund.
-## Tasten: Strg+S speichert, Entf entfernt, Strg+Z nimmt zurück, Strg+Y wiederholt, Esc hebt die Auswahl auf.
+## Tasten: 1 bis 5 wählen das Werkzeug, Entf entfernt, Strg+S speichert, Strg+Z nimmt zurück, Strg+Y wiederholt,
+## Strg+0 setzt den Zoom zurück, Esc hebt Werkzeug und Auswahl auf.
 ## Jede Änderung wird vor dem Ausführen geprüft (docs/RAUMREGELN.md, Abschnitt 7a).
 
 const AUSWAHL := "auswahl"
@@ -29,6 +30,10 @@ var _etage := 0
 var _rand: Array[SpinBox] = []
 var _verlauf := EditorVerlauf.new()
 var _sicherung: EditorSicherung
+var _werkzeuge: EditorWerkzeuge
+var _zuletzt := EditorZuletzt.new()
+var _offen := {}  # aufgeklappte Menügruppen (Weg -> true), bleibt beim nächsten Feld
+var _strich := 0  # Nummer des Strichs: alle Felder eines Strichs sind ein Schritt im Verlauf
 var _treppe_start := Vector2i(-1, -1)
 var _beute_wert: SpinBox
 var _aktion_knopf: Button
@@ -134,6 +139,10 @@ func _baue_aktionsleiste(spalte: VBoxContainer) -> void:
 	_info = Label.new()
 	_aktionsleiste = HFlowContainer.new()
 	spalte.add_child(_aktionsleiste)
+	_werkzeuge = EditorWerkzeuge.new()
+	_werkzeuge.gewechselt.connect(func(id: String) -> void: _ansicht.malen = id != "auswahl")
+	_aktionsleiste.add_child(_werkzeuge)
+	_aktionsleiste.add_child(VSeparator.new())
 	_aktionsleiste.add_child(_info)
 	_aktion_knopf = Button.new()
 	_aktion_knopf.text = Texte.t("editor.aktion_waehlen")
@@ -196,6 +205,9 @@ func _baue_mitte(spalte: VBoxContainer) -> void:
 	_ansicht.feld_geklickt.connect(_waehle)
 	_ansicht.feld_rechtsgeklickt.connect(_rechtsklick)
 	_ansicht.feld_verschoben.connect(_verschieben_gewaehlt)
+	_ansicht.strich_begonnen.connect(func() -> void: _strich += 1)
+	_ansicht.feld_gemalt.connect(_male)
+	_ansicht.strich_beendet.connect(func() -> void: _waehle(_markiert))
 	_ansicht.beschreibe = _beschreibe_feld
 	zentrum.add_child(_ansicht)
 	_baue_legende()
@@ -373,8 +385,7 @@ func _zeige_etage(nr: int) -> void:
 	var karte: Array = _daten.get("map", [])
 	if nr >= maxi(etagen.size(), 1):
 		_ansicht.zeilen = []
-		_ansicht.custom_minimum_size = Vector2.ZERO
-		_ansicht.queue_redraw()
+		_ansicht.passe_groesse_an()
 		return
 	_ansicht.zeilen = karte
 	_ansicht.punkte = _daten.get("points", {})
@@ -386,8 +397,7 @@ func _zeige_etage(nr: int) -> void:
 	if not etagen.is_empty():
 		_ansicht.von = int(etagen[nr].rows[0])
 		_ansicht.bis = int(etagen[nr].rows[1])
-	_ansicht.custom_minimum_size = Vector2(karte[0].length() * GrundrissAnsicht.FELD, (_ansicht.bis - _ansicht.von) * GrundrissAnsicht.FELD) if karte.size() > 0 else Vector2.ZERO
-	_ansicht.queue_redraw()
+	_ansicht.passe_groesse_an()
 
 
 ## Die Aktionen des markierten Feldes als Menü. Gruppen werden zu Untermenüs, nicht mögliche Aktionen sind ausgegraut.
@@ -398,14 +408,15 @@ func _zeige_aktionen(feld: Vector2i) -> void:
 		alt.queue_free()
 	_vorschau_leeren()
 	if feld != OHNE_FELD:
-		_baue_liste(_menue_liste, _aktionen(feld), 0)
+		var baum := _aktionen(feld)
+		_baue_liste(_menue_liste, _zuletzt.gruppe(baum) + baum, 0)
 	_aktion_knopf.disabled = feld == OHNE_FELD
 
 
 ## Baut die Liste aus dem Baum. Gruppen klappen auf und zu, Aktionen sind Schaltflächen mit Bild.
 ## Jede Aktion bekommt als Nummer ihren Index in _aktion_liste. Gesperrte Aktionen bleiben sichtbar (abgeblendet),
 ## damit man sie mit der Vorschau trotzdem sehen kann.
-func _baue_liste(box: VBoxContainer, knoten: Array, tiefe: int) -> void:
+func _baue_liste(box: VBoxContainer, knoten: Array, tiefe: int, weg := "") -> void:
 	for i in knoten.size():
 		var k: Dictionary = knoten[i]
 		if k.has("kinder"):
@@ -416,16 +427,19 @@ func _baue_liste(box: VBoxContainer, knoten: Array, tiefe: int) -> void:
 			kopf.flat = true
 			kopf.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			kopf.text = k.name
-			kopf.icon = UI.pfeil("rechts")
+			var pfad: String = "%s/%s" % [weg, k.name]
+			var offen: bool = _offen.get(pfad, k.get("offen", false))
+			kopf.button_pressed = offen
+			kopf.icon = UI.pfeil("unten" if offen else "rechts")
 			var kinder := VBoxContainer.new()
-			kinder.visible = false
 			var einzug := MarginContainer.new()
 			einzug.add_theme_constant_override("margin_left", 16)
 			einzug.add_child(kinder)
-			kopf.toggled.connect(_gruppe_umschalten.bind(kopf, kinder))
+			kinder.visible = offen
+			kopf.toggled.connect(_gruppe_umschalten.bind(kopf, kinder, pfad))
 			box.add_child(kopf)
 			box.add_child(einzug)
-			_baue_liste(kinder, k.kinder, tiefe + 1)
+			_baue_liste(kinder, k.kinder, tiefe + 1, pfad)
 		else:
 			_aktion_liste.append(k)
 			var nr := _aktion_liste.size() - 1
@@ -449,7 +463,8 @@ func _baue_liste(box: VBoxContainer, knoten: Array, tiefe: int) -> void:
 			box.add_child(zeile)
 
 
-func _gruppe_umschalten(an: bool, kopf: Button, kinder: VBoxContainer) -> void:
+func _gruppe_umschalten(an: bool, kopf: Button, kinder: VBoxContainer, pfad: String) -> void:
+	_offen[pfad] = an
 	kinder.visible = an
 	kopf.icon = UI.pfeil("unten" if an else "rechts")
 
@@ -540,6 +555,7 @@ func _rechtsklick(feld: Vector2i, bildschirm: Vector2i) -> void:
 ## Führt die gewählte Aktion auf dem markierten Feld aus und baut die Auswahl neu auf.
 func _aktion_gewaehlt(nr: int) -> void:
 	var a: Dictionary = _aktion_liste[nr]
+	_zuletzt.merke(a)
 	match a.kind:
 		"treppe_start", "treppe_ende":
 			_treppe_klick(_markiert, true)
@@ -1113,26 +1129,41 @@ func _wiederholen() -> void:
 	_zeige_stand()
 
 
-## Entfernt vom markierten Feld das Oberste: erst den Gegenstand, dann Möbel oder Treppe, dann das Bauteil.
-func _loesche_markiertes() -> void:
-	for art in ["beute_entfernen", "moebel_entfernen", "treppe_entfernen", "zeichen"]:
-		for nr in _aktion_liste.size():
-			var a: Dictionary = _aktion_liste[nr]
-			if a.kind == art and (art != "zeichen" or a.param == "."):
-				_aktion_gewaehlt(nr)
-				return
+## Ein Feld eines Strichs: tut, was das Werkzeug dort tun kann. Felder ohne Wirkung bleiben unberührt.
+func _male(feld: Vector2i) -> void:
+	_markiert = feld
+	_ansicht.auswahl = feld
+	_wirke(_werkzeuge.aktiv, feld, "strich:%d" % _strich)
+	_ansicht.queue_redraw()
 
 
-## Escape hebt die Auswahl auf, Entf entfernt. Strg+S speichert, Strg+Z nimmt zurück, Strg+Y oder Strg+Umschalt+Z wiederholt.
+func _wirke(werkzeug: String, feld: Vector2i, schluessel := "") -> void:
+	var befehl := EditorWerkzeuge.befehl(werkzeug, _zeichen_bei(feld), not GebaeudeBeute.eintrag_bei(_daten, feld).is_empty())
+	if befehl.is_empty():
+		return
+	if befehl.kind == "treppe_entfernen":
+		_treppe_klick(feld, false)
+	else:
+		_fuehre_aus(feld, befehl, schluessel)
+
+
+## Escape hebt Werkzeug und Auswahl auf, Entf entfernt. Strg+S speichert, Strg+Z nimmt zurück, Strg+Y oder Strg+Umschalt+Z wiederholt.
 func _unhandled_key_input(event: InputEvent) -> void:
 	var taste := event as InputEventKey
 	if taste == null or not taste.pressed:
 		return
 	if taste.keycode == KEY_ESCAPE:
+		_werkzeuge.waehle("auswahl")
 		_waehle(OHNE_FELD)
 		return
 	if taste.keycode == KEY_DELETE:
-		_loesche_markiertes()
+		if _markiert != OHNE_FELD:
+			_wirke("loeschen", _markiert)
+			_waehle(_markiert)
+		return
+	var nummer := taste.keycode - KEY_1
+	if not taste.ctrl_pressed and nummer >= 0 and nummer < EditorWerkzeuge.WERKZEUGE.size():
+		_werkzeuge.waehle(EditorWerkzeuge.WERKZEUGE[nummer])
 		return
 	if not taste.ctrl_pressed:
 		return
@@ -1142,6 +1173,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_wiederholen()
 	elif taste.keycode == KEY_S:
 		_speichern()
+	elif taste.keycode == KEY_0:
+		_ansicht.setze_zoom(1.0)
 
 
 ## Regeln prüfen: meldet die Anzahl der Hinweise und den ersten, sonst dass alle Regeln eingehalten sind.
