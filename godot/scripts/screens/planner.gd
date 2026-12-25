@@ -221,7 +221,7 @@ func _center_column() -> Control:
 	legend.add_child(_legend_row(Color(1.0, 0.6, 0.25), Texte.t("plan.leg_verdacht")))
 	legend.visible = false
 	inner.add_child(legend)
-	head.add_child(UI.button(Texte.t("plan.legende"), func(): legend.visible = not legend.visible, 120))
+	head.add_child(_legenden_knopf(legend))
 	var help_btn := UI.button("?", func(): pass, 36)
 	help_btn.tooltip_text = Texte.t("plan.hilfe_gesamt")
 	head.add_child(help_btn)
@@ -231,6 +231,15 @@ func _center_column() -> Control:
 	return col
 
 ## Hinweise: Warnungen und Fehler bleiben immer sichtbar neben dem Grundriss, darüber die letzte Meldung
+func _legenden_knopf(legend: Control) -> Button:
+	var b := UI.button(Texte.t("plan.legende"), func() -> void: legend.visible = not legend.visible, 120)
+	b.icon = UI.pfeil("oben" if legend.visible else "unten")
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	b.pressed.connect(func() -> void:
+		b.icon = UI.pfeil("oben" if legend.visible else "unten"))
+	return b
+
+
 func _hinweis_fold() -> Control:
 	_preview = RichTextLabel.new()
 	_preview.bbcode_enabled = true

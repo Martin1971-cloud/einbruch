@@ -31,12 +31,12 @@ func _process(_d: float) -> bool:
 		_main.go("planner")
 	elif _frames == 4:
 		var de := _texts(_main.current, [])
-		_check(de.has("Speichern") and de.has("Laden") and de.has("Legende ▾"), "Planung zeigt die deutschen Texte")
+		_check(de.has("Speichern") and de.has("Laden") and de.has("Legende"), "Planung zeigt die deutschen Texte")
 		Texte.sprache = "en"
 		_main.go("planner")
 	elif _frames == 6:
 		var en := _texts(_main.current, [])
-		_check(en.has("Save") and en.has("Load") and en.has("Legend ▾"), "Planung wechselt auf Englisch")
+		_check(en.has("Save") and en.has("Load") and en.has("Legend"), "Planung wechselt auf Englisch")
 		var fehlend := []
 		for k in Texte.TABELLE["de"]:
 			if k.begins_with("plan.") or k.begins_with("status.") or k.begins_with("laerm.") or k.begins_with("skill."):

@@ -57,7 +57,7 @@ func _init() -> void:
 func klappe(zu: bool) -> void:
 	eingeklappt = zu
 	custom_minimum_size = Vector2(BREITE_ZU if zu else BREITE, 0)
-	klapp_knopf.text = "◂" if zu else "▸"
+	klapp_knopf.icon = UI.pfeil("links" if zu else "rechts")
 	klapp_knopf.tooltip_text = Texte.t("plan.liste_auf" if zu else "plan.liste_zu")
 	_titel.visible = not zu
 	_roller.visible = not zu

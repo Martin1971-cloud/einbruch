@@ -12,6 +12,33 @@ static func label(text: String, size := 16, color := Color(0.92, 0.9, 0.85), wra
 	return l
 
 
+const PFEIL_FARBE := Color(1.0, 0.86, 0.15)  # leuchtendes Gelb, heller als die goldenen Überschriften
+const PFEIL_PX := 18
+const PFEIL_ECKEN := {
+	"rechts": [Vector2(4, 2), Vector2(16, 9), Vector2(4, 16)],
+	"links": [Vector2(14, 2), Vector2(2, 9), Vector2(14, 16)],
+	"unten": [Vector2(2, 4), Vector2(16, 4), Vector2(9, 16)],
+	"oben": [Vector2(2, 14), Vector2(16, 14), Vector2(9, 2)],
+}
+static var _pfeile := {}
+
+
+## Gelber Pfeil zum Auf- und Zuklappen. Gezeichnet statt Schriftzeichen, damit er überall gleich groß ist.
+static func pfeil(richtung: String) -> Texture2D:
+	if not _pfeile.has(richtung):
+		var bild := Image.create(PFEIL_PX, PFEIL_PX, false, Image.FORMAT_RGBA8)
+		var ecken := PackedVector2Array(PFEIL_ECKEN[richtung])
+		for y in PFEIL_PX:
+			for x in PFEIL_PX:
+				var treffer := 0  # vier Proben je Punkt glätten die schrägen Kanten
+				for d in [Vector2(0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, 0.75), Vector2(0.75, 0.75)]:
+					if Geometry2D.is_point_in_polygon(Vector2(x, y) + d, ecken):
+						treffer += 1
+				bild.set_pixel(x, y, Color(PFEIL_FARBE, treffer / 4.0))
+		_pfeile[richtung] = ImageTexture.create_from_image(bild)
+	return _pfeile[richtung]
+
+
 ## Symbol aus assets/icons (goldene Linien). Fehlt die Datei, bleibt es beim Text.
 static func icon(name: String) -> Texture2D:
 	var path := "res://assets/icons/%s.png" % name
@@ -173,12 +200,13 @@ static func fold(title: String, content: Control, open := true) -> PanelContaine
 	head.flat = true
 	head.add_theme_font_size_override("font_size", 12)
 	head.add_theme_color_override("font_color", Color(0.89, 0.71, 0.35))
-	head.text = ("▾ " if open else "▸ ") + title.to_upper()
+	head.text = title.to_upper()
+	head.icon = pfeil("unten" if open else "rechts")
 	head.tooltip_text = Texte.t("ui.klick_aufklappen")
 	content.visible = open
 	head.toggled.connect(func(on: bool):
 		content.visible = on
-		head.text = ("▾ " if on else "▸ ") + title.to_upper())
+		head.icon = pfeil("unten" if on else "rechts"))
 	v.add_child(head)
 	v.add_child(content)
 	return p
