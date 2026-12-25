@@ -183,11 +183,38 @@ func _wand_zeichenbalken(spec: Dictionary) -> Array:
 	for r in spec.paint:
 		if String(r[4]) != "W":
 			continue
+		if mini(int(r[2]) - int(r[0]), int(r[3]) - int(r[1])) < Sim.SUB:
+			balken.append(_duenne_wand(r, spec.paint))
+			continue
 		for fy in range(int(r[1]), int(r[3]), Sim.SUB):
 			for fx in range(int(r[0]), int(r[2]), Sim.SUB):
 				var feld := [fx, fy, fx + Sim.SUB, fy + Sim.SUB]
 				balken.append_array(_wand_balken(feld, _frect(fx, fy, fx + Sim.SUB, fy + Sim.SUB)))
 	return _vereinige_balken(balken)
+
+## Eine Wand, die dünner als ein Feld ist, bleibt ein Stück. Wo sie an eine Querwand stößt, reicht ihre Linie
+## genau bis zu deren Außenkante, damit die Ecke geschlossen ist und nichts übersteht.
+func _duenne_wand(r: Array, paint: Array) -> Rect2:
+	var rect := _frect(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
+	var linie := _wall_line(r, rect)
+	var lang := 1 if rect.size.y > rect.size.x else 0  # Achse, auf der die Wand läuft (0 = x, 1 = y)
+	var halb := 0.5 * linie.size[1 - lang]
+	var von := linie.position[lang]
+	var bis := linie.end[lang]
+	for q in paint:
+		if String(q[4]) != "W":
+			continue
+		var quer := _frect(float(q[0]), float(q[1]), float(q[2]), float(q[3]))
+		if (quer.size.y > quer.size.x) == (lang == 1) or not quer.grow(1.0).intersects(rect):
+			continue
+		var mitte := _wall_line(q, quer).get_center()[lang]
+		if absf(mitte - rect.position[lang]) <= quer.size[lang]:
+			von = mitte - halb
+		if absf(mitte - rect.end[lang]) <= quer.size[lang]:
+			bis = mitte + halb
+	linie.position[lang] = von
+	linie.size[lang] = bis - von
+	return linie
 
 ## Zwei Balken derselben Richtung, die sich berühren, werden zu einem langen Balken.
 func _vereinige_balken(balken: Array) -> Array:
