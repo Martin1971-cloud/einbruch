@@ -743,7 +743,20 @@ func _seek(t: float) -> void:
 	_slider.set_value_no_signal(t)
 	_on_slider(t)
 
+## Hinterlegt den Knopf der Etage, die der Grundriss gerade zeigt (ohne eine: „Alle Etagen“).
+func _markiere_etage() -> void:
+	if _etagen_knoepfe.is_empty():
+		return
+	var alle := _etagen_knoepfe.size() - 1
+	var idx: int = alle if _grid.alle_etagen or _grid._active_floor_idx() < 0 else _grid._active_floor_idx()
+	if idx == _etage_markiert:
+		return
+	_etage_markiert = idx
+	for i in _etagen_knoepfe.size():
+		UI.markiere(_etagen_knoepfe[i], i == idx)
+
 func _process(delta: float) -> void:
+	_markiere_etage()  # die Etage folgt der Person, auch beim Abspielen
 	if not _playing:
 		return
 	_playhead += delta * _speed

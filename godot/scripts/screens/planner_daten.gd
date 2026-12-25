@@ -72,6 +72,8 @@ var _text_lbl: Label
 
 var _timeline_col: Control
 var _detail_btn: Button          # öffnet den Bearbeitungsdialog des ausgewählten Schritts
+var _etagen_knoepfe: Array = []  # je Etage ein Knopf, der letzte zeigt alle
+var _etage_markiert := -1
 var _liste: Schrittliste         # Schritte der gewählten Person neben dem Grundriss
 var _zeilen_je_person: Dictionary = {}  # crew id -> Array aus {i, text, fehler}
 var _labels_voll := {}           # volle Texte der Schritte, für den Tooltip der Zeitleiste

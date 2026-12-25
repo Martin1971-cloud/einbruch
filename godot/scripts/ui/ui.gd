@@ -75,6 +75,30 @@ static func primary(text: String, cb: Callable, min_w := 0) -> Button:
 	return b
 
 
+## Zeigt an einem Knopf, dass sein Inhalt gerade gilt: gelb hinterlegt und fett.
+static func markiere(b: Button, an: bool) -> void:
+	var fett := FontVariation.new()
+	fett.variation_embolden = 0.9
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.89, 0.71, 0.35)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(8)
+	for name in ["normal", "hover", "pressed", "focus"]:
+		if an:
+			b.add_theme_stylebox_override(name, sb)
+		else:
+			b.remove_theme_stylebox_override(name)
+	for name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		if an:
+			b.add_theme_color_override(name, Color(0.07, 0.07, 0.1))
+		else:
+			b.remove_theme_color_override(name)
+	if an:
+		b.add_theme_font_override("font", fett)
+	else:
+		b.remove_theme_font_override("font")
+
+
 static func backdrop(path := "res://assets/art/bg_default.jpg") -> TextureRect:
 	## Nächtlicher Hintergrund aus assets/art (falls vorhanden), sonst radialer Verlauf.
 	if ResourceLoader.exists(path):

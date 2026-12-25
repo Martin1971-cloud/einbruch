@@ -178,10 +178,14 @@ func _center_column() -> Control:
 	var head := HBoxContainer.new()
 	head.add_child(_l(Texte.t("plan.grundriss") if _floor_list().is_empty() else Texte.t("plan.grundriss_etagen"), 13, Color(0.97, 0.85, 0.55)))
 	# Etagen-Reiter: Klick zentriert die Etage (groß)
+	_etagen_knoepfe = []
+	_etage_markiert = -1
 	for fl in _floor_list():
-		head.add_child(UI.button(Texte.t(str(fl.name)), _on_floor.bind(fl), 64))
+		_etagen_knoepfe.append(UI.button(Texte.t(str(fl.name)), _on_floor.bind(fl), 64))
 	if not _floor_list().is_empty():
-		head.add_child(UI.button(Texte.t("plan.alle_etagen"), _on_alle_etagen, 64))
+		_etagen_knoepfe.append(UI.button(Texte.t("plan.alle_etagen"), _on_alle_etagen, 64))
+	for b in _etagen_knoepfe:
+		head.add_child(b)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
