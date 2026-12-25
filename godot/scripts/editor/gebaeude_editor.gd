@@ -2,12 +2,12 @@ extends Control
 ## Gebäude-Editor: Eigenständige Szene, die dieselben Gebäudedateien wie das Spiel bearbeitet.
 ## Starten: godot --path godot res://scenes/editor/gebaeude_editor.tscn
 ## Bedienung: Ein Klick auf ein Feld wählt es aus und zeigt, was dort liegt. Rechtsklick öffnet das Menü mit den
-## Aktionen für dieses Feld. Nicht mögliche Aktionen sind ausgegraut, mit Grund. Die Werkzeuge in der Leiste malen
-## über mehrere Felder. Jede Änderung wird vor dem Ausführen geprüft (docs/RAUMREGELN.md, Abschnitt 7a).
+## Aktionen für dieses Feld. Nicht mögliche Aktionen sind ausgegraut, mit Grund.
+## Tasten: Strg+S speichert, Entf entfernt, Strg+Z nimmt zurück, Strg+Y wiederholt, Esc hebt die Auswahl auf.
+## Jede Änderung wird vor dem Ausführen geprüft (docs/RAUMREGELN.md, Abschnitt 7a).
 
 const AUSWAHL := "auswahl"
 const OHNE_FELD := Vector2i(-1, -1)
-## Die Werkzeuge der Ziffern 0 bis 8 in der Reihenfolge der Leiste.
 ## Alle Zeichen der Karte, in der Reihenfolge der Legende: Umgebung, Bauteile, Bedienstellen, Einrichtung.
 const MENU_BILD_BREITE := 24
 const VORSCHAU_BREITE := 200
@@ -28,6 +28,7 @@ var _daten := {}
 var _etage := 0
 var _rand: Array[SpinBox] = []
 var _verlauf := EditorVerlauf.new()
+var _sicherung: EditorSicherung
 var _treppe_start := Vector2i(-1, -1)
 var _beute_wert: SpinBox
 var _aktion_knopf: Button
@@ -53,6 +54,11 @@ var _groesse_info: Label
 
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false  # beim Schließen erst nach ungespeicherten Änderungen fragen
+	_sicherung = EditorSicherung.new()
+	_sicherung.speichern = _speichern
+	_sicherung.behalten = func() -> void: _waehle_eintrag(_auswahl, _zid)
+	add_child(_sicherung)
 	_baue_kopfleiste()
 	var spalte := VBoxContainer.new()
 	spalte.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -62,6 +68,22 @@ func _ready() -> void:
 	# Beim Start steht die Überschrift in der Auswahl, angezeigt wird trotzdem das erste Gebäude.
 	if _auswahl.item_count > 1:
 		_lade(_auswahl.get_item_metadata(1))
+
+func _exit_tree() -> void:
+	get_tree().auto_accept_quit = true
+
+
+func _notification(was: int) -> void:
+	if was == NOTIFICATION_WM_CLOSE_REQUEST:
+		_sicherung.frage(_daten, get_tree().quit)
+
+
+## Ein Stern hinter dem Gebäude zeigt: Hier gibt es Änderungen, die noch nicht gespeichert sind.
+func _zeige_stand() -> void:
+	for i in _auswahl.item_count:
+		if _auswahl.get_item_metadata(i) == _zid:
+			_auswahl.set_item_text(i, "%s *" % _zid if _sicherung.geaendert(_daten) else _zid)
+
 
 # Kopfzeile: Gebäudeauswahl, Datei, Bearbeiten (Rückgängig, Wiederholen), Ansicht (Etagen, Prüfen)
 func _baue_kopfleiste() -> void:
@@ -74,7 +96,7 @@ func _baue_kopfleiste() -> void:
 	_baue_neu_dialog()
 	_baue_grund_dialog()
 	kopf.add_child(VSeparator.new())
-	kopf.add_child(_baue_menue("editor.menue_datei", [["editor.neu", _neu_oeffnen, "editor.tipp_neu"], ["editor.speichern", _speichern, "editor.tipp_speichern"]]))
+	kopf.add_child(_baue_menue("editor.menue_datei", [["editor.neu", func() -> void: _sicherung.frage(_daten, _neu_oeffnen), "editor.tipp_neu"], ["editor.speichern", _speichern, "editor.tipp_speichern"]]))
 	kopf.add_child(_baue_menue("editor.menue_bearbeiten", [["editor.rueckgaengig", _rueckgaengig, "editor.tipp_rueckgaengig"], ["editor.wiederholen", _wiederholen, "editor.tipp_wiederholen"]]))
 	kopf.add_child(_baue_menue("editor.menue_ansicht", [["editor.grundflaeche_oeffnen", _grundflaeche_oeffnen, "editor.tipp_grundflaeche"]]))
 	kopf.add_child(VSeparator.new())
@@ -91,7 +113,7 @@ func _baue_kopfleiste() -> void:
 	_auswahl.tooltip_text = Texte.t("editor.tipp_gebaeude")
 	_auswahl.modulate = Color(1.0, 0.85, 0.45)
 	_fuelle_auswahl()
-	_auswahl.item_selected.connect(func(i: int): _lade(_auswahl.get_item_text(i)))
+	_auswahl.item_selected.connect(func(i: int): _sicherung.frage(_daten, _lade.bind(_auswahl.get_item_metadata(i))))
 	kopf.add_child(_auswahl)
 
 ## Ein Menü der Kopfleiste. Die Einträge sind Befehle, der Titel nennt die Gruppe. Jeder Eintrag: Textschlüssel, Befehl, Tipp.
@@ -320,6 +342,8 @@ func _lade(zid: String) -> void:
 	_verlauf.leeren()
 	_treppe_start = Vector2i(-1, -1)
 	_daten = GebaeudeDatei.lade(_pfad(zid))
+	_sicherung.merke(_daten)
+	_zeige_stand()
 	_waehle(OHNE_FELD)
 	_baue_etagen_knoepfe()
 	_zeige_etage(0)
@@ -797,6 +821,7 @@ func _fuehre_aus(feld: Vector2i, a: Dictionary, schluessel := "") -> void:
 	_verlauf.merken(EditorVerlauf.kopie(_daten), schluessel)
 	_daten = neu
 	_zeige_etage(_etage)
+	_zeige_stand()
 	var erfolg: String = a.get("erfolg", a.name)
 	_meldung.text = Texte.t("editor.hinweis") % [erfolg, pruefung.hinweis] if pruefung.hinweis != "" else erfolg
 
@@ -905,6 +930,7 @@ func _treppe_klick(feld: Vector2i, links: bool) -> void:
 			return
 		_verlauf.merken(vorher)
 		_zeige_etage(_etage)
+		_zeige_stand()
 		_meldung.text = Texte.t("editor.treppe_entfernt")
 		return
 	if _treppe_start.x < 0:
@@ -919,6 +945,7 @@ func _treppe_klick(feld: Vector2i, links: bool) -> void:
 	_verlauf.merken(vorher_verbinden)
 	_treppe_start = Vector2i(-1, -1)
 	_zeige_etage(_etage)
+	_zeige_stand()
 	_meldung.text = Texte.t("editor.treppe_verbunden")
 
 
@@ -1034,6 +1061,7 @@ func _setze_flaeche(rolle: String, id: String) -> void:
 		_zeige_flaechen()
 		return
 	_verlauf.merken(vorher)
+	_zeige_stand()
 	_meldung.text = Texte.t("editor.flaeche_gesetzt")
 
 
@@ -1054,6 +1082,7 @@ func _grundflaeche_anwenden() -> void:
 		feld.value = 0
 	_zeige_etage(_etage)
 	_aktualisiere_groesse()
+	_zeige_stand()
 	_meldung.text = Texte.t("editor.grundflaeche_neu")
 
 
@@ -1071,6 +1100,7 @@ func _rueckgaengig() -> void:
 	_daten = _verlauf.rueckgaengig(_daten)
 	_zeige_etage(_etage)
 	_zeige_flaechen()
+	_zeige_stand()
 
 
 func _wiederholen() -> void:
@@ -1080,9 +1110,20 @@ func _wiederholen() -> void:
 	_daten = _verlauf.wiederholen(_daten)
 	_zeige_etage(_etage)
 	_zeige_flaechen()
+	_zeige_stand()
 
 
-## Escape hebt die Auswahl auf. Strg+Z nimmt zurück, Strg+Y oder Strg+Umschalt+Z wiederholt.
+## Entfernt vom markierten Feld das Oberste: erst den Gegenstand, dann Möbel oder Treppe, dann das Bauteil.
+func _loesche_markiertes() -> void:
+	for art in ["beute_entfernen", "moebel_entfernen", "treppe_entfernen", "zeichen"]:
+		for nr in _aktion_liste.size():
+			var a: Dictionary = _aktion_liste[nr]
+			if a.kind == art and (art != "zeichen" or a.param == "."):
+				_aktion_gewaehlt(nr)
+				return
+
+
+## Escape hebt die Auswahl auf, Entf entfernt. Strg+S speichert, Strg+Z nimmt zurück, Strg+Y oder Strg+Umschalt+Z wiederholt.
 func _unhandled_key_input(event: InputEvent) -> void:
 	var taste := event as InputEventKey
 	if taste == null or not taste.pressed:
@@ -1090,12 +1131,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if taste.keycode == KEY_ESCAPE:
 		_waehle(OHNE_FELD)
 		return
+	if taste.keycode == KEY_DELETE:
+		_loesche_markiertes()
+		return
 	if not taste.ctrl_pressed:
 		return
 	if taste.keycode == KEY_Z and not taste.shift_pressed:
 		_rueckgaengig()
 	elif taste.keycode == KEY_Y or (taste.keycode == KEY_Z and taste.shift_pressed):
 		_wiederholen()
+	elif taste.keycode == KEY_S:
+		_speichern()
 
 
 ## Regeln prüfen: meldet die Anzahl der Hinweise und den ersten, sonst dass alle Regeln eingehalten sind.
@@ -1107,16 +1153,19 @@ func _pruefen() -> void:
 	_meldung.text = Texte.t("regel.anzahl") % [befunde.size(), Regeln.beschreibe(befunde[0])]
 
 
-## Speichern ist gesperrt, solange ein harter Befund besteht. Der Grund steht in der Meldung.
 ## Speichert immer. Regelverletzungen stehen danach als Hinweis in der Meldung; der Bauherr entscheidet.
-func _speichern() -> void:
+## Liefert, ob das Schreiben geklappt hat.
+func _speichern() -> bool:
 	var befunde := Regeln.pruefe(_zid, _daten)
 	GebaeudeDatei.aktualisiere_zeichnung(_daten)
 	DirAccess.make_dir_recursive_absolute(GebaeudeDatei.ordner())
 	if not GebaeudeDatei.speichere(GebaeudeDatei.ordner().path_join("%s.json" % _zid), _daten):
 		_meldung.text = Texte.t("editor.speichern_fehlschlag")
-		return
+		return false
+	_sicherung.merke(_daten)
+	_zeige_stand()
 	if befunde.is_empty():
 		_meldung.text = Texte.t("editor.gespeichert") % _zid
 	else:
 		_meldung.text = Texte.t("editor.gespeichert_hinweis") % [_zid, Regeln.beschreibe(befunde[0])]
+	return true
