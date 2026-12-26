@@ -16,11 +16,10 @@ func _init() -> void:
 	var frei := _freies_feld(d, ".")
 	var deko_art := _unbenutzte_deko_art(d)
 
-	editor._waehle(frei)
-	var beute_angebote: Array = editor._aktion_liste.filter(func(a: Dictionary) -> bool: return a.kind == "beute_setzen" and not a.deko)
+	var beute_angebote: Array = editor._palette.kacheln.filter(func(k: Button) -> bool: return k.get_meta("eintrag").kind == "beute_setzen" and not k.get_meta("eintrag").deko)
 	var beutearten := GameData.ITEMS.keys().filter(func(id): return GameData.ITEMS[id].kat != "deko")
-	_pruefe("Ein Bodenfeld ohne Beute bietet jede Beuteart in der Auswahl an, aber keine Deko", beute_angebote.size() == beutearten.size())
-	_pruefe("Eine Wand bietet keine Beute an", not _bietet(editor, wand, "beute_setzen"))
+	_pruefe("Die Leiste hat unter „Beute“ jede Beuteart, Deko steht getrennt", beute_angebote.size() == beutearten.size())
+	_pruefe("Auf eine Wand geht keine Beute", EditorPalette.sperrgrund(beute_angebote[0].get_meta("eintrag"), "W", false) == "editor.beute_feld")
 	_pruefe("Beute auf eine Wand wird abgewiesen", GebaeudeBeute.setze(d, wand, "W", "tresor", 500) == "editor.beute_feld")
 	_pruefe("Beute setzen gelingt auf freiem Feld", GebaeudeBeute.setze(d, frei, ".", "tresor", 500) == "")
 	var eintrag := GebaeudeBeute.eintrag_bei(d, frei)
@@ -59,14 +58,6 @@ func _pruefe_katalog() -> void:
 	var arten := ["bargeld", "schmuck", "metall", "kunst", "deko"]
 	var alle := GameData.ITEMS.keys().all(func(id): return String(GameData.ITEMS[id].get("kat", "")) in arten)
 	_pruefe("Jede Beuteart im Katalog hat eine bekannte Kategorie", alle)
-
-
-func _bietet(editor: Control, feld: Vector2i, art: String) -> bool:
-	editor._waehle(feld)
-	for a in editor._aktion_liste:
-		if a.kind == art:
-			return true
-	return false
 
 
 ## Das erste Feld mit diesem Zeichen, auf dem noch keine Beute liegt.

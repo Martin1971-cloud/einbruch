@@ -1,7 +1,6 @@
 extends SceneTree
-## Bedienung des Editors: Ein Klick wählt ein Feld aus, das Menü zeigt nur die Aktionen für dieses Feld,
-## nur nicht mögliche Aktionen (etwa ein belegtes Feld) sind gesperrt; Regelverletzungen erscheinen als Hinweis und
-## die Aktion läuft trotzdem. Die Vorschau zeigt beim Malen Rot, Gelb oder Grün, und Rückgängig stellt die Änderung wieder her.
+## Bedienung des Editors: Ein Klick wählt ein Feld aus. Nur nicht Mögliches (etwa ein belegtes Feld) wird abgewiesen;
+## Regelverletzungen erscheinen als Hinweis und die Aktion läuft trotzdem, Rückgängig stellt sie zurück.
 ## Nichts wird gespeichert.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_aktionen.gd
 var _fails := 0
@@ -13,12 +12,11 @@ func _init() -> void:
 	quit(_fails)
 
 
+## Die Aktion einer Kachel der Leiste mit ihrer Prüfung auf diesem Feld.
 func _aktion(editor: Control, feld: Vector2i, art: String, param: String) -> Dictionary:
-	editor._waehle(feld)
-	for a in editor._aktion_liste:
-		if a.kind == art and a.param == param:
-			return a
-	return {}
+	var a: Dictionary = editor._palette.kachel(art, param, "holz" if param == "D" else "").get_meta("eintrag").duplicate()
+	a.merge(editor._pruefe_aktion(feld, a))
+	return a
 
 
 func _pruefe_ablauf() -> void:
@@ -30,7 +28,7 @@ func _pruefe_ablauf() -> void:
 
 	editor._waehle(Vector2i(13, 1))
 	_pruefe("Ein Klick wählt das Feld aus", editor._markiert == Vector2i(13, 1))
-	_pruefe("Die Infozeile nennt Koordinaten und Art", editor._info.text.contains("13, 1") and editor._info.text.contains(Texte.t("editor.feld_wand")))
+	_pruefe("Die Infozeile nennt Koordinaten und Art", editor._eigenschaften.info.text.contains("13, 1") and editor._eigenschaften.info.text.contains(Texte.t("editor.feld_wand")))
 	_pruefe("Auswählen ändert das Feld nicht", String(editor._daten.map[1]) == vorher)
 
 	var tuer := _aktion(editor, Vector2i(13, 1), "zeichen", "D")
@@ -50,8 +48,9 @@ func _pruefe_ablauf() -> void:
 	editor._rueckgaengig()
 	_pruefe("Rückgängig stellt die Wand wieder her", String(editor._daten.map[1]) == vorher)
 
-	_pruefe("Auf freiem Boden ist jedes Möbel in der Auswahl angeboten", not _aktion(editor, Vector2i(5, 3), "moebel", "R").is_empty())
-	_pruefe("Auf einer Wand ist kein Möbel angeboten", _aktion(editor, Vector2i(13, 1), "moebel", "R").is_empty())
+	var moebel: Dictionary = editor._palette.kachel("moebel", "R").get_meta("eintrag")
+	_pruefe("Auf freien Boden geht ein Möbel", EditorPalette.sperrgrund(moebel, ".", false) == "")
+	_pruefe("In eine Wand geht kein Möbel", EditorPalette.sperrgrund(moebel, "W", false) == "moebel.nicht_frei")
 
 	editor._waehle(editor.OHNE_FELD)
 	_pruefe("Escape-Auswahl: kein Feld markiert", editor._markiert == editor.OHNE_FELD)

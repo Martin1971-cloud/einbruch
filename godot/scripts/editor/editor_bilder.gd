@@ -27,10 +27,10 @@ static func pfad(zeichen: String, blick := "sued") -> String:
 
 ## Das Bild ohne seinen leeren Rand, damit das Motiv die ganze Fläche nutzt.
 static func bild(zeichen: String, blick := "sued") -> Texture2D:
-	return _zugeschnitten(pfad(zeichen, blick))
+	return zugeschnitten(pfad(zeichen, blick))
 
 
-static func _zugeschnitten(p: String) -> Texture2D:
+static func zugeschnitten(p: String) -> Texture2D:
 	if p == "" or not ResourceLoader.exists(p):
 		return null
 	if not _ohne_rand.has(p):
@@ -73,7 +73,7 @@ static func beute(d: Dictionary, belegt: Array) -> Array:
 		var symbol: String = item.get("icon", "")
 		if symbol == "" or feld in belegt:
 			continue
-		var t := _zugeschnitten("res://assets/icons/loot/%s.png" % symbol)
+		var t := zugeschnitten("res://assets/icons/loot/%s.png" % symbol)
 		if t != null:
 			var wand := GebaeudeBeute.wand_blick(d, feld) if item.get("unter", "") == "gemaelde" else ""
 			out.append({"feld": feld, "groesse": Vector2i.ONE, "bild": t, "wand": wand})

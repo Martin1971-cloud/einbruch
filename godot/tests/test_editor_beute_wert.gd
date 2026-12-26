@@ -1,7 +1,7 @@
 extends SceneTree
-## Der Wert jedes Beuteobjekts im Editor: die Leiste zeigt den Wert des markierten Gegenstands, eine Änderung
+## Der Wert jedes Beuteobjekts im Editor: die Eigenschaften zeigen den Wert des markierten Gegenstands, eine Änderung
 ## gilt nur für diesen Gegenstand und lässt sich rückgängig machen. Deko hat keinen Wert und bleibt unverändert.
-## Aufruf: godot --headless --path . --script res://tests/test_editor_beute_wert.gd
+## Aufruf: godot --headless --path . --script res://tests/test_editor_eigenschaften.wert.gd
 var _fails := 0
 
 
@@ -17,37 +17,37 @@ func _init() -> void:
 	GebaeudeBeute.setze(d, zwei, ".", "diamant", 2000)
 
 	editor._waehle(eins)
-	_pruefe("Die Leiste zeigt den Wert des markierten Gegenstands", editor._beute_wert.value == 500)
-	editor._beute_wert.value = 900
+	_pruefe("Die Eigenschaften zeigen den Wert des markierten Gegenstands", editor._eigenschaften.wert.value == 500)
+	editor._eigenschaften.wert.value = 900
 	_pruefe("Eine Änderung setzt den Wert am markierten Gegenstand", _wert(editor._daten, eins) == 900)
 	_pruefe("Der andere Gegenstand behält seinen Wert", _wert(editor._daten, zwei) == 2000)
 	editor._waehle(zwei)
-	_pruefe("Die Leiste zeigt danach den Wert des anderen Gegenstands", editor._beute_wert.value == 2000)
+	_pruefe("Die Eigenschaften zeigen danach den Wert des anderen Gegenstands", editor._eigenschaften.wert.value == 2000)
 	editor._waehle(eins)
-	_pruefe("Der geänderte Wert bleibt am Gegenstand", editor._beute_wert.value == 900)
+	_pruefe("Der geänderte Wert bleibt am Gegenstand", editor._eigenschaften.wert.value == 900)
 	editor._rueckgaengig()
 	_pruefe("Rückgängig stellt den alten Wert wieder her", _wert(editor._daten, eins) == 500)
 	editor._wiederholen()
-	editor._beute_wert.value = 950
-	editor._beute_wert.value = 980
+	editor._eigenschaften.wert.value = 950
+	editor._eigenschaften.wert.value = 980
 	editor._rueckgaengig()
 	_pruefe("Mehrere Eingaben am selben Gegenstand sind ein Rückgängig-Schritt", _wert(editor._daten, eins) == 900)
 
 	# Getippt ohne Eingabetaste: der Klick in den Grundriss übernimmt den Wert noch für den alten Gegenstand
 	editor._waehle(zwei)
-	var eingabe: LineEdit = editor._beute_wert.get_line_edit()
+	var eingabe: LineEdit = editor._eigenschaften.wert.get_line_edit()
 	eingabe.grab_focus()
 	eingabe.text = "4050"
 	editor._ansicht.grab_focus()
 	_pruefe("Ein getippter Wert bleibt auch ohne Eingabetaste, auf den Euro genau", _wert(editor._daten, zwei) == 4050)
 	editor._waehle(zwei)
-	_pruefe("Die Infozeile nennt den Wert", editor._info.text.contains(GameData.wert_text(4050, 2)))
+	_pruefe("Die Infozeile nennt den Wert", editor._eigenschaften.info.text.contains(GameData.wert_text(4050, 2)))
 
 	var deko := _freies_feld(editor._daten, ".")
 	GebaeudeBeute.setze(editor._daten, deko, ".", _unbenutzte_beuteart(editor._daten), 500)
 	GebaeudeBeute.eintrag_bei(editor._daten, deko)["leer"] = true
 	editor._waehle(deko)
-	editor._beute_wert.value = 7000
+	editor._eigenschaften.wert.value = 7000
 	_pruefe("Deko ohne Wert bleibt ohne Wert", _wert(editor._daten, deko) == 500)
 
 	editor.queue_free()

@@ -35,15 +35,12 @@ func _pruefe_editor() -> void:
 	editor._daten = JSON.parse_string(JSON.stringify(GebaeudeDatei.lade("res://gebaeude/kuriositaet.json")))
 	editor._verlauf.leeren()
 	var frei := _erstes_freie_feld(editor._daten)
-	editor._waehle(frei)
-	var nr := -1
-	for i in range(editor._aktion_liste.size()):
-		if editor._aktion_liste[i].kind == "moebel" and editor._aktion_liste[i].param == "N":
-			nr = i
-	_pruefe("Auf dem freien Feld steht die Pflanze in der Auswahl", nr >= 0)
-	editor._aktion_gewaehlt(nr)
-	_pruefe("Editor: Die Auswahl setzt die Pflanze", _zeichen(editor._daten, frei) == "N")
-	_pruefe("Editor: Auf dem Möbel ist Entfernen in der Auswahl", editor._aktion_liste.any(func(a: Dictionary) -> bool: return a.kind == "moebel_entfernen"))
+	var pflanze: Button = editor._palette.kachel("moebel", "N")
+	_pruefe("Die Leiste hat eine Kachel für die Pflanze", pflanze != null)
+	pflanze.button_pressed = true
+	editor._klick(frei)
+	_pruefe("Editor: Kachel und Klick setzen die Pflanze", _zeichen(editor._daten, frei) == "N")
+	_pruefe("Editor: Zum angeklickten Möbel gibt es „Entfernen“", editor._aktion_liste.any(func(a: Dictionary) -> bool: return a.kind == "moebel_entfernen"))
 	editor._fuehre_aus(frei, {"kind": "moebel_entfernen", "param": "", "name": "Entfernen"})
 	_pruefe("Editor: Möbel entfernen nimmt es weg", _zeichen(editor._daten, frei) == ".")
 	editor._rueckgaengig()

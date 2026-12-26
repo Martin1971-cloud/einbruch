@@ -35,6 +35,14 @@ func waehle(id: String) -> void:
 	knoepfe[id].button_pressed = true
 
 
+## Kein Werkzeug ist aktiv, solange eine Kachel der Leiste gewählt ist.
+func pause() -> void:
+	aktiv = ""
+	for id in knoepfe:
+		knoepfe[id].set_pressed_no_signal(false)
+		UI.markiere(knoepfe[id], false)
+
+
 ## Was das Werkzeug auf einem Feld tut: {kind, param, name, material}. Leer, wenn es dort nichts zu tun gibt.
 ## zeichen ist das Bauteil auf dem Feld, beute sagt, ob dort ein Gegenstand liegt.
 static func befehl(werkzeug: String, zeichen: String, beute: bool) -> Dictionary:

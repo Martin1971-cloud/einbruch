@@ -45,8 +45,10 @@ func _pruefe_editor(paar: Array) -> void:
 	editor._daten = _kopie("res://gebaeude/kuriositaet.json")
 	editor._verlauf.leeren()
 	var anzahl: int = editor._daten.treppen.size()
-	_aktion_auf(editor, paar[0], "treppe_start", "")
-	_aktion_auf(editor, paar[1], "treppe_ende", "")
+	editor._palette.kachel("treppe_start", "").button_pressed = true
+	editor._klick(paar[0])
+	editor._klick(paar[1])
+	editor._werkzeuge.waehle("auswahl")
 	_pruefe("Editor: zwei Klicks verbinden die Treppe", editor._daten.treppen.size() == anzahl + 1)
 	_pruefe("Editor: die Verbindung ist rückgängig machbar", editor._verlauf.kann_zurueck())
 	_aktion_auf(editor, paar[0], "treppe_entfernen", "")
@@ -112,8 +114,14 @@ func _pruefe(name: String, ok: bool) -> void:
 		_fails += 1
 
 
-## Wählt das Feld und die Aktion mit Art und Parameter aus der Auswahl, wie es der Bauherr tut.
+## Wie der Bauherr: eine Kachel der Leiste wählen und ins Feld klicken, sonst den Knopf zum angeklickten Objekt drücken.
 func _aktion_auf(editor: Control, feld: Vector2i, art: String, param: String) -> void:
+	var kachel: Button = editor._palette.kachel(art, param)
+	if kachel != null:
+		kachel.button_pressed = true
+		editor._klick(feld)
+		editor._werkzeuge.waehle("auswahl")
+		return
 	editor._waehle(feld)
 	for i in range(editor._aktion_liste.size()):
 		if editor._aktion_liste[i].kind == art and editor._aktion_liste[i].param == param:

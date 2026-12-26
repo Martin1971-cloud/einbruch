@@ -10,11 +10,14 @@ func _init() -> void:
 	get_root().add_child(editor)
 	await process_frame
 	editor._waehle(editor.OHNE_FELD)
-	_pruefe("Ohne Feld ist die Aktionsauswahl gesperrt und zeigt die Überschrift", editor._aktion_knopf.disabled and editor._aktion_knopf.text == Texte.t("editor.aktion_waehlen"))
+	_pruefe("Ohne Feld gibt es keine Knöpfe zum Objekt", editor._eigenschaften.knoepfe.get_child_count() == 0)
 	_taste(editor, KEY_3)
 	_pruefe("Ziffern wählen kein Werkzeug mehr, das Feld bleibt ohne Auswahl", editor._markiert == editor.OHNE_FELD)
 	editor._waehle(Vector2i(5, 3))
-	_taste(editor, KEY_ESCAPE)
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	editor._input(esc)
 	_pruefe("Escape hebt die Feldauswahl auf", editor._markiert == editor.OHNE_FELD)
 
 	editor._lade("kuriositaet2")

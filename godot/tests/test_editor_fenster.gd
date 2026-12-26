@@ -55,8 +55,8 @@ func _pruefe_editor() -> void:
 	editor._rueckgaengig()
 	_pruefe("Editor: Rückgängig stellt den Schalter wieder her", GebaeudeFenster.ist_sicher(editor._daten, wand))
 	var boden := _freies_feld(editor._daten)
-	editor._waehle(boden)
-	_pruefe("Editor: auf dem Boden gibt es keine Fenster-Aktion", editor._aktion_liste.all(func(a: Dictionary) -> bool: return a.kind != "fenster_sicher"))
+	var kachel: Dictionary = editor._palette.kachel("fenster_sicher", "").get_meta("eintrag")
+	_pruefe("Editor: auf dem Boden geht kein Fenster", EditorPalette.sperrgrund(kachel, editor._zeichen_bei(boden), false) == "editor.nur_wand")
 	editor.queue_free()
 
 
@@ -86,8 +86,14 @@ func _pruefe(name: String, ok: bool) -> void:
 		_fails += 1
 
 
-## Wählt das Feld und die Aktion mit Art und Parameter aus der Auswahl, wie es der Bauherr tut.
+## Wie der Bauherr: eine Kachel der Leiste wählen und ins Feld klicken, sonst den Knopf zum angeklickten Objekt drücken.
 func _aktion_auf(editor: Control, feld: Vector2i, art: String, param: String) -> void:
+	var kachel: Button = editor._palette.kachel(art, param)
+	if kachel != null:
+		kachel.button_pressed = true
+		editor._klick(feld)
+		editor._werkzeuge.waehle("auswahl")
+		return
 	editor._waehle(feld)
 	for i in range(editor._aktion_liste.size()):
 		if editor._aktion_liste[i].kind == art and editor._aktion_liste[i].param == param:

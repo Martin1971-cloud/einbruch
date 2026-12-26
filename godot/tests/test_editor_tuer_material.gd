@@ -12,8 +12,9 @@ func _init() -> void:
 	editor._lade("kuriositaet2")
 	var wand := _feld_mit(editor, "W")
 
-	editor._waehle(wand)
-	editor._aktion_gewaehlt(_nummer(editor, "zeichen", "D", "stahl"))
+	editor._palette.kachel("zeichen", "D", "stahl").button_pressed = true
+	editor._klick(wand)
+	editor._werkzeuge.waehle("auswahl")
 	var tuer := _tuer_bei(editor, wand)
 	_pruefe("Innentür aus Metall steht als Tür an der Wand", editor._zeichen_bei(wand) == "D" and not tuer.is_empty())
 	_pruefe("Die Metalltür hat das Material Metall", str(tuer.get("kind", "")) == "stahl")
@@ -40,7 +41,7 @@ func _feld_mit(editor: Control, zeichen: String) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## Die Nummer der Aktion im Menü, mit dieser Art, diesem Parameter und diesem Material.
+## Die Nummer des Knopfs zum angeklickten Objekt, mit dieser Art, diesem Parameter und diesem Material.
 func _nummer(editor: Control, art: String, param: String, material: String) -> int:
 	for i in range(editor._aktion_liste.size()):
 		var a: Dictionary = editor._aktion_liste[i]

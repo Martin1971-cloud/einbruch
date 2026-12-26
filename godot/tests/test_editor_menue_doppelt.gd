@@ -1,45 +1,33 @@
 extends SceneTree
-## In den Menüs des Editors steht jeder Eintrag je Gruppe einmal, Untergruppen heißen nicht wie ihre Gruppe,
-## und Doppelstücke fürs Prüfgebäude stehen in einer eigenen Gruppe.
+## In der Leiste des Editors steht jeder Eintrag einmal, jede Kachel hat einen Namen, und Doppelstücke fürs
+## Prüfgebäude stehen unter einer eigenen Überschrift.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_menue_doppelt.gd
 var _fails := 0
 
 
 func _init() -> void:
-	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
-	get_root().add_child(editor)
-	await process_frame
 	for sprache in ["de", "en"]:
 		Texte.sprache = sprache
-		editor._lade("kiosk")
-		var doppelt := {}
-		var karte: Array = editor._daten.map
-		for y in karte.size():
-			for x in String(karte[0]).length():
-				_suche(editor._aktionen(Vector2i(x, y)), "", doppelt)
-		_pruefe("Keine doppelten Einträge (%s): %s" % [sprache, doppelt.keys()], doppelt.is_empty())
+		var leiste := EditorPalette.new()
+		var namen := {}
+		var doppelt := []
+		var ohne_text := []
+		for k in leiste.kacheln:
+			var e: Dictionary = k.get_meta("eintrag")
+			var schluessel := "%s|%s" % [e.deko, e.name]
+			if namen.has(schluessel):
+				doppelt.append(e.name)
+			namen[schluessel] = true
+			if e.name.begins_with("editor.") or e.name.begins_with("beute.") or e.name.begins_with("moebel."):
+				ohne_text.append(e.name)
+		_pruefe("Keine doppelten Einträge (%s): %s" % [sprache, doppelt], doppelt.is_empty())
+		_pruefe("Jede Kachel hat einen Namen (%s): %s" % [sprache, ohne_text], ohne_text.is_empty())
+		leiste.free()
 	Texte.sprache = "de"
-	var weg := {}
-	for gruppe in editor._beute_gruppen(Vector2i.ZERO, false):
-		for kind in gruppe.kinder:
-			for blatt in kind.get("kinder", [kind]):
-				weg[blatt.param] = gruppe.name
-	_pruefe("Das zweite Münzstück steht nur beim Prüfgebäude", weg.muenzen_og == Texte.t("editor.kat_pruefung"))
-	_pruefe("Die Münzsammlung bleibt bei Metall", weg.muenzen == Texte.t("editor.kat_metall"))
-	editor.queue_free()
+	_pruefe("Das zweite Münzstück steht nur beim Prüfgebäude", EditorPalette.titel_von(GameData.ITEMS.muenzen_og) == Texte.t("editor.kat_pruefung"))
+	_pruefe("Die Münzsammlung bleibt bei Metall", EditorPalette.titel_von(GameData.ITEMS.muenzen).begins_with(Texte.t("editor.kat_metall")))
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
-
-
-## Gleiche Namen nebeneinander und Untergruppen, die wie ihre Gruppe heißen.
-func _suche(knoten: Array, ueber: String, doppelt: Dictionary) -> void:
-	var namen := {}
-	for k in knoten:
-		if namen.has(k.name) or k.name == ueber:
-			doppelt["%s > %s" % [ueber, k.name]] = true
-		namen[k.name] = true
-		if k.has("kinder"):
-			_suche(k.kinder, k.name, doppelt)
 
 
 func _pruefe(name: String, ok: bool) -> void:

@@ -1,5 +1,5 @@
 extends SceneTree
-## Übersicht im Editor: Bilder statt Buchstaben, Gebäudenamen, einklappbare Flächenauswahl, deckendes Menü.
+## Übersicht im Editor: Bilder statt Buchstaben, Gebäudenamen, gelber Rand und lesbare Namen auf den Kacheln.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_uebersicht.gd
 var _fails := 0
 
@@ -26,11 +26,11 @@ func _init() -> void:
 	var rand := gewaehlt.get_theme_stylebox("pressed") as StyleBoxFlat
 	_pruefe("Die gewählte Kachel hat einen gelben Rand", rand != null and rand.border_width_left >= 3 and rand.border_color.g > 0.7 and rand.border_color.b < 0.4)
 	var zu_breit := []
-	for gruppe in editor._flaechen.values():
-		for k: Button in (gruppe as ButtonGroup).get_buttons():
-			var breite := k.get_theme_font("font").get_string_size(k.text, HORIZONTAL_ALIGNMENT_LEFT, -1, k.get_theme_font_size("font_size")).x
-			if breite > k.custom_minimum_size.x - 12.0:
-				zu_breit.append(k.text)
+	for k: Button in editor._palette.find_children("*", "Button", true, false):
+		if k.toggle_mode:
+			var name: Label = k.find_child("Name", true, false)
+			if EditorPalette.laengstes_wort(name.text, name.get_theme_font_size("font_size")) > k.custom_minimum_size.x - 12.0:
+				zu_breit.append(name.text)
 	_pruefe("Kein Name auf den Kacheln ist abgeschnitten: %s" % str(zu_breit), zu_breit.is_empty())
 	var frei := Vector2i(-1, -1)
 	for y in editor._daten.map.size():
@@ -41,15 +41,6 @@ func _init() -> void:
 	GebaeudeBeute.setze(editor._daten, frei, ".", "portraet", 2000)
 	editor._zeige_etage(editor._etage)
 	_pruefe("Ein Gemälde hat im Grundriss ein Bild an seiner Wand", editor._ansicht.bilder.any(func(b): return b.feld == frei and b.get("wand", "") != ""))
-	var kopf: Button = editor._flaechen_kopf
-	var rahmen: Control = kopf.get_parent().get_parent()
-	_pruefe("Beim Öffnen ist die Flächenauswahl zugeklappt", rahmen.custom_minimum_size.x == 0.0 and kopf.text == "")
-	kopf.pressed.emit()
-	_pruefe("Aufgeklappt ist sie da", rahmen.custom_minimum_size.x > 0.0 and kopf.text != "")
-	kopf.pressed.emit()
-	_pruefe("Sie lässt sich wieder zuklappen", rahmen.custom_minimum_size.x == 0.0)
-	var grund: StyleBoxFlat = editor._aktion_menue.get_theme_stylebox("panel")
-	_pruefe("Das Aktionsmenü ist deckend", grund.bg_color.a == 1.0)
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)

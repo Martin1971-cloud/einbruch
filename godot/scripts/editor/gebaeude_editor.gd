@@ -1,8 +1,8 @@
 extends Control
 ## Gebäude-Editor: Eigenständige Szene, die dieselben Gebäudedateien wie das Spiel bearbeitet.
 ## Starten: godot --path godot res://scenes/editor/gebaeude_editor.tscn
-## Bedienung: Ein Klick auf ein Feld wählt es aus und zeigt, was dort liegt. Rechtsklick öffnet das Menü mit den
-## Aktionen für dieses Feld. Nicht mögliche Aktionen sind ausgegraut, mit Grund.
+## Bedienung: links die Leiste zum Setzen, rechts die Eigenschaften des angeklickten Feldes mit Wert und Aktionen.
+## Rechtsklick beendet das Setzen. Was nicht geht, ist gesperrt oder wird mit Grund gemeldet.
 ## Tasten: 1 bis 5 wählen das Werkzeug, Entf entfernt, Strg+S speichert, Strg+Z nimmt zurück, Strg+Y wiederholt,
 ## Strg+0 setzt den Zoom zurück, Esc hebt Werkzeug und Auswahl auf.
 ## Jede Änderung wird vor dem Ausführen geprüft (docs/RAUMREGELN.md, Abschnitt 7a).
@@ -10,21 +10,13 @@ extends Control
 const AUSWAHL := "auswahl"
 const OHNE_FELD := Vector2i(-1, -1)
 ## Alle Zeichen der Karte, in der Reihenfolge der Legende: Umgebung, Bauteile, Bedienstellen, Einrichtung.
-const MENU_BILD_BREITE := 24
-const VORSCHAU_BREITE := 200
-const MENU_BREITE := 340
-const MENU_HOEHE := 560
-const FLAECHEN_BREITE := 256
-const FLAECHEN_KACHEL := Vector2(124, 124)
-const FLAECHEN_RAHMEN := Color(1.0, 0.82, 0.2)  # Rand der gewählten Kachel
 const LEGENDE_ZEICHEN := [".", "o", "W", "D", "F", "T", "H", "K", "C", "S"]
 const FARBE_SPERRE := Color(0.95, 0.25, 0.25)
 
 var _auswahl: OptionButton
 var _ansicht: GrundrissAnsicht
-var _meldung: Label
-var _info: Label
-var _aktionsleiste: HFlowContainer
+var _meldung: Label  # Ergebnis der letzten Aktion, unten rechts
+var _status: Label  # was der nächste Klick tut, unten links
 var _zid := ""
 var _daten := {}
 var _etage := 0
@@ -32,16 +24,8 @@ var _rand: Array[SpinBox] = []
 var _verlauf := EditorVerlauf.new()
 var _sicherung: EditorSicherung
 var _werkzeuge: EditorWerkzeuge
-var _zuletzt := EditorZuletzt.new()
-var _offen := {}  # aufgeklappte Menügruppen (Weg -> true), bleibt beim nächsten Feld
 var _strich := 0  # Nummer des Strichs: alle Felder eines Strichs sind ein Schritt im Verlauf
 var _treppe_start := Vector2i(-1, -1)
-var _beute_wert: SpinBox
-var _aktion_knopf: Button
-var _aktion_menue: PopupPanel
-var _menue_liste: VBoxContainer
-var _vorschau_bild: TextureRect
-var _vorschau_name: Label
 ## Alle Aktionen des markierten Feldes als Blätter, in der Reihenfolge des Menüs. Die Nummer im Menü ist der Index hier.
 var _aktion_liste: Array = []
 var _markiert := OHNE_FELD
@@ -49,8 +33,10 @@ var _neu_dialog: AcceptDialog
 var _grund_dialog: AcceptDialog
 var _flaechen: Dictionary = {}  # Rolle -> ButtonGroup der Kachel-Galerie
 var _legende: HFlowContainer
-var _flaechen_kopf: Button
 var _befunde: EditorBefunde
+var _palette: EditorPalette
+var _pinsel := {}  # gewählte Kachel der Leiste, leer beim Arbeiten mit den Werkzeugen
+var _eigenschaften: EditorEigenschaften
 var _befunde_veraltet := false  # nach einer Änderung einmal neu prüfen, nicht je gemaltem Feld
 var _neu_id: LineEdit
 var _neu_breite: SpinBox
@@ -84,7 +70,12 @@ func _exit_tree() -> void:
 
 func _notification(was: int) -> void:
 	if was == NOTIFICATION_WM_CLOSE_REQUEST:
-		_sicherung.frage(_daten, get_tree().quit)
+		_beenden()
+
+
+## Schließt den Editor; bei ungespeicherten Änderungen kommt vorher die Frage.
+func _beenden() -> void:
+	_sicherung.frage(_daten, get_tree().quit)
 
 
 ## Ein Stern hinter dem Gebäude zeigt: Hier gibt es Änderungen, die noch nicht gespeichert sind.
@@ -109,7 +100,8 @@ func _baue_kopfleiste() -> void:
 	_baue_neu_dialog()
 	_baue_grund_dialog()
 	kopf.add_child(VSeparator.new())
-	kopf.add_child(_baue_menue("editor.menue_datei", [["editor.neu", func() -> void: _sicherung.frage(_daten, _neu_oeffnen), "editor.tipp_neu"], ["editor.speichern", _speichern, "editor.tipp_speichern"]]))
+	kopf.add_child(_baue_menue("editor.menue_datei", [["editor.neu", func() -> void: _sicherung.frage(_daten, _neu_oeffnen), "editor.tipp_neu"], ["editor.speichern", _speichern, "editor.tipp_speichern"],
+		["editor.beenden", _beenden, "editor.tipp_beenden"]]))
 	kopf.add_child(_baue_menue("editor.menue_bearbeiten", [["editor.rueckgaengig", _rueckgaengig, "editor.tipp_rueckgaengig"], ["editor.wiederholen", _wiederholen, "editor.tipp_wiederholen"], ["editor.grundflaeche_oeffnen", _grundflaeche_oeffnen, "editor.tipp_grundflaeche"]]))
 	kopf.add_child(_baue_menue("editor.menue_ansicht", [["editor.zoom_gross", _zoome.bind(GrundrissAnsicht.ZOOM_SCHRITT), "editor.tipp_zoom"],
 		["editor.zoom_klein", _zoome.bind(1.0 / GrundrissAnsicht.ZOOM_SCHRITT), "editor.tipp_zoom"],
@@ -147,74 +139,42 @@ func _baue_menue(titel: String, eintraege: Array) -> MenuButton:
 	return menue
 
 
-# Aktionsleiste: Aktion wählen, Beutewert, Meldung. Das Aktionsmenü ist ein Popup daneben.
+# Aktionsleiste: die Werkzeuge.
 func _baue_aktionsleiste(spalte: VBoxContainer) -> void:
-	_meldung = Label.new()
-	_info = Label.new()
-	_aktionsleiste = HFlowContainer.new()
-	spalte.add_child(_aktionsleiste)
+	var leiste := HFlowContainer.new()
+	spalte.add_child(leiste)
 	_werkzeuge = EditorWerkzeuge.new()
-	_werkzeuge.gewechselt.connect(func(id: String) -> void: _ansicht.malen = id != "auswahl")
-	_aktionsleiste.add_child(_werkzeuge)
-	_aktionsleiste.add_child(VSeparator.new())
-	_aktionsleiste.add_child(_info)
-	_aktion_knopf = Button.new()
-	_aktion_knopf.text = Texte.t("editor.aktion_waehlen")
-	_aktion_knopf.tooltip_text = Texte.t("editor.tipp_aktion")
-	_aktion_knopf.pressed.connect(_aktion_oeffnen)
-	_aktionsleiste.add_child(_aktion_knopf)
-	_baue_aktionsmenue()
-	_beute_wert = SpinBox.new()
-	_beute_wert.max_value = 100000000
-	_beute_wert.step = 1
-	_beute_wert.custom_arrow_step = 100
-	_beute_wert.value = 1000
-	_beute_wert.tooltip_text = Texte.t("editor.tipp_beute_wert")
-	_beute_wert.value_changed.connect(_wert_geaendert)
-	# Ein getippter Wert zählt auch ohne Eingabetaste, sobald man woanders hinklickt
-	_beute_wert.get_line_edit().focus_exited.connect(_beute_wert.apply)
-	var wert_etikett := Label.new()
-	wert_etikett.text = Texte.t("editor.beute_wert_label")
-	_aktionsleiste.add_child(wert_etikett)
-	_aktionsleiste.add_child(_beute_wert)
-	_aktionsleiste.add_child(_meldung)
+	_werkzeuge.gewechselt.connect(_werkzeug_gewechselt)
+	leiste.add_child(_werkzeuge)
 
-# Popup mit der Liste der Aktionen links und der Vorschau rechts.
-func _baue_aktionsmenue() -> void:
-	_aktion_menue = PopupPanel.new()
-	var grund := StyleBoxFlat.new()  # deckend, damit die Legende dahinter nicht durchscheint
-	grund.bg_color = Color(0.11, 0.12, 0.15)
-	grund.set_border_width_all(1)
-	grund.border_color = Color(0.89, 0.71, 0.35)
-	grund.set_content_margin_all(8)
-	_aktion_menue.add_theme_stylebox_override("panel", grund)
+
+## Statuszeile unter dem Grundriss: links der nächste Klick, rechts die letzte Meldung.
+func _baue_statuszeile(spalte: VBoxContainer) -> void:
+	var rahmen := PanelContainer.new()
+	spalte.add_child(rahmen)
+	var rand := MarginContainer.new()
+	for seite in ["left", "right"]:
+		rand.add_theme_constant_override("margin_" + seite, 10)
+	rahmen.add_child(rand)
 	var zeile := HBoxContainer.new()
-	_aktion_menue.add_child(zeile)
-	var rollbar := ScrollContainer.new()
-	rollbar.custom_minimum_size = Vector2(MENU_BREITE, MENU_HOEHE)
-	zeile.add_child(rollbar)
-	_menue_liste = VBoxContainer.new()
-	_menue_liste.custom_minimum_size = Vector2(MENU_BREITE, 0)
-	rollbar.add_child(_menue_liste)
-	var vorschau := VBoxContainer.new()
-	vorschau.custom_minimum_size = Vector2(VORSCHAU_BREITE, 0)
-	zeile.add_child(vorschau)
-	_vorschau_bild = TextureRect.new()
-	_vorschau_bild.custom_minimum_size = Vector2(VORSCHAU_BREITE, VORSCHAU_BREITE)
-	_vorschau_bild.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_vorschau_bild.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	vorschau.add_child(_vorschau_bild)
-	_vorschau_name = Label.new()
-	_vorschau_name.autowrap_mode = TextServer.AUTOWRAP_WORD
-	vorschau.add_child(_vorschau_name)
-	add_child(_aktion_menue)
+	zeile.add_theme_constant_override("separation", 24)
+	rand.add_child(zeile)
+	_status = Label.new()
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.clip_text = true
+	zeile.add_child(_status)
+	_meldung = Label.new()
+	zeile.add_child(_meldung)
 
 # Mitte: Flächenrahmen links, Grundrissansicht in der Mitte, Legende darunter.
 func _baue_mitte(spalte: VBoxContainer) -> void:
 	var mitte := HBoxContainer.new()
 	mitte.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spalte.add_child(mitte)
-	mitte.add_child(_baue_flaechen_rahmen())
+	_palette = EditorPalette.new()
+	_palette.gewaehlt.connect(_pinsel_gewaehlt)
+	_baue_flaechen(_palette.inhalte.flaechen)
+	mitte.add_child(_palette)
 	# Rollbereich, damit ein großer Grundriss nicht über den Rand hinausragt; kleiner Grundriss bleibt zentriert
 	var rollen := ScrollContainer.new()
 	rollen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -225,9 +185,10 @@ func _baue_mitte(spalte: VBoxContainer) -> void:
 	zentrum.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rollen.add_child(zentrum)
 	_ansicht = GrundrissAnsicht.new()
-	_ansicht.feld_geklickt.connect(_waehle)
+	_ansicht.feld_geklickt.connect(_klick)
 	_ansicht.feld_rechtsgeklickt.connect(_rechtsklick)
 	_ansicht.feld_verschoben.connect(_verschieben_gewaehlt)
+	_ansicht.feld_ueberfahren.connect(_zeige_vorschau)
 	_ansicht.strich_begonnen.connect(func() -> void: _strich += 1)
 	_ansicht.feld_gemalt.connect(_male)
 	_ansicht.strich_beendet.connect(func() -> void:
@@ -236,9 +197,14 @@ func _baue_mitte(spalte: VBoxContainer) -> void:
 	_ansicht.beschreibe = _beschreibe_feld
 	_ansicht.focus_mode = Control.FOCUS_CLICK  # ein Klick beendet die Eingabe im Wertfeld, bevor das Feld wechselt
 	zentrum.add_child(_ansicht)
+	_eigenschaften = EditorEigenschaften.new()
+	_eigenschaften.aktion_gewaehlt.connect(_aktion_gewaehlt)
+	_eigenschaften.wert_geaendert.connect(_wert_geaendert)
+	mitte.add_child(_eigenschaften)
 	_befunde = EditorBefunde.new()
 	_befunde.feld_gewaehlt.connect(_springe_zu)
 	mitte.add_child(_befunde)
+	_baue_statuszeile(spalte)
 	_baue_legende()
 
 ## Alle Gebäudedateien. Fehlt der Ordner neben der EXE, gelten die mitgelieferten Dateien.
@@ -427,190 +393,164 @@ func _zeige_etage(nr: int) -> void:
 	_ansicht.passe_groesse_an()
 
 
-## Die Aktionen des markierten Feldes als Menü. Gruppen werden zu Untermenüs, nicht mögliche Aktionen sind ausgegraut.
-func _zeige_aktionen(feld: Vector2i) -> void:
-	_aktion_liste = []
-	for alt in _menue_liste.get_children():
-		_menue_liste.remove_child(alt)
-		alt.queue_free()
-	_vorschau_leeren()
-	if feld != OHNE_FELD:
-		var baum := _aktionen(feld)
-		_baue_liste(_menue_liste, _zuletzt.gruppe(baum) + baum, 0)
-	_aktion_knopf.disabled = feld == OHNE_FELD
-
-
-## Baut die Liste aus dem Baum. Gruppen klappen auf und zu, Aktionen sind Schaltflächen mit Bild.
-## Jede Aktion bekommt als Nummer ihren Index in _aktion_liste. Gesperrte Aktionen bleiben sichtbar (abgeblendet),
-## damit man sie mit der Vorschau trotzdem sehen kann.
-func _baue_liste(box: VBoxContainer, knoten: Array, tiefe: int, weg := "") -> void:
-	for i in knoten.size():
-		var k: Dictionary = knoten[i]
-		if k.has("kinder"):
-			if tiefe == 0 and i > 0:
-				box.add_child(HSeparator.new())
-			var kopf := Button.new()
-			kopf.toggle_mode = true
-			kopf.flat = true
-			kopf.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			kopf.text = k.name
-			var pfad: String = "%s/%s" % [weg, k.name]
-			var offen: bool = _offen.get(pfad, k.get("offen", false))
-			kopf.button_pressed = offen
-			kopf.icon = UI.pfeil("unten" if offen else "rechts")
-			var kinder := VBoxContainer.new()
-			var einzug := MarginContainer.new()
-			einzug.add_theme_constant_override("margin_left", 16)
-			einzug.add_child(kinder)
-			kinder.visible = offen
-			kopf.toggled.connect(_gruppe_umschalten.bind(kopf, kinder, pfad))
-			box.add_child(kopf)
-			box.add_child(einzug)
-			_baue_liste(kinder, k.kinder, tiefe + 1, pfad)
-		else:
-			_aktion_liste.append(k)
-			var nr := _aktion_liste.size() - 1
-			var zeile := HBoxContainer.new()
-			var bild := TextureRect.new()
-			bild.texture = _bild(k.bild)
-			bild.custom_minimum_size = Vector2(MENU_BILD_BREITE, MENU_BILD_BREITE)
-			bild.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			bild.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			var knopf := Button.new()
-			knopf.flat = true
-			knopf.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			knopf.text = k.name
-			knopf.tooltip_text = k.grund if k.sperre else k.hinweis
-			knopf.modulate = Color(1, 1, 1, 0.45) if k.sperre else Color.WHITE
-			knopf.pressed.connect(_aktion_gewaehlt_aus_liste.bind(nr))
-			knopf.mouse_entered.connect(_zeige_vorschau.bind(k))
-			knopf.mouse_exited.connect(_vorschau_leeren)
-			zeile.add_child(bild)
-			zeile.add_child(knopf)
-			box.add_child(zeile)
-
-
-func _gruppe_umschalten(an: bool, kopf: Button, kinder: VBoxContainer, pfad: String) -> void:
-	_offen[pfad] = an
-	kinder.visible = an
-	kopf.icon = UI.pfeil("unten" if an else "rechts")
-
-
-## Eine Aktion aus der Liste: das Menü schließt sich, gesperrte Aktionen tun nichts.
-func _aktion_gewaehlt_aus_liste(nr: int) -> void:
-	if _aktion_liste[nr].sperre:
-		return
-	_aktion_menue.hide()
-	_aktion_gewaehlt(nr)
-
-
-## Vorschau: das Bild der Aktion groß neben der Liste, mit Namen. Ohne Bild nur der Name.
-func _zeige_vorschau(a: Dictionary) -> void:
-	_vorschau_bild.texture = load(a.bild) if a.bild != "" and ResourceLoader.exists(a.bild) else null
-	_vorschau_name.text = a.name
-
-
-func _vorschau_leeren() -> void:
-	_vorschau_bild.texture = null
-	_vorschau_name.text = ""
-
-
-## Bild eines Menüeintrags. Fehlt die Datei, bleibt ein neutraler Platzhalter, damit die Namen untereinander stehen.
-func _bild(pfad: String) -> Texture2D:
-	if ResourceLoader.exists(pfad):
-		return load(pfad)
-	var platz := PlaceholderTexture2D.new()
-	platz.size = Vector2(MENU_BILD_BREITE, MENU_BILD_BREITE)
-	return platz
-
-
-## Bildpfad je Aktion: Möbel und Beute aus ihren Daten, Türen und Fenster aus der Draufsicht.
-func _bild_fuer(feld: Vector2i, kind: String, param: String) -> String:
-	match kind:
-		"moebel":
-			return GameData.MOEBEL_BILD.get(GameData.MOEBEL_TYP_FUER_CODE[param], {}).get("sued", "")
-		"beute_setzen":
-			var it: Dictionary = GameData.ITEMS.get(param, {})
-			if it.get("icon", "") != "":
-				return "res://assets/icons/loot/%s.png" % it.icon
-			if it.kat == "deko":
-				return GameData.DEKO_BILD.get(it.unter, GameData.MOEBEL_BILD.get(it.unter, {}).get("sued", ""))
-			return ""
-		"zeichen":
-			# Löschen zeigt das Bauteil, das dort steht.
-			var zeichen := _zeichen_bei(feld) if param == "." else param
-			return {"D": "res://assets/objekte/zustand/2d/tuer_zu.png", "F": "res://assets/objekte/zustand/2d/fenster_intakt.png", "W": GameData.WAND_BILD}.get(zeichen, "")
-		"eingang_setzen", "eingang":
-			return "res://assets/objekte/zustand/2d/tuer_zu.png"
-		"tuer_material":
-			return "res://assets/objekte/zustand/2d/stahltuer_zu.png" if param == "stahl" else "res://assets/objekte/zustand/2d/tuer_zu.png"
-		"fenster_sicher", "schalter":
-			return "res://assets/objekte/zustand/2d/fenster_intakt.png"
-		"fluchtwagen":
-			return "res://assets/icons/car.png"
-		"treppe_start", "treppe_entfernen":
-			return _treppen_bild()
-		"treppe_ende":
-			return GameData.TREPPE_ABWAERTS if _treppen_bild() == GameData.TREPPE_AUFWAERTS else GameData.TREPPE_AUFWAERTS
-		"beute_entfernen", "beute_wert":
-			return _bild_fuer(feld, "beute_setzen", GebaeudeBeute.eintrag_bei(_daten, feld).get("id", ""))
-		"moebel_drehen", "moebel_entfernen":
-			return GameData.MOEBEL_BILD.get(GameData.MOEBEL_TYP_FUER_CODE[_zeichen_bei(feld)], {}).get("sued", "")
-	return ""
-
-
-## Die Treppe zeigt vom Start aus: auf dem obersten Stockwerk nach unten, sonst nach oben.
-func _treppen_bild() -> String:
-	var stockwerke: int = _daten.get("floors", []).size()
-	if stockwerke > 1 and _etage == stockwerke - 1:
-		return GameData.TREPPE_ABWAERTS
-	return GameData.TREPPE_AUFWAERTS
-
-
-func _aktion_oeffnen() -> void:
-	_aktion_menue.popup(Rect2i(Vector2i(_aktion_knopf.get_screen_position() + Vector2(0, _aktion_knopf.size.y)), Vector2i.ZERO))
-
-
-## Rechtsklick auf ein Feld: das Feld wird markiert und das Aktionsmenü öffnet sich an der Maus.
-func _rechtsklick(feld: Vector2i, bildschirm: Vector2i) -> void:
+## Was man mit dem Stück auf dem Feld tun kann: drehen, entfernen, Schalter. Ohne Feld nichts.
+func _feld_aktionen(feld: Vector2i) -> Array:
 	if feld == OHNE_FELD:
-		return
-	_waehle(feld)
-	_aktion_menue.popup(Rect2i(bildschirm, Vector2i.ZERO))
+		return []
+	var aktionen := _aendern_aktionen(feld, _zeichen_bei(feld))
+	if not GebaeudeBeute.eintrag_bei(_daten, feld).is_empty():
+		aktionen.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
+	return aktionen
 
 
-## Führt die gewählte Aktion auf dem markierten Feld aus und baut die Auswahl neu auf.
+## Führt die gewählte Aktion auf dem markierten Feld aus und zeigt danach den neuen Stand.
 func _aktion_gewaehlt(nr: int) -> void:
 	var a: Dictionary = _aktion_liste[nr]
-	_zuletzt.merke(a)
-	match a.kind:
-		"treppe_start", "treppe_ende":
-			_treppe_klick(_markiert, true)
-		"treppe_entfernen":
-			_treppe_klick(_markiert, false)
-		"treppe_abbrechen":
-			_treppe_start = Vector2i(-1, -1)
-			_meldung.text = Texte.t("editor.treppe_abgebrochen")
-		_:
-			_fuehre_aus(_markiert, a)
+	if a.kind == "treppe_entfernen":
+		_treppe_klick(_markiert, false)
+	else:
+		_fuehre_aus(_markiert, a)
 	_waehle(_markiert)
 
 
-## Auswahl: Das Feld wird markiert und sein Inhalt steht in der Infozeile.
+## Eine Kachel der Leiste ist gewählt (oder keine mehr): ab jetzt setzt der Klick in den Grundriss sie.
+func _pinsel_gewaehlt(eintrag: Dictionary) -> void:
+	_treppe_start = Vector2i(-1, -1)
+	_eigenschaften.zeige_neu(eintrag.name if eintrag.get("kind", "") == "beute_setzen" and not eintrag.deko else "")
+	if eintrag.is_empty():
+		_werkzeuge.waehle("auswahl")
+		return
+	_pinsel = eintrag
+	_werkzeuge.pause()
+	_ansicht.malen = eintrag.kind == "zeichen" and eintrag.param in ["W", "."]  # Wände und Boden zieht man
+	_meldung.text = ""
+	_zeige_vorschau(_ansicht.schwebt_ueber())
+
+
+## Ein Werkzeug der oberen Leiste löst die Kachel ab: nie sind beide zugleich aktiv.
+func _werkzeug_gewechselt(id: String) -> void:
+	_pinsel = {}
+	_treppe_start = Vector2i(-1, -1)
+	_palette.abwaehlen()
+	_eigenschaften.zeige_neu("")
+	_ansicht.malen = id != "auswahl"
+	_meldung.text = ""
+	_zeige_vorschau(_ansicht.schwebt_ueber())
+
+
+func _klick(feld: Vector2i) -> void:
+	if not _pinsel.is_empty():
+		_setze_pinsel(feld)
+	_waehle(feld)
+
+
+## Rechtsklick beendet das Setzen; ohne gewählte Kachel markiert er das Feld.
+func _rechtsklick(feld: Vector2i) -> void:
+	if not _pinsel.is_empty():
+		_werkzeuge.waehle("auswahl")
+	elif feld != OHNE_FELD:
+		_waehle(feld)
+
+
+## Setzt die gewählte Kachel auf das Feld, oder nennt den Grund, warum sie dort nicht geht.
+func _setze_pinsel(feld: Vector2i, schluessel := "") -> void:
+	var zeichen := _zeichen_bei(feld)
+	if _pinsel.kind == "zeichen" and zeichen == _pinsel.param:
+		return
+	var grund := EditorPalette.sperrgrund(_pinsel, zeichen, not GebaeudeBeute.eintrag_bei(_daten, feld).is_empty())
+	if grund != "":
+		_meldung.text = Texte.t(grund)
+	elif _pinsel.kind == "treppe_start":
+		_treppe_klick(feld, true)
+	else:
+		var a := _pinsel.duplicate()
+		a["wert"] = 0 if a.deko else int(_eigenschaften.wert_neu.value)
+		_fuehre_aus(feld, a, schluessel)
+
+
+## Vorschau am Mauszeiger und Statuszeile: was der nächste Klick auf diesem Feld tut. gezogen_von ist das Feld,
+## von dem gerade etwas gezogen wird.
+func _zeige_vorschau(feld: Vector2i, gezogen_von := OHNE_FELD) -> void:
+	_ansicht.vorschau = {}
+	_ansicht.queue_redraw()
+	var zeichen := "" if feld == OHNE_FELD else _zeichen_bei(feld)
+	if zeichen == "":
+		_status.text = Texte.t("editor.status_ohne_feld") if _pinsel.is_empty() else _mit_ende(Texte.t("editor.status_kachel") % _pinsel.name)
+		return
+	var beute := not GebaeudeBeute.eintrag_bei(_daten, feld).is_empty()
+	if not _pinsel.is_empty():
+		_ansicht.vorschau = EditorVorschau.kachel(_pinsel, feld, zeichen, beute, _pruefe_vorschau)
+		_status.text = _mit_ende(_ansicht.vorschau.text)
+	elif _werkzeuge.aktiv != AUSWAHL:
+		_ansicht.vorschau = EditorVorschau.werkzeug(EditorWerkzeuge.befehl(_werkzeuge.aktiv, zeichen, beute), feld, _pruefe_vorschau)
+		_status.text = _mit_ende(_ansicht.vorschau.text)
+	elif gezogen_von != OHNE_FELD and gezogen_von != feld and GebaeudeVerschieben.ist_verschiebbar(_daten, gezogen_von):
+		var ziehen := {"kind": "verschieben", "name": "", "ziel": feld, "nur_beute": _ansicht.mit_umschalt}
+		var felder := [] if _ansicht.mit_umschalt else GebaeudeVerschieben.stueck(_daten, gezogen_von)
+		_ansicht.vorschau = EditorVorschau.ziehen(ziehen, felder, gezogen_von, EditorBilder.zugeschnitten(_objekt_bild(gezogen_von)), _pruefe_vorschau)
+		_status.text = _ansicht.vorschau.text
+	else:
+		var ziehbar := GebaeudeVerschieben.ist_verschiebbar(_daten, feld)
+		_status.text = Texte.t("editor.status_auswahl_ziehen" if ziehbar else "editor.status_auswahl")
+
+
+func _mit_ende(satz: String) -> String:
+	return Texte.t("editor.status_ende") % satz
+
+
+## Probe für die Vorschau. Treppen entstehen erst mit der zweiten Stufe und werden dann probeweise verbunden.
+func _pruefe_vorschau(feld: Vector2i, a: Dictionary) -> Dictionary:
+	if a.kind != "treppe_start":
+		var probe := a.duplicate()
+		if a.kind == "beute_setzen":
+			probe["wert"] = 0 if a.deko else int(_eigenschaften.wert_neu.value)
+		return _pruefe_aktion(feld, probe)
+	var fehler := "" if _treppe_start.x < 0 else GebaeudeTreppe.verbinde(EditorVerlauf.kopie(_daten), _treppe_start, feld)
+	return {"sperre": fehler != "", "grund": "" if fehler == "" else Texte.t(fehler), "hinweis": ""}
+
+
+## Auswahl: Das Feld wird markiert und seine Eigenschaften stehen rechts.
 func _waehle(feld: Vector2i) -> void:
 	_markiert = feld
-	_zeige_wert(feld)
-	_zeige_aktionen(feld)
+	_aktion_liste = _feld_aktionen(feld)
 	_ansicht.auswahl = feld
-	_ansicht.queue_redraw()
-	_info.text = _beschreibe_feld(feld) if feld != OHNE_FELD else ""
+	_zeige_vorschau(_ansicht.schwebt_ueber())
+	if feld == OHNE_FELD:
+		_eigenschaften.zeige_nichts()
+		return
+	var beute := GebaeudeBeute.eintrag_bei(_daten, feld)
+	var euro := -1 if beute.is_empty() or beute.get("leer", false) else int(beute.value)
+	_eigenschaften.zeige_feld(_objekt_name(feld), _beschreibe_feld(feld), _objekt_bild(feld), euro, _aktion_liste)
 
 
-## Zeigt den Wert des Gegenstands auf dem Feld in der Leiste. Ohne Beute bleibt der Wert für den nächsten Gegenstand stehen.
-func _zeige_wert(feld: Vector2i) -> void:
-	var eintrag := GebaeudeBeute.eintrag_bei(_daten, feld)
-	if not eintrag.is_empty() and not eintrag.get("leer", false):
-		_beute_wert.set_value_no_signal(int(eintrag.value))
+## Name des Stücks auf dem Feld: der Gegenstand, sonst Tür oder Fenster mit ihrer Art, sonst das Feld selbst.
+func _objekt_name(feld: Vector2i) -> String:
+	var beute := GebaeudeBeute.eintrag_bei(_daten, feld)
+	if not beute.is_empty():
+		return Texte.t(str(beute.get("name", GameData.ITEMS.get(beute.id, {}).get("name", beute.id))))
+	var z := _zeichen_bei(feld)
+	if z == "D":
+		var art := "editor.kachel_aussentuer" if GebaeudeEingang.ist_eingang(_daten, feld) else "editor.kachel_innentuer"
+		return Texte.t(art) % Texte.t("editor.material_%s" % _material_bei(feld))
+	if z == "F" and GebaeudeFenster.ist_sicher(_daten, feld):
+		return Texte.t("editor.kachel_fenster_sicher")
+	return _feldart(z)
+
+
+## Bild zum Stück auf dem Feld: beim Gegenstand das seiner Kachel, sonst Tür, Fenster, Wand oder Möbel.
+func _objekt_bild(feld: Vector2i) -> String:
+	var beute := GebaeudeBeute.eintrag_bei(_daten, feld)
+	if not beute.is_empty():
+		var kachel := _palette.kachel("beute_setzen", beute.id)
+		return "" if kachel == null else str(kachel.get_meta("eintrag").bild)
+	match _zeichen_bei(feld):
+		"D":
+			return "res://assets/objekte/zustand/2d/%s_zu.png" % ("stahltuer" if _material_bei(feld) == "stahl" else "tuer")
+		"F":
+			return "res://assets/objekte/zustand/2d/fenster_intakt.png"
+		"W":
+			return GameData.WAND_BILD
+	return EditorBilder.pfad(_zeichen_bei(feld))
 
 
 ## Ändert den Wert des markierten Gegenstands. Deko hat keinen Wert, daher bleibt sie unverändert.
@@ -689,69 +629,6 @@ func _feldart(z: String) -> String:
 	return Texte.t("editor.feld_objekt") % z
 
 
-## Das Menü zeigt nur die Aktionen für das markierte Feld. Nicht mögliche sind ausgegraut, mit Grund.
-## Alle Aktionen, die auf diesem Feld in Frage kommen, jede mit ihrem Prüfergebnis.
-func _aktionen(feld: Vector2i) -> Array:
-	var z := _zeichen_bei(feld)
-	var bauteile := _bauteile_aktionen(feld, z)
-	var einrichtung := _einrichtung_aktionen(feld, z)
-	var aendern := _aendern_aktionen(feld, z)
-	# Auf einem Objekt liegt entweder Beute (mit Wert, mitnehmbar) oder Deko (ohne Wert). Beide Listen zeigen jeden Gegenstand einmal.
-	var traegt := z != "" and not z in GebaeudeBeute.OHNE_BEUTE
-	var beute := []
-	var deko := []
-	if traegt and GebaeudeBeute.eintrag_bei(_daten, feld).is_empty():
-		beute = _beute_gruppen(feld, false)
-		if z == "." or z in GebaeudeMoebel.CODES:
-			deko = _beute_gruppen(feld, true)
-	elif traegt:
-		aendern.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
-	var baum := []
-	if not bauteile.is_empty():
-		baum.append(_gruppe("editor.gruppe_bauteile", bauteile))
-	var einrichten: Array = einrichtung + deko
-	if not einrichten.is_empty():
-		baum.append(_gruppe("editor.gruppe_einrichtung", einrichten))
-	if not beute.is_empty():
-		baum.append(_gruppe("editor.gruppe_beute", beute))
-	if not aendern.is_empty():
-		baum.append(_gruppe("editor.gruppe_aendern", aendern))
-	return baum
-
-# Bauteile je Feldart: Wand setzen, Tür und Fenster in einer Wand, Fluchtwagen und Treppe.
-func _bauteile_aktionen(feld: Vector2i, z: String) -> Array:
-	var bauteile := []
-	if z == "." or z == "o":
-		bauteile.append(_aktion(feld, "zeichen", "W", Texte.t("editor.aktion_wand")))
-	if z == "W":
-		bauteile.append(_gruppe("editor.gruppe_tuer", [
-			_gruppe("editor.gruppe_aussentuer", _material_aktionen(feld, "eingang_setzen", "")),
-			_gruppe("editor.gruppe_innentuer", _material_aktionen(feld, "zeichen", "D")),
-		]))
-		bauteile.append(_gruppe("editor.gruppe_fenster", [
-			_aktion(feld, "zeichen", "F", Texte.t("editor.aktion_fenster")),
-			_aktion(feld, "fenster_sicher", "", Texte.t("editor.aktion_fenster_sicher")),
-		]))
-	if z == "o":
-		bauteile.append(_aktion(feld, "fluchtwagen", "", Texte.t("editor.aktion_fluchtwagen")))
-	if z == "." and _treppe_start.x < 0:
-		bauteile.append(_aktion(feld, "treppe_start", "", Texte.t("editor.aktion_treppe_start")))
-	if _treppe_start.x >= 0 and feld != _treppe_start:
-		bauteile.append(_aktion(feld, "treppe_ende", "", Texte.t("editor.aktion_treppe_ende")))
-	if _treppe_start.x >= 0:
-		bauteile.append(_aktion(feld, "treppe_abbrechen", "", Texte.t("editor.aktion_treppe_abbrechen")))
-	return bauteile
-
-# Einrichtung auf freiem Feld: eine Gruppe mit allen Möbelarten.
-func _einrichtung_aktionen(feld: Vector2i, z: String) -> Array:
-	var einrichtung := []
-	if z == ".":
-		var moebel := []
-		for code in GebaeudeMoebel.CODES:
-			moebel.append_array(_moebel_aktionen(feld, code))
-		einrichtung.append(_gruppe("editor.gruppe_moebel", moebel))
-	return einrichtung
-
 # Ändern des vorhandenen Stücks: Treppe entfernen, Möbel drehen und entfernen, Fenster- und Türschalter, Feld löschen.
 func _aendern_aktionen(feld: Vector2i, z: String) -> Array:
 	var aendern := []
@@ -776,11 +653,6 @@ func _aendern_aktionen(feld: Vector2i, z: String) -> Array:
 	return aendern
 
 
-## Eine Tür je Material, Holz und Metall nebeneinander.
-func _material_aktionen(feld: Vector2i, kind: String, param: String) -> Array:
-	return ["holz", "stahl"].map(func(m: String) -> Dictionary: return _aktion(feld, kind, param, Texte.t("editor.material_%s" % m), {"material": m}))
-
-
 ## Das Material der Tür an diesem Feld. Türen ohne Angabe sind aus Holz.
 func _material_bei(feld: Vector2i) -> String:
 	for t in _daten.get("doors", []):
@@ -789,41 +661,9 @@ func _material_bei(feld: Vector2i) -> String:
 	return "holz"
 
 
-func _gruppe(schluessel: String, kinder: Array) -> Dictionary:
-	return {"name": Texte.t(schluessel), "kinder": kinder}
-
-
-## Gegenstände nach Kategorie und Untergruppe aus den Spieldaten. Ohne deko: Beute, also alle Gegenstände außer Deko.
-## Mit deko: nur Deko-Gegenstände, ohne Wert. Gegenstand ohne Untergruppe steht direkt unter der Kategorie.
-func _beute_gruppen(feld: Vector2i, deko: bool) -> Array:
-	var kategorien := {}
-	for id in GameData.ITEMS:
-		var it: Dictionary = GameData.ITEMS[id]
-		if deko != (it.kat == "deko"):
-			continue
-		# "menue" ordnet einen Gegenstand im Menü anders ein, zum Beispiel Doppelstücke fürs Prüfgebäude
-		var kat: String = it.get("menue", it.kat)
-		var teil: Dictionary = kategorien.get_or_add(kat, {"direkt": [], "unter": {}})
-		var zusatz := {"wert": 0, "deko": true} if deko else {"wert": int(_beute_wert.value), "deko": false}
-		var aktion := _aktion(feld, "beute_setzen", id, Texte.t(it.name), zusatz)
-		if it.unter == "" or it.has("menue"):
-			teil.direkt.append(aktion)
-		else:
-			teil.unter.get_or_add(it.unter, []).append(aktion)
-	if kategorien.has("pruefung"):  # ans Ende: im Spiel kommt diese Gruppe nicht vor
-		var pruefung: Dictionary = kategorien.pruefung
-		kategorien.erase("pruefung")
-		kategorien["pruefung"] = pruefung
-	return kategorien.keys().map(func(kat: String) -> Dictionary:
-		var teil: Dictionary = kategorien[kat]
-		var kinder: Array = teil.unter.keys().map(func(u: String) -> Dictionary: return _gruppe("beute.unter.%s" % u, teil.unter[u]))
-		kinder.append_array(teil.direkt)
-		return _gruppe("editor.kat_%s" % kat, kinder))
-
-
 ## Eine Aktion mit ihrer Prüfung. Treppen werden nicht vorab geprüft, weil sie erst beim zweiten Klick entstehen.
 func _aktion(feld: Vector2i, kind: String, param: String, name: String, zusatz: Dictionary = {}) -> Dictionary:
-	var a := {"kind": kind, "param": param, "name": name, "sperre": false, "grund": "", "hinweis": "", "bild": _bild_fuer(feld, kind, param)}
+	var a := {"kind": kind, "param": param, "name": name, "sperre": false, "grund": "", "hinweis": ""}
 	a.merge(zusatz)
 	return a if kind.begins_with("treppe_") else _mit_pruefung(feld, a)
 
@@ -848,6 +688,9 @@ func _pruefe_aktion(feld: Vector2i, a: Dictionary) -> Dictionary:
 ## Ziehen mit der Maus: das Möbel oder der Gegenstand auf dem Startfeld kommt auf das Zielfeld. Die Regeln prüft
 ## dieselbe Aktion wie beim Neusetzen. Ist auf dem Startfeld nichts, zählt es als Klick auf das Startfeld.
 func _verschieben_gewaehlt(von: Vector2i, nach: Vector2i) -> void:
+	if not _pinsel.is_empty():
+		_klick(nach)
+		return
 	if not GebaeudeVerschieben.ist_verschiebbar(_daten, von):
 		_waehle(von)
 		return
@@ -873,21 +716,6 @@ func _fuehre_aus(feld: Vector2i, a: Dictionary, schluessel := "") -> void:
 	_zeige_stand()
 	var erfolg: String = a.get("erfolg", a.name)
 	_meldung.text = Texte.t("editor.hinweis") % [erfolg, pruefung.hinweis] if pruefung.hinweis != "" else erfolg
-
-
-## Ändert die Daten einer Kopie. Liefert "" bei Erfolg, sonst einen Textschlüssel.
-## Eine Aktion je Möbel und Drehung. Nicht quadratische Möbel gibt es waagerecht und senkrecht, mit Maßen im Namen.
-func _moebel_aktionen(feld: Vector2i, code: String) -> Array:
-	var out := []
-	var art := Texte.t("moebel.%s" % code.to_lower())
-	var drehungen := [false, true] if GebaeudeMoebel.dreibar(code) else [false]
-	for quer in drehungen:
-		var g := GebaeudeMoebel.groesse_von(code, quer)
-		var name := Texte.t("editor.aktion_moebel_mass") % [art, g.x, g.y]
-		if GebaeudeMoebel.dreibar(code):
-			name = Texte.t("editor.aktion_moebel_mass_dreh") % [art, g.x, g.y, Texte.t("editor.drehung_senkrecht" if quer else "editor.drehung_waagerecht")]
-		out.append(_aktion(feld, "moebel", code, name, {"quer": quer}))
-	return out
 
 
 func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
@@ -1036,25 +864,8 @@ func _baue_grund_dialog() -> void:
 		rand.add_child(feld)
 
 
-## Rahmen links neben dem Grundriss: je Fläche des Gebäudes eine Frage mit der Auswahl darunter.
-func _baue_flaechen_rahmen() -> PanelContainer:
-	var rahmen := PanelContainer.new()
-	rahmen.custom_minimum_size = Vector2(FLAECHEN_BREITE, 0)
-	var spalte := VBoxContainer.new()
-	rahmen.add_child(spalte)
-	# Die Liste der Flächen darf nicht die Höhe des Fensters sprengen: sie scrollt in ihrem Bereich
-	var rollen := ScrollContainer.new()
-	rollen.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rollen.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_flaechen_kopf = UI.button(Texte.t("editor.flaechen_titel"), func() -> void: _klappe_flaechen(rahmen, rollen))
-	_flaechen_kopf.flat = true
-	_flaechen_kopf.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_flaechen_kopf.icon = UI.pfeil("links")
-	spalte.add_child(_flaechen_kopf)
-	spalte.add_child(rollen)
-	var zeilen := VBoxContainer.new()
-	zeilen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rollen.add_child(zeilen)
+## Die vier Flächen des Gebäudes als Kacheln in der Leiste.
+func _baue_flaechen(zeilen: VBoxContainer) -> void:
 	for rolle in GebaeudeOberflaeche.ROLLEN:
 		var frage := Label.new()
 		frage.text = Texte.t("editor.flaeche_" + rolle)
@@ -1063,76 +874,29 @@ func _baue_flaechen_rahmen() -> PanelContainer:
 		var gruppe := ButtonGroup.new()
 		var galerie := GridContainer.new()
 		galerie.columns = 2
-		galerie.add_child(_flaechen_knopf(rolle, "", gruppe))
 		for id in GebaeudeOberflaeche.auswahl(rolle):
-			galerie.add_child(_flaechen_knopf(rolle, id, gruppe))
+			var knopf := EditorPalette.bildkachel(Texte.t("oberflaeche." + id), _flaechen_bild(id))
+			knopf.button_group = gruppe
+			knopf.set_meta("id", id)
+			knopf.tooltip_text = Texte.t("editor.tipp_flaeche")
+			knopf.pressed.connect(_setze_flaeche.bind(rolle, id))
+			galerie.add_child(knopf)
 		zeilen.add_child(galerie)
 		_flaechen[rolle] = gruppe
-	_klappe_flaechen(rahmen, rollen)  # beim Öffnen ist alles zugeklappt
-	return rahmen
-
-
-## Zugeklappt bleibt von der Flächenauswahl nur der Pfeil; der Grundriss bekommt den Platz.
-func _klappe_flaechen(rahmen: Control, rollen: Control) -> void:
-	rollen.visible = not rollen.visible
-	rahmen.custom_minimum_size.x = FLAECHEN_BREITE if rollen.visible else 0
-	_flaechen_kopf.text = Texte.t("editor.flaechen_titel") if rollen.visible else ""
-	_flaechen_kopf.tooltip_text = "" if rollen.visible else Texte.t("editor.flaechen_titel")
-	_flaechen_kopf.icon = UI.pfeil("links" if rollen.visible else "rechts")
-
-
-## Eine Kachel der Galerie: Vorschaubild und Name. "" ist die Standard-Kachel ohne Bild.
-func _flaechen_knopf(rolle: String, id: String, gruppe: ButtonGroup) -> Button:
-	var knopf := Button.new()
-	knopf.toggle_mode = true
-	knopf.button_group = gruppe
-	knopf.set_meta("id", id)
-	knopf.custom_minimum_size = FLAECHEN_KACHEL
-	knopf.expand_icon = true
-	knopf.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	knopf.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	knopf.clip_text = true
-	knopf.icon = _flaechen_bild(id)
-	knopf.text = Texte.t("oberflaeche." + id) if id != "" else Texte.t("editor.flaeche_standard")
-	_passe_schrift_an(knopf)
-	knopf.tooltip_text = Texte.t("editor.tipp_flaeche")
-	for zustand in ["pressed", "hover_pressed"]:
-		knopf.add_theme_stylebox_override(zustand, _gewaehlt_rahmen())
-	knopf.pressed.connect(func(): _setze_flaeche(rolle, id))
-	return knopf
-
-
-## Verkleinert die Schrift, bis auch ein langer Name wie „Kopfsteinpflaster“ ganz auf die Kachel passt.
-func _passe_schrift_an(knopf: Button) -> void:
-	var schrift := ThemeDB.fallback_font
-	var groesse := ThemeDB.fallback_font_size
-	while groesse > 9 and schrift.get_string_size(knopf.text, HORIZONTAL_ALIGNMENT_LEFT, -1, groesse).x > FLAECHEN_KACHEL.x - 14.0:
-		groesse -= 1
-	knopf.add_theme_font_size_override("font_size", groesse)
-
-
-func _gewaehlt_rahmen() -> StyleBoxFlat:
-	var stil := StyleBoxFlat.new()
-	stil.bg_color = Color(0.08, 0.08, 0.08)
-	stil.border_color = FLAECHEN_RAHMEN
-	stil.set_border_width_all(4)
-	stil.set_content_margin_all(6)
-	return stil
 
 
 ## Vorschaubild einer Kachel aus assets/tiles. Ohne Datei bleibt die Kachel ohne Bild.
 func _flaechen_bild(id: String) -> Texture2D:
-	if id == "":
-		return null
 	var pfad := "res://assets/tiles/%s.png" % GameData.OBERFLAECHEN[id].datei
 	return load(pfad) if ResourceLoader.exists(pfad) else null
 
 
-## Zeigt die Auswahl der vier Flächen für das geladene Gebäude. Fehlt eine Angabe, steht "Standard".
+## Markiert je Fläche die Kachel, die im Spiel gilt: die gewählte, sonst die Vorgabe. Der Vorplatz hat keine eigene
+## Vorgabe (er zeigt dann den Boden des Hauses), dort ist ohne Angabe nichts markiert.
 func _zeige_flaechen() -> void:
 	var angaben: Dictionary = _daten.get("oberflaeche", {})
 	for rolle in _flaechen:
-		var wert := str(angaben.get(rolle, ""))
+		var wert := str(angaben.get(rolle, GameData.OBERFLAECHE_STANDARD.get(rolle, "")))
 		for knopf in (_flaechen[rolle] as ButtonGroup).get_buttons():
 			knopf.set_pressed_no_signal(knopf.get_meta("id") == wert)
 
@@ -1201,7 +965,11 @@ func _wiederholen() -> void:
 func _male(feld: Vector2i) -> void:
 	_markiert = feld
 	_ansicht.auswahl = feld
-	_wirke(_werkzeuge.aktiv, feld, "strich:%d" % _strich)
+	_ansicht.vorschau = {}
+	if _pinsel.is_empty():
+		_wirke(_werkzeuge.aktiv, feld, "strich:%d" % _strich)
+	else:
+		_setze_pinsel(feld, "strich:%d" % _strich)
 	_ansicht.queue_redraw()
 
 
@@ -1216,13 +984,20 @@ func _wirke(werkzeug: String, feld: Vector2i, schluessel := "") -> void:
 
 
 ## Escape hebt Werkzeug und Auswahl auf, Entf entfernt. Strg+S speichert, Strg+Z nimmt zurück, Strg+Y oder Strg+Umschalt+Z wiederholt.
+## Esc führt immer zu „Auswahl“, auch wenn gerade ein Wertfeld die Eingabe hat.
+func _input(event: InputEvent) -> void:
+	var taste := event as InputEventKey
+	if taste == null or not taste.pressed or taste.keycode != KEY_ESCAPE:
+		return
+	get_viewport().gui_release_focus()
+	_werkzeuge.waehle("auswahl")
+	_waehle(OHNE_FELD)
+	get_viewport().set_input_as_handled()
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	var taste := event as InputEventKey
 	if taste == null or not taste.pressed:
-		return
-	if taste.keycode == KEY_ESCAPE:
-		_werkzeuge.waehle("auswahl")
-		_waehle(OHNE_FELD)
 		return
 	if taste.keycode == KEY_DELETE:
 		if _markiert != OHNE_FELD:
@@ -1273,7 +1048,7 @@ func _springe_zu(feld: Vector2i) -> void:
 ## Speichert immer. Regelverletzungen stehen danach als Hinweis in der Meldung; der Bauherr entscheidet.
 ## Liefert, ob das Schreiben geklappt hat.
 func _speichern() -> bool:
-	_beute_wert.apply()  # Strg+S: ein getippter Wert ohne Eingabetaste zählt mit
+	_eigenschaften.uebernimm()  # Strg+S: ein getippter Wert ohne Eingabetaste zählt mit
 	var befunde := Regeln.pruefe(_zid, _daten)
 	GebaeudeDatei.aktualisiere_zeichnung(_daten)
 	DirAccess.make_dir_recursive_absolute(GebaeudeDatei.ordner())

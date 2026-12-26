@@ -1,6 +1,5 @@
 extends SceneTree
-## Werkzeuge des Editors: Malen mit gedrückter Taste als ein Schritt, Löschen, Zoom mit dem Mausrad und ein
-## Aktionsmenü, das offen bleibt und zuletzt Benutztes zeigt.
+## Werkzeuge des Editors: Malen mit gedrückter Taste als ein Schritt, Löschen, Zoom mit dem Mausrad.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_werkzeuge.gd
 var _fails := 0
 
@@ -38,34 +37,9 @@ func _init() -> void:
 		_rad(ansicht, MOUSE_BUTTON_WHEEL_DOWN)
 	_pruefe("Der Zoom hat eine Untergrenze", is_equal_approx(ansicht.zoom, GrundrissAnsicht.ZOOM_MIN))
 
-	editor._waehle(reihe)
-	var gruppe: Button = _knopf(editor._menue_liste, Texte.t("editor.gruppe_bauteile"))
-	gruppe.button_pressed = true
-	_pruefe("Vor der ersten Aktion gibt es kein „Zuletzt benutzt“", _knopf(editor._menue_liste, Texte.t("editor.gruppe_zuletzt")) == null)
-	editor._aktion_gewaehlt(_nummer(editor, "W"))
-	editor._waehle(reihe + Vector2i(1, 0))
-	gruppe = _knopf(editor._menue_liste, Texte.t("editor.gruppe_bauteile"))
-	_pruefe("Eine geöffnete Gruppe bleibt beim nächsten Feld offen", gruppe.button_pressed)
-	var zuletzt: Button = _knopf(editor._menue_liste, Texte.t("editor.gruppe_zuletzt"))
-	_pruefe("Die benutzte Aktion steht offen unter „Zuletzt benutzt“", zuletzt != null and zuletzt.button_pressed)
-
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
-
-
-func _nummer(editor: Control, zeichen: String) -> int:
-	for i in editor._aktion_liste.size():
-		if editor._aktion_liste[i].kind == "zeichen" and editor._aktion_liste[i].param == zeichen:
-			return i
-	return -1
-
-
-func _knopf(box: Node, text: String) -> Button:
-	for b in box.find_children("*", "Button", true, false):
-		if b.text == text and not b.is_queued_for_deletion():
-			return b
-	return null
 
 
 func _zeichen(editor: Control, ab: Vector2i, anzahl: int) -> String:

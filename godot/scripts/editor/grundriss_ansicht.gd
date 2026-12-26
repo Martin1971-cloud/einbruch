@@ -4,10 +4,12 @@ extends Control
 ## markierte Feld. Entscheiden tut der Editor. Das Mausrad vergrößert, die mittlere Taste verschiebt den Ausschnitt.
 
 signal feld_geklickt(feld: Vector2i)
-## Rechtsklick: die Bildschirmposition öffnet das Aktionsmenü an der Maus.
-signal feld_rechtsgeklickt(feld: Vector2i, bildschirm: Vector2i)
+## Rechtsklick: beendet im Editor das Setzen oder markiert das Feld.
+signal feld_rechtsgeklickt(feld: Vector2i)
 ## Ziehen mit der linken Taste von einem Feld auf ein anderes: das Möbel oder der Gegenstand wird verschoben.
 signal feld_verschoben(von: Vector2i, nach: Vector2i)
+## Die Maus steht auf einem neuen Feld; gezogen_von ist das Feld, auf dem die linke Taste noch gedrückt ist.
+signal feld_ueberfahren(feld: Vector2i, gezogen_von: Vector2i)
 ## Malen: ein Strich beginnt, läuft über Felder und endet beim Loslassen.
 signal strich_begonnen
 signal feld_gemalt(feld: Vector2i)
@@ -40,11 +42,14 @@ var auswahl := OHNE_FELD
 ## Ob die linke Taste malt statt zu wählen und zu verschieben.
 var malen := false
 var zoom := 1.0
-## Ob beim Loslassen die Umschalttaste gedrückt war: dann wird nur die Beute gezogen, nicht das Möbel darunter.
+## Ob beim Ziehen und Loslassen die Umschalttaste gedrückt ist: dann wird nur die Beute gezogen, nicht das Möbel darunter.
 var mit_umschalt := false
 var _strich := OHNE_FELD  # zuletzt gemaltes Feld, solange ein Strich läuft
 ## Feld, auf dem die linke Taste gedrückt wurde. Leer, solange nichts gedrückt ist.
 var _druck := OHNE_FELD
+var _schwebe := OHNE_FELD  # Feld unter dem Mauszeiger
+## Vorschau am Mauszeiger aus EditorVorschau: {feld, groesse, farbe, bild}; leer ohne Vorschau.
+var vorschau := {}
 ## Punkte des Gebäudes (Fluchtwagen, Eingang, ...): Kennung und Feld. Jeder Punkt erscheint als gelber Punkt ohne Buchstaben,
 ## damit er nicht mit den Kürzeln der Legende verwechselt wird. Der Name steht in der Infozeile.
 var punkte := {}
@@ -69,10 +74,28 @@ func _gui_input(event: InputEvent) -> void:
 		_taste(event as InputEventMouseButton)
 	elif event is InputEventMouseMotion:
 		var m := event as InputEventMouseMotion
+		mit_umschalt = m.shift_pressed
 		if m.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 			_verschiebe(m.relative)
 		elif _strich != OHNE_FELD:
 			_male_bis(_feld_bei(m.position))
+		_ueberfahre(_feld_bei(m.position))
+
+
+func _notification(was: int) -> void:
+	if was == NOTIFICATION_MOUSE_EXIT:
+		_ueberfahre(OHNE_FELD)
+
+
+func _ueberfahre(feld: Vector2i) -> void:
+	if feld != _schwebe:
+		_schwebe = feld
+		feld_ueberfahren.emit(feld, _druck)
+
+
+## Das Feld unter dem Mauszeiger.
+func schwebt_ueber() -> Vector2i:
+	return _schwebe
 
 
 func _taste(m: InputEventMouseButton) -> void:
@@ -83,7 +106,7 @@ func _taste(m: InputEventMouseButton) -> void:
 			accept_event()  # sonst rollt der Rollbereich zugleich
 		MOUSE_BUTTON_RIGHT:
 			if m.pressed:
-				feld_rechtsgeklickt.emit(_feld_bei(m.position), Vector2i(m.global_position))
+				feld_rechtsgeklickt.emit(_feld_bei(m.position))
 		MOUSE_BUTTON_LEFT:
 			if malen:
 				_strich_taste(m)
@@ -195,6 +218,7 @@ func _draw() -> void:
 			draw_line(Vector2(x * FELD, 0), Vector2(x * FELD, (bis - von) * FELD), Color(0, 0, 0, 0.15))
 	_zeichne_bilder()
 	_rahmen(auswahl, AUSWAHL_FARBE, 2.0)
+	_zeichne_vorschau()
 	for id in punkte:
 		var feld := Sim._v2i(punkte[id])
 		if feld.y < von or feld.y >= bis:
@@ -248,6 +272,20 @@ func _zeichne_bilder() -> void:
 		if b.get("wand", "") != "":  # Gemälde rücken an ihre Wand
 			mitte -= Vector2(GebaeudeMoebel.RICHTUNG[b.wand]) * FELD * WAND_VERSATZ
 		draw_texture_rect(b.bild, Rect2(mitte - mass * faktor / 2.0, mass * faktor), false)
+
+
+## Das Stück halb durchsichtig auf seiner Grundfläche, darüber die Farbe: ob der Klick geht.
+func _zeichne_vorschau() -> void:
+	if vorschau.is_empty() or vorschau.farbe.a == 0.0:
+		return
+	var feld: Vector2i = vorschau.feld
+	var platz := Rect2(Vector2(feld - Vector2i(0, von)) * FELD, Vector2(vorschau.groesse) * FELD)
+	draw_rect(platz, Color(vorschau.farbe, 0.3))
+	if vorschau.bild != null:
+		var mass: Vector2 = vorschau.bild.get_size()
+		var faktor := minf(platz.size.x / mass.x, platz.size.y / mass.y)
+		draw_texture_rect(vorschau.bild, Rect2(platz.get_center() - mass * faktor / 2.0, mass * faktor), false, Color(1, 1, 1, 0.65))
+	draw_rect(platz, vorschau.farbe, false, 2.0)
 
 
 ## Anfang und Spitze des Blickpfeils in Feldern, vom Mittelpunkt der Grundfläche aus. Die Länge folgt der kleineren Seite,
