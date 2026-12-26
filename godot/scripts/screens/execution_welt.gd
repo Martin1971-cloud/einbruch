@@ -684,7 +684,7 @@ func _baue_treppe(r: Array, feld: Rect2, treppenfelder: Dictionary, wandzellen: 
 	var links := feld.position.x - WALL_T if wandzellen.has(Vector2i(kopf.x - 1, kopf.y)) else feld.position.x
 	var treppe_p := Vector3((links + feld.end.x) * 0.5, 0, feld.position.y + laenge * 0.5)
 	if _floor_idx_z(_mitte3(feld).z) == 0:
-		_treppe_steigend(treppe_p, feld.end.x - links, laenge, _abgang_liegt_nordwaerts(treppenfelder, treppe_p), int(r[5]) if r.size() > 5 else 0)
+		_treppe_steigend(treppe_p, feld.end.x - links, laenge, int(r[5]) if r.size() > 5 else 0)
 	else:
 		_treppe_abgang(treppe_p, feld.end.x - links, laenge)
 
@@ -1440,17 +1440,16 @@ func _treppen_material() -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
-## nordwaerts: das obere Ende liegt zum niedrigeren z hin (zum Abgang), sonst zum höheren.
+## Sie steigt immer von Süden nach Norden: andersherum sähe die Spielkamera unter die Schräge.
 ## Die Treppe ist eine Schräge. Die Stufen und ihre Tiefe kommen aus dem Läuferbild: Es zeigt Trittflächen mit
 ## Schatten, wie die Vorlage von oben. Das Bild wiederholt sich alle TREPPE_BILD_STUFEN Stufen entlang der Treppe.
-func _treppe_steigend(p: Vector3, breite: float, laenge: float, nordwaerts: bool, stufen_vorgabe: int = 0) -> void:
+func _treppe_steigend(p: Vector3, breite: float, laenge: float, stufen_vorgabe: int = 0) -> void:
 	var hoehe := WALL_H - BODEN_OBEN
 	# Stufenzahl aus den Daten, sonst aus der Höhe und dem festen Stufenmaß
 	var stufen := stufen_vorgabe if stufen_vorgabe > 0 else roundi(hoehe / GameData.TREPPE_STUFENHOEHE)
 	var t := laenge / stufen
-	var d := -1.0 if nordwaerts else 1.0
-	var unten := p.z - d * laenge * 0.5
-	var oben := p.z + d * laenge * 0.5
+	var unten := p.z + laenge * 0.5
+	var oben := p.z - laenge * 0.5
 	var links := p.x - breite * 0.5
 	var rechts := p.x + breite * 0.5
 	var bildlaenge := GameData.TREPPE_BILD_STUFEN * t
@@ -1458,7 +1457,7 @@ func _treppe_steigend(p: Vector3, breite: float, laenge: float, nordwaerts: bool
 	var laeufer := SurfaceTool.new()
 	laeufer.begin(Mesh.PRIMITIVE_TRIANGLES)
 	laeufer.set_material(_treppen_material())
-	_viereck(laeufer, [Vector3(links, BODEN_OBEN, unten), Vector3(rechts, BODEN_OBEN, unten), Vector3(rechts, WALL_H, oben), Vector3(links, WALL_H, oben)], [Vector2(0, 0), Vector2(1, 0), Vector2(1, v_oben), Vector2(0, v_oben)], Vector3(0, laenge, -d * hoehe).normalized())
+	_viereck(laeufer, [Vector3(links, BODEN_OBEN, unten), Vector3(rechts, BODEN_OBEN, unten), Vector3(rechts, WALL_H, oben), Vector3(links, WALL_H, oben)], [Vector2(0, 0), Vector2(1, 0), Vector2(1, v_oben), Vector2(0, v_oben)], Vector3(0, laenge, hoehe).normalized())
 	# Beide Seiten sind Holzwände an der Innenkante, die knapp über die Schräge ragen. Von oben wären
 	# senkrechte Flächen unter der Schräge sonst nicht zu sehen.
 	var holz := SurfaceTool.new()
@@ -1477,7 +1476,7 @@ func _treppe_steigend(p: Vector3, breite: float, laenge: float, nordwaerts: bool
 	add_child(mi)
 	# Geländer über die ganze Treppe, bis zum oberen Ende der Schräge.
 	var gelaender_laenge := Vector2(laenge, hoehe).length()
-	var neigung := -d * atan2(hoehe, laenge)
+	var neigung := atan2(hoehe, laenge)
 	for seite in [-1.0, 1.0]:
 		var rail := _box_m(Vector3(0.05, 0.05, gelaender_laenge), Vector3(p.x + seite * (breite * 0.5 - 0.04), BODEN_OBEN + GameData.TREPPE_GELAENDER_HOEHE + hoehe * 0.5, p.z), _mat(GameData.TREPPE_GELAENDER_FARBE, 0.35, 0.6), false)
 		rail.rotation.x = neigung
@@ -1488,19 +1487,6 @@ func _viereck(st: SurfaceTool, ecken: Array, uvs: Array, normale: Vector3) -> vo
 		st.set_normal(normale)
 		st.set_uv(uvs[i])
 		st.add_vertex(ecken[i])
-
-## Das obere Ende einer Treppe liegt beim Abgang des Obergeschosses. Der Grundriss des Obergeschosses wird beim Stapeln
-## um die Höhe der Etage verschoben, deshalb vergleichen wir die Abgangsfelder nach dieser Verschiebung mit der Treppe.
-func _abgang_liegt_nordwaerts(treppenfelder: Dictionary, p: Vector3) -> bool:
-	var verschiebung := _lift_for_floor(1).z
-	var summe := 0.0
-	var anzahl := 0
-	for f in treppenfelder:
-		var fz: float = float(f.y) + 0.5
-		if _floor_idx_z(fz) == 1:
-			summe += fz + verschiebung
-			anzahl += 1
-	return anzahl > 0 and summe / anzahl < p.z
 
 ## Obergeschoss: der Abgang ist eine Öffnung im Boden. Er trägt denselben Läufer wie die Treppe im Erdgeschoss,
 ## ein Stück Läufer über die ganze Länge der Öffnung, damit beide Treppen gleich aussehen.

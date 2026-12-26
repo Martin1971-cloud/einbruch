@@ -29,16 +29,15 @@ func _init() -> void:
 	var laenge := 5.0
 	var breite := 1.0
 	_pruefe_eg(z_mitte, laenge, breite)
-	_pruefe_eg_nordwaerts(z_mitte, breite, laenge)
 	_pruefe_og_abgang(z_mitte, breite, laenge)
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
 
 
-## Erdgeschoss südwärts: Läufer und Geländer.
+## Erdgeschoss: Läufer und Geländer.
 func _pruefe_eg(z_mitte: float, laenge: float, breite: float) -> void:
 	var welt = load("res://scripts/screens/execution_welt.gd").new()
-	welt._treppe_steigend(Vector3(3.5, 0, z_mitte), breite, laenge, false)
+	welt._treppe_steigend(Vector3(3.5, 0, z_mitte), breite, laenge)
 	var mi := _treppen_netz(welt)
 	_check(mi != null, "EG: die Treppe als ein Netz")
 	if mi != null:
@@ -71,7 +70,7 @@ func _pruefe_laeufer(welt: Node, mi: MeshInstance3D, z_mitte: float, laenge: flo
 	for v in punkte:
 		if absf(v.y - welt.WALL_H) < 0.001:
 			oben_z = v.z
-	_check(oben_z > z_mitte, "EG südwärts: die oberste Stufe liegt zum höheren z hin")
+	_check(oben_z < z_mitte, "EG: die Treppe steigt von Süden nach Norden")
 	var laeufer_mat := mi.mesh.surface_get_material(0) as StandardMaterial3D
 	_check(laeufer_mat != null and laeufer_mat.albedo_texture != null, "EG: der Läufer trägt die Holztextur")
 
@@ -87,20 +86,6 @@ func _pruefe_gelaender(welt: Node) -> void:
 			geländer_oben = maxf(geländer_oben, ch.position.y + halb * absf(sin(ch.rotation.x)) + ch.mesh.size.y * 0.5)
 	_check(gelaender == 2, "EG: zwei Geländer, eines auf jeder Seite")
 	_check(absf(geländer_oben - (welt.WALL_H + GameData.TREPPE_GELAENDER_HOEHE)) < 0.05, "EG: die Geländer reichen bis zum oberen Ende der Treppe")
-
-
-## Nordwärts: die obere Kante liegt am niedrigeren z-Ende, zum Abgang hin.
-func _pruefe_eg_nordwaerts(z_mitte: float, breite: float, laenge: float) -> void:
-	var welt = load("res://scripts/screens/execution_welt.gd").new()
-	welt._treppe_steigend(Vector3(3.5, 0, z_mitte), breite, laenge, true)
-	var oben_z_nord := 0.0
-	var mi_nord := _treppen_netz(welt)
-	if mi_nord != null:
-		for v in _eckpunkte(mi_nord):
-			if absf(v.y - welt.WALL_H) < 0.001:
-				oben_z_nord = v.z
-	_check(oben_z_nord < z_mitte, "EG nordwärts: die oberste Stufe liegt zum Abgang hin (niedrigeres z)")
-	welt.free()
 
 
 ## Obergeschoss: der Abgang ist ein Netz und füllt die Länge der Öffnung.
