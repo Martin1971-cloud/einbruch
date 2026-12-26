@@ -38,7 +38,7 @@ var backdrop_alpha := 0.45       # Helligkeit des Hintergrundbilds
 
 var _tween: Tween
 
-const FOCUS_ZOOM := 2.0
+const FOCUS_ZOOM := 1.5
 
 var show_end := true   # Türen und Vitrinen im Endzustand des Plans zeigen (nicht bei der Wiedergabe)
 
