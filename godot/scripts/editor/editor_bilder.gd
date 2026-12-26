@@ -2,14 +2,18 @@ class_name EditorBilder
 extends RefCounted
 ## Bilder für den Grundriss und die Legende des Gebäude-Editors: Möbel und Bedienstellen als Bild statt als Buchstabe.
 
-const VITRINE := "res://assets/objekte/zustand/2d/vitrine_zu.png"
-const TRESOR := "res://assets/objekte/zustand/2d/safe_zu.png"
+const VITRINE := "res://assets/objekte/einrichtung/vitrine_modellbild.png"  # aus tools/modellbilder.gd
 
+static var eigene_typen := {}  # typ_fuer_code des geladenen Gebäudes
 static var _ohne_rand := {}  # Pfad -> zugeschnittenes Bild
 
 
-## Bild eines Zeichens der Karte. "" für Zeichen ohne Bild (Boden, Wand, Tür, Fenster, außen).
+## Bild eines Zeichens der Karte. "" für Zeichen ohne Bild (Boden, Wand, Tür, Fenster, außen). Hat das Gebäude eigene
+## Möbeltypen, zeigt der Editor diese, wie das Spiel.
 static func pfad(zeichen: String, blick := "sued") -> String:
+	var typ: String = eigene_typen.get(zeichen, GameData.MOEBEL_TYP_FUER_CODE.get(zeichen, ""))
+	if typ != "":
+		return GameData.MOEBEL_BILD.get(typ, {}).get(blick, "")
 	match zeichen:
 		"H":
 			return GameData.THEKE_BILD
@@ -18,11 +22,10 @@ static func pfad(zeichen: String, blick := "sued") -> String:
 		"C":
 			return VITRINE
 		"S":
-			return TRESOR
+			return GameData.SAFE_KORPUS_BILD
 		"T":
 			return GameData.TREPPE_AUFWAERTS
-	var typ: String = GameData.MOEBEL_TYP_FUER_CODE.get(zeichen, "")
-	return GameData.MOEBEL_BILD.get(typ, {}).get(blick, "")
+	return ""
 
 
 ## Das Bild ohne seinen leeren Rand, damit das Motiv die ganze Fläche nutzt.
@@ -40,6 +43,26 @@ static func zugeschnitten(p: String) -> Texture2D:
 		teil.region = Rect2(ganz.get_image().get_used_rect())
 		_ohne_rand[p] = teil
 	return _ohne_rand[p]
+
+
+## Zusammenhängende gerade Reihen eines Zeichens: erst nach rechts, ein einzelnes Feld auch nach unten.
+static func reihen(karte: Array, zeichen: String) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	var belegt := {}
+	var ist := func(f: Vector2i) -> bool:
+		return f.y < karte.size() and f.x < String(karte[f.y]).length() and String(karte[f.y])[f.x] == zeichen and not belegt.has(f)
+	for y in karte.size():
+		for x in String(karte[y]).length():
+			var feld := Vector2i(x, y)
+			if not ist.call(feld):
+				continue
+			var richtung := Vector2i.RIGHT if ist.call(feld + Vector2i.RIGHT) else Vector2i.DOWN
+			var ende := feld
+			while ist.call(ende):
+				belegt[ende] = true
+				ende += richtung
+			out.append(Rect2i(feld, ende - richtung - feld + Vector2i.ONE))
+	return out
 
 
 ## Was der Grundriss zeichnet: je Möbel ein Bild über seine Grundfläche, je übrigem Feld mit Bild eines.

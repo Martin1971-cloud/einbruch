@@ -65,7 +65,7 @@ static func befehl(werkzeug: String, zeichen: String, beute: bool) -> Dictionary
 static func _loeschen(zeichen: String, beute: bool) -> Dictionary:
 	if beute:
 		return {"kind": "beute_entfernen", "param": "", "name": Texte.t("editor.aktion_beute_entfernen")}
-	if zeichen in GebaeudeMoebel.CODES:
+	if zeichen in GebaeudeMoebel.CODES + GebaeudeMoebel.BEDIENSTELLEN:
 		return {"kind": "moebel_entfernen", "param": "", "name": Texte.t("editor.aktion_moebel_entfernen")}
 	if zeichen == "T":
 		return {"kind": "treppe_entfernen", "param": "", "name": Texte.t("editor.aktion_treppe_entfernen")}

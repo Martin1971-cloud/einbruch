@@ -348,8 +348,6 @@ const SCHATTEN_BILD_TIEFE := 0.7
 const MOEBEL_PLATTE_ANTEIL := 0.65
 ## Grundriss-Code eines Möbelstücks ohne Beute und sein Typ im Bildschlüssel MOEBEL_BILD.
 static var MOEBEL_BILD: Dictionary = MOEBEL_DATEN.typen
-## Vorschaubild für Dekoration in Vitrinen und Tresoren, die kein Möbelbild haben. Die übrigen Dekotypen nehmen das Möbelbild.
-static var DEKO_BILD: Dictionary = BILDER_DATEN.deko_bilder
 ## 3D-Bild des Tresors im geschlossenen Zustand (freigestellt, aufrecht stehend, Tür im Bild).
 static var SAFE_KORPUS_BILD: String = BILDER_DATEN.bilder.SAFE_KORPUS_BILD
 
@@ -384,6 +382,8 @@ static var DEKO_AUF_KACHEL: Dictionary = REGELN_DATEN.deko_auf_kachel
 ## Typen ohne Eintrag werden als Bild gezeichnet.
 static var MOEBEL_MODELL: Dictionary = MOEBEL_DATEN.modelle
 static var MOEBEL_NEU_CODES: Array = REGELN_DATEN.moebel_neu_codes
+## Was in der Leiste des Gebäude-Editors unter welcher Kategorie und Gruppe steht.
+static var KATALOG: Dictionary = _lade_daten("katalog")
 ## Grundfläche je Möbelcode in Feldern (Breite × Tiefe, unverdreht). Maße auf ganze Zentimeter runden, dann auf ganze Meter aufrunden.
 ## Tische 3 × 3 (M, rund) und 3 × 1 (L, P), damit ein Stuhl mittig davor passt. Y ist ohne Messung 2 × 2 (auf der sicheren Seite). A ist vintage_cabinet_01 (2,02 × 0,67 m), lang und schmal: 3 × 1.
 static var MOEBEL_GROESSE: Dictionary = _groessen(MOEBEL_DATEN.codes)

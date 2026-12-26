@@ -4,9 +4,11 @@ extends RefCounted
 ## das Zeichen, damit Laufwege und Sicht wie bisher über die Karte gehen. Die Liste "moebel" im Gebäude hält je Möbel
 ## Anker, Breite und Tiefe, damit das 3D-Modell einmal über die ganze Fläche steht.
 ## Alte Karten ohne Liste haben je Feld ein Möbel; das bleibt gültig.
-## Vitrinen (C), Tresore (S), Kasse (K) und Theke (H) hängen an Beute oder der Kasse und sind hier nicht dabei.
+## Vitrine (C), Theke (H), Kasse (K) und Tresor (S) sind Bedienstellen: je ein Feld, ohne Eintrag in der Liste und
+## ohne Blickrichtung.
 
 const CODES := ["R", "G", "P", "Z", "E", "U", "L", "M", "N", "V", "X", "Y", "A", "B"]
+const BEDIENSTELLEN := ["C", "H", "K", "S"]
 const FREI := "."
 ## Blickrichtungen eines Möbels in der Reihenfolge, in der "Möbel drehen" sie durchschaltet.
 const BLICKE := ["sued", "ost", "nord", "west"]
@@ -17,7 +19,7 @@ const RICHTUNG := {"sued": Vector2i(0, 1), "ost": Vector2i(1, 0), "nord": Vector
 ## Setzt ein Möbel mit Anker auf feld. "quer" dreht eine nicht quadratische Grundfläche um.
 ## Liefert "" bei Erfolg, sonst einen Textschlüssel. Alle belegten Felder müssen frei sein.
 static func setze(daten: Dictionary, feld: Vector2i, code: String, quer := false) -> String:
-	if not code in CODES:
+	if not code in CODES + BEDIENSTELLEN:
 		return "moebel.unbekannt"
 	var groesse := groesse_von(code, quer)
 	var flaeche := _flaeche(feld, groesse)
@@ -28,7 +30,8 @@ static func setze(daten: Dictionary, feld: Vector2i, code: String, quer := false
 			return "moebel.beute_dort"
 	for f in flaeche:
 		_setze_zeichen(daten, f, code)
-	daten.get_or_add("moebel", []).append({"code": code, "pos": [feld.x, feld.y], "breite": groesse.x, "tiefe": groesse.y})
+	if code in CODES:
+		daten.get_or_add("moebel", []).append({"code": code, "pos": [feld.x, feld.y], "breite": groesse.x, "tiefe": groesse.y})
 	return ""
 
 
@@ -38,7 +41,7 @@ static func entferne(daten: Dictionary, feld: Vector2i) -> String:
 	var flaeche := [feld]
 	if not objekt.is_empty():
 		flaeche = belegt(objekt)
-	elif not _zeichen(daten, feld) in CODES:
+	elif not _zeichen(daten, feld) in CODES + BEDIENSTELLEN:
 		return "moebel.kein_moebel"
 	for f in flaeche:
 		if _beute_auf(daten, f):
@@ -47,7 +50,17 @@ static func entferne(daten: Dictionary, feld: Vector2i) -> String:
 		_setze_zeichen(daten, f, FREI)
 	if not objekt.is_empty():
 		daten.moebel.erase(objekt)
+	_loese_anhang(daten, feld)
 	return ""
+
+
+## Was nur zu der entfernten Bedienstelle gehörte: der Punkt des Tresors und die Zeichnung einer langen Vitrine.
+static func _loese_anhang(daten: Dictionary, feld: Vector2i) -> void:
+	if daten.get("points", {}).has("safe") and Sim._v2i(daten.points.safe) == feld:
+		daten.points.erase("safe")
+	if daten.has("vitrinen_lang"):
+		var platz := Rect2(Vector2(feld) * Sim.SUB, Vector2.ONE * Sim.SUB)
+		daten.vitrinen_lang = daten.vitrinen_lang.filter(func(r): return not Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]).intersects(platz))
 
 
 ## Das Möbel-Objekt aus der Liste, das feld belegt. Leer, wenn feld zu keinem Objekt gehört (auch bei Altbestand).
@@ -81,13 +94,13 @@ static func belegt(objekt: Dictionary) -> Array:
 
 ## Grundfläche eines Möbelcodes, nach Drehung.
 static func groesse_von(code: String, quer: bool) -> Vector2i:
-	var g: Vector2i = GameData.MOEBEL_GROESSE[code]
+	var g: Vector2i = GameData.MOEBEL_GROESSE.get(code, Vector2i.ONE)
 	return Vector2i(g.y, g.x) if quer else g
 
 
 ## Ob der Code eine nicht quadratische Grundfläche hat, also zwei Drehungen im Editor bekommt.
 static func dreibar(code: String) -> bool:
-	var g: Vector2i = GameData.MOEBEL_GROESSE[code]
+	var g := groesse_von(code, false)
 	return g.x != g.y
 
 

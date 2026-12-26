@@ -182,7 +182,6 @@
  "muenzen_og": {
   "name": "beute.muenzen_og.name",
   "kat": "metall",
-  "menue": "pruefung",
   "unter": "muenzen",
   "gewicht": 3,
   "icon": "muenzsammlung"

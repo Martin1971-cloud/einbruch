@@ -32,10 +32,6 @@
     },
     "WAND_BILD": "res://assets/tiles/mauer.png"
   },
-  "deko_bilder": {
-    "safe": "res://assets/objekte/zustand/2d/safe_zu.png",
-    "vitrine": "res://assets/objekte/zustand/2d/vitrine_zu.png"
-  },
   "hoehen": {
     "H": 1.15,
     "kasse": 0.5,

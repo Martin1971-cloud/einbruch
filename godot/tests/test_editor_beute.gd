@@ -16,9 +16,9 @@ func _init() -> void:
 	var frei := _freies_feld(d, ".")
 	var deko_art := _unbenutzte_deko_art(d)
 
-	var beute_angebote: Array = editor._palette.kacheln.filter(func(k: Button) -> bool: return k.get_meta("eintrag").kind == "beute_setzen" and not k.get_meta("eintrag").deko)
+	var beute_angebote: Array = editor._palette.kacheln.filter(func(k: Button) -> bool: return k.get_meta("eintrag").kind == "beute_setzen")
 	var beutearten := GameData.ITEMS.keys().filter(func(id): return GameData.ITEMS[id].kat != "deko")
-	_pruefe("Die Leiste hat unter „Beute“ jede Beuteart, Deko steht getrennt", beute_angebote.size() == beutearten.size())
+	_pruefe("Die Leiste hat unter „Beute“ jede Beuteart, leere Behälter sind keine Kacheln", beute_angebote.size() == beutearten.size())
 	_pruefe("Auf eine Wand geht keine Beute", EditorPalette.sperrgrund(beute_angebote[0].get_meta("eintrag"), "W", false) == "editor.beute_feld")
 	_pruefe("Beute auf eine Wand wird abgewiesen", GebaeudeBeute.setze(d, wand, "W", "tresor", 500) == "editor.beute_feld")
 	_pruefe("Beute setzen gelingt auf freiem Feld", GebaeudeBeute.setze(d, frei, ".", "tresor", 500) == "")

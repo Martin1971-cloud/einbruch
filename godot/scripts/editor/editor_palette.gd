@@ -2,8 +2,9 @@ class_name EditorPalette
 extends HBoxContainer
 ## Die Leiste links im Gebäude-Editor: Kategorien als Knöpfe, ein Klick klappt die Bildkacheln daneben auf. Die
 ## gewählte Kachel setzt beim Klick in den Grundriss. Beim Öffnen des Editors ist alles zugeklappt.
+## Was unter welcher Kategorie steht, legt allein daten/katalog.json fest: nach dem, was das Ding für den Spieler ist.
 
-## Die gewählte Kachel als {kind, param, material, quer, deko, name, bild}; leer, wenn die Wahl aufgehoben ist.
+## Die gewählte Kachel als {kind, param, material, quer, name, bild}; leer, wenn die Wahl aufgehoben ist.
 signal gewaehlt(eintrag: Dictionary)
 
 const KATEGORIEN := ["bauen", "moebel", "beute", "deko", "flaechen"]
@@ -45,9 +46,9 @@ func _init() -> void:
 		stapel.add_child(inhalt)
 		inhalte[id] = inhalt
 	_fuelle_bauen()
-	_fuelle_moebel()
-	_fuelle_beute(false)
-	_fuelle_beute(true)
+	_fuelle_moebel("moebel")
+	_fuelle_moebel("deko")
+	_fuelle_beute()
 
 
 ## Klappt eine Kategorie auf; ein zweiter Klick auf dieselbe klappt sie wieder zu.
@@ -62,6 +63,15 @@ func oeffne(id: String) -> void:
 func abwaehlen() -> void:
 	for k in kacheln:
 		k.set_pressed_no_signal(false)
+
+
+## Die Möbelkacheln neu bebildern, nachdem ein Gebäude mit anderen Möbeltypen geladen wurde.
+func zeige_bilder() -> void:
+	for k in kacheln:
+		var e: Dictionary = k.get_meta("eintrag")
+		if e.kind == "moebel":
+			e.bild = EditorBilder.pfad(e.param)
+			(k.find_children("*", "TextureRect", true, false)[0] as TextureRect).texture = _bild(e.bild)
 
 
 ## Die Kachel zu einer Aktion, oder null.
@@ -136,7 +146,7 @@ func _abschnitt(kategorie: String, titel: String) -> GridContainer:
 
 
 func _kachel_in(raster: GridContainer, name: String, bild: String, aktion: Dictionary) -> void:
-	var eintrag := {"param": "", "material": "", "quer": false, "deko": false, "name": name, "bild": bild}
+	var eintrag := {"param": "", "material": "", "quer": false, "name": name, "bild": bild}
 	eintrag.merge(aktion, true)
 	var knopf := bildkachel(name, _bild(bild))
 	knopf.button_group = _gruppe
@@ -176,55 +186,28 @@ func _fuelle_bauen() -> void:
 	_kachel_in(mehr, Texte.t("editor.kachel_fluchtwagen"), "res://assets/icons/car.png", {"kind": "fluchtwagen"})
 
 
-func _fuelle_moebel() -> void:
-	var raster := _abschnitt("moebel", Texte.t("editor.gruppe_moebel"))
-	for code in GebaeudeMoebel.CODES:
-		var bild: String = EditorBilder.pfad(code)
-		for quer in ([false, true] if GebaeudeMoebel.dreibar(code) else [false]):
-			var g := GebaeudeMoebel.groesse_von(code, quer)
-			var name := Texte.t("editor.kachel_moebel") % [Texte.t("moebel.%s" % code.to_lower()), g.x, g.y]
-			_kachel_in(raster, name, bild, {"kind": "moebel", "param": code, "quer": quer})
+## Möbel und Deko: die Gruppen aus dem Katalog, je Stück eine Kachel, lange Stücke auch quer.
+func _fuelle_moebel(kategorie: String) -> void:
+	for gruppe in GameData.KATALOG[kategorie]:
+		var raster := _abschnitt(kategorie, Texte.t("editor.kat_%s" % gruppe.gruppe))
+		for code: String in gruppe.eintraege:
+			for quer in ([false, true] if GebaeudeMoebel.dreibar(code) else [false]):
+				var g := GebaeudeMoebel.groesse_von(code, quer)
+				var name := Texte.t("editor.kachel_moebel") % [moebel_name(code), g.x, g.y]
+				_kachel_in(raster, name, EditorBilder.pfad(code), {"kind": "moebel", "param": code, "quer": quer})
 
 
-## Gegenstände nach Kategorie und Untergruppe aus den Spieldaten. Ohne deko: Beute, also alles außer Deko.
-## Mit deko: nur Deko-Gegenstände, ohne Wert.
-func _fuelle_beute(deko: bool) -> void:
-	var raster := {}
-	for id in _beute_reihenfolge(deko):
-		var it: Dictionary = GameData.ITEMS[id]
-		var titel := titel_von(it)
-		if not raster.has(titel):
-			raster[titel] = _abschnitt("deko" if deko else "beute", titel)
-		var bild := "res://assets/icons/loot/%s.png" % it.icon if it.get("icon", "") != "" else str(GameData.DEKO_BILD.get(it.unter, GameData.MOEBEL_BILD.get(it.unter, {}).get("sued", "")))
-		_kachel_in(raster[titel], Texte.t(it.name), bild, {"kind": "beute_setzen", "param": id, "deko": deko})
+static func moebel_name(code: String) -> String:
+	return Texte.t(("code.%s" if code in GebaeudeMoebel.BEDIENSTELLEN else "moebel.%s") % code.to_lower())
 
 
-## Überschrift eines Gegenstands: Kategorie, dahinter die Untergruppe. "menue" ordnet ihn anders ein, zum Beispiel
-## Doppelstücke fürs Prüfgebäude.
-static func titel_von(it: Dictionary) -> String:
-	var titel := Texte.t("editor.kat_%s" % it.get("menue", it.kat))
-	if it.unter != "" and not it.has("menue"):
-		titel += " · " + Texte.t("beute.unter.%s" % it.unter)
-	return titel
-
-
-## Gleiche Überschriften hintereinander; das Prüfgebäude zuletzt, im Spiel kommt diese Gruppe nicht vor.
-func _beute_reihenfolge(deko: bool) -> Array:
-	var gruppen := {}
-	for id in GameData.ITEMS:
-		var it: Dictionary = GameData.ITEMS[id]
-		if deko == (it.kat == "deko"):
-			var kat: String = it.get("menue", it.kat)
-			gruppen.get_or_add(kat, {}).get_or_add(titel_von(it), []).append(id)
-	var namen := gruppen.keys()
-	if namen.has("pruefung"):
-		namen.erase("pruefung")
-		namen.append("pruefung")
-	var ids := []
-	for kat in namen:
-		for titel in gruppen[kat]:
-			ids.append_array(gruppen[kat][titel])
-	return ids
+func _fuelle_beute() -> void:
+	for gruppe in GameData.KATALOG.beute:
+		var raster := _abschnitt("beute", Texte.t("editor.kat_%s" % gruppe.gruppe))
+		for id: String in gruppe.eintraege:
+			var it: Dictionary = GameData.ITEMS[id]
+			var bild := "res://assets/icons/loot/%s.png" % it.get("icon", "")
+			_kachel_in(raster, Texte.t(it.name), bild, {"kind": "beute_setzen", "param": id})
 
 
 ## Warum die Kachel auf diesem Feld nicht geht, als Textschlüssel; "" wenn sie passt. zeichen ist das Bauteil auf
@@ -246,7 +229,5 @@ static func sperrgrund(e: Dictionary, zeichen: String, beute: bool) -> String:
 		"beute_setzen":
 			if beute:
 				return "editor.beute_belegt"
-			if zeichen == "" or zeichen in GebaeudeBeute.OHNE_BEUTE:
-				return "editor.beute_feld"
-			return "" if not e.deko or zeichen == "." or zeichen in GebaeudeMoebel.CODES else "editor.deko_nicht_auf_kachel"
+			return "editor.beute_feld" if zeichen == "" or zeichen in GebaeudeBeute.OHNE_BEUTE else ""
 	return ""

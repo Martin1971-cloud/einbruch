@@ -4,8 +4,6 @@ extends RefCounted
 ## Blickrichtung; das gilt für Möbel aus der Liste wie für solche, die nur als Zeichen im Grundriss stehen. Das Ziel muss
 ## frei sein. Die Regelhinweise kommen vom Editor, der diese Funktion als Aktion ausführt.
 
-## Bedienstellen, die wie Möbel verschoben werden (Vitrine, Theke, Kasse, Tresor). Treppen bleiben stehen.
-const BEDIENSTELLEN := ["C", "H", "K", "S"]
 ## Punkte, die am Möbel selbst hängen und mitwandern.
 const PUNKTE_AM_MOEBEL := ["safe"]
 ## Punkte, auf die kein Möbel gezogen werden darf.
@@ -24,7 +22,7 @@ static func stueck(d: Dictionary, feld: Vector2i) -> Array:
 	if not objekt.is_empty():
 		return GebaeudeMoebel.belegt(objekt)
 	var z := _zeichen(d, feld)
-	if not (z in GebaeudeMoebel.CODES or z in BEDIENSTELLEN):
+	if not (z in GebaeudeMoebel.CODES or z in GebaeudeMoebel.BEDIENSTELLEN):
 		return []
 	var nachbarn: Array = []
 	if z == "C":

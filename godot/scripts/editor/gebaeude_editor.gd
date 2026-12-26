@@ -346,6 +346,8 @@ func _lade(zid: String) -> void:
 	_treppe_start = Vector2i(-1, -1)
 	_daten = GebaeudeDatei.lade(_pfad(zid))
 	_sicherung.merke(_daten)
+	EditorBilder.eigene_typen = _daten.get("typ_fuer_code", {})
+	_palette.zeige_bilder()
 	_zeige_stand()
 	_waehle(OHNE_FELD)
 	_baue_etagen_knoepfe()
@@ -383,7 +385,7 @@ func _zeige_etage(nr: int) -> void:
 	_ansicht.beute_felder = _beute_felder()
 	Sim.plan_cache_leeren()
 	_ansicht.blick_objekte = _blick_objekte()
-	var moebelbilder := EditorBilder.im_grundriss(karte, _ansicht.blick_objekte.filter(func(o): return o.has("code")))
+	var moebelbilder := EditorBilder.im_grundriss(karte, _ansicht.blick_objekte.filter(func(o): return o.has("code")) + _theken(karte))
 	_ansicht.bilder = moebelbilder + EditorBilder.beute(_daten, moebelbilder.map(func(b): return b.feld))
 	_ansicht.von = 0
 	_ansicht.bis = karte.size()
@@ -397,10 +399,24 @@ func _zeige_etage(nr: int) -> void:
 func _feld_aktionen(feld: Vector2i) -> Array:
 	if feld == OHNE_FELD:
 		return []
-	var aktionen := _aendern_aktionen(feld, _zeichen_bei(feld))
-	if not GebaeudeBeute.eintrag_bei(_daten, feld).is_empty():
-		aktionen.append(_aktion(feld, "beute_entfernen", "", Texte.t("editor.aktion_beute_entfernen")))
-	return aktionen
+	return _aendern_aktionen(feld, _zeichen_bei(feld)) + _behaelter_aktionen(feld, _zeichen_bei(feld))
+
+
+## Gegenstand auf dem Feld entfernen, oder einen Behälter als leer markieren: Der sieht dann wie Beute aus und hat
+## nichts in sich. Jede Markierung ist eine eigene Kennung aus den Spieldaten, daher gibt es nur eine feste Anzahl.
+func _behaelter_aktionen(feld: Vector2i, z: String) -> Array:
+	var eintrag := GebaeudeBeute.eintrag_bei(_daten, feld)
+	if not eintrag.is_empty():
+		var art := "editor.aktion_leer_weg" if eintrag.get("leer", false) else "editor.aktion_beute_entfernen"
+		return [_aktion(feld, "beute_entfernen", "", Texte.t(art))]
+	if not GameData.DEKO_AUF_KACHEL.values().any(func(kacheln): return z in kacheln):
+		return []
+	var benutzt: Array = _daten.get("loot", []).map(func(l): return l.id)
+	for id in GameData.ITEMS:
+		var it: Dictionary = GameData.ITEMS[id]
+		if it.kat == "deko" and not id in benutzt and z in GameData.DEKO_AUF_KACHEL.get(it.unter, []):
+			return [_aktion(feld, "beute_setzen", id, Texte.t("editor.aktion_leer"), {"deko": true, "wert": 0, "erfolg": Texte.t("editor.leer_markiert")})]
+	return [{"kind": "beute_setzen", "param": "", "name": Texte.t("editor.aktion_leer"), "sperre": true, "grund": Texte.t("editor.leer_aufgebraucht"), "hinweis": ""}]
 
 
 ## Führt die gewählte Aktion auf dem markierten Feld aus und zeigt danach den neuen Stand.
@@ -416,7 +432,7 @@ func _aktion_gewaehlt(nr: int) -> void:
 ## Eine Kachel der Leiste ist gewählt (oder keine mehr): ab jetzt setzt der Klick in den Grundriss sie.
 func _pinsel_gewaehlt(eintrag: Dictionary) -> void:
 	_treppe_start = Vector2i(-1, -1)
-	_eigenschaften.zeige_neu(eintrag.name if eintrag.get("kind", "") == "beute_setzen" and not eintrag.deko else "")
+	_eigenschaften.zeige_neu(eintrag.name if eintrag.get("kind", "") == "beute_setzen" else "")
 	if eintrag.is_empty():
 		_werkzeuge.waehle("auswahl")
 		return
@@ -464,7 +480,7 @@ func _setze_pinsel(feld: Vector2i, schluessel := "") -> void:
 		_treppe_klick(feld, true)
 	else:
 		var a := _pinsel.duplicate()
-		a["wert"] = 0 if a.deko else int(_eigenschaften.wert_neu.value)
+		a["wert"] = int(_eigenschaften.wert_neu.value)
 		_fuehre_aus(feld, a, schluessel)
 
 
@@ -503,7 +519,7 @@ func _pruefe_vorschau(feld: Vector2i, a: Dictionary) -> Dictionary:
 	if a.kind != "treppe_start":
 		var probe := a.duplicate()
 		if a.kind == "beute_setzen":
-			probe["wert"] = 0 if a.deko else int(_eigenschaften.wert_neu.value)
+			probe["wert"] = int(_eigenschaften.wert_neu.value)
 		return _pruefe_aktion(feld, probe)
 	var fehler := "" if _treppe_start.x < 0 else GebaeudeTreppe.verbinde(EditorVerlauf.kopie(_daten), _treppe_start, feld)
 	return {"sperre": fehler != "", "grund": "" if fehler == "" else Texte.t(fehler), "hinweis": ""}
@@ -526,9 +542,11 @@ func _waehle(feld: Vector2i) -> void:
 ## Name des Stücks auf dem Feld: der Gegenstand, sonst Tür oder Fenster mit ihrer Art, sonst das Feld selbst.
 func _objekt_name(feld: Vector2i) -> String:
 	var beute := GebaeudeBeute.eintrag_bei(_daten, feld)
+	var z := _zeichen_bei(feld)
+	if beute.get("leer", false):
+		return Texte.t("editor.name_leer") % _feldart(z)
 	if not beute.is_empty():
 		return Texte.t(str(beute.get("name", GameData.ITEMS.get(beute.id, {}).get("name", beute.id))))
-	var z := _zeichen_bei(feld)
 	if z == "D":
 		var art := "editor.kachel_aussentuer" if GebaeudeEingang.ist_eingang(_daten, feld) else "editor.kachel_innentuer"
 		return Texte.t(art) % Texte.t("editor.material_%s" % _material_bei(feld))
@@ -540,7 +558,7 @@ func _objekt_name(feld: Vector2i) -> String:
 ## Bild zum Stück auf dem Feld: beim Gegenstand das seiner Kachel, sonst Tür, Fenster, Wand oder Möbel.
 func _objekt_bild(feld: Vector2i) -> String:
 	var beute := GebaeudeBeute.eintrag_bei(_daten, feld)
-	if not beute.is_empty():
+	if not beute.is_empty() and not beute.get("leer", false):
 		var kachel := _palette.kachel("beute_setzen", beute.id)
 		return "" if kachel == null else str(kachel.get_meta("eintrag").bild)
 	match _zeichen_bei(feld):
@@ -568,12 +586,13 @@ func _beschreibe_feld(feld: Vector2i) -> String:
 		return ""
 	var text := Texte.t("editor.info") % [feld.x, feld.y, _feldart(z)]
 	for l in _daten.get("loot", []):
-		if Sim._v2i(l.pos) == feld:
+		if Sim._v2i(l.pos) != feld:
+			continue
+		if l.get("leer", false):
+			text += Texte.t("editor.info_leer")
+		else:
 			text += Texte.t("editor.info_beute") % Texte.t(str(l.get("name", GameData.ITEMS.get(l.id, {}).get("name", l.id))))
-			if not l.get("leer", false):
-				text += " (%s)" % GameData.wert_text(int(l.value), 2)
-			if l.get("leer", false):
-				text += Texte.t("editor.info_leer")
+			text += " (%s)" % GameData.wert_text(int(l.value), 2)
 	for id in _daten.get("points", {}):
 		if Sim._v2i(_daten.points[id]) == feld:
 			text += Texte.t("editor.info_punkt") % id
@@ -596,6 +615,18 @@ func _blick_objekte() -> Array:
 		if GameData.ITEMS.get(l.id, {}).get("unter", "") == "gemaelde" and blick != "":
 			ergebnis.append({"pos": [feld.x, feld.y], "breite": 1, "tiefe": 1, "blick": blick})
 	return ergebnis
+
+
+## Eigene Theken-Möbel stehen im Spiel als ein Stück über die ganze Reihe: je zusammenhängender Reihe ein Eintrag.
+func _theken(karte: Array) -> Array:
+	if not EditorBilder.eigene_typen.has("H"):
+		return []
+	var reihen := []
+	for reihe in EditorBilder.reihen(karte, "H"):
+		var o := {"code": "H", "pos": [reihe.position.x, reihe.position.y], "breite": reihe.size.x, "tiefe": reihe.size.y}
+		o["blick"] = _blick_von(o)
+		reihen.append(o)
+	return reihen
 
 
 ## Blickrichtung eines Möbels: die gespeicherte, sonst die, die das Spiel nach den Wänden wählt.
@@ -636,6 +667,7 @@ func _aendern_aktionen(feld: Vector2i, z: String) -> Array:
 		aendern.append(_aktion(feld, "treppe_entfernen", "", Texte.t("editor.aktion_treppe_entfernen")))
 	if z in GebaeudeMoebel.CODES:
 		aendern.append(_aktion(feld, "moebel_drehen", "", Texte.t("editor.aktion_moebel_drehen")))
+	if z in GebaeudeMoebel.CODES + GebaeudeMoebel.BEDIENSTELLEN:
 		aendern.append(_aktion(feld, "moebel_entfernen", "", Texte.t("editor.aktion_moebel_entfernen")))
 	if z == "F":
 		var sicher := GebaeudeFenster.ist_sicher(_daten, feld)

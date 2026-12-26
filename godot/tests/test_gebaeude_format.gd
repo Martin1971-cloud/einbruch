@@ -33,8 +33,6 @@ func _pruefe_gemeinsame_daten() -> void:
 		_pruefe("daten: Möbel %s hat ein Bild für seinen Typ" % code, GameData.MOEBEL_BILD.has(GameData.MOEBEL_TYP_FUER_CODE.get(code, "")))
 	for typ in GameData.MOEBEL_MODELL:
 		_pruefe("daten: 3D-Modell %s liegt im Projekt" % typ, ResourceLoader.exists(str(GameData.MOEBEL_MODELL[typ].pfad)))
-	for art in GameData.DEKO_BILD:
-		_pruefe("daten: Deko-Bild %s existiert" % art, ResourceLoader.exists(str(GameData.DEKO_BILD[art])))
 	for name in BILDER:
 		var wert = GameData.BILDER_DATEN.bilder[name]
 		for pfad in (wert.values() if wert is Dictionary else [wert]):

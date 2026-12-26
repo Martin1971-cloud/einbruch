@@ -1,6 +1,5 @@
 extends SceneTree
-## In der Leiste des Editors steht jeder Eintrag einmal, jede Kachel hat einen Namen, und Doppelstücke fürs
-## Prüfgebäude stehen unter einer eigenen Überschrift.
+## In der Leiste des Editors steht jeder Eintrag einmal und jede Kachel hat einen Namen, in beiden Sprachen.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_menue_doppelt.gd
 var _fails := 0
 
@@ -14,7 +13,7 @@ func _init() -> void:
 		var ohne_text := []
 		for k in leiste.kacheln:
 			var e: Dictionary = k.get_meta("eintrag")
-			var schluessel := "%s|%s" % [e.deko, e.name]
+			var schluessel := "%s|%s" % [e.kind, e.name]
 			if namen.has(schluessel):
 				doppelt.append(e.name)
 			namen[schluessel] = true
@@ -24,8 +23,6 @@ func _init() -> void:
 		_pruefe("Jede Kachel hat einen Namen (%s): %s" % [sprache, ohne_text], ohne_text.is_empty())
 		leiste.free()
 	Texte.sprache = "de"
-	_pruefe("Das zweite Münzstück steht nur beim Prüfgebäude", EditorPalette.titel_von(GameData.ITEMS.muenzen_og) == Texte.t("editor.kat_pruefung"))
-	_pruefe("Die Münzsammlung bleibt bei Metall", EditorPalette.titel_von(GameData.ITEMS.muenzen).begins_with(Texte.t("editor.kat_metall")))
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
 

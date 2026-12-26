@@ -266,7 +266,8 @@ func _zeichne_feld(r: Array, rect: Rect2, lines) -> void:
 		"T":
 			_zeichne_treppe(rect)
 		"C":
-			# Vitrine: Deckel zu oder offen
+			# Vitrine: Deckel zu oder offen. Sie ist nur gut einen halben Meter tief, darum liegt Boden darunter
+			_tile(rect, GameData.oberflaeche(target, "boden"), 0, 0)
 			_tex_in(rect, _zustand("vitrine_offen" if _obj_offen(_anker(r)) else "vitrine_zu"))
 		"S":
 			# Safe: Tür zu oder offen

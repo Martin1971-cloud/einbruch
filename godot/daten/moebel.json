@@ -152,6 +152,12 @@
       "sued": "res://assets/objekte/einrichtung/kurio_echt/regal_sued.png",
       "west": "res://assets/objekte/einrichtung/kurio_echt/regal_west.png"
     },
+    "regal_glb": {
+      "nord": "res://assets/objekte/einrichtung/modellbilder/regal_glb_nord.png",
+      "ost": "res://assets/objekte/einrichtung/modellbilder/regal_glb_ost.png",
+      "sued": "res://assets/objekte/einrichtung/modellbilder/regal_glb_sued.png",
+      "west": "res://assets/objekte/einrichtung/modellbilder/regal_glb_west.png"
+    },
     "rundtisch": {
       "nord": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_nord.png",
       "ost": "res://assets/objekte/einrichtung/moebel_neu/rundtisch_ost.png",
@@ -176,6 +182,12 @@
       "sued": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_sued.png",
       "west": "res://assets/objekte/einrichtung/moebel_neu/schreibtisch_west.png"
     },
+    "schreibtisch_glb": {
+      "nord": "res://assets/objekte/einrichtung/modellbilder/schreibtisch_glb_nord.png",
+      "ost": "res://assets/objekte/einrichtung/modellbilder/schreibtisch_glb_ost.png",
+      "sued": "res://assets/objekte/einrichtung/modellbilder/schreibtisch_glb_sued.png",
+      "west": "res://assets/objekte/einrichtung/modellbilder/schreibtisch_glb_west.png"
+    },
     "sessel": {
       "nord": "res://assets/objekte/einrichtung/moebel_neu/sessel_nord.png",
       "ost": "res://assets/objekte/einrichtung/moebel_neu/sessel_ost.png",
@@ -187,6 +199,12 @@
       "ost": "res://assets/objekte/einrichtung/kurio_echt/sessel_ost.png",
       "sued": "res://assets/objekte/einrichtung/kurio_echt/sessel_sued.png",
       "west": "res://assets/objekte/einrichtung/kurio_echt/sessel_west.png"
+    },
+    "sessel_glb": {
+      "nord": "res://assets/objekte/einrichtung/modellbilder/sessel_glb_nord.png",
+      "ost": "res://assets/objekte/einrichtung/modellbilder/sessel_glb_ost.png",
+      "sued": "res://assets/objekte/einrichtung/modellbilder/sessel_glb_sued.png",
+      "west": "res://assets/objekte/einrichtung/modellbilder/sessel_glb_west.png"
     },
     "sessel_ph": {
       "nord": "res://assets/objekte/einrichtung/poly_haven/sessel_nord.png",
@@ -218,6 +236,12 @@
       "sued": "res://assets/objekte/einrichtung/kurio_echt/theke_sued.png",
       "west": "res://assets/objekte/einrichtung/kurio_echt/theke_west.png"
     },
+    "theke_glb": {
+      "nord": "res://assets/objekte/einrichtung/modellbilder/theke_glb_nord.png",
+      "ost": "res://assets/objekte/einrichtung/modellbilder/theke_glb_ost.png",
+      "sued": "res://assets/objekte/einrichtung/modellbilder/theke_glb_sued.png",
+      "west": "res://assets/objekte/einrichtung/modellbilder/theke_glb_west.png"
+    },
     "tisch": {
       "nord": "res://assets/objekte/einrichtung/moebel_neu/tisch_nord.png",
       "ost": "res://assets/objekte/einrichtung/moebel_neu/tisch_ost.png",
@@ -229,6 +253,12 @@
       "ost": "res://assets/objekte/einrichtung/kurio_echt/tisch_ost.png",
       "sued": "res://assets/objekte/einrichtung/kurio_echt/tisch_sued.png",
       "west": "res://assets/objekte/einrichtung/kurio_echt/tisch_west.png"
+    },
+    "tisch_glb": {
+      "nord": "res://assets/objekte/einrichtung/modellbilder/tisch_glb_nord.png",
+      "ost": "res://assets/objekte/einrichtung/modellbilder/tisch_glb_ost.png",
+      "sued": "res://assets/objekte/einrichtung/modellbilder/tisch_glb_sued.png",
+      "west": "res://assets/objekte/einrichtung/modellbilder/tisch_glb_west.png"
     },
     "tisch_ph": {
       "nord": "res://assets/objekte/einrichtung/poly_haven/tisch_nord.png",

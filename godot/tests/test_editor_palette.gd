@@ -65,7 +65,6 @@ func _init() -> void:
 	_pruefe("Nochmal auf die Kachel hebt die Wahl auf", editor._pinsel.is_empty() and editor._werkzeuge.aktiv == "auswahl")
 	_pruefe("Ohne Beute-Kachel verschwindet der Wert für neue Beute", not editor._eigenschaften.neu_block.visible)
 	_pruefe_eigenschaften(editor, wandfeld)
-	_pruefe_namen()
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
@@ -84,18 +83,6 @@ func _pruefe_eigenschaften(editor: Control, beutefeld: Vector2i) -> void:
 	editor._waehle(moebel)
 	var texte := feld.knoepfe.get_children().filter(func(k): return k is Label).map(func(k): return k.text)
 	_pruefe("Ein gesperrter Knopf nennt seinen Grund darunter: %s" % [texte], not texte.is_empty() and texte.all(func(t): return t != ""))
-
-
-## Jede Kategorie und Untergruppe aus den Spieldaten hat eine Überschrift im Text.
-func _pruefe_namen() -> void:
-	var fehlt := {}
-	for id in GameData.ITEMS:
-		var it: Dictionary = GameData.ITEMS[id]
-		if Texte.t("editor.kat_%s" % it.kat) == "editor.kat_%s" % it.kat:
-			fehlt[it.kat] = true
-		if it.unter != "" and Texte.t("beute.unter.%s" % it.unter) == "beute.unter.%s" % it.unter:
-			fehlt[it.unter] = true
-	_pruefe("Jede Kategorie hat einen Namen: %s" % [fehlt.keys()], fehlt.is_empty())
 
 
 func _freies_feld(editor: Control) -> Vector2i:

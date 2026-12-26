@@ -1,0 +1,19 @@
+{
+ "moebel": [
+  {"gruppe": "sitzen", "eintraege": ["E", "V", "U", "X"]},
+  {"gruppe": "tische", "eintraege": ["L", "Y", "M", "P"]},
+  {"gruppe": "stauraum", "eintraege": ["R", "G", "A", "B", "Z"]},
+  {"gruppe": "laden", "eintraege": ["C", "H", "K", "S"]}
+ ],
+ "deko": [
+  {"gruppe": "pflanzen", "eintraege": ["N"]}
+ ],
+ "beute": [
+  {"gruppe": "gemaelde", "eintraege": ["gemaelde", "landschaft", "portraet"]},
+  {"gruppe": "kunst", "eintraege": ["skulptur", "pergamente"]},
+  {"gruppe": "schmuck", "eintraege": ["diamant", "diamantring", "perlen", "gemmen", "uhren"]},
+  {"gruppe": "metall", "eintraege": ["muenzen", "goldbarren", "besteck"]},
+  {"gruppe": "bargeld", "eintraege": ["kasse", "kassette", "safe", "tresor"]},
+  {"gruppe": "pruefung", "eintraege": ["muenzen_og"]}
+ ]
+}
