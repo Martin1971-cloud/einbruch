@@ -114,7 +114,8 @@
     },
     "theke_glb": {
       "front": "sued",
-      "pfad": "res://assets/objekte/moebel/theke.glb"
+      "pfad": "res://assets/objekte/moebel/theke.glb",
+      "strecken": true
     },
     "tisch_glb": {
       "front": "sued",

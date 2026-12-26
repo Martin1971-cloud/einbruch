@@ -622,7 +622,7 @@ func _theken(karte: Array) -> Array:
 	if not EditorBilder.eigene_typen.has("H"):
 		return []
 	var reihen := []
-	for reihe in EditorBilder.reihen(karte, "H"):
+	for reihe in GebaeudeDatei.reihen(karte, "H"):
 		var o := {"code": "H", "pos": [reihe.position.x, reihe.position.y], "breite": reihe.size.x, "tiefe": reihe.size.y}
 		o["blick"] = _blick_von(o)
 		reihen.append(o)

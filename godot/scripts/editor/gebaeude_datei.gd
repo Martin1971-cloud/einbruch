@@ -34,19 +34,22 @@ static func speichere(pfad: String, daten: Dictionary) -> bool:
 
 ## Zeichnung aus der Karte neu bauen, bevor gespeichert wird. Sonst zeigt das Spiel die alten Felder.
 static func aktualisiere_zeichnung(daten: Dictionary) -> void:
-	daten["fine"]["paint"] = paint_aus_karte(daten.map)
+	daten["fine"]["paint"] = paint_aus_karte(daten.map, daten.get("deko", []))
 
 
-## Zeichnung aus der Karte: je Zeile zusammenhängende Felder gleicher Art, Tür und Fenster je Feld.
-## Dasselbe Verfahren wie der Gebäude-Generator, damit Karte und Zeichnung zusammenpassen.
-static func paint_aus_karte(karte: Array) -> Array:
+## Zeichnung aus der Karte: zuerst die Theken als durchgehende Stücke, dann je Zeile zusammenhängende Felder
+## gleicher Art, Tür und Fenster je Feld. Die Kasse kommt so über die Theke: ohne Theke darunter hinge sie in
+## der Luft. Ausgenommen ist eine Kasse auf einem Tisch (deko).
+static func paint_aus_karte(karte: Array, deko := []) -> Array:
 	var paint := []
+	for reihe in reihen(_ohne_tischkassen(karte, deko), "HK"):
+		paint.append([reihe.position.x * 16, reihe.position.y * 16, reihe.end.x * 16, reihe.end.y * 16, "H"])
 	for y in range(karte.size()):
 		var zeile: String = karte[y]
 		var x := 0
 		while x < zeile.length():
 			var c := zeile[x]
-			if c == "o":
+			if c == "o" or c == "H":
 				x += 1
 				continue
 			var x1 := x
@@ -55,6 +58,38 @@ static func paint_aus_karte(karte: Array) -> Array:
 			paint.append([x * 16, y * 16, (x1 + 1) * 16, (y + 1) * 16, c])
 			x = x1 + 1
 	return paint
+
+
+static func _ohne_tischkassen(karte: Array, deko: Array) -> Array:
+	var out := karte.duplicate()
+	for e in deko:
+		if e.kind != "tisch":
+			continue
+		for y in range(int(e.rect[1]) / 16, ceili(float(e.rect[3]) / 16.0)):
+			for x in range(int(e.rect[0]) / 16, ceili(float(e.rect[2]) / 16.0)):
+				if y < out.size() and x < String(out[y]).length() and String(out[y])[x] == "K":
+					out[y] = String(out[y]).substr(0, x) + "." + String(out[y]).substr(x + 1)
+	return out
+
+
+## Zusammenhängende gerade Reihen der Zeichen: erst nach rechts, ein einzelnes Feld auch nach unten.
+static func reihen(karte: Array, zeichen: String) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	var belegt := {}
+	var ist := func(f: Vector2i) -> bool:
+		return f.y < karte.size() and f.x < String(karte[f.y]).length() and String(karte[f.y])[f.x] in zeichen and not belegt.has(f)
+	for y in karte.size():
+		for x in String(karte[y]).length():
+			var feld := Vector2i(x, y)
+			if not ist.call(feld):
+				continue
+			var richtung := Vector2i.RIGHT if ist.call(feld + Vector2i.RIGHT) else Vector2i.DOWN
+			var ende := feld
+			while ist.call(ende):
+				belegt[ende] = true
+				ende += richtung
+			out.append(Rect2i(feld, ende - richtung - feld + Vector2i.ONE))
+	return out
 
 
 ## Name eines Gebäudes: klein, ohne Umlaute und Leerzeichen, Anfang mit einem Buchstaben (CLAUDE.md, IDs).

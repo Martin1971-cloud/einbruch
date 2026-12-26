@@ -13,6 +13,7 @@ func _init() -> void:
 	await process_frame
 	editor._lade("kuriositaet")
 	_pruefe_bedienstellen(editor)
+	_pruefe_kasse_und_theke(editor)
 	_pruefe_leer(editor)
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
@@ -42,6 +43,19 @@ func _pruefe_vollstaendig() -> void:
 	_pruefe("Jede Gruppe hat einen Namen: %s" % [ohne_namen], ohne_namen.is_empty())
 
 
+## Die Kasse darf auf die Theke, und gespeichert bleibt die Theke ein Stück, auch senkrecht und unter der Kasse.
+func _pruefe_kasse_und_theke(editor: Control) -> void:
+	var d: Dictionary = {"map": ["....", ".H..", ".H..", "...."], "fine": {}}
+	_pruefe("Kasse lässt sich auf die Theke setzen", GebaeudeMoebel.setze(d, Vector2i(1, 2), "K") == "" and d.map[2] == ".K..")
+	GebaeudeDatei.aktualisiere_zeichnung(d)
+	_pruefe("Senkrechte Theke bleibt ein Stück unter der Kasse", d.fine.paint.has([16, 16, 32, 48, "H"]) and d.fine.paint.has([16, 32, 32, 48, "K"]))
+	_pruefe("Ohne Kasse ist wieder Theke da", GebaeudeMoebel.entferne(d, Vector2i(1, 2)) == "" and d.map[2] == ".H..")
+	var allein := GebaeudeDatei.paint_aus_karte(["K."])
+	_pruefe("Eine einzelne Kasse bekommt eine Theke darunter", allein[0] == [0, 0, 16, 16, "H"] and allein[1] == [0, 0, 16, 16, "K"])
+	var tisch := GebaeudeDatei.paint_aus_karte(["K."], [{"kind": "tisch", "rect": [0, 0, 16, 16]}])
+	_pruefe("Auf einem Tisch braucht sie keine", tisch.filter(func(r): return r[4] == "H").is_empty())
+
+
 ## Die Leiste zeigt, was das Spiel baut: die Vitrine aus dem 3D-Modell, den Tresor wie in der 3D-Ansicht.
 func _pruefe_bilder() -> void:
 	_pruefe("Vitrine zeigt das neue Modell", EditorBilder.pfad("C") == EditorBilder.VITRINE and ResourceLoader.exists(EditorBilder.VITRINE))
@@ -49,7 +63,7 @@ func _pruefe_bilder() -> void:
 	EditorBilder.eigene_typen = {"R": "regal_glb", "H": "theke_echt"}
 	_pruefe("Eigene Möbeltypen des Gebäudes gehen vor", EditorBilder.pfad("R") == GameData.MOEBEL_BILD.regal_glb.sued and EditorBilder.pfad("H") == GameData.MOEBEL_BILD.theke_echt.sued)
 	EditorBilder.eigene_typen = {}
-	var reihen := EditorBilder.reihen(["HH.H", "...H", "H..."], "H")
+	var reihen := GebaeudeDatei.reihen(["HH.H", "...H", "H..."], "H")
 	_pruefe("Thekenfelder werden zu Reihen", Array(reihen) == [Rect2i(0, 0, 2, 1), Rect2i(3, 0, 1, 2), Rect2i(0, 2, 1, 1)])
 	_pruefe("Ohne eigene Typen gilt der Standard", EditorBilder.pfad("R") == GameData.MOEBEL_BILD.regal.sued)
 

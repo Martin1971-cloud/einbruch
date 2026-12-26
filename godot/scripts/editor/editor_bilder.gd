@@ -45,26 +45,6 @@ static func zugeschnitten(p: String) -> Texture2D:
 	return _ohne_rand[p]
 
 
-## Zusammenhängende gerade Reihen eines Zeichens: erst nach rechts, ein einzelnes Feld auch nach unten.
-static func reihen(karte: Array, zeichen: String) -> Array[Rect2i]:
-	var out: Array[Rect2i] = []
-	var belegt := {}
-	var ist := func(f: Vector2i) -> bool:
-		return f.y < karte.size() and f.x < String(karte[f.y]).length() and String(karte[f.y])[f.x] == zeichen and not belegt.has(f)
-	for y in karte.size():
-		for x in String(karte[y]).length():
-			var feld := Vector2i(x, y)
-			if not ist.call(feld):
-				continue
-			var richtung := Vector2i.RIGHT if ist.call(feld + Vector2i.RIGHT) else Vector2i.DOWN
-			var ende := feld
-			while ist.call(ende):
-				belegt[ende] = true
-				ende += richtung
-			out.append(Rect2i(feld, ende - richtung - feld + Vector2i.ONE))
-	return out
-
-
 ## Was der Grundriss zeichnet: je Möbel ein Bild über seine Grundfläche, je übrigem Feld mit Bild eines.
 ## moebel sind Einträge der Möbel-Liste, schon mit "blick". Ergebnis: {feld, groesse, bild}.
 static func im_grundriss(karte: Array, moebel: Array) -> Array:

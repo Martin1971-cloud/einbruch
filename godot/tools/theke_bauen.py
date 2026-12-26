@@ -11,7 +11,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from holzbau import material, quader, ring  # noqa: E402
 
 ziel = sys.argv[sys.argv.index("--") + 1]
-LAENGE, TIEFE, HOEHE = 2.0, 0.62, 1.1  # zwei Felder lang, Höhe wie OBJEKT_HOEHE.H
+LAENGE, TIEFE, HOEHE = 2.0, 0.62, 1.15  # zwei Felder lang, Höhe wie OBJEKT_HOEHE.H
 FELDER = 4
 SOCKEL_H, PLATTE_H = 0.10, 0.05
 KOERPER_L, KOERPER_T = LAENGE - 0.08, TIEFE - 0.08

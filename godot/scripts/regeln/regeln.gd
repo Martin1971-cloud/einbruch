@@ -240,7 +240,7 @@ static func laufwege(zid: String, daten: Dictionary) -> Array:
 	for k in kopie:
 		if k != "deko":
 			t[k] = kopie[k]
-	t.fine.paint = GebaeudeDatei.paint_aus_karte(t.map)
+	t.fine.paint = GebaeudeDatei.paint_aus_karte(t.map, daten.get("deko", []))
 	t["name"] = t.get("name", "")
 	t["guards"] = t.get("guards", [])
 	_fuelle_auf(t.loot, STANDARD_BEUTE)

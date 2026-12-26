@@ -24,7 +24,8 @@ static func setze(daten: Dictionary, feld: Vector2i, code: String, quer := false
 	var groesse := groesse_von(code, quer)
 	var flaeche := _flaeche(feld, groesse)
 	for f in flaeche:
-		if _zeichen(daten, f) != FREI:
+		# Die Kasse darf auch auf eine Theke
+		if _zeichen(daten, f) != FREI and not (code == "K" and _zeichen(daten, f) == "H"):
 			return "moebel.nicht_frei"
 		if _beute_auf(daten, f):
 			return "moebel.beute_dort"
@@ -33,6 +34,15 @@ static func setze(daten: Dictionary, feld: Vector2i, code: String, quer := false
 	if code in CODES:
 		daten.get_or_add("moebel", []).append({"code": code, "pos": [feld.x, feld.y], "breite": groesse.x, "tiefe": groesse.y})
 	return ""
+
+
+## Was nach dem Entfernen bleibt: unter einer Kasse in oder an einer Theke die Theke, sonst Boden.
+static func _darunter(daten: Dictionary, feld: Vector2i) -> String:
+	if _zeichen(daten, feld) == "K":
+		for richtung in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if _zeichen(daten, feld + richtung) == "H":
+				return "H"
+	return FREI
 
 
 ## Entfernt das Möbel, das auf feld steht, mit allen seinen Feldern. Liefert "" bei Erfolg, sonst einen Textschlüssel.
@@ -47,7 +57,7 @@ static func entferne(daten: Dictionary, feld: Vector2i) -> String:
 		if _beute_auf(daten, f):
 			return "moebel.beute_dort"
 	for f in flaeche:
-		_setze_zeichen(daten, f, FREI)
+		_setze_zeichen(daten, f, _darunter(daten, f))
 	if not objekt.is_empty():
 		daten.moebel.erase(objekt)
 	_loese_anhang(daten, feld)

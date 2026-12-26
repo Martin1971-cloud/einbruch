@@ -757,12 +757,19 @@ func _baue_theke(r: Array, feld: Rect2) -> void:
 	var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, BODEN_OBEN + GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
 	# Gebäude mit eigenem Theke-Bild zeigen ein stehendes Möbelbild, der Körper bleibt dann unsichtbar (nur Kollision)
 	if cfg.target.get("typ_fuer_code", {}).has("H"):
-		_moebel_darstellen(_typ_fuer_code("H"), r)
+		_moebel_darstellen(_typ_fuer_code("H"), r, _theken_blick(r, sz))
 	else:
 		theke.layers = 1
 		add_child(_schatten(p + Vector3(0, BODEN_OBEN, 0), Vector2(sz.x, sz.z)))
 		_theke_deckflaeche(p, sz)
 		_theke_front(p, sz)
+
+## Blick eines Theken-Möbels: nach den Wänden, aber immer so, dass seine Länge in der Reihe liegt.
+func _theken_blick(r: Array, sz: Vector3) -> String:
+	var blick := blick_name(moebel_front(cfg.target, r))
+	if sz.x != sz.z and (sz.x > sz.z) != (blick in ["sued", "nord"]):
+		return "sued" if sz.x > sz.z else "ost"
+	return blick
 
 ## Vitrine: Körper auf der Bodenoberkante, dann Tisch mit Beute oder Korpus und Glasdeckel.
 func _baue_vitrine(r: Array, feld: Rect2) -> void:
@@ -928,6 +935,11 @@ func _kasse_ablage(r: Array) -> float:
 		if e.kind == "tisch" and ueberlappt:
 			var tex: Texture2D = load(GameData.MOEBEL_BILD[str(e.get("typ", "tisch"))]["sued"])
 			return BODEN_OBEN + float(tex.get_height()) / GameData.MOEBEL_PX_PRO_M * GameData.MOEBEL_PLATTE_ANTEIL
+	# Theke als Möbelbild: die Kasse steht auf der Höhe seiner Platte
+	var theke := str(cfg.target.get("typ_fuer_code", {}).get("H", ""))
+	if theke != "" and not GameData.MOEBEL_MODELL.has(theke):
+		var bild: Texture2D = load(GameData.MOEBEL_BILD[theke]["sued"])
+		return BODEN_OBEN + float(bild.get_height()) / GameData.MOEBEL_PX_PRO_M * GameData.MOEBEL_PLATTE_ANTEIL
 	return GameData.OBJEKT_HOEHE.H
 
 ## Bild eines Möbelstücks (schräge Ansicht von oben): Breite = Länge entlang der Wand, Höhe folgt dem
@@ -983,6 +995,9 @@ func _moebel_modell(typ: String, r: Array, blick: String) -> float:
 	var gedreht := Transform3D(dreh_basis, Vector3.ZERO) * box
 	var skala := minf(grund.size.x / gedreht.size.x, grund.size.z / gedreht.size.z)
 	var basis := dreh_basis.scaled(Vector3.ONE * skala)
+	if eintrag.get("strecken", false):
+		# Reihenmöbel (Theke): nur die Länge (x des Modells) folgt der Reihe, Höhe und Tiefe bleiben
+		basis = dreh_basis * Basis.from_scale(Vector3(maxf(grund.size.x, grund.size.z) / box.size.x, 1.0, 1.0))
 	var gestellt := Transform3D(basis, Vector3.ZERO) * box
 	var mitte := gestellt.get_center()
 	modell.transform = Transform3D(basis, Vector3(grund.get_center().x - mitte.x, -gestellt.position.y, grund.get_center().z - mitte.z))
