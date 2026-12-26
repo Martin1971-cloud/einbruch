@@ -33,6 +33,19 @@ func _init() -> void:
 		modell.queue_free()
 		_check(eintrag.front in ["sued", "nord", "ost", "west"], "%s: Blickrichtung gesetzt (%s)" % [typ, eintrag.front])
 
+	print("== Eine Quelle je Möbel ==")
+	for typ in GameData.MOEBEL_MODELL:
+		var quelle := str(GameData.MOEBEL_MODELL[typ].get("quelle", ""))
+		var art := quelle.get_slice(":", 0)
+		var wo := quelle.trim_prefix(art + ":")
+		var belegt := (art == "polyhaven" and wo != "") or (art == "eigen" and FileAccess.file_exists("res://" + wo))
+		_check(belegt, "%s: Quelle ist Poly Haven oder ein eigenes Blender-Skript (%s)" % [typ, quelle])
+	for code in GameData.MOEBEL_TYP_FUER_CODE:
+		_check(GameData.MOEBEL_MODELL.has(GameData.MOEBEL_TYP_FUER_CODE[code]), "Code %s: hat ein 3D-Modell" % code)
+	for datei in DirAccess.get_files_at("res://assets/objekte/moebel"):
+		if datei.ends_with(".glb"):
+			_check(GameData.MOEBEL_MODELL.values().any(func(m): return m.pfad.get_file() == datei), "%s: kein Modell ohne Eintrag und Quelle" % datei)
+
 	print("== Drehung nach Blickrichtung ==")
 	var welt = load("res://scripts/screens/execution_welt.gd")
 	var sued: float = welt._blick_winkel("sued")

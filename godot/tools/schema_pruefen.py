@@ -59,8 +59,7 @@ def referenzen_pruefen(ziele, gebaeude_daten):
     gegenstaende = lade("daten/gegenstaende.json")
     oberflaechen = lade("daten/oberflaechen.json")
     texte = textschluessel_je_sprache()
-    # Möbeltypen: Bildtypen aus "typen" und 3D-Modelle aus "modelle" (Schlüssel wie "regal_glb") teilen sich einen Namensraum
-    moebeltypen = set(moebel["typen"]) | set(moebel["modelle"])
+    moebeltypen = set(moebel["modelle"])
 
     def datei_vorhanden(pfad, wo):
         if not isinstance(pfad, str) or not pfad.startswith("res://"):
@@ -74,12 +73,9 @@ def referenzen_pruefen(ziele, gebaeude_daten):
                 fehler.append(f"{wo}: Textschlüssel \"{schluessel}\" fehlt auf {sprache} in scripts/texte.gd")
 
     # Bibliothek: Möbel, Bilder, Oberflächen
-    for code, eintrag in moebel["codes"].items():
-        if eintrag["typ"] not in moebeltypen:
-            fehler.append(f"daten/moebel.json: Code {code} hat unbekannten Typ {eintrag['typ']}")
-    for typ, richtungen in moebel["typen"].items():
-        for richtung, pfad in richtungen.items():
-            datei_vorhanden(pfad, f"daten/moebel.json typen.{typ}.{richtung}")
+    for code, typ in [(c, e["typ"]) for c, e in moebel["codes"].items()] + list(moebel["bedienstellen"].items()):
+        if typ not in moebeltypen:
+            fehler.append(f"daten/moebel.json: Code {code} hat unbekannten Typ {typ}")
     for name, modell in moebel["modelle"].items():
         datei_vorhanden(modell.get("pfad"), f"daten/moebel.json modelle.{name}")
     for code in lade("daten/regeln.json")["moebel_neu_codes"]:
@@ -114,12 +110,6 @@ def referenzen_pruefen(ziele, gebaeude_daten):
         for lid in loot_ids:
             if lid not in gegenstaende:
                 fehler.append(f"{wo}: Beute {lid} fehlt in daten/gegenstaende.json")
-        for eintrag in d["deko"]:
-            if eintrag.get("typ") and eintrag["typ"] not in moebeltypen:
-                fehler.append(f"{wo}: Deko-Typ {eintrag['typ']} fehlt in daten/moebel.json")
-        for code, typ in d.get("typ_fuer_code", {}).items():
-            if typ not in moebeltypen:
-                fehler.append(f"{wo}: typ_fuer_code {code} nennt unbekannten Typ {typ}")
         for lid, typ in d.get("bild_unter", {}).items():
             if typ not in moebeltypen:
                 fehler.append(f"{wo}: bild_unter {lid} nennt unbekannten Typ {typ}")

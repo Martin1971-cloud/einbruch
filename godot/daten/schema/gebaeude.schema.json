@@ -120,15 +120,6 @@
           "maxItems": 4,
           "minItems": 4,
           "type": "array"
-        },
-        "typ": {
-          "description": "Möbeltyp in der 3D-Darstellung (Schlüssel aus daten/moebel.json, Abschnitt typen).",
-          "enum": [
-            "pflanze_echt",
-            "sessel_echt",
-            "tisch_echt"
-          ],
-          "type": "string"
         }
       },
       "required": [
@@ -533,13 +524,6 @@
         "type": "array"
       },
       "type": "array"
-    },
-    "typ_fuer_code": {
-      "additionalProperties": {
-        "type": "string"
-      },
-      "description": "Möbeltyp je Grundrisscode, wenn das Gebäude vom allgemeinen Typ abweicht.",
-      "type": "object"
     },
     "version": {
       "description": "Gebäudeformat. Aktuell 2 (Möbel mit Grundfläche). Dateien ohne Angabe gelten als Format 1.",

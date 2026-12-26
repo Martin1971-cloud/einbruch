@@ -1,6 +1,6 @@
 {
   "bild_unter": {
-    "pergamente": "tisch_echt"
+    "pergamente": "tisch"
   },
   "deko": [
     {
@@ -10,8 +10,7 @@
         96.0,
         256.0,
         112.0
-      ],
-      "typ": "tisch_echt"
+      ]
     },
     {
       "kind": "pflanze",
@@ -20,8 +19,7 @@
         144.0,
         272.0,
         160.0
-      ],
-      "typ": "pflanze_echt"
+      ]
     },
     {
       "kind": "pflanze",
@@ -30,8 +28,7 @@
         64.0,
         192.0,
         80.0
-      ],
-      "typ": "pflanze_echt"
+      ]
     },
     {
       "kind": "pflanze",
@@ -40,8 +37,7 @@
         256.0,
         272.0,
         272.0
-      ],
-      "typ": "pflanze_echt"
+      ]
     },
     {
       "blick": "ost",
@@ -51,8 +47,7 @@
         112.0,
         272.0,
         128.0
-      ],
-      "typ": "sessel_echt"
+      ]
     },
     {
       "bild": "res://assets/objekte/einrichtung/wandbild_landschaft.png",
@@ -1263,12 +1258,6 @@
       17.0
     ]
   ],
-  "typ_fuer_code": {
-    "G": "schrank_echt",
-    "H": "theke_echt",
-    "N": "pflanze_echt",
-    "R": "regal_echt"
-  },
   "version": 2,
   "vitrinen_lang": [
     [

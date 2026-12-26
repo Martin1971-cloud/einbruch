@@ -1,5 +1,5 @@
 extends SceneTree
-## Schattenregel: alles, was steht (Möbelbilder, Tresor, 3D-Möbel, Figuren), hat denselben Bodenschatten in dieselbe
+## Schattenregel: alles, was steht (Möbel, Tresor, Vitrinen, Figuren), hat denselben Bodenschatten in dieselbe
 ## Richtung und mit derselben Länge. Keine Lichtquelle wirft eigene Schatten.
 ## Aufruf: godot --headless --path . --script res://tests/test_bodenschatten.gd
 var _fails := 0
@@ -33,11 +33,11 @@ func _pruefe(tid: String) -> void:
 	_check(not schatten.is_empty() and schatten.all(func(s): return (s.position - _stand(s)).distance_to(soll) < 0.001), "%s: %d Schatten, alle in dieselbe Richtung und gleich lang" % [tid, schatten.size()])
 	var werfer: Array = alle.filter(func(n): return n is Light3D and n.shadow_enabled)
 	_check(werfer.is_empty(), "%s: keine Lichtquelle wirft eigene Schatten (%d)" % [tid, werfer.size()])
-	var bilder: Array = alle.filter(func(n): return n.has_meta("mit_schatten"))
 	var figuren: Array = welt._crew_nodes.values() + welt._guard_nodes.values()
 	_check(figuren.all(func(f): return f.get_children().any(func(k): return k.has_meta("stand"))), "%s: jede Figur hat ihren Schatten" % tid)
-	var modelle: int = alle.filter(func(n): return n.name.begins_with("Glasdeckel")).size()
-	_check(schatten.size() >= bilder.size() + figuren.size() + modelle, "%s: Schatten für %d Bilder, %d Figuren, %d Vitrinen" % [tid, bilder.size(), figuren.size(), modelle])
+	var vitrinen: int = alle.filter(func(n): return n.name.begins_with("Glasdeckel")).size()
+	var tresore: int = welt._safe_korpus.size()
+	_check(schatten.size() >= figuren.size() + vitrinen + tresore, "%s: Schatten für %d Figuren, %d Vitrinen, %d Tresore" % [tid, figuren.size(), vitrinen, tresore])
 	welt.free()
 
 

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prüft die Zustandsbilder (Tür, Fenster, Vitrine, Safe): alle Dateien vorhanden und ladbar,
-## jedes Ziel mit gültigem Fensterbild, Türbilder für alle Türen, Safe-Innenansicht vorhanden.
+## jedes Ziel mit gültigem Fensterbild, Türbilder für alle Türen.
 var _fails := 0
 
 func _check(ok: bool, n: String) -> void:
@@ -18,12 +18,6 @@ func _initialize() -> void:
 		for zustand in ["_zu", "_offen"]:
 			var p := "res://assets/objekte/zustand/2d/%s%s.png" % [GameData.TUER_ZUSTAND_2D[id], zustand]
 			_check(ResourceLoader.exists(p), "Draufsicht Tür %s: %s" % [id, p.get_file()])
-	# Schrägansicht/Frontansicht für 3D
-	for n in ["safe_offen"]:
-		var p := "res://assets/objekte/zustand/3d/%s.png" % n
-		_check(ResourceLoader.exists(p) and load(p) is Texture2D, "3D-Bild ladbar: %s" % n)
-	_check(ResourceLoader.exists(GameData.SAFE_OFFEN_BILD), "Safe-Innenansicht vorhanden")
-
 	# 3D-Modelle für Tür und Fenster (Grab3D) sind vorhanden
 	for p in [GameData.TUER_MODELL.pfad, GameData.FENSTER_MODELL.pfad]:
 		_check(ResourceLoader.exists(p), "3D-Modell vorhanden: %s" % p.get_file())

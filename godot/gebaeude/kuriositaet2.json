@@ -1095,15 +1095,6 @@
       15
     ]
   ],
-  "typ_fuer_code": {
-    "E": "sessel_glb",
-    "G": "schrank_echt",
-    "H": "theke_glb",
-    "L": "tisch_glb",
-    "N": "pflanze_echt",
-    "P": "schreibtisch_glb",
-    "R": "regal_glb"
-  },
   "version": 2,
   "vitrinen_lang": [],
   "vorplatz_rechtecke": [

@@ -3,11 +3,10 @@ Grundlage ist "Wooden Stairs" von OpenGameArt, Lizenz CC0 1.0 (gemeinfrei),
 https://opengameart.org/content/wooden-stairs (hochgeladen von Nutzer "bier").
 Die Pfeile sind eigene Ergänzung. Abwärts ist die Vorlage gespiegelt.
 
-Wertschrank (wertschrank_sued/ost/nord/west.png): "Steel Combination Safe" von Mint.gg,
-Lizenz CC0 1.0 (gemeinfrei), https://mint.gg/free-3d-models/steel-combination-safe
-Die Bilder sind eigene Renderings des Modells (Blender, vier Blickrichtungen, transparent).
+Möbel, Theke, Kasse, Tresor (../moebel/*.glb): die Quelle jedes Modells steht in daten/moebel.json ("quelle").
+"polyhaven:<id>" = https://polyhaven.com/a/<id>, CC0, geladen mit tools/modell_holen.py (Texturen auf 512 px verkleinert).
+"eigen:<skript>" = eigene Geometrie aus dem genannten Blender-Skript; Holz wie die Vitrine (vitrine_holz.jpg).
+modellbilder/*.png sind Bilder dieser Modelle aus tools/modellbilder.gd (Editor).
 
 vitrine_modell.glb, vitrine_lang_modell.glb   Eigene Geometrie, mit tools/vitrine_bauen.py in Blender 5.3 erzeugt; keine fremde Vorlage. Holz: vitrine_holz.jpg.
 vitrine_holz.jpg   "Sapele Veneer" von Poly Haven (https://polyhaven.com/a/sapele_veneer), CC0; verkleinert und auf den Holzton der Vorlage umgefärbt.
-../moebel/theke.glb   Eigene Geometrie, mit tools/theke_bauen.py in Blender erzeugt; Holz wie die Vitrine (vitrine_holz.jpg).
-../moebel/wooden_table_02.glb   "Wooden Table 02" von Poly Haven (https://polyhaven.com/a/wooden_table_02), CC0; 1k-Texturen, als GLB gespeichert.

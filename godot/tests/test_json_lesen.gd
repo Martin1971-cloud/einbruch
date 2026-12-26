@@ -75,7 +75,7 @@ func _init() -> void:
 	# Der Grundriss-Stand der Gebäude-Layouts übersteht den Hin- und Rückweg unverändert
 	var d = load("res://scripts/data.gd")
 	var layout := ["map", "fine", "doors", "points", "rooms", "treppen", "floors", "sensors",
-		"vorplatz_rechtecke", "vitrinen_lang", "typ_fuer_code", "bild_unter", "lichter",
+		"vorplatz_rechtecke", "vitrinen_lang", "bild_unter", "lichter",
 		"gesichert", "scheinwerfer", "sirene"]
 	var geprueft := 0
 	var alle_gleich := true

@@ -6,11 +6,6 @@
       "pfad": "res://assets/objekte/tueren/fenster.glb"
     },
     "GEMAELDE_BILD": "res://assets/objekte/einrichtung/wandbild_landschaft.png",
-    "KASSE_AUFSATZ_BILD": "res://assets/objekte/einrichtung/kasse_aufsatz.png",
-    "SAFE_KORPUS_BILD": "res://assets/objekte/einrichtung/safe_korpus.png",
-    "SAFE_OFFEN_BILD": "res://assets/objekte/zustand/3d/safe_offen.png",
-    "THEKE_BILD": "res://assets/objekte/einrichtung/theke_draufsicht.png",
-    "THEKE_FRONT_BILD": "res://assets/objekte/einrichtung/theke_front.png",
     "TREPPE_ABWAERTS": "res://assets/objekte/einrichtung/treppe_abwaerts.png",
     "TREPPE_AUFWAERTS": "res://assets/objekte/einrichtung/treppe_aufwaerts.png",
     "TREPPE_LAEUFER": "res://assets/objekte/einrichtung/treppe_laeufer.png",

@@ -68,8 +68,8 @@ var _spots: Array = []        # Scheinwerfer: leuchten bei Alarm
 
 var _siren: MeshInstance3D = null  # Sirene: dreht sich und blinkt bei Alarm
 
-var _safe_innen := {}     # Offene Ansicht des Safes (Zelle -> Sprite), ersetzt den Korpus, sobald der Tresor offen ist
-var _safe_korpus := {}    # Geschlossener Korpus des Safes (Zelle -> Sprite)
+var _safe_innen := {}     # Aufgeschwenkte Tür des Safes (Zelle -> Knoten), sichtbar, sobald der Tresor offen ist
+var _safe_korpus := {}    # Geschlossene Tür des Safes (Zelle -> Knoten)
 var _vordere_mats := []   # Materialien der Vorderwand (zur Straße): werden im Gebäude gerastert durchlässig
 var _roentgen_mats := []  # Materialien der übrigen Wände: Röntgen-Kreis um die erste Figur
 var _rand_cache := {}     # Randumriss je Figurenbild (Schlüssel: Bild-ID)

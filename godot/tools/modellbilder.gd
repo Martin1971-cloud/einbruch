@@ -77,6 +77,9 @@ func _foto(buehne: SubViewport, pfad: String, neigung: float, dreh := 0.0, ohne 
 	var halter := Node3D.new()
 	var modell := (load(pfad) as PackedScene).instantiate() as Node3D
 	halter.add_child(modell)
+	var offene_tuer := modell.find_child("Tuer_offen", true, false)
+	if offene_tuer:  # Bilder zeigen den Tresor geschlossen
+		offene_tuer.free()
 	halter.rotation.y = dreh
 	buehne.add_child(halter)
 	var spiel := ExecWelt.new()  # dasselbe Glas wie im Spiel

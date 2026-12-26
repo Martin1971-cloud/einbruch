@@ -388,7 +388,7 @@ func _sync_safes() -> void:
 		var scell := Sim._v2i(sl.pos)
 		if not _safe_korpus.has(scell):
 			continue
-		# Ein Bild ersetzt das andere: geschlossen der Korpus, offen die Innenansicht
+		# Eine Tür ersetzt die andere: geschlossen oder aufgeschwenkt
 		var offen := bool(sl.get("opened", false))
 		_safe_korpus[scell].visible = not offen
 		_safe_innen[scell].visible = offen

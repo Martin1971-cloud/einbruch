@@ -83,21 +83,21 @@ def mint(zeile: dict, karte: dict, ziel: str) -> None:
         datei.write(laden(eintrag["glb_url"]))
 
 
-def blend_umwandeln(blender: str, zeile: dict, url: str, ziel: str) -> None:
+def blend_umwandeln(blender: str, zeile: dict, url: str, ziel: str, textur_px: str = "1024") -> None:
     cache = os.path.join(ZIEL, "_cache")
     os.makedirs(cache, exist_ok=True)
     blend = os.path.join(cache, zeile["id"] + ".blend")
     with open(blend, "wb") as f:
         f.write(laden(url))
-    umwandeln(blender, BLEND_UMWANDLUNG, blend, ziel, "1024")
+    umwandeln(blender, BLEND_UMWANDLUNG, blend, ziel, textur_px)
     os.remove(blend)
 
 
-def poly_haven(zeile: dict, blender: str, ziel: str) -> None:
+def poly_haven(zeile: dict, blender: str, ziel: str, textur_px: str = "1024") -> None:
     info = json.loads(laden(f"https://api.polyhaven.com/files/{zeile['id']}"))
     if "gltf" not in info:
         # Manche Modelle gibt es bei Poly Haven nur als .blend
-        blend_umwandeln(blender, zeile, info["blend"]["1k"]["blend"]["url"], ziel)
+        blend_umwandeln(blender, zeile, info["blend"]["1k"]["blend"]["url"], ziel, textur_px)
         return
     gltf = info["gltf"]["1k"]["gltf"]
     cache = os.path.join(ZIEL, "_cache", zeile["id"])
@@ -111,7 +111,7 @@ def poly_haven(zeile: dict, blender: str, ziel: str) -> None:
     quelle = os.path.join(cache, zeile["id"] + "_1k.gltf")
     with open(quelle, "wb") as f:
         f.write(laden(gltf["url"]))
-    umwandeln(blender, GLTF_UMWANDLUNG, quelle, ziel)
+    umwandeln(blender, GLTF_UMWANDLUNG, quelle, ziel, textur_px)
 
 
 def poly_haven_lite(zeile: dict, blender: str, ziel: str) -> None:

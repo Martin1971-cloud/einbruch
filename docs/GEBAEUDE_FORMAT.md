@@ -91,7 +91,6 @@ Grundriss und Einrichtung eines Gebäudes. Die Datei enthält nur Angaben zum Or
 | `sensors` | Liste von Einträgen, siehe Abschnitt „Sensor“ | ja | Sensoren der Alarmanlage. |
 | `sirene` | Liste aus 2 Zahlen | nein | Feld [x, y] der Sirene auf dem Dach. |
 | `treppen` | Liste von Rechtecken oder Feldern aus 4 Zahlen | nein | Treppen als Rechtecke [x1, y1, x2, y2] je Etage. |
-| `typ_fuer_code` | Schlüssel → Text | nein | Möbeltyp je Grundrisscode, wenn das Gebäude vom allgemeinen Typ abweicht. |
 | `version` | ganze Zahl (ab 1) | ja | Gebäudeformat. Aktuell 2 (Möbel mit Grundfläche). Dateien ohne Angabe gelten als Format 1. |
 | `vitrinen_lang` | Liste von Rechtecken oder Feldern aus 4 Zahlen | nein | Rechtecke langer Vitrinen in Unterfeldern. |
 | `vorplatz_rechtecke` | Liste von Rechtecken oder Feldern aus 4 Zahlen | nein | Rechtecke des Gehwegs vor dem Gebäude, in Unterfeldern. |
@@ -124,7 +123,6 @@ Einrichtung ohne Beute. Liegt auf einem Feld, blockiert Wege und ist nur zur Ans
 | `blick` | Text, einer aus: `nord`, `ost`, `sued`, `west` | nein | Blickrichtung des Möbels. |
 | `kind` | Text, einer aus: `bild`, `pflanze`, `rundtisch`, `sessel`, `stuhl`, `tisch` | ja | Art des Objekts. |
 | `rect` | Liste aus 4 Zahlen | ja | Fläche [x1, y1, x2, y2] in Unterfeldern (1 Feld = 16 Unterfelder). |
-| `typ` | Text, einer aus: `pflanze_echt`, `sessel_echt`, `tisch_echt` | nein | Möbeltyp in der 3D-Darstellung (Schlüssel aus daten/moebel.json, Abschnitt typen). |
 
 ### Etage
 

@@ -11,7 +11,7 @@ Zeichen je Feld (wie in data.gd):
   o Außen, . Boden, W Wand, D Tür, F Fenster,
   R Regal, C Vitrine/Ständer, P Schreibtisch, G Kommode, K Kasse, H Theke, Z Zeitungsständer, T Treppe,
   E Sessel, U Stuhl, L Tisch, M Rundtisch, N Pflanze (blockieren Laufwege und Sicht im Spiel)
-  V Sessel, X Stuhl, Y Tisch, A Schrank: Poly-Haven-Varianten (Bilder in godot/assets/objekte/einrichtung/poly_haven)
+  V kleiner Sessel, X hoher Stuhl, Y großer Tisch, A Schrank (Bilder in godot/assets/objekte/einrichtung/modellbilder)
 
 Beim Import läuft das Werkzeug durch, auch wenn etwas nicht übernommen werden kann (unbekanntes Möbel,
 Raum, Säule, Anmerkung, Messung, schräge Wand, Treppe ohne gerade Form). Die Liste steht in
@@ -49,10 +49,10 @@ MOEBEL_AUS = {
     "L": ("dining_table", 80, 75, ""),
     "M": ("coffee_table", 60, 45, ""),  # OpenPlan3D hat keinen runden Tisch; der Grundriss zeigt trotzdem einen Rundtisch
     "N": ("floor_plant", 50, 120, ""),
-    "V": ("chair", 80, 90, "ph"),  # Poly-Haven-Sessel
-    "X": ("dining_chair", 45, 90, "ph"),  # Poly-Haven-Stuhl
-    "Y": ("coffee_table", 60, 45, "ph"),  # Poly-Haven-Anrichte als Tisch
-    "A": ("wardrobe", 60, 200, "ph"),  # Poly-Haven-Schrank als Kommode
+    "V": ("chair", 80, 90, "ph"),  # kleiner Sessel
+    "X": ("dining_chair", 45, 90, "ph"),  # hoher Stuhl
+    "Y": ("coffee_table", 60, 45, "ph"),  # großer Tisch
+    "A": ("wardrobe", 60, 200, "ph"),  # Schrank
 }
 
 
@@ -71,22 +71,22 @@ def zeichen_fuer(m: dict) -> str | None:
 
 # Jedes Feldzeichen mit Möbel braucht ein Bild im Spiel (relativ zu godot/assets). Ohne Bild kein neues Zeichen.
 SPRITE_FUER_CODE = {
-    "R": "objekte/einrichtung/moebel_neu/regal_sued.png",
-    "C": "objekte/einrichtung/vitrine_lang/korpus_sued.png",
-    "P": "objekte/einrichtung/moebel_neu/schreibtisch_sued.png",
-    "G": "objekte/einrichtung/moebel_neu/kommode_sued.png",
-    "K": "objekte/einrichtung/kasse_aufsatz.png",
-    "H": "objekte/einrichtung/theke_draufsicht.png",
-    "Z": "objekte/einrichtung/moebel_neu/zeitung_sued.png",
-    "E": "objekte/einrichtung/moebel_neu/sessel_sued.png",
-    "U": "objekte/einrichtung/moebel_neu/stuhl_sued.png",
-    "L": "objekte/einrichtung/moebel_neu/tisch_sued.png",
-    "M": "objekte/einrichtung/moebel_neu/rundtisch_sued.png",
-    "N": "objekte/einrichtung/moebel_neu/pflanze_sued.png",
-    "V": "objekte/einrichtung/poly_haven/sessel_sued.png",
-    "X": "objekte/einrichtung/poly_haven/stuhl_sued.png",
-    "Y": "objekte/einrichtung/poly_haven/tisch_sued.png",
-    "A": "objekte/einrichtung/poly_haven/schrank_sued.png",
+    "R": "objekte/einrichtung/modellbilder/regal_sued.png",
+    "C": "objekte/einrichtung/vitrine_modellbild.png",
+    "P": "objekte/einrichtung/modellbilder/schreibtisch_sued.png",
+    "G": "objekte/einrichtung/modellbilder/kommode_sued.png",
+    "K": "objekte/einrichtung/modellbilder/kasse_sued.png",
+    "H": "objekte/einrichtung/modellbilder/theke_sued.png",
+    "Z": "objekte/einrichtung/modellbilder/zeitung_sued.png",
+    "E": "objekte/einrichtung/modellbilder/sessel_sued.png",
+    "U": "objekte/einrichtung/modellbilder/stuhl_sued.png",
+    "L": "objekte/einrichtung/modellbilder/tisch_sued.png",
+    "M": "objekte/einrichtung/modellbilder/rundtisch_sued.png",
+    "N": "objekte/einrichtung/modellbilder/pflanze_sued.png",
+    "V": "objekte/einrichtung/modellbilder/sessel_klein_sued.png",
+    "X": "objekte/einrichtung/modellbilder/stuhl_hoch_sued.png",
+    "Y": "objekte/einrichtung/modellbilder/tisch_gross_sued.png",
+    "A": "objekte/einrichtung/modellbilder/schrank_sued.png",
 }
 # OpenPlan3D-Listen, die der Konverter nicht in die Karte übernimmt
 NICHT_UEBERNOMMEN = ("rooms", "columns", "textAnnotations", "annotations", "measurements")

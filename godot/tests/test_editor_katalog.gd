@@ -59,13 +59,9 @@ func _pruefe_kasse_und_theke(editor: Control) -> void:
 ## Die Leiste zeigt, was das Spiel baut: die Vitrine aus dem 3D-Modell, den Tresor wie in der 3D-Ansicht.
 func _pruefe_bilder() -> void:
 	_pruefe("Vitrine zeigt das neue Modell", EditorBilder.pfad("C") == EditorBilder.VITRINE and ResourceLoader.exists(EditorBilder.VITRINE))
-	_pruefe("Tresor zeigt das Bild aus dem Spiel", EditorBilder.pfad("S") == GameData.SAFE_KORPUS_BILD)
-	EditorBilder.eigene_typen = {"R": "regal_glb", "H": "theke_echt"}
-	_pruefe("Eigene Möbeltypen des Gebäudes gehen vor", EditorBilder.pfad("R") == GameData.MOEBEL_BILD.regal_glb.sued and EditorBilder.pfad("H") == GameData.MOEBEL_BILD.theke_echt.sued)
-	EditorBilder.eigene_typen = {}
-	var reihen := GebaeudeDatei.reihen(["HH.H", "...H", "H..."], "H")
-	_pruefe("Thekenfelder werden zu Reihen", Array(reihen) == [Rect2i(0, 0, 2, 1), Rect2i(3, 0, 1, 2), Rect2i(0, 2, 1, 1)])
-	_pruefe("Ohne eigene Typen gilt der Standard", EditorBilder.pfad("R") == GameData.MOEBEL_BILD.regal.sued)
+	for zeichen in ["R", "H", "K", "S"]:
+		var typ: String = GameData.MOEBEL_TYP_FUER_CODE[zeichen]
+		_pruefe("%s zeigt das Bild seines Modells" % zeichen, EditorBilder.pfad(zeichen) == GameData.MOEBEL_BILD[typ].sued and ResourceLoader.exists(EditorBilder.pfad(zeichen)))
 
 
 func _pruefe_bedienstellen(editor: Control) -> void:

@@ -4,25 +4,17 @@ extends RefCounted
 
 const VITRINE := "res://assets/objekte/einrichtung/vitrine_modellbild.png"  # aus tools/modellbilder.gd
 
-static var eigene_typen := {}  # typ_fuer_code des geladenen Gebäudes
 static var _ohne_rand := {}  # Pfad -> zugeschnittenes Bild
 
 
-## Bild eines Zeichens der Karte. "" für Zeichen ohne Bild (Boden, Wand, Tür, Fenster, außen). Hat das Gebäude eigene
-## Möbeltypen, zeigt der Editor diese, wie das Spiel.
+## Bild eines Zeichens der Karte. "" für Zeichen ohne Bild (Boden, Wand, Tür, Fenster, außen).
 static func pfad(zeichen: String, blick := "sued") -> String:
-	var typ: String = eigene_typen.get(zeichen, GameData.MOEBEL_TYP_FUER_CODE.get(zeichen, ""))
+	var typ: String = GameData.MOEBEL_TYP_FUER_CODE.get(zeichen, "")
 	if typ != "":
-		return GameData.MOEBEL_BILD.get(typ, {}).get(blick, "")
+		return GameData.MOEBEL_BILD[typ][blick]
 	match zeichen:
-		"H":
-			return GameData.THEKE_BILD
-		"K":
-			return GameData.KASSE_AUFSATZ_BILD
 		"C":
 			return VITRINE
-		"S":
-			return GameData.SAFE_KORPUS_BILD
 		"T":
 			return GameData.TREPPE_AUFWAERTS
 	return ""

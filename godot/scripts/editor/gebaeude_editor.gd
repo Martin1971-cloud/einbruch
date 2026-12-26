@@ -346,7 +346,6 @@ func _lade(zid: String) -> void:
 	_treppe_start = Vector2i(-1, -1)
 	_daten = GebaeudeDatei.lade(_pfad(zid))
 	_sicherung.merke(_daten)
-	EditorBilder.eigene_typen = _daten.get("typ_fuer_code", {})
 	_palette.zeige_bilder()
 	_zeige_stand()
 	_waehle(OHNE_FELD)
@@ -617,15 +616,14 @@ func _blick_objekte() -> Array:
 	return ergebnis
 
 
-## Eigene Theken-Möbel stehen im Spiel als ein Stück über die ganze Reihe: je zusammenhängender Reihe ein Eintrag.
+## Theken stehen im Spiel als ein Stück über die ganze Reihe: je zusammenhängender Reihe ein Eintrag.
 func _theken(karte: Array) -> Array:
-	if not EditorBilder.eigene_typen.has("H"):
-		return []
 	var reihen := []
+	var sb := Sim.SUB
 	for reihe in GebaeudeDatei.reihen(karte, "H"):
-		var o := {"code": "H", "pos": [reihe.position.x, reihe.position.y], "breite": reihe.size.x, "tiefe": reihe.size.y}
-		o["blick"] = _blick_von(o)
-		reihen.append(o)
+		var rechteck := [reihe.position.x * sb, reihe.position.y * sb, reihe.end.x * sb, reihe.end.y * sb]
+		reihen.append({"code": "H", "pos": [reihe.position.x, reihe.position.y], "breite": reihe.size.x, "tiefe": reihe.size.y,
+			"blick": ExecWelt.theken_blick(_daten, rechteck)})
 	return reihen
 
 

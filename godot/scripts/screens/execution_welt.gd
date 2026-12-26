@@ -19,31 +19,24 @@ func _build_deko(liste: Array) -> void:
 		var cx := (x0 + x1) * 0.5
 		var cz := (y0 + y1) * 0.5
 		var v := versatz(r)
+		# Möbel der Dekoliste: nur zur Ansicht, ohne Kollision. Stuhl und Sessel zeigen zu dem, woran sie stehen.
+		var platz := AABB(Vector3(x0 + v.x, 0, y0 + v.y), Vector3(w, 0, dp))
 		match String(d.kind):
-			"tisch":
-				# Tisch als Bild wie der Stuhl: ohne Kollision, die Beute liegt darauf
-				_moebel_sprite(str(d.get("typ", "tisch")), "sued", Vector3(cx + v.x, 0, cz + v.y))
-			"stuhl":
-				# Stuhl als Bild (Sitz und Lehne): ohne Kollision, Dekoration blockiert keine Wege.
-				# Die Vorderseite zeigt zum Tresen oder Schreibtisch, an dem er steht.
-				_moebel_sprite("stuhl", str(d.get("blick", "west")), Vector3(cx + v.x, 0, cz + v.y))
+			"tisch", "pflanze":
+				_stelle_modell(str(d.kind), platz, "sued")
+			"stuhl", "sessel":
+				_stelle_modell(str(d.kind), platz, str(d.get("blick", "west")))
+			"rundtisch":
+				# Runder Tisch: steht auf einem unsichtbaren Körper, der die Wege sperrt
+				var tischbreite := minf(w, dp)
+				_kollisionskasten(Vector3(tischbreite, GameData.OBJEKT_HOEHE.rundtisch, tischbreite), Vector3(cx, BODEN_OBEN + GameData.OBJEKT_HOEHE.rundtisch * 0.5, cz)).layers = 0
+				_stelle_modell("rundtisch", platz, "sued")
 			"regal":
 				_box(Vector3(w, 2.0, dp), Vector3(cx, BODEN_OBEN + 1.0, cz), holz, 0.8)
 				for hy in [0.6, 1.3]:
 					_box(Vector3(w + 0.04, 0.05, dp + 0.04), Vector3(cx, BODEN_OBEN + hy, cz), holz_hell, 0.7)
 			"bild":
 				_deko_wandbild(d, cx, cz, w, dp)
-			"sessel":
-				# Sessel als Bild wie der Stuhl: ohne Kollision, Blickrichtung nach den Bildern der Blickrichtung
-				_moebel_sprite(str(d.get("typ", "sessel")), str(d.get("blick", "west")), Vector3(cx + v.x, 0, cz + v.y))
-			"rundtisch":
-				# Runder Tisch: Bild steht auf einem unsichtbaren Körper, der die Wege sperrt
-				var tischbreite := minf(w, dp)
-				_kollisionskasten(Vector3(tischbreite, GameData.OBJEKT_HOEHE.rundtisch, tischbreite), Vector3(cx, BODEN_OBEN + GameData.OBJEKT_HOEHE.rundtisch * 0.5, cz)).layers = 0
-				_moebel_sprite("rundtisch", "sued", Vector3(cx + v.x, 0, cz + v.y))
-			"pflanze":
-				# Palme im Topf als Bild, wie die übrigen Einrichtungsstücke
-				_moebel_sprite(str(d.get("typ", "pflanze")), "sued", Vector3(cx + v.x, 0.0, cz + v.y))
 			"kiste":
 				_box(Vector3(w, 0.6, dp), Vector3(cx, BODEN_OBEN + 0.3, cz), holz, 0.8)
 	return
@@ -212,7 +205,6 @@ func _build_world() -> void:
 	_build_extras()
 	_baue_beute(fine_on)
 	_baue_etagen()
-	_baue_bodenschatten()
 	_baue_figuren()
 	_baue_fluchtwagen()
 
@@ -664,8 +656,9 @@ func _baue_feld(r: Array, treppenfelder: Dictionary, wandzellen: Array) -> void:
 		"H":
 			_baue_theke(r, feld)
 		"K":
-			# Kasse als Aufsatz auf der Theke: steht auf der Oberkante der Theke
-			_objekt_hoch(GameData.KASSE_AUFSATZ_BILD, p, GameData.OBJEKT_HOEHE.kasse, _kasse_ablage(r))
+			# Die Kasse steht auf der Oberkante der Theke oder des Tisches
+			var platz := AABB(Vector3(feld.position.x, _kasse_ablage(r), feld.position.y), Vector3(feld.size.x, 0, feld.size.y))
+			_stelle_modell(_typ_fuer_code("K"), platz, blick_name(moebel_front(cfg.target, r)), GameData.OBJEKT_HOEHE.kasse)
 		"C":
 			_baue_vitrine(r, feld)
 		"S":
@@ -751,24 +744,17 @@ func _baue_tuer(r: Array, feld: Rect2) -> void:
 	_box(schwelle, p + Vector3(0, 0.005, 0), jamb_col, 0.8)
 
 func _baue_theke(r: Array, feld: Rect2) -> void:
-	var p := _mitte3(feld)
 	var sz := _sz3(feld)
-	# Theke: Holzkörper 1 x 3 Felder. Die Deckfläche trägt das Bild der Theke, dessen Seitenverhältnis 1 : 3 genau dem Grundriss entspricht
-	var theke := _kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), p + Vector3(0, BODEN_OBEN + GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
-	# Gebäude mit eigenem Theke-Bild zeigen ein stehendes Möbelbild, der Körper bleibt dann unsichtbar (nur Kollision)
-	if cfg.target.get("typ_fuer_code", {}).has("H"):
-		_moebel_darstellen(_typ_fuer_code("H"), r, _theken_blick(r, sz))
-	else:
-		theke.layers = 1
-		add_child(_schatten(p + Vector3(0, BODEN_OBEN, 0), Vector2(sz.x, sz.z)))
-		_theke_deckflaeche(p, sz)
-		_theke_front(p, sz)
+	# Unsichtbarer Körper für die Kollision, das Aussehen kommt vom Möbelmodell
+	_kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), _mitte3(feld) + Vector3(0, BODEN_OBEN + GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
+	_moebel_darstellen(_typ_fuer_code("H"), r, theken_blick(cfg.target, r))
 
-## Blick eines Theken-Möbels: nach den Wänden, aber immer so, dass seine Länge in der Reihe liegt.
-func _theken_blick(r: Array, sz: Vector3) -> String:
-	var blick := blick_name(moebel_front(cfg.target, r))
-	if sz.x != sz.z and (sz.x > sz.z) != (blick in ["sued", "nord"]):
-		return "sued" if sz.x > sz.z else "ost"
+## Blick einer Theke: nach den Wänden, aber immer so, dass ihre Länge in der Reihe liegt.
+static func theken_blick(target: Dictionary, r: Array) -> String:
+	var blick := blick_name(moebel_front(target, r))
+	var lang := Vector2i(int(r[2]) - int(r[0]), int(r[3]) - int(r[1]))
+	if lang.x != lang.y and (lang.x > lang.y) != (blick in ["sued", "nord"]):
+		return "sued" if lang.x > lang.y else "ost"
 	return blick
 
 ## Vitrine: Körper auf der Bodenoberkante, dann Tisch mit Beute oder Korpus und Glasdeckel.
@@ -787,12 +773,9 @@ func _baue_tisch_mit_beute(r: Array) -> bool:
 	var beute_auf := _bild_unter_beute(r)
 	if beute_auf == "":
 		return false
-	var platte := _moebel_grund(r, 0.0, 0.0).get_center()
-	var typ: String = cfg.target.bild_unter[beute_auf]
-	var blick := blick_name(moebel_front(cfg.target, r))
-	_moebel_sprite(typ, blick, platte)
-	var bild: Texture2D = load(GameData.MOEBEL_BILD[typ][blick])
-	_beute_auf_platte(beute_auf, platte, float(bild.get_height()) / GameData.MOEBEL_PX_PRO_M)
+	var grund := _moebel_grund(r, 0.0, 0.0)
+	var modell := _stelle_modell(cfg.target.bild_unter[beute_auf], grund, blick_name(moebel_front(cfg.target, r)))
+	_beute_auf_platte(beute_auf, grund.get_center(), _oberkante(modell))
 	return true
 
 ## Vitrinenbild in der Schrägansicht der Vorderseite. Der Glasdeckel liegt auf dem Korpus und verschwindet beim Öffnen (siehe _sync).
@@ -861,18 +844,15 @@ func _glanzstreifen() -> GradientTexture2D:
 	bild.repeat = GradientTexture2D.REPEAT
 	return bild
 
-## Tresor: Körper mit geschlossener Tür im Korpusbild, die offene Ansicht liegt am selben Standort und ist nur sichtbar, wenn er offen ist.
+## Tresor: das Modell trägt eine geschlossene und eine offene Tür, sichtbar ist je nach Zustand eine davon.
 func _baue_tresor(r: Array, feld: Rect2) -> void:
-	var p := _mitte3(feld)
 	var sz := _sz3(feld)
-	_kollisionskasten(Vector3(sz.x, 1.6, sz.z), p + Vector3(0, BODEN_OBEN + 0.8, 0), Color(0.5, 0.5, 0.56))
-	# Das Korpusbild zeigt die geschlossene Tresortür schon. Eine zweite Tür darüber würde doppelt gezeichnet.
+	_kollisionskasten(Vector3(sz.x, 1.6, sz.z), _mitte3(feld) + Vector3(0, BODEN_OBEN + 0.8, 0), Color(0.5, 0.5, 0.56))
+	var modell := _stelle_modell(_typ_fuer_code("S"), _moebel_grund(r, 0.0, 0.0), blick_name(moebel_front(cfg.target, r)))
 	var anc_s := _feld_anker(r)
-	_safe_korpus[anc_s] = _objekt_bild(GameData.SAFE_KORPUS_BILD, p, sz.x)
-	_safe_korpus[anc_s].set_meta("mit_schatten", true)
-	var innen := _objekt_bild(GameData.SAFE_OFFEN_BILD, p, sz.x)
-	innen.visible = false
-	_safe_innen[anc_s] = innen
+	_safe_korpus[anc_s] = modell.find_child("Tuer_zu", true, false)
+	_safe_innen[anc_s] = modell.find_child("Tuer_offen", true, false)
+	_safe_innen[anc_s].visible = false
 
 ## Richtungen (Felder), in denen eine Wand an das Möbelstück grenzt. Außerhalb des Grundrisses zählt als Wand.
 static func moebel_wand_seiten(target: Dictionary, r: Array) -> Array:
@@ -927,29 +907,18 @@ func _moebel_grund(r: Array, unten: float, oben: float) -> AABB:
 	return AABB(Vector3(x0, unten, z0), Vector3(x1 - x0, oben - unten, z1 - z0))
 
 ## Höhe der Fläche, auf der die Kasse steht: ein Tisch an derselben Stelle, sonst die Theke.
-## Die Tischplatte ist Teil des Möbelbildes; ihre Höhe folgt demselben Maß wie die Beute auf der Platte (_beute_auf_platte).
 func _kasse_ablage(r: Array) -> float:
 	for e in GameData.DEKO.get(str(cfg.target.get("id", "")), []):
 		var t: Array = e.rect
 		var ueberlappt := int(r[0]) < int(t[2]) and int(t[0]) < int(r[2]) and int(r[1]) < int(t[3]) and int(t[1]) < int(r[3])
 		if e.kind == "tisch" and ueberlappt:
-			var tex: Texture2D = load(GameData.MOEBEL_BILD[str(e.get("typ", "tisch"))]["sued"])
-			return BODEN_OBEN + float(tex.get_height()) / GameData.MOEBEL_PX_PRO_M * GameData.MOEBEL_PLATTE_ANTEIL
-	# Theke als Möbelbild: die Kasse steht auf der Höhe seiner Platte
-	var theke := str(cfg.target.get("typ_fuer_code", {}).get("H", ""))
-	if theke != "" and not GameData.MOEBEL_MODELL.has(theke):
-		var bild: Texture2D = load(GameData.MOEBEL_BILD[theke]["sued"])
-		return BODEN_OBEN + float(bild.get_height()) / GameData.MOEBEL_PX_PRO_M * GameData.MOEBEL_PLATTE_ANTEIL
-	return GameData.OBJEKT_HOEHE.H
+			var platz := _feld_grenzen(t)
+			return BODEN_OBEN + _modell_hoehe("tisch", Vector3(platz.size.x, 0, platz.size.y))
+	# Die Theke wird nur in der Länge gestreckt, ihre Höhe bleibt die des Modells
+	return BODEN_OBEN + GameData.OBJEKT_HOEHE.H
 
-## Bild eines Möbelstücks (schräge Ansicht von oben): Breite = Länge entlang der Wand, Höhe folgt dem
-## Seitenverhältnis des Bildes, damit nichts gestreckt wird. Die Raumseite zeigt in den Raum.
-## Möbel als Bild in einer Blickrichtung (wie die Vitrine). Breite und Höhe folgen aus dem Bild und dem Maßstab MOEBEL_PX_PRO_M.
-## Möbeltyp eines Grundrisscodes: je Gebäude überschreibbar ("typ_fuer_code"), sonst der allgemeine Typ.
+## Möbeltyp eines Grundrisscodes.
 func _typ_fuer_code(code: String) -> String:
-	var eigene: Dictionary = cfg.target.get("typ_fuer_code", {})
-	if eigene.has(code):
-		return str(eigene[code])
 	return GameData.MOEBEL_TYP_FUER_CODE[code]
 
 ## Möbel auf einem Streifen gleicher Zeichen. Ein Objekt aus der Liste steht einmal über seine ganze Grundfläche,
@@ -967,42 +936,55 @@ func _moebel_zeile(r: Array, code: String) -> void:
 				var b := a + Vector2i(int(objekt.breite), int(objekt.tiefe))
 				_moebel_darstellen(_typ_fuer_code(code), [a.x * sb, a.y * sb, b.x * sb, b.y * sb, code], str(objekt.get("blick", "")))
 
-## Ein Möbelstück: als 3D-Modell, wenn der Typ eines hat, sonst als Bild.
-## Ohne Blickrichtung des Möbels (blick leer) folgt die Ansicht den Wänden.
+## Ein Möbelstück auf seiner Grundfläche. Ohne Blickrichtung des Möbels (blick leer) folgt es den Wänden.
 func _moebel_darstellen(typ: String, r: Array, blick := "") -> void:
 	var richtung := blick if blick != "" else blick_name(moebel_front(cfg.target, r))
-	var hoehe := 0.0
-	if GameData.MOEBEL_MODELL.has(typ):
-		hoehe = _moebel_modell(typ, r, richtung)
-	else:
-		_moebel_sprite(typ, richtung, _moebel_grund(r, 0.0, 0.0).get_center())
-		hoehe = float(load(GameData.MOEBEL_BILD[typ][richtung]).get_height()) / GameData.MOEBEL_PX_PRO_M
+	var grund := _moebel_grund(r, 0.0, 0.0)
+	var modell := _stelle_modell(typ, grund, richtung)
 	# Beute, die flach auf diesem Möbel liegt, bekommt ihre Platte in dessen Höhe
 	var lid := _bild_unter_beute(r)
 	if lid != "":
-		_beute_auf_platte(lid, _moebel_grund(r, 0.0, 0.0).get_center(), hoehe)
+		_beute_auf_platte(lid, grund.get_center(), _oberkante(modell))
 
-## 3D-Modell auf der Grundrissfläche: gleichmäßig so skaliert, dass es hineinpasst, zur Blickrichtung gedreht
-## und auf dem Boden stehend. Die Maße kommen aus dem Modell selbst, damit Einheiten (m oder cm) keine Rolle spielen.
-func _moebel_modell(typ: String, r: Array, blick: String) -> float:
+## Stellt ein Möbelmodell mittig auf eine Fläche: zur Blickrichtung gedreht, unten auf der Höhe der Fläche, mindestens
+## auf dem Boden. Ohne "hoehe" passt es sich der Fläche an (MOEBEL_MAX_SKALA, MOEBEL_MAX_HOEHE), sonst gilt die Höhe.
+func _stelle_modell(typ: String, grund: AABB, blick: String, hoehe := 0.0) -> Node3D:
 	var eintrag: Dictionary = GameData.MOEBEL_MODELL[typ]
-	var grund := _moebel_grund(r, 0.0, 0.0)
 	var modell := _lade_modell(eintrag.pfad)
+	modell.set_meta("moebel", typ)
+	modell.set_meta("blick", blick)
 	add_child(modell)
 	var box := _modell_box(modell)
-	var dreh := _blick_winkel(blick) - _blick_winkel(eintrag.front)
-	var dreh_basis := Basis(Vector3.UP, dreh)
-	var gedreht := Transform3D(dreh_basis, Vector3.ZERO) * box
-	var skala := minf(grund.size.x / gedreht.size.x, grund.size.z / gedreht.size.z)
-	var basis := dreh_basis.scaled(Vector3.ONE * skala)
+	var dreh := Basis(Vector3.UP, _blick_winkel(blick) - _blick_winkel(eintrag.front))
+	var skala := hoehe / box.size.y if hoehe > 0.0 else _moebel_skala(box, dreh, grund.size)
+	var basis := dreh.scaled(Vector3.ONE * skala)
 	if eintrag.get("strecken", false):
 		# Reihenmöbel (Theke): nur die Länge (x des Modells) folgt der Reihe, Höhe und Tiefe bleiben
-		basis = dreh_basis * Basis.from_scale(Vector3(maxf(grund.size.x, grund.size.z) / box.size.x, 1.0, 1.0))
+		basis = dreh * Basis.from_scale(Vector3(maxf(grund.size.x, grund.size.z) / box.size.x, 1.0, 1.0))
 	var gestellt := Transform3D(basis, Vector3.ZERO) * box
 	var mitte := gestellt.get_center()
-	modell.transform = Transform3D(basis, Vector3(grund.get_center().x - mitte.x, -gestellt.position.y, grund.get_center().z - mitte.z))
-	_modell_schatten(modell, Transform3D.IDENTITY)
-	return gestellt.size.y
+	var fuss := maxf(grund.position.y, BODEN_OBEN)
+	modell.transform = Transform3D(basis, Vector3(grund.get_center().x - mitte.x, fuss - gestellt.position.y, grund.get_center().z - mitte.z))
+	if grund.position.y <= BODEN_OBEN:
+		_modell_schatten(modell, Transform3D.IDENTITY)
+	return modell
+
+## Maßstab, mit dem ein Modell in seine Fläche passt, ohne unnatürlich groß zu werden.
+func _moebel_skala(box: AABB, dreh: Basis, platz: Vector3) -> float:
+	var gedreht := Transform3D(dreh, Vector3.ZERO) * box
+	var passend := minf(platz.x / gedreht.size.x, platz.z / gedreht.size.z)
+	return minf(passend, minf(GameData.MOEBEL_MAX_SKALA, GameData.MOEBEL_MAX_HOEHE / gedreht.size.y))
+
+## Höhe, die ein Möbelmodell auf dieser Fläche bekommt.
+func _modell_hoehe(typ: String, platz: Vector3) -> float:
+	var modell := _lade_modell(GameData.MOEBEL_MODELL[typ].pfad)
+	var box := _modell_box(modell)
+	modell.free()
+	return box.size.y * _moebel_skala(box, Basis.IDENTITY, platz)
+
+## Oberkante eines gestellten Modells.
+func _oberkante(modell: Node3D) -> float:
+	return (modell.transform * _modell_box(modell)).end.y
 
 ## Schatten eines stehenden 3D-Modells aus seiner Standfläche. halter: Lage des Elternknotens.
 func _modell_schatten(modell: Node3D, halter: Transform3D) -> void:
@@ -1014,68 +996,18 @@ static func _blick_winkel(blick: String) -> float:
 	var richtung: Vector2 = {"sued": Vector2(0, 1), "nord": Vector2(0, -1), "ost": Vector2(1, 0), "west": Vector2(-1, 0)}[blick]
 	return atan2(richtung.x, richtung.y)
 
-## Begrenzungskasten eines Modells in seinem eigenen Raum (alle Gitter zusammen).
+## Begrenzungskasten eines Modells in seinem eigenen Raum (alle Gitter zusammen, ohne die aufgeschwenkte Tür).
 func _modell_box(modell: Node3D) -> AABB:
 	var box := AABB()
 	var erster := true
 	for m in modell.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
+		if mi.name == "Tuer_offen":
+			continue
 		var teil := _lage_relativ(mi, modell) * mi.get_aabb()
 		box = teil if erster else box.merge(teil)
 		erster = false
 	return box
-
-func _moebel_sprite(typ: String, blick: String, p: Vector3) -> void:
-	var pfad: String = GameData.MOEBEL_BILD[typ][blick]
-	var tex: Texture2D = load(pfad)
-	_objekt_bild(pfad, p, float(tex.get_width()) / GameData.MOEBEL_PX_PRO_M).set_meta("mit_schatten", true)
-
-## Schatten unter den Möbelbildern: ihr Stand hängt von Kamera und Stockwerk ab, darum erst nach den Etagen.
-func _baue_bodenschatten() -> void:
-	for sp in get_children().filter(func(n): return n.has_meta("mit_schatten")):
-		_bodenschatten(sp)
-
-## Viele Bilder haben durchsichtige Ränder und hängen darum im Raum über dem Boden. Der Schatten liegt dort, wo aus
-## Sicht der Spielkamera dieses Stockwerks die sichtbare Unterkante auf den Boden fällt.
-func _bodenschatten(sp: Sprite3D) -> void:
-	var sichtbar := _deckendes_rechteck(sp.texture)
-	var etage: int = _etagen_versatz.get(sp, 0)
-	var kamera := _cam_home.origin
-	if etage > 0:
-		var reihen: Array = cfg.target.floors[etage].rows
-		var mitte_z := (float(reihen[0]) + float(reihen[1])) * 0.5 - (float(reihen[0]) - float(cfg.target.floors[0].rows[0]))
-		kamera = _cam_pose(Vector3(_cam_mid.x, etage * LEVEL_H, mitte_z), _cam_dist).origin
-	var px := sp.pixel_size
-	var quer := (float(sichtbar.get_center().x) - float(sp.texture.get_width()) * 0.5) * px
-	var unter := (float(sichtbar.end.y) - float(sp.texture.get_height()) * 0.5) * px
-	var kante := sp.position + _cam_home.basis.x * quer - _cam_home.basis.y * unter
-	var boden := etage * LEVEL_H + BODEN_OBEN
-	var strecke := (kamera.y - boden) / (kamera.y - kante.y)
-	var breite := float(sichtbar.size.x) * px * strecke
-	var tiefe := minf(float(sichtbar.size.x), float(sichtbar.size.y)) * px * strecke * GameData.SCHATTEN_BILD_TIEFE
-	var fuss := kamera + (kante - kamera) * strecke
-	var mi := _schatten(Vector3(fuss.x, etage * LEVEL_H + BODEN_OBEN, fuss.z - tiefe * 0.3), Vector2(breite, tiefe))
-	add_child(mi)
-	_static_floor[mi] = _static_floor.get(sp, -1)
-	if etage > 0:
-		_etagen_versatz[mi] = etage
-
-## Rechteck der deckenden Bildpunkte. Image.get_used_rect zählt auch fast unsichtbare Reste mit, das verschöbe den Schatten.
-func _deckendes_rechteck(textur: Texture2D) -> Rect2i:
-	var bild := textur.get_image().duplicate() as Image
-	if bild.is_compressed():
-		bild.decompress()
-	bild.convert(Image.FORMAT_RGBA8)
-	var daten := bild.get_data()
-	var breite := bild.get_width()
-	var von := Vector2i(breite, bild.get_height())
-	var bis := Vector2i.ZERO
-	for i in range(3, daten.size(), 4):
-		if daten[i] > 127:
-			var punkt := Vector2i((i / 4) % breite, (i / 4) / breite)
-			von = von.min(punkt)
-			bis = bis.max(punkt + Vector2i.ONE)
-	return Rect2i(von, bis - von)
 
 ## Id der Beute, die auf dieser Fläche liegt und ein eigenes Möbelbild hat (Zieldaten "bild_unter"); leer, wenn keine.
 func _bild_unter_beute(r: Array) -> String:
@@ -1092,16 +1024,15 @@ func _bild_unter_beute(r: Array) -> String:
 
 ## Beute, die flach auf der Möbelplatte liegt: ein Blatt mit zwei Rollen an den Schmalseiten. Das Blatt ist Kind
 ## der Platte-Position; Anzeige blendet es aus, sobald die Beute entwendet ist (state != ROOM).
-func _beute_auf_platte(lid: String, p: Vector3, bild_hoehe: float) -> void:
-	var hoehe := BODEN_OBEN + bild_hoehe * GameData.MOEBEL_PLATTE_ANTEIL + 0.005
+func _beute_auf_platte(lid: String, p: Vector3, platte: float) -> void:
+	var hoehe := platte + 0.005
 	var modell := str(GameData.ITEMS[lid].get("modell", ""))
 	if modell != "":
 		var m := _modell_auf_platte(modell, Vector3(p.x, hoehe, p.z))
 		_in_etage_heben(m)
 		_auf_platte[lid] = m
 		return
-	var vor_bild := Vector3(0, 0, GameData.FLACHE_BEUTE_VOR_BILD)
-	var blatt := _box_m(Vector3(0.22, 0.01, 0.3), Vector3(p.x, hoehe, p.z) + vor_bild, _mat(GameData.FLACHE_BEUTE_FARBE, 0.8), false)
+	var blatt := _box_m(Vector3(0.22, 0.01, 0.3), Vector3(p.x, hoehe, p.z), _mat(GameData.FLACHE_BEUTE_FARBE, 0.8), false)
 	for dz in [-0.14, 0.14]:
 		var rolle := MeshInstance3D.new()
 		var zylinder := CylinderMesh.new()
@@ -1141,10 +1072,8 @@ func _kollisionskasten(size: Vector3, pos: Vector3, col := Color(0.93, 0.9, 0.86
 	add_child(mi)
 	return mi
 
-## Standard-Fuß: die Oberkante der Bodenplatte (0,1 m), sonst steht das Bild im Boden.
+## Standard-Fuß: die Oberkante der Bodenplatte (0,1 m), sonst steht ein Möbel im Boden.
 
-## Objekt als aufrecht stehendes Bild (wie das Fahrzeug): Breite in Metern, Fuß auf der Höhe fuss.
-## Einrichtungsbild mit echter Höhe in Metern. Die Breite folgt aus dem Bild, damit nichts gestreckt wird.
 ## Lampen je Eintrag der Zieldaten "lichter": warmes Licht ohne Schattenwurf (siehe SCHATTEN_VERSATZ). Jede Lampe gehört zu ihrer Etage,
 ## sonst leuchtete das ausgeblendete Obergeschoss ins Erdgeschoss.
 func _build_lichter(liste: Array) -> void:
@@ -1167,10 +1096,6 @@ static func versatz(r: Array) -> Vector2:
 	var t := sin(float(r[1]) * 39.346 + float(r[0]) * 11.135) * 24634.6345
 	return Vector2((s - floorf(s)) * 0.25 - 0.125, (t - floorf(t)) * 0.25 - 0.125)
 
-func _objekt_hoch(pfad: String, p: Vector3, hoehe: float, fuss := BODEN_OBEN) -> Sprite3D:
-	var tex: Texture2D = load(pfad)
-	return _objekt_bild(pfad, p, hoehe * float(tex.get_width()) / float(tex.get_height()), fuss)
-
 ## Vitrinen und Tresore sind ein Feld breit. Ein Rechteck aus mehreren Feldern bekommt je Feld ein eigenes Bild,
 ## sonst würde das Bild so breit wie das ganze Rechteck und entsprechend hoch.
 func _felder_je_bild(x0: float, y0: float, x1: float, y1: float) -> Array:
@@ -1179,39 +1104,6 @@ func _felder_je_bild(x0: float, y0: float, x1: float, y1: float) -> Array:
 		for fx in range(int(round(x0)), int(round(x1))):
 			mitten.append(Vector3(fx + 0.5, 0, fy + 0.5))
 	return mitten
-
-## Frontseite der Theke am Südende, also der Seite, die von der Kamera gesehen wird: ein Schubladenfeld, aufrecht, Unterkante am Boden.
-func _theke_front(p: Vector3, sz: Vector3) -> void:
-	var quad := QuadMesh.new()
-	quad.size = Vector2(sz.x, GameData.OBJEKT_HOEHE.H)
-	var mi := MeshInstance3D.new()
-	mi.mesh = quad
-	mi.material_override = _bild_mat(GameData.THEKE_FRONT_BILD)
-	mi.position = Vector3(p.x, GameData.OBJEKT_HOEHE.H * 0.5, p.z + sz.z * 0.5 + 0.01)
-	add_child(mi)
-
-## Deckfläche der Theke: liegt flach auf der Oberkante, das Bild zeigt nach Norden oben.
-func _theke_deckflaeche(p: Vector3, sz: Vector3) -> void:
-	var quad := QuadMesh.new()
-	quad.size = Vector2(sz.x, sz.z)
-	var mi := MeshInstance3D.new()
-	mi.mesh = quad
-	mi.material_override = _bild_mat(GameData.THEKE_BILD)
-	mi.rotation_degrees.x = -90.0
-	mi.position = Vector3(p.x, GameData.OBJEKT_HOEHE.H + 0.005, p.z)
-	add_child(mi)
-
-func _objekt_bild(pfad: String, p: Vector3, breite: float, fuss := BODEN_OBEN) -> Sprite3D:
-	var bild: Texture2D = load(pfad)
-	var sp := Sprite3D.new()
-	sp.texture = bild
-	sp.pixel_size = breite / float(bild.get_width())
-	sp.position = Vector3(p.x, fuss + float(bild.get_height()) * sp.pixel_size * 0.5, p.z)
-	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED   # volle Ausrichtung zur Kamera: die Kamera schaut von oben, senkrechte Bilder wären sonst gestaucht
-	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD   # transparente Bildteile werden verworfen, nicht schwarz gezeichnet
-	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sp)
-	return sp
 
 ## Halter für ein Bauteil in der Wand: Ursprung auf dem Feld, bei senkrechter Wand um 90 Grad gedreht.
 func _modell_halter(p: Vector3, entlang_x: bool) -> Node3D:

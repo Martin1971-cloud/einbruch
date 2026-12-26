@@ -324,32 +324,17 @@ const TREPPE_LAEUFER_TOENUNG := Color(1.55, 1.3, 1.0)
 const TREPPE_HOLZ_TOENUNG := Color(1.9, 1.55, 1.2)
 ## Holzwand an den Seiten der Treppe: so hoch über der Schräge (Meter), damit sie von oben sichtbar bleibt.
 const TREPPE_VERKLEIDUNG_UEBER := 0.6
-## 3D-Bild des Schreibtischs (freigestellt, aufrecht stehend) mit Breite zu Höhe.
-## 3D-Bild der Theke von oben (freigestellt, flach): liegt auf der Oberkante, Breite zu Länge wie der Grundriss 1 zu 3.
-static var THEKE_BILD: String = BILDER_DATEN.bilder.THEKE_BILD
-## 3D-Bild der Frontseite der Theke (Schubladenfronten, drei Felder nebeneinander), liegt an der Raumseite.
-static var THEKE_FRONT_BILD: String = BILDER_DATEN.bilder.THEKE_FRONT_BILD
-static var KASSE_AUFSATZ_BILD: String = BILDER_DATEN.bilder.KASSE_AUFSATZ_BILD
-## Echte Höhe der Einrichtung in Metern (Oberkante des Bildes). Die Breite folgt aus dem Bild,
-## damit kein Möbelstück gestreckt wird. Gleiche Größen wie in der Raumbeschreibung.
+## Echte Höhe der Einrichtung in Metern (Körper für Kollision, Höhe der Kasse).
 static var OBJEKT_HOEHE: Dictionary = BILDER_DATEN.hoehen
-## Möbel und Deko in vier Blickrichtungen (Sitz, Vorderseite und Front zeigen dorthin), gerendert im Stil der Vitrine A.
-## Alle Bilder haben denselben Maßstab (MOEBEL_PX_PRO_M Pixel je Meter), die Breite folgt aus dem Bild.
-const MOEBEL_PX_PRO_M := 512.0 / 3.4
 ## Eine Schattenregel für alle Objekte und Figuren: derselbe weiche Fleck, um denselben Versatz (x, z in m) aus der
 ## Standfläche geschoben, als käme das Licht von links hinten. GROESSE ist der Anteil der Standfläche.
 const SCHATTEN_VERSATZ := Vector2(0.07, 0.04)
 const SCHATTEN_GROESSE := 1.15
 const SCHATTEN_DECKUNG := 0.68
-## Standfläche einer Figur und Tiefe eines Möbelbildes (Anteil seiner kürzeren Seite).
+## Standfläche einer Figur.
 const SCHATTEN_FIGUR := Vector2(0.55, 0.32)
-const SCHATTEN_BILD_TIEFE := 0.7
-# Anteil der Bildhöhe, auf dem die Tischplatte im Möbelbild liegt (von unten): dort liegt Beute, die auf dem Möbel steht
-const MOEBEL_PLATTE_ANTEIL := 0.65
-## Grundriss-Code eines Möbelstücks ohne Beute und sein Typ im Bildschlüssel MOEBEL_BILD.
-static var MOEBEL_BILD: Dictionary = MOEBEL_DATEN.typen
-## 3D-Bild des Tresors im geschlossenen Zustand (freigestellt, aufrecht stehend, Tür im Bild).
-static var SAFE_KORPUS_BILD: String = BILDER_DATEN.bilder.SAFE_KORPUS_BILD
+## Bilder je Möbeltyp und Blickrichtung.
+static var MOEBEL_BILD: Dictionary = _moebel_bilder(MOEBEL_DATEN.modelle)
 
 static func _lade_daten(name: String) -> Dictionary:
 	return JsonLesen.new().lies(FileAccess.get_file_as_string("res://daten/%s.json" % name))
@@ -359,6 +344,16 @@ static func _groessen(codes: Dictionary) -> Dictionary:
 	var out := {}
 	for code in codes:
 		out[code] = Vector2i(int(codes[code].groesse[0]), int(codes[code].groesse[1]))
+	return out
+
+
+## Je Modell und Blickrichtung das Bild, das tools/modellbilder.gd daraus macht (für Editor und Plan).
+static func _moebel_bilder(modelle: Dictionary) -> Dictionary:
+	var out := {}
+	for typ in modelle:
+		out[typ] = {}
+		for blick in ["sued", "ost", "nord", "west"]:
+			out[typ][blick] = "res://assets/objekte/einrichtung/modellbilder/%s_%s.png" % [typ, blick]
 	return out
 
 
@@ -372,14 +367,17 @@ static func _typen_fuer_code(codes: Dictionary) -> Dictionary:
 ## Gegenstände (Beute und Deko) aus daten/gegenstaende.json. Gebäude verweisen über die ID darauf.
 ## Deko hat keinen Wert und ist nicht mitnehmbar; die Art "unter" bestimmt, auf welchen Kacheln sie steht.
 static var ITEMS: Dictionary = JsonLesen.new().lies(FileAccess.get_file_as_string("res://daten/gegenstaende.json"))
-static var MOEBEL_TYP_FUER_CODE: Dictionary = _typen_fuer_code(MOEBEL_DATEN.codes)
+## Möbeltyp je Grundrisscode, Möbel und Bedienstellen (Theke, Kasse, Tresor).
+static var MOEBEL_TYP_FUER_CODE: Dictionary = _typen_fuer_code(MOEBEL_DATEN.codes).merged(MOEBEL_DATEN.bedienstellen)
 ## Dekoration (Art "unter" in ITEMS) steht nur auf diesen Kacheln: dem passenden Möbel oder dem Behälter.
 static var DEKO_AUF_KACHEL: Dictionary = REGELN_DATEN.deko_auf_kachel
 ## Grundriss-Codes der Möbel, die der Planer neu einsetzen kann (Sessel, Stuhl, Tisch, Rundtisch, Pflanze).
-## V, X, Y, A sind die Poly-Haven-Varianten von Sessel, Stuhl, Tisch und Schrank.
+## V, X, Y, A sind kleiner Sessel, hoher Stuhl, großer Tisch und Schrank.
 ## Sie blockieren Laufwege und Sicht. Entspricht den neuen Zeichen in tools/openplan_karte.py (MOEBEL_AUS).
-## 3D-Modelle für Möbel (GLB, Poly Haven, CC0). "front": Blickrichtung des Modells ohne Drehung.
-## Typen ohne Eintrag werden als Bild gezeichnet.
+## 3D-Modelle aller Möbel und Bedienstellen, je mit Quelle (Poly Haven, CC0, oder eigenes Blender-Skript).
+## "front": Blickrichtung des Modells ohne Drehung. Ein Modell wird nie größer als MAX_SKALA und MAX_HOEHE (Meter).
+const MOEBEL_MAX_SKALA := 1.25
+const MOEBEL_MAX_HOEHE := 2.2
 static var MOEBEL_MODELL: Dictionary = MOEBEL_DATEN.modelle
 static var MOEBEL_NEU_CODES: Array = REGELN_DATEN.moebel_neu_codes
 ## Was in der Leiste des Gebäude-Editors unter welcher Kategorie und Gruppe steht.
@@ -402,14 +400,10 @@ const FENSTER_STURZHOEHE := 2.15
 static var FENSTER_MODELL: Dictionary = BILDER_DATEN.bilder.FENSTER_MODELL
 # Beute, die flach auf einer Möbelplatte liegt (Zieldaten "bild_unter"): Pergament-Farbe des Blatts und der Rollen
 const FLACHE_BEUTE_FARBE := Color(0.9, 0.84, 0.66)
-# Abstand des Blatts vor dem Möbelbild, in Richtung Kamera (m): groß genug, dass die Fläche des Bildes es nicht verdeckt
-const FLACHE_BEUTE_VOR_BILD := 0.15
 # Größte Kante eines Beute-Modells, das auf einer Platte steht (m)
 const BEUTE_MODELL_GROESSE := 0.3
 # Möbeltypen mit Platte: darauf kann Beute flach liegen (bild_unter)
-const PLATTEN_TYPEN := ["tisch", "rundtisch", "schreibtisch"]
-## Innenansicht des offenen Safes (3D), erscheint bei geöffneter Tresortür.
-static var SAFE_OFFEN_BILD: String = BILDER_DATEN.bilder.SAFE_OFFEN_BILD
+const PLATTEN_TYPEN := ["tisch", "tisch_gross", "rundtisch", "schreibtisch", "kommode"]
 
 ## Standardkacheln, wenn ein Gebäude für eine Art keine Angabe macht. Die IDs müssen in OBERFLAECHEN stehen.
 const OBERFLAECHE_STANDARD := {"boden": "parkett", "wand": "mauer", "aussen": "aussen_quader"}

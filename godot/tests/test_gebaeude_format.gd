@@ -8,7 +8,7 @@ const PFLICHT := ["id", "kat", "pos", "value", "weight"]
 ## Schlüssel, die nicht in die Gebäudedatei gehören: gemeinsame Daten stehen in daten/, Texte in scripts/texte.gd.
 const NICHT_IN_DATEI := ["moebel_katalog", "bilder", "hoehen", "deko_bilder", "modelle", "namen"]
 const RICHTUNGEN := ["sued", "west", "nord", "ost"]
-const BILDER := ["TREPPE_LAEUFER", "TREPPE_AUFWAERTS", "TREPPE_ABWAERTS", "WAND_BILD", "THEKE_BILD", "THEKE_FRONT_BILD", "KASSE_AUFSATZ_BILD", "SAFE_KORPUS_BILD", "GEMAELDE_BILD", "SAFE_OFFEN_BILD", "TUER_MODELL", "FENSTER_MODELL", "VITRINE_MODELL", "VITRINE_LANG_MODELL"]
+const BILDER := ["TREPPE_LAEUFER", "TREPPE_AUFWAERTS", "TREPPE_ABWAERTS", "WAND_BILD", "GEMAELDE_BILD", "TUER_MODELL", "FENSTER_MODELL", "VITRINE_MODELL", "VITRINE_LANG_MODELL"]
 
 
 func _init() -> void:
@@ -56,15 +56,6 @@ func _pruefe_gebaeude(zid: String) -> void:
 		var id := str(ob[rolle])
 		_pruefe("%s: Fläche %s verweist auf eine Kachel der passenden Art (%s)" % [zid, rolle, id],
 			GameData.OBERFLAECHEN.has(id) and GameData.OBERFLAECHEN[id].art == arten.get(rolle, "?"))
-	var typen: Dictionary = daten.get("typ_fuer_code", {})
-	for zeile in daten.get("map", []):
-		for c in str(zeile):
-			if GameData.MOEBEL_GROESSE.has(c):
-				_pruefe("%s: Möbel %s ist im gemeinsamen Katalog bekannt" % [zid, c], GameData.MOEBEL_GROESSE.has(c))
-	for code in typen:
-		var typ := str(typen[code])
-		if typ.ends_with("_glb"):
-			_pruefe("%s: 3D-Modell %s für Code %s ist bekannt" % [zid, typ, code], GameData.MOEBEL_MODELL.has(typ))
 	for e in daten.get("loot", []):
 		var fehlt := PFLICHT.filter(func(k: String) -> bool: return not e.has(k))
 		_pruefe("%s: Beute %s hat alle Angaben (fehlt: %s)" % [zid, e.get("id", "?"), str(fehlt)], fehlt.is_empty())
