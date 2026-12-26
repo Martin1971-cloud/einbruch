@@ -10,6 +10,7 @@ signal bar_clicked(crew_id: String, index: int)
 signal person_clicked(crew_id: String)
 
 const ROW_H := 28.0
+const ZEILE_WUNSCH := 34.0  # Höhe je Person, mit der die Zeitleiste ihren Platz anmeldet
 const LOUD_STD := 5.0  # Grundlautstärke einer Person (dB): darüber zeigt der Balken den Lärm
 var text_size := 11  # Schriftgröße der Zeitleiste (vom Planer über A−/A+ gesteuert)
 const MIN_SPANNE_S := 20.0
@@ -76,7 +77,7 @@ var person_tip := Callable()   # Tooltip am Namen: (crew id) -> String
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(560, _top() + ROW_H * 3 + PAD + LEGENDE_H)
+	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH + PAD + LEGENDE_H)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
@@ -97,12 +98,12 @@ func set_status(p_status: Dictionary) -> void:
 
 
 func _mindesthoehe() -> void:
-	custom_minimum_size = Vector2(560, _top() + ROW_H * maxi(crew.size(), 4) + PAD + LEGENDE_H)  # Platz für mindestens 4 Personen
+	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH * maxi(crew.size(), 1) + PAD + LEGENDE_H)
 
 
-## Zeilenhöhe: füllt die verfügbare Höhe, mindestens ROW_H (Platz für 4 Personen ist immer da).
+## Zeilenhöhe: füllt die verfügbare Höhe, mindestens ROW_H.
 func _rh() -> float:
-	return clampf((size.y - _top() - PAD - LEGENDE_H) / float(maxi(crew.size(), 4)), ROW_H, 44.0)
+	return clampf((size.y - _top() - PAD - LEGENDE_H) / float(maxi(crew.size(), 1)), ROW_H, 44.0)
 
 
 func _row_y(i: int) -> float:

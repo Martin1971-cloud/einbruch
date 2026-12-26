@@ -54,7 +54,7 @@ func _baue_rahmen() -> VBoxContainer:
 	scroll.add_child(mg)
 	return root
 
-# Obere Reihe: Informationen und Grundriss; darunter die Zeitleiste mit gleichem Platz.
+# Obere Reihe: Informationen und Grundriss; darunter die Zeitleiste, so hoch wie das Team sie braucht.
 func _baue_spalten(root: VBoxContainer) -> void:
 	var row_a := HBoxContainer.new()
 	row_a.add_theme_constant_override("separation", 10)
@@ -69,10 +69,10 @@ func _baue_spalten(root: VBoxContainer) -> void:
 	row_a.add_child(_schritt_spalte())  # rechts die Schritte der gewählten Person
 	var row_b := HBoxContainer.new()
 	row_b.add_theme_constant_override("separation", 10)
-	# Höhe teilen: Grundriss und Zeitleiste bekommen beide Platz (Zeitleiste etwa ein Drittel)
+	# Die Zeitleiste nimmt nur ihre Mindesthöhe, der Rest gehört dem Grundriss; die Phasenansicht bekommt ein Drittel
 	row_a.size_flags_stretch_ratio = 2.0
-	row_b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row_b.size_flags_stretch_ratio = 1.0
+	row_b.size_flags_vertical = Control.SIZE_FILL
+	_zeit_reihe = row_b
 	root.add_child(row_b)
 	row_b.add_child(_timeline_card())
 

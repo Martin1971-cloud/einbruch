@@ -94,6 +94,7 @@ func _meilensteine(res: Dictionary) -> Array:
 func _zeige_phasen(an: bool) -> void:
 	_gantt.visible = not an
 	_kanban.visible = an
+	_zeit_reihe.size_flags_vertical = Control.SIZE_EXPAND_FILL if an else Control.SIZE_FILL
 
 ## Kanban: je Phase eine Spalte, je Schritt eine Karte in Personenfarbe. Klick wählt den Schritt aus.
 func _baue_kanban(schritte: Array) -> void:
@@ -497,17 +498,34 @@ func _status_dauer(res: Dictionary) -> void:
 	zeilen.append_array(_duration_lines(res))
 	_status.setze("dauer", Texte.t("plan.st_dauer") % [Sim.clock(float(res.time)), polizei], Statuszeile.NEUTRAL, "\n".join(zeilen))
 
-# Gewinn; beim Darüberfahren Kosten, Erlös, Fahndung, Wagen und Fahrer
+# Kontostand und Gewinn; beim Darüberfahren Kosten, Erlös, Fahndung, Wagen und Fahrer. Solange der Plan keine Beute
+# zum Wagen bringt, stehen dort die Kosten statt eines Verlusts.
 func _status_gewinn(res: Dictionary) -> void:
 	var kosten := _kosten_aufteilung()
+	var rest: int = Game.money - int(kosten.cost)
+	_status.setze("konto", Texte.t("plan.st_konto") % GameData.geld(Game.money), Statuszeile.SCHLECHT if rest < 0 else Statuszeile.NEUTRAL, Texte.t("plan.konto_zeile") % [_fmt(kosten.cost), _fmt(rest)])
 	var netto: int = int(res.schaetzung) - int(kosten.cost)
 	var zeilen: Array = [_team_kosten_zeile(res, kosten), Texte.t("plan.auszahlung_zeile") % [_fmt(int(res.schaetzung)), int(res.heat)]]
+	if _beute_bekannt():
+		# Werte so genau wie links beim Beutewert: ohne gründliche Ermittlung nur als Spanne
+		var stufe := int(Game.intel.get(target.id, 0))
+		zeilen.append(Texte.t("plan.ganze_beute") % [GameData.loot_text(target, stufe), GameData.wert_text(_erloes_aller_beute(), stufe)])
 	if Game.car_id != "":
 		zeilen.append(Game.auffaelligkeit_anzeige(Game.car_id))
 	if not Game.driver.is_empty():
 		zeilen.append(Texte.t("plan.fahrer_zeile") % [Game.driver.name, int(Game.driver.skills.get("FAHREN", 0))])
+	if res.get("beute_mitgenommen", []).is_empty():
+		_status.setze("gewinn", Texte.t("plan.st_nur_kosten") % _fmt(kosten.cost), Statuszeile.NEUTRAL, "\n".join(zeilen))
+		return
 	var text := Texte.t("plan.st_gewinn") % [("+" if netto >= 0 else "") + _fmt(netto)]
 	_status.setze("gewinn", text, Statuszeile.GUT if netto >= 0 else Statuszeile.SCHLECHT, "\n".join(zeilen))
+
+# Beutestücke des Gebäudes mit Wert, als [Wert, Art] für die Hehler-Rechnung
+func _beute_posten() -> Array:
+	return target.loot.filter(func(l): return not l.get("leer", false)).map(func(l): return [int(l.value), str(l.kat)])
+
+func _erloes_aller_beute() -> int:
+	return GameData.schaetzung(_beute_posten())
 
 # Beute am Ende des Plans gegen die Zuladung; beim Darüberfahren Werte, Sitze und Traglast
 func _status_beute(res: Dictionary, problem: bool) -> void:
@@ -613,7 +631,9 @@ func _geld_warnungen(res: Dictionary) -> Array:
 	if geld != "":
 		msgs.append("[color=salmon]%s[/color]" % geld)
 	# Nur wenn der Spieler die Beute kennt: sonst verriete die Warnung den Wert
-	if GameData.verlustgefahr(int(res.schaetzung), kosten) and _beute_bekannt():
+	# Ohne eingeplante Beute zählt, was das Gebäude überhaupt einbringen kann
+	var erloes: int = _erloes_aller_beute() if res.get("beute_mitgenommen", []).is_empty() else int(res.schaetzung)
+	if GameData.verlustgefahr(erloes, kosten) and _beute_bekannt():
 		msgs.append(Texte.t("plan.honorar_warnung"))
 	return msgs
 

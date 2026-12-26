@@ -13,6 +13,7 @@ var plans := {}
 var _grid: GridView
 
 var _gantt: Gantt
+var _zeit_reihe: HBoxContainer  # untere Reihe mit der Zeitleiste
 var _status: Statuszeile          # Kennzahlen des Plans in der Werkzeugzeile
 var _problem_orte := {}            # Fehlertext -> [Personen-Id, Schritt, Zeit] für den Sprung dorthin
 var _warnungen: Array = []        # Warnzeilen der letzten Vorschau, stehen unter jeder Meldung

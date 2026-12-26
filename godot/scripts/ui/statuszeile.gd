@@ -2,7 +2,7 @@ class_name Statuszeile
 extends HBoxContainer
 ## Die Kennzahlen des Plans in einer Zeile: kurz sichtbar, die Einzelheiten beim Darüberfahren.
 
-const FELDER := ["urteil", "dauer", "gewinn", "beute", "laerm", "fehler"]
+const FELDER := ["urteil", "dauer", "konto", "gewinn", "beute", "laerm", "fehler"]
 const NEUTRAL := Color(0.88, 0.9, 0.94)
 const GUT := Color(0.55, 0.9, 0.55)
 const WARNUNG := Color(1.0, 0.8, 0.35)
