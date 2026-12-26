@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bwe6tpbfstpws"
-path="res://.godot/imported/WoodenTable_03.glb-01b2fc0a68584d6fec3e0485b37017c6.scn"
+uid="uid://bc2il848mamne"
+path="res://.godot/imported/theke.glb-e58fe55f126633b23465d735bf7c2f6c.scn"
 
 [deps]
 
-source_file="res://assets/objekte/moebel/WoodenTable_03.glb"
-dest_files=["res://.godot/imported/WoodenTable_03.glb-01b2fc0a68584d6fec3e0485b37017c6.scn"]
+source_file="res://assets/objekte/moebel/theke.glb"
+dest_files=["res://.godot/imported/theke.glb-e58fe55f126633b23465d735bf7c2f6c.scn"]
 
 [params]
 

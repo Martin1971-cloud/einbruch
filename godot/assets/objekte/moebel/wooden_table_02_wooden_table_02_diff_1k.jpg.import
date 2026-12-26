@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4xm8gwio3ux8"
-path="res://.godot/imported/checkout_counter_colormap.png-5280512c3ce3c139e58e07c5c2abcf9a.ctex"
+uid="uid://cnqvtc8808svy"
+path="res://.godot/imported/wooden_table_02_wooden_table_02_diff_1k.jpg-f8059ba5064a913219fbd3c56aad56ab.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "6cb1b9b15cc1be2129850291514c1819"
+"md5": "99cf624510095572016ea093b6c9977e"
 }
 
 [deps]
 
-source_file="res://assets/objekte/moebel/checkout_counter_colormap.png"
-dest_files=["res://.godot/imported/checkout_counter_colormap.png-5280512c3ce3c139e58e07c5c2abcf9a.ctex"]
+source_file="res://assets/objekte/moebel/wooden_table_02_wooden_table_02_diff_1k.jpg"
+dest_files=["res://.godot/imported/wooden_table_02_wooden_table_02_diff_1k.jpg-f8059ba5064a913219fbd3c56aad56ab.ctex"]
 
 [params]
 

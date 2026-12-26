@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://lu1fj8h2v4r6"
-path="res://.godot/imported/checkout_counter.glb-052c0f7933d86b25cabc12e040a596a5.scn"
+uid="uid://d3xliwsmnukot"
+path="res://.godot/imported/wooden_table_02.glb-b47b7fc3abf6f9635ea8b303a587509d.scn"
 
 [deps]
 
-source_file="res://assets/objekte/moebel/checkout_counter.glb"
-dest_files=["res://.godot/imported/checkout_counter.glb-052c0f7933d86b25cabc12e040a596a5.scn"]
+source_file="res://assets/objekte/moebel/wooden_table_02.glb"
+dest_files=["res://.godot/imported/wooden_table_02.glb-b47b7fc3abf6f9635ea8b303a587509d.scn"]
 
 [params]
 

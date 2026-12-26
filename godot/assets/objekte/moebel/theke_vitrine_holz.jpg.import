@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dq7aiqrw5pvq"
-path="res://.godot/imported/WoodenTable_03_WoodenTable_03_nor_gl.png-77ffa6963e908c1e715f5429057c28fc.ctex"
+uid="uid://bvk1ylkmfvft0"
+path="res://.godot/imported/theke_vitrine_holz.jpg-d37de97803d00f3eb638c4263c5101b4.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "61c30ac485b0f7123fafee3501e87018"
+"md5": "12123f9d5956fd2df49eb67281fdda61"
 }
 
 [deps]
 
-source_file="res://assets/objekte/moebel/WoodenTable_03_WoodenTable_03_nor_gl.png"
-dest_files=["res://.godot/imported/WoodenTable_03_WoodenTable_03_nor_gl.png-77ffa6963e908c1e715f5429057c28fc.ctex"]
+source_file="res://assets/objekte/moebel/theke_vitrine_holz.jpg"
+dest_files=["res://.godot/imported/theke_vitrine_holz.jpg-d37de97803d00f3eb638c4263c5101b4.ctex"]
 
 [params]
 

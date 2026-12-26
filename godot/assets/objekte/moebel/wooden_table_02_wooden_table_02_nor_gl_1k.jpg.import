@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cywpj6067bp76"
-path="res://.godot/imported/WoodenTable_03_WoodenTable_03_metallic-WoodenTable_03_roughness.png-63bcfab4c4ab42f8f6d7c2cab53c4f0b.ctex"
+uid="uid://cm5l76rir07s"
+path="res://.godot/imported/wooden_table_02_wooden_table_02_nor_gl_1k.jpg-6b346d5432646b741f619b52f6d332b1.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "6c686436f4c150fffc8fb66ec2c87469"
+"md5": "59cfc801b4924233f8390bc702cced68"
 }
 
 [deps]
 
-source_file="res://assets/objekte/moebel/WoodenTable_03_WoodenTable_03_metallic-WoodenTable_03_roughness.png"
-dest_files=["res://.godot/imported/WoodenTable_03_WoodenTable_03_metallic-WoodenTable_03_roughness.png-63bcfab4c4ab42f8f6d7c2cab53c4f0b.ctex"]
+source_file="res://assets/objekte/moebel/wooden_table_02_wooden_table_02_nor_gl_1k.jpg"
+dest_files=["res://.godot/imported/wooden_table_02_wooden_table_02_nor_gl_1k.jpg-6b346d5432646b741f619b52f6d332b1.ctex"]
 
 [params]
 

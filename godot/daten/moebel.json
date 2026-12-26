@@ -114,11 +114,11 @@
     },
     "theke_glb": {
       "front": "sued",
-      "pfad": "res://assets/objekte/moebel/checkout_counter.glb"
+      "pfad": "res://assets/objekte/moebel/theke.glb"
     },
     "tisch_glb": {
       "front": "sued",
-      "pfad": "res://assets/objekte/moebel/WoodenTable_03.glb"
+      "pfad": "res://assets/objekte/moebel/wooden_table_02.glb"
     }
   },
   "typen": {

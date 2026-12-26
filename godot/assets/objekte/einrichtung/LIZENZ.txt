@@ -9,3 +9,5 @@ Die Bilder sind eigene Renderings des Modells (Blender, vier Blickrichtungen, tr
 
 vitrine_modell.glb, vitrine_lang_modell.glb   Eigene Geometrie, mit tools/vitrine_bauen.py in Blender 5.3 erzeugt; keine fremde Vorlage. Holz: vitrine_holz.jpg.
 vitrine_holz.jpg   "Sapele Veneer" von Poly Haven (https://polyhaven.com/a/sapele_veneer), CC0; verkleinert und auf den Holzton der Vorlage umgefärbt.
+../moebel/theke.glb   Eigene Geometrie, mit tools/theke_bauen.py in Blender erzeugt; Holz wie die Vitrine (vitrine_holz.jpg).
+../moebel/wooden_table_02.glb   "Wooden Table 02" von Poly Haven (https://polyhaven.com/a/wooden_table_02), CC0; 1k-Texturen, als GLB gespeichert.
