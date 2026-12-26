@@ -24,10 +24,11 @@ func _init() -> void:
 	var rahmen: Control = editor._legende.get_parent().get_parent()
 	_pruefe("Die Legende steht unten im Fenster", rahmen.get_index() == editor._wurzel.get_child_count() - 1)
 	var kopf: Button = editor._legende.get_parent().get_child(0)
-	kopf.button_pressed = false
-	_pruefe("Zugeklappt ist die Legende weg", not editor._legende.visible)
+	_pruefe("Beim Öffnen ist die Legende zugeklappt", not editor._legende.visible)
 	kopf.button_pressed = true
-	_pruefe("Aufgeklappt ist die Legende wieder da", editor._legende.visible)
+	_pruefe("Aufgeklappt ist die Legende da", editor._legende.visible)
+	kopf.button_pressed = false
+	_pruefe("Zugeklappt ist die Legende wieder weg", not editor._legende.visible)
 	var bedeutungen := []
 	var eintraege: Array[Node] = editor._legende.get_children()
 	eintraege.pop_back()

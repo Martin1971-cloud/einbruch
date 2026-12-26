@@ -22,12 +22,16 @@ func _init() -> void:
 	_pruefe("Die Auswahl zeigt den Namen des Gebäudes", editor._auswahl.get_item_text(editor._auswahl.selected) == Texte.t("ziel.testhaus.name"))
 	var sessel := EditorBilder.bild("V")
 	_pruefe("Ein Bild mit breitem Rand wird zugeschnitten: %s" % sessel.get_size(), sessel.get_width() < 200 and sessel.get_height() < 250)
+	var gewaehlt: Button = (editor._flaechen.values()[0] as ButtonGroup).get_pressed_button()
+	var rand := gewaehlt.get_theme_stylebox("pressed") as StyleBoxFlat
+	_pruefe("Die gewählte Kachel hat einen gelben Rand", rand != null and rand.border_width_left >= 3 and rand.border_color.g > 0.7 and rand.border_color.b < 0.4)
 	var kopf: Button = editor._flaechen_kopf
 	var rahmen: Control = kopf.get_parent().get_parent()
+	_pruefe("Beim Öffnen ist die Flächenauswahl zugeklappt", rahmen.custom_minimum_size.x == 0.0 and kopf.text == "")
 	kopf.pressed.emit()
-	_pruefe("Zugeklappt gibt die Flächenauswahl ihre Breite frei", rahmen.custom_minimum_size.x == 0.0 and kopf.text == "")
+	_pruefe("Aufgeklappt ist sie da", rahmen.custom_minimum_size.x > 0.0 and kopf.text != "")
 	kopf.pressed.emit()
-	_pruefe("Aufgeklappt ist sie wieder da", rahmen.custom_minimum_size.x > 0.0)
+	_pruefe("Sie lässt sich wieder zuklappen", rahmen.custom_minimum_size.x == 0.0)
 	var grund: StyleBoxFlat = editor._aktion_menue.get_theme_stylebox("panel")
 	_pruefe("Das Aktionsmenü ist deckend", grund.bg_color.a == 1.0)
 	editor.queue_free()

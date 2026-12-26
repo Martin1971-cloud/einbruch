@@ -41,6 +41,10 @@ func _init() -> void:
 	_maus(editor._ansicht, frei, false)
 	await process_frame
 	_pruefe("Nach dem Strich ist sie neu geprüft", liste.eintraege != vorher or vorher.is_empty())
+	editor._lade("kuriositaet2")
+	editor._pruefen()
+	var ohne_polizei: Array = liste.eintraege.filter(func(b): return b.text.contains(Texte.t("regel.b03")))
+	_pruefe("Eine fehlende Polizeizeit ist ein Hinweis, kein Fehler", ohne_polizei.size() == 1 and ohne_polizei[0].text.begins_with(Texte.t("editor.befund_hinweis")))
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)

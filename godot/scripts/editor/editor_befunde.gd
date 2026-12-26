@@ -1,13 +1,13 @@
 class_name EditorBefunde
 extends PanelContainer
-## Die Liste aller Prüfhinweise rechts im Gebäude-Editor. Fehler stehen vor Warnungen, ein Klick auf einen Hinweis
-## mit Ort meldet sein Feld.
+## Die Liste aller Prüfergebnisse rechts im Gebäude-Editor. Fehler stehen vor Hinweisen; ein Hinweis darf so bleiben,
+## wenn es gewollt ist. Ein Klick auf einen Eintrag mit Ort meldet sein Feld.
 
 signal feld_gewaehlt(feld: Vector2i)
 
 const BREITE := 340.0
 const FARBE_FEHLER := Color(1.0, 0.55, 0.5)
-const FARBE_WARNUNG := Color(1.0, 0.8, 0.35)
+const FARBE_HINWEIS := Color(0.65, 0.82, 1.0)
 
 var eintraege: Array[Button] = []
 var _titel: Label
@@ -54,12 +54,12 @@ func zeige(befunde: Array, etagen: Array) -> void:
 func _eintrag(befund: Dictionary, etagen: Array) -> Button:
 	var hart: bool = befund.art == Regeln.HART
 	var knopf := Button.new()
-	knopf.text = "%s: %s" % [Texte.t("editor.befund_fehler" if hart else "editor.befund_warnung"), satz(befund, etagen)]
+	knopf.text = "%s: %s" % [Texte.t("editor.befund_fehler" if hart else "editor.befund_hinweis"), satz(befund, etagen)]
 	knopf.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	knopf.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	knopf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		knopf.add_theme_color_override(name, FARBE_FEHLER if hart else FARBE_WARNUNG)
+		knopf.add_theme_color_override(name, FARBE_FEHLER if hart else FARBE_HINWEIS)
 	if befund.feld != Regeln.OHNE_FELD:
 		knopf.tooltip_text = Texte.t("editor.befund_springen")
 		knopf.pressed.connect(func() -> void: feld_gewaehlt.emit(befund.feld))

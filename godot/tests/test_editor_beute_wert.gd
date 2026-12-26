@@ -33,6 +33,16 @@ func _init() -> void:
 	editor._rueckgaengig()
 	_pruefe("Mehrere Eingaben am selben Gegenstand sind ein Rückgängig-Schritt", _wert(editor._daten, eins) == 900)
 
+	# Getippt ohne Eingabetaste: der Klick in den Grundriss übernimmt den Wert noch für den alten Gegenstand
+	editor._waehle(zwei)
+	var eingabe: LineEdit = editor._beute_wert.get_line_edit()
+	eingabe.grab_focus()
+	eingabe.text = "4050"
+	editor._ansicht.grab_focus()
+	_pruefe("Ein getippter Wert bleibt auch ohne Eingabetaste, auf den Euro genau", _wert(editor._daten, zwei) == 4050)
+	editor._waehle(zwei)
+	_pruefe("Die Infozeile nennt den Wert", editor._info.text.contains(GameData.wert_text(4050, 2)))
+
 	var deko := _freies_feld(editor._daten, ".")
 	GebaeudeBeute.setze(editor._daten, deko, ".", _unbenutzte_beuteart(editor._daten), 500)
 	GebaeudeBeute.eintrag_bei(editor._daten, deko)["leer"] = true

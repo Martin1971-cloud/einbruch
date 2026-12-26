@@ -16,6 +16,7 @@ const MENU_BREITE := 340
 const MENU_HOEHE := 560
 const FLAECHEN_BREITE := 256
 const FLAECHEN_KACHEL := Vector2(124, 124)
+const FLAECHEN_RAHMEN := Color(1.0, 0.82, 0.2)  # Rand der gewählten Kachel
 const LEGENDE_ZEICHEN := [".", "o", "W", "D", "F", "T", "H", "K", "C", "S"]
 const FARBE_SPERRE := Color(0.95, 0.25, 0.25)
 
@@ -165,10 +166,13 @@ func _baue_aktionsleiste(spalte: VBoxContainer) -> void:
 	_baue_aktionsmenue()
 	_beute_wert = SpinBox.new()
 	_beute_wert.max_value = 100000000
-	_beute_wert.step = 100
+	_beute_wert.step = 1
+	_beute_wert.custom_arrow_step = 100
 	_beute_wert.value = 1000
 	_beute_wert.tooltip_text = Texte.t("editor.tipp_beute_wert")
 	_beute_wert.value_changed.connect(_wert_geaendert)
+	# Ein getippter Wert zählt auch ohne Eingabetaste, sobald man woanders hinklickt
+	_beute_wert.get_line_edit().focus_exited.connect(_beute_wert.apply)
 	var wert_etikett := Label.new()
 	wert_etikett.text = Texte.t("editor.beute_wert_label")
 	_aktionsleiste.add_child(wert_etikett)
@@ -230,6 +234,7 @@ func _baue_mitte(spalte: VBoxContainer) -> void:
 		_waehle(_markiert)
 		_zeige_stand())
 	_ansicht.beschreibe = _beschreibe_feld
+	_ansicht.focus_mode = Control.FOCUS_CLICK  # ein Klick beendet die Eingabe im Wertfeld, bevor das Feld wechselt
 	zentrum.add_child(_ansicht)
 	_befunde = EditorBefunde.new()
 	_befunde.feld_gewaehlt.connect(_springe_zu)
@@ -279,7 +284,7 @@ func _baue_neu_dialog() -> void:
 ## Legende dauerhaft unten im Fenster: je Zeichen Farbfeld, Zeichen und Bedeutung, alphabetisch nach Bedeutung.
 func _baue_legende() -> void:
 	_legende = HFlowContainer.new()
-	_wurzel.add_child(UI.fold(Texte.t("editor.legende"), _legende, true))
+	_wurzel.add_child(UI.fold(Texte.t("editor.legende"), _legende, false))
 	var zeichen := LEGENDE_ZEICHEN + GebaeudeMoebel.CODES
 	zeichen.sort_custom(func(a: String, b: String): return _feldart(a).nocasecmp_to(_feldart(b)) < 0)
 	for z in zeichen:
@@ -624,6 +629,8 @@ func _beschreibe_feld(feld: Vector2i) -> String:
 	for l in _daten.get("loot", []):
 		if Sim._v2i(l.pos) == feld:
 			text += Texte.t("editor.info_beute") % Texte.t(str(l.get("name", GameData.ITEMS.get(l.id, {}).get("name", l.id))))
+			if not l.get("leer", false):
+				text += " (%s)" % GameData.wert_text(int(l.value), 2)
 			if l.get("leer", false):
 				text += Texte.t("editor.info_leer")
 	for id in _daten.get("points", {}):
@@ -843,7 +850,11 @@ func _verschieben_gewaehlt(von: Vector2i, nach: Vector2i) -> void:
 	if not GebaeudeVerschieben.ist_verschiebbar(_daten, von):
 		_waehle(von)
 		return
-	_fuehre_aus(von, {"kind": "verschieben", "param": "", "name": Texte.t("editor.aktion_verschieben"), "ziel": nach, "erfolg": Texte.t("editor.verschoben") % [nach.x, nach.y]})
+	var nur_beute := _ansicht.mit_umschalt
+	var erfolg := Texte.t("editor.verschoben") % [nach.x, nach.y]
+	if not nur_beute and not GebaeudeVerschieben.stueck(_daten, von).is_empty() and not GebaeudeBeute.eintrag_bei(_daten, von).is_empty():
+		erfolg += " " + Texte.t("editor.verschieben_umschalt")
+	_fuehre_aus(von, {"kind": "verschieben", "param": "", "name": Texte.t("editor.aktion_verschieben"), "ziel": nach, "nur_beute": nur_beute, "erfolg": erfolg})
 	_waehle(nach)
 
 
@@ -905,7 +916,7 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 		"moebel_entfernen":
 			return GebaeudeMoebel.entferne(d, feld)
 		"verschieben":
-			return GebaeudeVerschieben.verschiebe(d, feld, a.ziel)
+			return GebaeudeVerschieben.verschiebe(d, feld, a.ziel, a.nur_beute)
 		"moebel_drehen":
 			# Die Drehung beginnt bei der angezeigten Richtung, nicht bei Süd
 			var gedreht := GebaeudeMoebel.objekt_bei(d, feld)
@@ -1056,6 +1067,7 @@ func _baue_flaechen_rahmen() -> PanelContainer:
 			galerie.add_child(_flaechen_knopf(rolle, id, gruppe))
 		zeilen.add_child(galerie)
 		_flaechen[rolle] = gruppe
+	_klappe_flaechen(rahmen, rollen)  # beim Öffnen ist alles zugeklappt
 	return rahmen
 
 
@@ -1082,8 +1094,19 @@ func _flaechen_knopf(rolle: String, id: String, gruppe: ButtonGroup) -> Button:
 	knopf.icon = _flaechen_bild(id)
 	knopf.text = Texte.t("oberflaeche." + id) if id != "" else Texte.t("editor.flaeche_standard")
 	knopf.tooltip_text = Texte.t("editor.tipp_flaeche")
+	for zustand in ["pressed", "hover_pressed"]:
+		knopf.add_theme_stylebox_override(zustand, _gewaehlt_rahmen())
 	knopf.pressed.connect(func(): _setze_flaeche(rolle, id))
 	return knopf
+
+
+func _gewaehlt_rahmen() -> StyleBoxFlat:
+	var stil := StyleBoxFlat.new()
+	stil.bg_color = Color(0.08, 0.08, 0.08)
+	stil.border_color = FLAECHEN_RAHMEN
+	stil.set_border_width_all(4)
+	stil.set_content_margin_all(6)
+	return stil
 
 
 ## Vorschaubild einer Kachel aus assets/tiles. Ohne Datei bleibt die Kachel ohne Bild.
@@ -1214,15 +1237,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Regeln prüfen: alle Hinweise stehen als Liste rechts, die Meldung nennt nur die Anzahl.
 func _pruefen() -> void:
 	_befunde.visible = true
-	var anzahl := _aktualisiere_befunde()
-	_meldung.text = Texte.t("regel.ok") if anzahl == 0 else Texte.t("regel.anzahl") % anzahl
+	var befunde := _aktualisiere_befunde()
+	var fehler := Regeln.harte(befunde).size()
+	_meldung.text = Texte.t("regel.ok") if befunde.is_empty() else Texte.t("regel.anzahl") % [fehler, befunde.size() - fehler]
 
 
-func _aktualisiere_befunde() -> int:
+func _aktualisiere_befunde() -> Array:
 	_befunde_veraltet = false
 	var befunde := Regeln.pruefe(_zid, _daten)
 	_befunde.zeige(befunde, _daten.get("floors", []))
-	return befunde.size()
+	return befunde
 
 
 ## Zeigt die Etage des Feldes, markiert es und rollt es in die Mitte.
@@ -1238,6 +1262,7 @@ func _springe_zu(feld: Vector2i) -> void:
 ## Speichert immer. Regelverletzungen stehen danach als Hinweis in der Meldung; der Bauherr entscheidet.
 ## Liefert, ob das Schreiben geklappt hat.
 func _speichern() -> bool:
+	_beute_wert.apply()  # Strg+S: ein getippter Wert ohne Eingabetaste zählt mit
 	var befunde := Regeln.pruefe(_zid, _daten)
 	GebaeudeDatei.aktualisiere_zeichnung(_daten)
 	DirAccess.make_dir_recursive_absolute(GebaeudeDatei.ordner())

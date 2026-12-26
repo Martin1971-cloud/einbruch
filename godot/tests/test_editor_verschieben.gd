@@ -45,9 +45,49 @@ func _init() -> void:
 	_pruefe("Die Beute lässt sich im Editor zurückziehen", GebaeudeBeute.eintrag_bei(editor._daten, beute_von).get("id", "") == "diamant")
 	_pruefe("Die Meldung nennt das neue Feld", editor._meldung.text == Texte.t("editor.verschoben") % [beute_von.x, beute_von.y])
 
+	_grundrissmoebel(editor)
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
+
+
+## Möbel, die nur als Zeichen im Grundriss stehen (Altbestand), samt Beute, Punkt und Deko darauf.
+func _grundrissmoebel(editor: Control) -> void:
+	editor._lade("kuriositaet")
+	var d: Dictionary = editor._daten
+	var kasse := Vector2i(15, 6)
+	var beute: String = GebaeudeBeute.eintrag_bei(d, kasse).get("id", "")
+	var ziel := _frei_fuer(d, kasse)
+	editor._verschieben_gewaehlt(kasse, ziel)
+	d = editor._daten
+	_pruefe("Eine vorhandene Kasse lässt sich ziehen", String(d.map[ziel.y]).substr(ziel.x, 1) == "K" and String(d.map[kasse.y]).substr(kasse.x, 1) == ".")
+	_pruefe("Die Beute darauf wandert mit", beute != "" and GebaeudeBeute.eintrag_bei(d, ziel).get("id", "") == beute)
+	_pruefe("Der Tisch darunter wandert mit", d.deko.any(func(e): return e.kind == "tisch" and Vector2i(int(e.rect[0]) / 16, int(e.rect[1]) / 16) == ziel))
+	_pruefe("Die Meldung nennt die Umschalttaste", editor._meldung.text.contains(Texte.t("editor.verschieben_umschalt")))
+
+	_pruefe("Die lange Vitrine zählt als ein Stück", GebaeudeVerschieben.stueck(d, Vector2i(7, 14)).size() == 5)
+	var vorher: Array = d.vitrinen_lang[0].duplicate()
+	_pruefe("Sie lässt sich um ein Feld nach unten ziehen", GebaeudeVerschieben.verschiebe(d, Vector2i(7, 14), Vector2i(7, 15)) == "")
+	_pruefe("Ihre Zeichnung wandert mit", float(d.vitrinen_lang[0][1]) == float(vorher[1]) + 16.0)
+	_pruefe("Die Theke zählt als ein Stück", GebaeudeVerschieben.stueck(d, Vector2i(12, 8)).size() == 2)
+	_pruefe("Eine Treppe bleibt stehen", GebaeudeVerschieben.stueck(d, Vector2i(3, 6)).is_empty())
+
+	editor._lade("kiosk")
+	d = editor._daten
+	var tresor := Vector2i(8, 1)
+	var frei := _frei_fuer(d, tresor)
+	_pruefe("Der Tresor lässt sich ziehen", GebaeudeVerschieben.verschiebe(d, tresor, frei) == "")
+	_pruefe("Sein Punkt wandert mit", Sim._v2i(d.points.safe) == frei)
+
+
+## Ein freies Bodenfeld, auf das sich ein Möbel ziehen lässt.
+func _frei_fuer(d: Dictionary, von: Vector2i) -> Vector2i:
+	for y in range(d.map.size()):
+		for x in String(d.map[y]).length():
+			var kopie := EditorVerlauf.kopie(d)
+			if GebaeudeVerschieben.verschiebe(kopie, von, Vector2i(x, y)) == "":
+				return Vector2i(x, y)
+	return OHNE
 
 
 ## Ein freies Feld (ohne Beute, ohne Möbel, nicht ausser). Modus "wand": mit Wand daneben. "ohne_wand": ohne Wand daneben.

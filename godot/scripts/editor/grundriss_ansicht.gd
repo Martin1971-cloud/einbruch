@@ -39,6 +39,8 @@ var auswahl := OHNE_FELD
 ## Ob die linke Taste malt statt zu wählen und zu verschieben.
 var malen := false
 var zoom := 1.0
+## Ob beim Loslassen die Umschalttaste gedrückt war: dann wird nur die Beute gezogen, nicht das Möbel darunter.
+var mit_umschalt := false
 var _strich := OHNE_FELD  # zuletzt gemaltes Feld, solange ein Strich läuft
 ## Feld, auf dem die linke Taste gedrückt wurde. Leer, solange nichts gedrückt ist.
 var _druck := OHNE_FELD
@@ -87,6 +89,7 @@ func _taste(m: InputEventMouseButton) -> void:
 			elif m.pressed:
 				_druck = _feld_bei(m.position)
 			else:
+				mit_umschalt = m.shift_pressed
 				_loslassen(_feld_bei(m.position))
 
 
