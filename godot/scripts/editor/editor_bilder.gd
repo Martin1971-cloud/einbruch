@@ -27,7 +27,10 @@ static func pfad(zeichen: String, blick := "sued") -> String:
 
 ## Das Bild ohne seinen leeren Rand, damit das Motiv die ganze Fläche nutzt.
 static func bild(zeichen: String, blick := "sued") -> Texture2D:
-	var p := pfad(zeichen, blick)
+	return _zugeschnitten(pfad(zeichen, blick))
+
+
+static func _zugeschnitten(p: String) -> Texture2D:
 	if p == "" or not ResourceLoader.exists(p):
 		return null
 	if not _ohne_rand.has(p):
@@ -57,6 +60,23 @@ static func im_grundriss(karte: Array, moebel: Array) -> Array:
 			var t := bild(String(karte[y])[x]) if not belegt.has(f) else null
 			if t != null:
 				out.append({"feld": f, "groesse": Vector2i.ONE, "bild": t})
+	return out
+
+
+## Bilder der Beute, die ohne Möbel da liegt oder an der Wand hängt: {feld, groesse, bild, wand}. "wand" nennt bei
+## Gemälden die Richtung von der Wand in den Raum, sonst "". Beute auf einem Möbel zeigt nur ihren Punkt.
+static func beute(d: Dictionary, belegt: Array) -> Array:
+	var out := []
+	for l in d.get("loot", []):
+		var feld := Sim._v2i(l.pos)
+		var item: Dictionary = GameData.ITEMS.get(l.id, {})
+		var symbol: String = item.get("icon", "")
+		if symbol == "" or feld in belegt:
+			continue
+		var t := _zugeschnitten("res://assets/icons/loot/%s.png" % symbol)
+		if t != null:
+			var wand := GebaeudeBeute.wand_blick(d, feld) if item.get("unter", "") == "gemaelde" else ""
+			out.append({"feld": feld, "groesse": Vector2i.ONE, "bild": t, "wand": wand})
 	return out
 
 

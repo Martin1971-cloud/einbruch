@@ -417,7 +417,8 @@ func _zeige_etage(nr: int) -> void:
 	_ansicht.beute_felder = _beute_felder()
 	Sim.plan_cache_leeren()
 	_ansicht.blick_objekte = _blick_objekte()
-	_ansicht.bilder = EditorBilder.im_grundriss(karte, _ansicht.blick_objekte.filter(func(o): return o.has("code")))
+	var moebelbilder := EditorBilder.im_grundriss(karte, _ansicht.blick_objekte.filter(func(o): return o.has("code")))
+	_ansicht.bilder = moebelbilder + EditorBilder.beute(_daten, moebelbilder.map(func(b): return b.feld))
 	_ansicht.von = 0
 	_ansicht.bis = karte.size()
 	if not etagen.is_empty():
@@ -1093,11 +1094,21 @@ func _flaechen_knopf(rolle: String, id: String, gruppe: ButtonGroup) -> Button:
 	knopf.clip_text = true
 	knopf.icon = _flaechen_bild(id)
 	knopf.text = Texte.t("oberflaeche." + id) if id != "" else Texte.t("editor.flaeche_standard")
+	_passe_schrift_an(knopf)
 	knopf.tooltip_text = Texte.t("editor.tipp_flaeche")
 	for zustand in ["pressed", "hover_pressed"]:
 		knopf.add_theme_stylebox_override(zustand, _gewaehlt_rahmen())
 	knopf.pressed.connect(func(): _setze_flaeche(rolle, id))
 	return knopf
+
+
+## Verkleinert die Schrift, bis auch ein langer Name wie „Kopfsteinpflaster“ ganz auf die Kachel passt.
+func _passe_schrift_an(knopf: Button) -> void:
+	var schrift := ThemeDB.fallback_font
+	var groesse := ThemeDB.fallback_font_size
+	while groesse > 9 and schrift.get_string_size(knopf.text, HORIZONTAL_ALIGNMENT_LEFT, -1, groesse).x > FLAECHEN_KACHEL.x - 14.0:
+		groesse -= 1
+	knopf.add_theme_font_size_override("font_size", groesse)
 
 
 func _gewaehlt_rahmen() -> StyleBoxFlat:

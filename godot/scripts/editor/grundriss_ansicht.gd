@@ -32,6 +32,7 @@ const PFEIL_FARBE := Color.WHITE
 const PFEIL_RAND_FARBE := Color.BLACK
 
 var zeilen: Array = []
+const WAND_VERSATZ := 0.14  # so weit (in Feldern) rückt ein Gemälde zur Wand
 var von := 0
 var bis := 0
 ## Das markierte Feld.
@@ -207,7 +208,10 @@ func _draw() -> void:
 		var mitte := Vector2((feld.x + 0.76) * FELD, (feld.y - von + 0.24) * FELD)
 		draw_circle(mitte, FELD * 0.16, BEUTE_FARBE)
 		draw_arc(mitte, FELD * 0.16, 0.0, TAU, 16, Color.BLACK, 1.5)
+	var gemaelde: Array = bilder.filter(func(b): return b.get("wand", "") != "").map(func(b): return b.feld)
 	for objekt in blick_objekte:
+		if Vector2i(int(objekt.pos[0]), int(objekt.pos[1])) in gemaelde:
+			continue  # bei Gemälden zeigt schon die Lage an der Wand die Richtung
 		var pfeil := pfeil_punkte(objekt)
 		if pfeil[0].y < von or pfeil[0].y >= bis:
 			continue
@@ -240,7 +244,10 @@ func _zeichne_bilder() -> void:
 		var platz := Rect2(Vector2(b.feld - Vector2i(0, von)) * FELD, Vector2(b.groesse) * FELD).grow(-1.0)
 		var mass: Vector2 = b.bild.get_size()
 		var faktor := minf(platz.size.x / mass.x, platz.size.y / mass.y)
-		draw_texture_rect(b.bild, Rect2(platz.get_center() - mass * faktor / 2.0, mass * faktor), false)
+		var mitte := platz.get_center()
+		if b.get("wand", "") != "":  # Gemälde rücken an ihre Wand
+			mitte -= Vector2(GebaeudeMoebel.RICHTUNG[b.wand]) * FELD * WAND_VERSATZ
+		draw_texture_rect(b.bild, Rect2(mitte - mass * faktor / 2.0, mass * faktor), false)
 
 
 ## Anfang und Spitze des Blickpfeils in Feldern, vom Mittelpunkt der Grundfläche aus. Die Länge folgt der kleineren Seite,
