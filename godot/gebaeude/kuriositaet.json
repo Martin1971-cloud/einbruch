@@ -1190,6 +1190,44 @@
     "ooW..............Woo",
     "ooWWWWWWWWWFWWWWWWoo"
   ],
+  "moebel": [
+    {
+      "breite": 2,
+      "code": "R",
+      "pos": [
+        3,
+        2
+      ],
+      "tiefe": 1
+    },
+    {
+      "breite": 2,
+      "code": "R",
+      "pos": [
+        14,
+        2
+      ],
+      "tiefe": 1
+    },
+    {
+      "breite": 2,
+      "code": "R",
+      "pos": [
+        12,
+        14
+      ],
+      "tiefe": 1
+    },
+    {
+      "breite": 2,
+      "code": "G",
+      "pos": [
+        11,
+        2
+      ],
+      "tiefe": 1
+    }
+  ],
   "oberflaeche": {
     "aussen": "aussen_quader",
     "boden": "laminate_floor_02",

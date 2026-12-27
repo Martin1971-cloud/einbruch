@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kktjkvbn67sw"
-path="res://.godot/imported/tisch_gross_nord.png-2bf414519d3c2a9afb7f99b0b6f12317.ctex"
+uid="uid://bf3pqkudt43w4"
+path="res://.godot/imported/tisch_breit_nord.png-7b6aa13826bcbfeba4c2badfb1ad7c4e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objekte/einrichtung/modellbilder/tisch_gross_nord.png"
-dest_files=["res://.godot/imported/tisch_gross_nord.png-2bf414519d3c2a9afb7f99b0b6f12317.ctex"]
+source_file="res://assets/objekte/einrichtung/modellbilder/tisch_breit_nord.png"
+dest_files=["res://.godot/imported/tisch_breit_nord.png-7b6aa13826bcbfeba4c2badfb1ad7c4e.ctex"]
 
 [params]
 

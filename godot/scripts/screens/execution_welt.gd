@@ -702,12 +702,6 @@ func _baue_fenster(r: Array, feld: Rect2) -> void:
 	fenster_wand += _wand_stueck(Vector3(fsz.x, WALL_H - sturz, fsz.z), p + Vector3(0, sturz + (WALL_H - sturz) * 0.5, 0), fenster_achse, fenster_aussen, fenster_vorn)
 	if fenster_vorn:
 		_zu_vorderwand(fenster_wand)
-	# Die Scheibe füllt die ganze Öffnung zwischen Fensterbank und Sturz: sonst sieht man Lücken neben dem Glasmodell
-	var scheibe_h := GameData.FENSTER_STURZHOEHE - GameData.FENSTER_BRUSTHOEHE
-	var scheibe_size := Vector3(fsz.x, scheibe_h, 0.08) if fenster_entlang_x else Vector3(0.08, scheibe_h, fsz.z)
-	var scheibe := _box(scheibe_size, p + Vector3(0, brust + scheibe_h * 0.5, 0), Color(0.6, 0.85, 1.0), 0.05, 0.0, 0.3)
-	(scheibe.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	(scheibe.material_override as StandardMaterial3D).albedo_color.a = 0.25
 	# Fensterflügel mit Glas aus dem Modell; das Glas verschwindet beim Aufbrechen (siehe execution_anzeige)
 	_window_nodes[anc_w] = _fenster_modell(p, fenster_entlang_x, fsz)
 
@@ -749,13 +743,15 @@ func _baue_theke(r: Array, feld: Rect2) -> void:
 	_kollisionskasten(Vector3(sz.x, GameData.OBJEKT_HOEHE.H, sz.z), _mitte3(feld) + Vector3(0, BODEN_OBEN + GameData.OBJEKT_HOEHE.H * 0.5, 0), Color(0.36, 0.22, 0.13))
 	_moebel_darstellen(_typ_fuer_code("H"), r, theken_blick(cfg.target, r))
 
-## Blick einer Theke: nach den Wänden, aber immer so, dass ihre Länge in der Reihe liegt.
-static func theken_blick(target: Dictionary, r: Array) -> String:
-	var blick := blick_name(moebel_front(target, r))
-	var lang := Vector2i(int(r[2]) - int(r[0]), int(r[3]) - int(r[1]))
-	if lang.x != lang.y and (lang.x > lang.y) != (blick in ["sued", "nord"]):
+## Blick eines Reihenmöbels (Theke, lange Tische, Regal): wie gewünscht, aber immer so, dass seine Länge in der Fläche liegt.
+static func laengs_blick(blick: String, lang: Vector2) -> String:
+	if not is_equal_approx(lang.x, lang.y) and (lang.x > lang.y) != (blick in ["sued", "nord"]):
 		return "sued" if lang.x > lang.y else "ost"
 	return blick
+
+## Blick einer Theke: nach den Wänden, längs in ihrer Reihe.
+static func theken_blick(target: Dictionary, r: Array) -> String:
+	return laengs_blick(blick_name(moebel_front(target, r)), Vector2(int(r[2]) - int(r[0]), int(r[3]) - int(r[1])))
 
 ## Vitrine: Körper auf der Bodenoberkante, dann Tisch mit Beute oder Korpus und Glasdeckel.
 func _baue_vitrine(r: Array, feld: Rect2) -> void:
@@ -773,7 +769,7 @@ func _baue_tisch_mit_beute(r: Array) -> bool:
 	var beute_auf := _bild_unter_beute(r)
 	if beute_auf == "":
 		return false
-	var grund := _moebel_grund(r, 0.0, 0.0)
+	var grund := _moebel_grund(r)
 	var modell := _stelle_modell(cfg.target.bild_unter[beute_auf], grund, blick_name(moebel_front(cfg.target, r)))
 	_beute_auf_platte(beute_auf, grund.get_center(), _oberkante(modell))
 	return true
@@ -820,16 +816,21 @@ func _baue_vitrine_aus(daten: Dictionary, p: Vector3, entlang_x: bool) -> Node:
 ## Glasflächen des Vitrinenmodells werden halbtransparent gezeichnet. Das Modell trägt die Glasdarstellung
 ## als Erweiterung KHR_materials_transmission, die im Spiel als undurchsichtige Fläche ankommt.
 func _verglasen(wurzel: Node) -> void:
-	var glas := StandardMaterial3D.new()
-	glas.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glas.albedo_texture = _glanzstreifen()
-	glas.roughness = 0.04
-	glas.metallic_specular = 1.0  # deutlicher Glanz, damit die klare Scheibe als Glas erkennbar bleibt
+	var glas := _glas_material()
 	for mi in wurzel.find_children("*", "MeshInstance3D", true, false):
 		var netz := (mi as MeshInstance3D).mesh
 		for i in netz.get_surface_count():
 			if netz.surface_get_material(i) != null and netz.surface_get_material(i).resource_name == "Glas":
 				(mi as MeshInstance3D).set_surface_override_material(i, glas)
+
+## Klares Glas für Fenster und Vitrinen: fast durchsichtig, mit Lichtstreifen und Glanz.
+func _glas_material() -> StandardMaterial3D:
+	var glas := StandardMaterial3D.new()
+	glas.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glas.albedo_texture = _glanzstreifen()
+	glas.roughness = 0.04
+	glas.metallic_specular = 1.0  # deutlicher Glanz, damit die klare Scheibe als Glas erkennbar bleibt
+	return glas
 
 ## Glasfarbe mit zwei schrägen, weichen Lichtstreifen wie auf der Vorlage. Anfang und Ende sind gleich, damit sie kachelt.
 func _glanzstreifen() -> GradientTexture2D:
@@ -848,7 +849,7 @@ func _glanzstreifen() -> GradientTexture2D:
 func _baue_tresor(r: Array, feld: Rect2) -> void:
 	var sz := _sz3(feld)
 	_kollisionskasten(Vector3(sz.x, 1.6, sz.z), _mitte3(feld) + Vector3(0, BODEN_OBEN + 0.8, 0), Color(0.5, 0.5, 0.56))
-	var modell := _stelle_modell(_typ_fuer_code("S"), _moebel_grund(r, 0.0, 0.0), blick_name(moebel_front(cfg.target, r)))
+	var modell := _stelle_modell(_typ_fuer_code("S"), _moebel_grund(r), blick_name(moebel_front(cfg.target, r)), 0.0, moebel_wand_seiten(cfg.target, r))
 	var anc_s := _feld_anker(r)
 	_safe_korpus[anc_s] = modell.find_child("Tuer_zu", true, false)
 	_safe_innen[anc_s] = modell.find_child("Tuer_offen", true, false)
@@ -891,20 +892,10 @@ static func moebel_front(target: Dictionary, r: Array) -> Vector2i:
 	# ein quadratisches mit der Wand im Rücken (nach der Wand gerichtet)
 	return Vector2i(0, 1) if int(r[2]) - int(r[0]) > int(r[3]) - int(r[1]) else -seiten[0]
 
-## Grundfläche eines Möbelstücks, von "unten" bis "oben", mit eingerückten Wandseiten (ohne Zeichnung).
-func _moebel_grund(r: Array, unten: float, oben: float) -> AABB:
-	var sb := float(Sim.SUB)
-	var x0 := float(r[0]) / sb
-	var z0 := float(r[1]) / sb
-	var x1 := float(r[2]) / sb
-	var z1 := float(r[3]) / sb
-	var inset := WAND_DICKE_3D * 0.5
-	for d in moebel_wand_seiten(cfg.target, r):
-		if d.x < 0: x0 += inset
-		if d.x > 0: x1 -= inset
-		if d.y < 0: z0 += inset
-		if d.y > 0: z1 -= inset
-	return AABB(Vector3(x0, unten, z0), Vector3(x1 - x0, oben - unten, z1 - z0))
+## Grundfläche eines Möbelstücks: seine Felder, ohne Höhe.
+func _moebel_grund(r: Array) -> AABB:
+	var feld := _feld_grenzen(r)
+	return AABB(Vector3(feld.position.x, 0, feld.position.y), Vector3(feld.size.x, 0, feld.size.y))
 
 ## Höhe der Fläche, auf der die Kasse steht: ein Tisch an derselben Stelle, sonst die Theke.
 func _kasse_ablage(r: Array) -> float:
@@ -939,8 +930,8 @@ func _moebel_zeile(r: Array, code: String) -> void:
 ## Ein Möbelstück auf seiner Grundfläche. Ohne Blickrichtung des Möbels (blick leer) folgt es den Wänden.
 func _moebel_darstellen(typ: String, r: Array, blick := "") -> void:
 	var richtung := blick if blick != "" else blick_name(moebel_front(cfg.target, r))
-	var grund := _moebel_grund(r, 0.0, 0.0)
-	var modell := _stelle_modell(typ, grund, richtung)
+	var grund := _moebel_grund(r)
+	var modell := _stelle_modell(typ, grund, richtung, 0.0, moebel_wand_seiten(cfg.target, r))
 	# Beute, die flach auf diesem Möbel liegt, bekommt ihre Platte in dessen Höhe
 	var lid := _bild_unter_beute(r)
 	if lid != "":
@@ -948,8 +939,11 @@ func _moebel_darstellen(typ: String, r: Array, blick := "") -> void:
 
 ## Stellt ein Möbelmodell mittig auf eine Fläche: zur Blickrichtung gedreht, unten auf der Höhe der Fläche, mindestens
 ## auf dem Boden. Ohne "hoehe" passt es sich der Fläche an (MOEBEL_MAX_SKALA, MOEBEL_MAX_HOEHE), sonst gilt die Höhe.
-func _stelle_modell(typ: String, grund: AABB, blick: String, hoehe := 0.0) -> Node3D:
+## "waende" nennt die Seiten mit Wand: Wandmöbel rücken mit dem Rücken an sie heran.
+func _stelle_modell(typ: String, grund: AABB, blick: String, hoehe := 0.0, waende := []) -> Node3D:
 	var eintrag: Dictionary = GameData.MOEBEL_MODELL[typ]
+	if eintrag.get("strecken", false):
+		blick = laengs_blick(blick, Vector2(grund.size.x, grund.size.z))
 	var modell := _lade_modell(eintrag.pfad)
 	modell.set_meta("moebel", typ)
 	modell.set_meta("blick", blick)
@@ -959,15 +953,32 @@ func _stelle_modell(typ: String, grund: AABB, blick: String, hoehe := 0.0) -> No
 	var skala := hoehe / box.size.y if hoehe > 0.0 else _moebel_skala(box, dreh, grund.size)
 	var basis := dreh.scaled(Vector3.ONE * skala)
 	if eintrag.get("strecken", false):
-		# Reihenmöbel (Theke): nur die Länge (x des Modells) folgt der Reihe, Höhe und Tiefe bleiben
+		# Reihenmöbel: nur die Länge (x des Modells) folgt der Reihe, Höhe und Tiefe bleiben
 		basis = dreh * Basis.from_scale(Vector3(maxf(grund.size.x, grund.size.z) / box.size.x, 1.0, 1.0))
 	var gestellt := Transform3D(basis, Vector3.ZERO) * box
 	var mitte := gestellt.get_center()
 	var fuss := maxf(grund.position.y, BODEN_OBEN)
 	modell.transform = Transform3D(basis, Vector3(grund.get_center().x - mitte.x, fuss - gestellt.position.y, grund.get_center().z - mitte.z))
+	if eintrag.get("wand", false):
+		modell.position += _an_die_wand(grund, modell.transform * box, blick, waende)
 	if grund.position.y <= BODEN_OBEN:
 		_modell_schatten(modell, Transform3D.IDENTITY)
 	return modell
+
+## Verschiebung, mit der der Rücken eines Möbels an die Wand hinter ihm rückt. Die Wand steht mittig in ihrem Feld,
+## ihre Fläche liegt also ein Stück hinter der Feldkante.
+func _an_die_wand(grund: AABB, stand: AABB, blick: String, waende: Array) -> Vector3:
+	var hinten: Vector2i = -BLICK_RICHTUNG[blick]
+	if not hinten in waende:
+		return Vector3.ZERO
+	var luft := (1.0 - WAND_DICKE_3D) * 0.5 - WAND_FUGE
+	var x := 0.0
+	var z := 0.0
+	if hinten.x < 0: x = grund.position.x - luft - stand.position.x
+	if hinten.x > 0: x = grund.end.x + luft - stand.end.x
+	if hinten.y < 0: z = grund.position.z - luft - stand.position.z
+	if hinten.y > 0: z = grund.end.z + luft - stand.end.z
+	return Vector3(x, 0, z)
 
 ## Maßstab, mit dem ein Modell in seine Fläche passt, ohne unnatürlich groß zu werden.
 func _moebel_skala(box: AABB, dreh: Basis, platz: Vector3) -> float:
@@ -993,7 +1004,7 @@ func _modell_schatten(modell: Node3D, halter: Transform3D) -> void:
 
 ## Drehwinkel um die Hochachse, der eine Blickrichtung (sued, nord, ost, west) auf die Modellvorderseite legt.
 static func _blick_winkel(blick: String) -> float:
-	var richtung: Vector2 = {"sued": Vector2(0, 1), "nord": Vector2(0, -1), "ost": Vector2(1, 0), "west": Vector2(-1, 0)}[blick]
+	var richtung := Vector2(BLICK_RICHTUNG[blick])
 	return atan2(richtung.x, richtung.y)
 
 ## Begrenzungskasten eines Modells in seinem eigenen Raum (alle Gitter zusammen, ohne die aufgeschwenkte Tür).
@@ -1143,11 +1154,7 @@ func _fenster_modell(p: Vector3, entlang_x: bool, fsz: Vector3) -> Node3D:
 	var glas := Node3D.new()
 	glas.position = Vector3(0.0, (GameData.FENSTER_BRUSTHOEHE + GameData.FENSTER_STURZHOEHE) * 0.5, 0.0)
 	halter.add_child(glas)
-	var glas_mat := StandardMaterial3D.new()
-	glas_mat.albedo_color = GameData.FENSTER_GLAS_FARBE
-	glas_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glas_mat.roughness = 0.02
-	glas_mat.metallic_specular = 0.8
+	var glas_mat := _glas_material()
 	for scheibe: Node in modell.find_children("*_glass", "MeshInstance3D", true, false):
 		_umhaengen(scheibe, glas, halter)
 		scheibe.material_override = glas_mat

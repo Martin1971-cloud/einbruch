@@ -11,7 +11,7 @@
 - Abstände in 3D: `tests/test_ueberlappung_3d.gd` prüft die 3D-Körper in der Ausführung der drei bestehenden Gebäude. Beute in Vitrinen und Safes, Türblätter, Bilder und Gemälde zählen nicht.
 - Beim Platzieren eines Objekts in 3D die Körpergröße berücksichtigen (Halbe Breite plus Abstand zur Wand), nicht nur das Raster. Der Fluchtwagen steht vom Gebäuderand aus, nicht von einer festen Zahl.
 - Dekoobjekte nutzen dieselben Grundrisskacheln wie die Beute (C, S, K) oder die Dekotypen R, Z, P, damit Kollision und Sichtregel gleich sind.
-- Jedes neu verwendete Möbelmodell bekommt beim Einsetzen seine Grundfläche in `MOEBEL_GROESSE` (`scripts/data.gd`). Maße auf ganze Zentimeter runden, dann auf ganze Meter aufrunden. Ein Tisch hat in der Regel 2 × 2, ein Schrank mindestens 1 × 2, ein Nachttisch kann 1 × 1 sein. Ohne Messung gilt die größere Fläche.
+- Jedes neu verwendete Möbelmodell bekommt seine Grundfläche in `daten/moebel.json` (`groesse`): das, was man im Spiel sieht, auf ganze Felder gerundet. Soll ein Stuhl mittig davor passen, ist die Breite ungerade (1 oder 3). Modelle werden nie über ihre echte Größe vergrößert; Reihenmöbel (`strecken`) füllen ihre Länge.
 - Schatten: eine Regel für alles, was auf dem Boden steht (`_schatten`, `SCHATTEN_VERSATZ` in `scripts/data.gd`): gleiche Richtung, gleiche Länge. Lampen und Mond werfen keine eigenen Schatten. `tests/test_bodenschatten.gd` prüft das.
 
 ## Alarm und Einstieg

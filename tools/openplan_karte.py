@@ -80,12 +80,12 @@ SPRITE_FUER_CODE = {
     "Z": "objekte/einrichtung/modellbilder/zeitung_sued.png",
     "E": "objekte/einrichtung/modellbilder/sessel_sued.png",
     "U": "objekte/einrichtung/modellbilder/stuhl_sued.png",
-    "L": "objekte/einrichtung/modellbilder/tisch_sued.png",
+    "L": "objekte/einrichtung/modellbilder/tisch_lang_sued.png",
     "M": "objekte/einrichtung/modellbilder/rundtisch_sued.png",
     "N": "objekte/einrichtung/modellbilder/pflanze_sued.png",
     "V": "objekte/einrichtung/modellbilder/sessel_klein_sued.png",
     "X": "objekte/einrichtung/modellbilder/stuhl_hoch_sued.png",
-    "Y": "objekte/einrichtung/modellbilder/tisch_gross_sued.png",
+    "Y": "objekte/einrichtung/modellbilder/tisch_breit_sued.png",
     "A": "objekte/einrichtung/modellbilder/schrank_sued.png",
 }
 # OpenPlan3D-Listen, die der Konverter nicht in die Karte übernimmt

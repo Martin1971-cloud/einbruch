@@ -7,7 +7,7 @@
   "codes": {
     "A": {
       "groesse": [
-        3,
+        2,
         1
       ],
       "typ": "schrank"
@@ -15,14 +15,14 @@
     "B": {
       "groesse": [
         1,
-        2
+        1
       ],
       "typ": "wertschrank"
     },
     "E": {
       "groesse": [
-        2,
-        2
+        1,
+        1
       ],
       "typ": "sessel"
     },
@@ -38,12 +38,12 @@
         3,
         1
       ],
-      "typ": "tisch"
+      "typ": "tisch_lang"
     },
     "M": {
       "groesse": [
-        3,
-        3
+        1,
+        1
       ],
       "typ": "rundtisch"
     },
@@ -92,9 +92,9 @@
     "Y": {
       "groesse": [
         2,
-        2
+        1
       ],
-      "typ": "tisch_gross"
+      "typ": "tisch_breit"
     },
     "Z": {
       "groesse": [
@@ -113,7 +113,8 @@
     "kommode": {
       "front": "sued",
       "pfad": "res://assets/objekte/moebel/kommode.glb",
-      "quelle": "polyhaven:vintage_wooden_drawer_01"
+      "quelle": "polyhaven:vintage_wooden_drawer_01",
+      "wand": true
     },
     "pflanze": {
       "front": "sued",
@@ -123,7 +124,9 @@
     "regal": {
       "front": "sued",
       "pfad": "res://assets/objekte/moebel/regal.glb",
-      "quelle": "polyhaven:wooden_bookshelf_worn"
+      "quelle": "polyhaven:wooden_bookshelf_worn",
+      "strecken": true,
+      "wand": true
     },
     "rundtisch": {
       "front": "sued",
@@ -133,12 +136,14 @@
     "schrank": {
       "front": "sued",
       "pfad": "res://assets/objekte/moebel/schrank.glb",
-      "quelle": "polyhaven:vintage_cabinet_01"
+      "quelle": "polyhaven:vintage_cabinet_01",
+      "wand": true
     },
     "schreibtisch": {
       "front": "sued",
       "pfad": "res://assets/objekte/moebel/schreibtisch.glb",
-      "quelle": "polyhaven:metal_office_desk"
+      "quelle": "polyhaven:metal_office_desk",
+      "strecken": true
     },
     "sessel": {
       "front": "sued",
@@ -171,25 +176,35 @@
       "pfad": "res://assets/objekte/moebel/tisch.glb",
       "quelle": "polyhaven:wooden_table_02"
     },
-    "tisch_gross": {
+    "tisch_breit": {
       "front": "sued",
-      "pfad": "res://assets/objekte/moebel/tisch_gross.glb",
-      "quelle": "polyhaven:WoodenTable_01"
+      "pfad": "res://assets/objekte/moebel/tisch_breit.glb",
+      "quelle": "eigen:tools/tisch_bauen.py",
+      "strecken": true
+    },
+    "tisch_lang": {
+      "front": "sued",
+      "pfad": "res://assets/objekte/moebel/tisch_lang.glb",
+      "quelle": "eigen:tools/tisch_bauen.py",
+      "strecken": true
     },
     "tresor": {
       "front": "sued",
       "pfad": "res://assets/objekte/moebel/tresor.glb",
-      "quelle": "eigen:tools/tresor_bauen.py"
+      "quelle": "eigen:tools/tresor_bauen.py",
+      "wand": true
     },
     "wertschrank": {
       "front": "sued",
       "pfad": "res://assets/objekte/moebel/wertschrank.glb",
-      "quelle": "eigen:tools/tresor_bauen.py"
+      "quelle": "eigen:tools/tresor_bauen.py",
+      "wand": true
     },
     "zeitung": {
       "front": "sued",
       "pfad": "res://assets/objekte/moebel/zeitung.glb",
-      "quelle": "eigen:tools/zeitung_bauen.py"
+      "quelle": "eigen:tools/zeitung_bauen.py",
+      "wand": true
     }
   }
 }

@@ -31,8 +31,18 @@ func _init() -> void:
 		var eintrag: Dictionary = GameData.MOEBEL_MODELL[typ]
 		for blick in BLICKE:
 			var dreh := ExecWelt._blick_winkel(blick) - ExecWelt._blick_winkel(eintrag.front)
-			_speichere(await _foto(buehne, eintrag.pfad, SCHRAEG, dreh), "%s/%s_%s.png" % [MOEBEL, typ, blick])
+			_speichere(await _foto(buehne, eintrag.pfad, SCHRAEG, dreh, "", _laenge(typ)), "%s/%s_%s.png" % [MOEBEL, typ, blick])
 	quit()
+
+
+## Felder, auf deren Länge ein Reihenmöbel gestreckt wird (wie im Spiel); 0 für alle anderen und die Theke ohne feste Länge.
+func _laenge(typ: String) -> float:
+	if not GameData.MOEBEL_MODELL[typ].get("strecken", false):
+		return 0.0
+	for code in GameData.MOEBEL_GROESSE:
+		if GameData.MOEBEL_TYP_FUER_CODE[code] == typ:
+			return float(GameData.MOEBEL_GROESSE[code].x)
+	return 0.0
 
 
 func _speichere(bild: Image, ziel: String) -> void:
@@ -73,15 +83,17 @@ func _buehne() -> SubViewport:
 
 
 ## Ein Bild des Modells, auf das Motiv beschnitten. "ohne" nennt einen Teil, der fehlen soll.
-func _foto(buehne: SubViewport, pfad: String, neigung: float, dreh := 0.0, ohne := "") -> Image:
+func _foto(buehne: SubViewport, pfad: String, neigung: float, dreh := 0.0, ohne := "", laenge := 0.0) -> Image:
 	var halter := Node3D.new()
 	var modell := (load(pfad) as PackedScene).instantiate() as Node3D
 	halter.add_child(modell)
 	var offene_tuer := modell.find_child("Tuer_offen", true, false)
 	if offene_tuer:  # Bilder zeigen den Tresor geschlossen
 		offene_tuer.free()
-	halter.rotation.y = dreh
 	buehne.add_child(halter)
+	if laenge > 0.0:
+		modell.scale.x = laenge / _box(modell).size.x
+	halter.rotation.y = dreh
 	var spiel := ExecWelt.new()  # dasselbe Glas wie im Spiel
 	spiel._verglasen(modell)
 	spiel.free()

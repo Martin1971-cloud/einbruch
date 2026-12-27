@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ckyjyfoqn6p5u"
-path="res://.godot/imported/tisch_gross_WoodenTable_01_diff_1k.jpg-e3641165265c9e5b37db6cb7ad59a290.ctex"
+uid="uid://4aqkwj60i7o2"
+path="res://.godot/imported/tisch_breit_vitrine_holz.jpg-5125cc790aea5770beccdaf9fca3d77f.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "5b789d7226725c0d430138beaaa33a77"
+"md5": "12123f9d5956fd2df49eb67281fdda61"
 }
 
 [deps]
 
-source_file="res://assets/objekte/moebel/tisch_gross_WoodenTable_01_diff_1k.jpg"
-dest_files=["res://.godot/imported/tisch_gross_WoodenTable_01_diff_1k.jpg-e3641165265c9e5b37db6cb7ad59a290.ctex"]
+source_file="res://assets/objekte/moebel/tisch_breit_vitrine_holz.jpg"
+dest_files=["res://.godot/imported/tisch_breit_vitrine_holz.jpg-5125cc790aea5770beccdaf9fca3d77f.ctex"]
 
 [params]
 

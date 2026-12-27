@@ -64,6 +64,33 @@ func _run() -> void:
 			_check(gefunden, "%s: Bild unter %s, aber die Beute fehlt" % [id, beute])
 			_check(GameData.MOEBEL_BILD.has(t.bild_unter[beute]), "%s: Möbeltyp unter %s fehlt" % [id, beute])
 			_geprueft += 1
+	_pruefe_wandabstand()
 	print("Geprüft: %d Möbel" % _geprueft)
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
+
+
+## Die Regale und Kommoden des Kuriositätenladens haben im gebauten Raum ihren Rücken an der Wandfläche.
+func _pruefe_wandabstand() -> void:
+	var auto: Dictionary = GameData.CARS["limo"].duplicate(true)
+	auto["eta"] = float(auto.eta_base)
+	var welt = load("res://scripts/screens/execution_welt.gd").new()
+	welt.cfg = {"target": GameData.TARGETS["kuriositaet"], "team": [], "car": auto}
+	welt.sim = Sim.create(welt.cfg.target, [], {}, auto)
+	root.add_child(welt)
+	welt._build_world()
+	var an_der_wand := 0
+	for m in welt.find_children("*", "Node3D", true, false):
+		# Regale und Kommoden stehen hier alle an einer Wand, die Zeitungsständer im Obergeschoss frei
+		if not m.has_meta("moebel") or not m.get_meta("moebel") in ["regal", "kommode"]:
+			continue
+		var box: AABB = m.transform * welt._modell_box(m)
+		var hinten: Vector2i = -ExecGrund.BLICK_RICHTUNG[m.get_meta("blick")]
+		if hinten != Vector2i(0, -1):
+			continue
+		# Die Nordwand steht mittig in ihrem Feld: ihre Fläche liegt bei Feld + 0,75
+		var rest := fposmod(box.position.z, 1.0)
+		an_der_wand += 1
+		_check(absf(rest - (0.75 + ExecGrund.WAND_FUGE)) < 0.03, "%s steht an der Nordwand (Rücken bei %.2f)" % [m.get_meta("moebel"), box.position.z])
+	_check(an_der_wand >= 3, "Wandmöbel an der Nordwand gefunden (%d)" % an_der_wand)
+	welt.free()

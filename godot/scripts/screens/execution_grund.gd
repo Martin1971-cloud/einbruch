@@ -129,6 +129,8 @@ const DOOR_H := 2.08  # Türhöhe: Standardmaß einer Innentür (2,08 m)
 const LEVEL_H := 3.2  # Höhe einer Etage (Wand plus Decke)
 const ETAGEN_ABSTAND := 2.0  # Abstand in Feldern zwischen den Etagen in der Ansicht "Alle"
 
+const WAND_FUGE := 0.02   # Abstand eines Wandmöbels zur Wandfläche, damit sich die Flächen nicht berühren
+const BLICK_RICHTUNG := {"sued": Vector2i(0, 1), "nord": Vector2i(0, -1), "ost": Vector2i(1, 0), "west": Vector2i(-1, 0)}
 const WALL_T := 0.25  # sichtbare Wandstärke in 3D (die Kollision bleibt beim Originalmaß)
 
 const CREW_COL := {"mira": Color(0.4, 0.8, 1.0), "ilja": Color(0.6, 1.0, 0.5), "teo": Color(1.0, 0.7, 0.3), "rosa": Color(1.0, 0.5, 0.8)}

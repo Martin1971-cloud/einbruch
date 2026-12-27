@@ -54,6 +54,21 @@ func _process(_delta: float) -> bool:
 	_check(absf(lo.z + 0.5) < 0.001 and absf(hi.z - 0.5) < 0.001, "senkrecht: Fenster füllt das Feld entlang der Wand")
 	glas.get_parent().free()
 
+	# Die ganze Fensterstelle: außer Wand, Rahmen und Scheiben steht nichts Leuchtendes oder Undurchsichtiges davor
+	var vorher: Array = welt.get_children()
+	welt.cfg = {"target": GameData.TARGETS["kuriositaet"]}
+	welt.sim = Sim.create(GameData.TARGETS["kuriositaet"], [], {}, GameData.CARS["limo"].duplicate(true).merged({"eta": 60.0}))
+	welt._aussen_spec = Sim.fine_spec(welt.cfg.target)
+	welt._aussen_g = welt._aussen_gitter(welt._aussen_spec)
+	welt._baue_fenster([0, 0, 1, 1], Rect2(0, 0, 1, 1))
+	var platten := 0
+	for n: Node in welt.get_children():
+		if n in vorher or not n is MeshInstance3D or not (n as MeshInstance3D).material_override is StandardMaterial3D:
+			continue
+		var mat := (n as MeshInstance3D).material_override as StandardMaterial3D
+		platten += 1 if mat.emission_enabled else 0
+	_check(platten == 0, "keine leuchtende Platte vor dem Fenster (%d)" % platten)
+
 	get_root().remove_child(welt)
 	welt.free()
 	print("Ergebnis: %d Fehler" % _fails)

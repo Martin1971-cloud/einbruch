@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bp3h2cb0bc5d0"
-path="res://.godot/imported/tisch_gross_WoodenTable_01_arm_1k.jpg-d9245ace86a5f03fdd4cd9d045ac5738.ctex"
+uid="uid://7bt3f3su2noj"
+path="res://.godot/imported/tisch_breit_west.png-5e353ede64eb53dc524653efc63695f3.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "7f66eb7ce9e22b62377fa76dfa02a548"
 }
 
 [deps]
 
-source_file="res://assets/objekte/moebel/tisch_gross_WoodenTable_01_arm_1k.jpg"
-dest_files=["res://.godot/imported/tisch_gross_WoodenTable_01_arm_1k.jpg-d9245ace86a5f03fdd4cd9d045ac5738.ctex"]
+source_file="res://assets/objekte/einrichtung/modellbilder/tisch_breit_west.png"
+dest_files=["res://.godot/imported/tisch_breit_west.png-5e353ede64eb53dc524653efc63695f3.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

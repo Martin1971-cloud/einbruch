@@ -293,9 +293,8 @@ const HAUSTUER_STEIN_FARBE := Color(0.52, 0.47, 0.40)
 const HAUSTUER_BAENDER := [0.2, 0.5, 0.8]
 ## Breite der Steinpfosten neben der Öffnung, in m
 const HAUSTUER_PFOSTEN_BREITE := 0.24
-## Fenster: Holzrahmen und Flügel, Glas leicht blau und durchsichtig
+## Fenster: Holzrahmen und Flügel
 const FENSTER_RAHMEN_FARBE := Color(0.6, 0.42, 0.26)
-const FENSTER_GLAS_FARBE := Color(0.25, 0.33, 0.38, 0.12)
 ## 3D-Bild der Vitrine (freigestellt, aufrecht stehend im Feingrundriss).
 ## 3D-Bilder der Vitrine: Körper ohne Deckel (aufrecht) und Deckel (flach, schwenkt an der Rückkante).
 ## Vitrine nach Blickrichtung (Blender-Rendering, Variante A). Gleiche Box je Richtung, damit der Maßstab überall passt.
@@ -372,18 +371,18 @@ static var MOEBEL_TYP_FUER_CODE: Dictionary = _typen_fuer_code(MOEBEL_DATEN.code
 ## Dekoration (Art "unter" in ITEMS) steht nur auf diesen Kacheln: dem passenden Möbel oder dem Behälter.
 static var DEKO_AUF_KACHEL: Dictionary = REGELN_DATEN.deko_auf_kachel
 ## Grundriss-Codes der Möbel, die der Planer neu einsetzen kann (Sessel, Stuhl, Tisch, Rundtisch, Pflanze).
-## V, X, Y, A sind kleiner Sessel, hoher Stuhl, großer Tisch und Schrank.
+## V, X, Y, A sind kleiner Sessel, hoher Stuhl, breiter Tisch und Schrank.
 ## Sie blockieren Laufwege und Sicht. Entspricht den neuen Zeichen in tools/openplan_karte.py (MOEBEL_AUS).
 ## 3D-Modelle aller Möbel und Bedienstellen, je mit Quelle (Poly Haven, CC0, oder eigenes Blender-Skript).
 ## "front": Blickrichtung des Modells ohne Drehung. Ein Modell wird nie größer als MAX_SKALA und MAX_HOEHE (Meter).
-const MOEBEL_MAX_SKALA := 1.25
+const MOEBEL_MAX_SKALA := 1.0
 const MOEBEL_MAX_HOEHE := 2.2
 static var MOEBEL_MODELL: Dictionary = MOEBEL_DATEN.modelle
 static var MOEBEL_NEU_CODES: Array = REGELN_DATEN.moebel_neu_codes
 ## Was in der Leiste des Gebäude-Editors unter welcher Kategorie und Gruppe steht.
 static var KATALOG: Dictionary = _lade_daten("katalog")
-## Grundfläche je Möbelcode in Feldern (Breite × Tiefe, unverdreht). Maße auf ganze Zentimeter runden, dann auf ganze Meter aufrunden.
-## Tische 3 × 3 (M, rund) und 3 × 1 (L, P), damit ein Stuhl mittig davor passt. Y ist ohne Messung 2 × 2 (auf der sicheren Seite). A ist vintage_cabinet_01 (2,02 × 0,67 m), lang und schmal: 3 × 1.
+## Grundfläche je Möbelcode in Feldern (Breite × Tiefe, unverdreht). Sie entspricht dem, was man im Spiel sieht.
+## Soll ein Stuhl mittig davor passen, ist die Breite ungerade (1 oder 3 Felder).
 static var MOEBEL_GROESSE: Dictionary = _groessen(MOEBEL_DATEN.codes)
 ## Draufsicht-Grafik je Tür: Dateistamm in assets/objekte/zustand/2d (stamm_zu.png, stamm_offen.png). Ohne Eintrag gilt "tuer".
 ## Wandbild der Einrichtung (Deko "bild"): flache Bildfläche auf der Wand.
@@ -403,7 +402,7 @@ const FLACHE_BEUTE_FARBE := Color(0.9, 0.84, 0.66)
 # Größte Kante eines Beute-Modells, das auf einer Platte steht (m)
 const BEUTE_MODELL_GROESSE := 0.3
 # Möbeltypen mit Platte: darauf kann Beute flach liegen (bild_unter)
-const PLATTEN_TYPEN := ["tisch", "tisch_gross", "rundtisch", "schreibtisch", "kommode"]
+const PLATTEN_TYPEN := ["tisch", "tisch_lang", "tisch_breit", "rundtisch", "schreibtisch", "kommode"]
 
 ## Standardkacheln, wenn ein Gebäude für eine Art keine Angabe macht. Die IDs müssen in OBERFLAECHEN stehen.
 const OBERFLAECHE_STANDARD := {"boden": "parkett", "wand": "mauer", "aussen": "aussen_quader"}

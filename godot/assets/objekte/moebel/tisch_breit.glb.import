@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cpb3xsbh742qg"
-path="res://.godot/imported/tisch_gross.glb-f84930dac70af5b7fee23fc26bf27aea.scn"
+uid="uid://budwuvchjpnxu"
+path="res://.godot/imported/tisch_breit.glb-b0ecf126c9e8e2c508068a9d9c5a0997.scn"
 
 [deps]
 
-source_file="res://assets/objekte/moebel/tisch_gross.glb"
-dest_files=["res://.godot/imported/tisch_gross.glb-f84930dac70af5b7fee23fc26bf27aea.scn"]
+source_file="res://assets/objekte/moebel/tisch_breit.glb"
+dest_files=["res://.godot/imported/tisch_breit.glb-b0ecf126c9e8e2c508068a9d9c5a0997.scn"]
 
 [params]
 
