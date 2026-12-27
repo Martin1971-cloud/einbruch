@@ -1033,6 +1033,58 @@
     "oooooooooooooooo",
     "oooooooooooooooo"
   ],
+  "moebel": [
+    {
+      "blick": "ost",
+      "breite": 1,
+      "code": "E",
+      "pos": [
+        9,
+        7
+      ],
+      "tiefe": 1
+    },
+    {
+      "blick": "west",
+      "breite": 1,
+      "code": "E",
+      "pos": [
+        11,
+        7
+      ],
+      "tiefe": 1
+    },
+    {
+      "blick": "nord",
+      "breite": 1,
+      "code": "E",
+      "pos": [
+        10,
+        8
+      ],
+      "tiefe": 1
+    },
+    {
+      "blick": "nord",
+      "breite": 1,
+      "code": "E",
+      "pos": [
+        7,
+        19
+      ],
+      "tiefe": 1
+    },
+    {
+      "blick": "nord",
+      "breite": 1,
+      "code": "E",
+      "pos": [
+        8,
+        19
+      ],
+      "tiefe": 1
+    }
+  ],
   "oberflaeche": {
     "aussen": "aussen_quader",
     "boden": "laminate_floor_02",

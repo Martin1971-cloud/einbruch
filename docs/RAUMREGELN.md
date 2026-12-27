@@ -97,7 +97,7 @@ Diese Regeln folgen dem, wie ein Architekt ein Gebäude plant. Sie gelten für E
 - **Theke und Kasse:** Die Kasse liegt auf der Theke oder dem Tisch und ist zum Verkäufer ausgerichtet. Sie ist vom Eingang aus zu sehen (Sichtachse).
 - **Vitrinen:** an gut einsehbaren Stellen, nie in einem Laufweg oder vor einer Tür.
 - **Regale:** an einer Wand, mit Abstand zueinander, so dass Waren erreichbar sind.
-- **Sitzmöbel:** in einer natürlichen Gruppe mit Bewegungsfläche. Ein Stuhl blickt zum Tisch.
+- **Sitzmöbel:** in einer natürlichen Gruppe mit Bewegungsfläche. Stuhl und Sessel blicken zu einem Objekt (Tisch, Schreibtisch, Theke) oder in den Raum, nie auf eine nahe Wand.
 - **Dekoration:** Bilder an Wandfeldern, Pflanzen in freien Ecken, Teppiche in Aufenthaltsbereichen, Lampen an sinnvollen Stellen. Teppiche und Lampen brauchen Grafiken, die noch fehlen.
 - **Blickachsen:** Vom Eingang oder der Innentür aus fällt der Blick auf einen Blickpunkt (Kasse, Vitrine, Bild), nicht auf eine leere Wand.
 
@@ -147,7 +147,7 @@ Die folgenden Regeln prüfen Tests. Die vorhandenen Tests werden auf diese Regel
 | Gehweg mindestens 1 Feld | `test_laufwege.gd` (indirekt über die Körpergröße), eigene Prüfung offen |
 | Stellfläche und Höhenstufe je Objekt | neu |
 | Sicht: keine Figur hinter hoher Wand | neu (nach Höhenstufen) |
-| Stühle blicken zum Tisch | `test_stuhl_blick.gd` |
+| Stühle und Sessel blicken zu einem Objekt oder in den Raum | `test_stuhl_blick.gd` |
 | Alle Regeln aus 7a (Befunde) | `tests/test_regeln.gd` (je Regel ein Beispiel, dazu alle Gebäude) |
 | Funktion passt zum Raum, Stil, Harmonie | nicht prüfbar, nur Sichtprüfung (6d) |
 

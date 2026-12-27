@@ -424,6 +424,39 @@
       "minItems": 1,
       "type": "array"
     },
+    "moebel": {
+      "description": "Möbelstücke, die der Editor gesetzt hat: Kachel, linkes oberes Feld, Grundfläche und Blickrichtung. Ohne blick folgt das Möbel den Wänden.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "blick": {
+            "enum": ["sued", "west", "nord", "ost"]
+          },
+          "breite": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "pos": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "tiefe": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": ["code", "pos", "breite", "tiefe"],
+        "type": "object"
+      },
+      "type": "array"
+    },
     "oberflaeche": {
       "additionalProperties": false,
       "description": "Oberflächen des Gebäudes: Boden, Wand, Außenwand und Vorplatz. Die IDs stehen in daten/oberflaechen.json.",

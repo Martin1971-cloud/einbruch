@@ -84,6 +84,7 @@ Grundriss und Einrichtung eines Gebäudes. Die Datei enthält nur Angaben zum Or
 | `lichter` | Liste von Einträgen, siehe Abschnitt „Licht“ | nein | Warme Lichtinseln im Erdgeschoss. |
 | `loot` | Liste von Einträgen, siehe Abschnitt „Beute“ | ja | Beute und Behälter im Gebäude. Leer-Einträge sind Deko ohne Wert. |
 | `map` | Liste von Texten | ja | Grundriss zeilenweise. Ein Zeichen je Feld. Die Zeichen stehen in LEGENDE_ZEICHEN (gebaeude_editor.gd) und CODES (gebaeude_moebel.gd). |
+| `moebel` | Liste | nein | Möbelstücke, die der Editor gesetzt hat: Kachel, linkes oberes Feld, Grundfläche und Blickrichtung. Ohne blick folgt das Möbel den Wänden. |
 | `oberflaeche` | Objekt | ja | Oberflächen des Gebäudes: Boden, Wand, Außenwand und Vorplatz. Die IDs stehen in daten/oberflaechen.json. |
 | `points` | Schlüssel → Liste aus 2 Zahlen | ja | Benannte Punkte des Gebäudes, je [x, y]. Der Eingang, der Fluchtwagen und die Punkte der Spielregeln müssen vorhanden sein. |
 | `rooms` | Liste von Einträgen, siehe Abschnitt „Raum“ | ja | Namen der Räume. |
