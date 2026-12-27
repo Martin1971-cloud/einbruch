@@ -36,6 +36,9 @@ var _legende: HFlowContainer
 var _befunde: EditorBefunde
 var _palette: EditorPalette
 var _pinsel := {}  # gewählte Kachel der Leiste, leer beim Arbeiten mit den Werkzeugen
+var _modus: EditorModus
+var _zuletzt := Callable()  # holt das zuletzt benutzte Werkzeug oder die Kachel zurück (Leertaste)
+var _vor_strich := {}  # Stand beim Beginn eines Strichs
 var _eigenschaften: EditorEigenschaften
 var _befunde_veraltet := false  # nach einer Änderung einmal neu prüfen, nicht je gemaltem Feld
 var _neu_id: LineEdit
@@ -179,21 +182,20 @@ func _baue_mitte(spalte: VBoxContainer) -> void:
 	var rollen := ScrollContainer.new()
 	rollen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rollen.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mitte.add_child(rollen)
 	var zentrum := CenterContainer.new()
 	zentrum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	zentrum.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rollen.add_child(zentrum)
+	_modus = EditorModus.new(rollen)
+	mitte.add_child(_modus)
 	_ansicht = GrundrissAnsicht.new()
 	_ansicht.feld_geklickt.connect(_klick)
 	_ansicht.feld_rechtsgeklickt.connect(_rechtsklick)
 	_ansicht.feld_verschoben.connect(_verschieben_gewaehlt)
 	_ansicht.feld_ueberfahren.connect(_zeige_vorschau)
-	_ansicht.strich_begonnen.connect(func() -> void: _strich += 1)
+	_ansicht.strich_begonnen.connect(_strich_beginnt)
 	_ansicht.feld_gemalt.connect(_male)
-	_ansicht.strich_beendet.connect(func() -> void:
-		_waehle(_markiert)
-		_zeige_stand())
+	_ansicht.strich_beendet.connect(_strich_endet)
 	_ansicht.beschreibe = _beschreibe_feld
 	_ansicht.focus_mode = Control.FOCUS_CLICK  # ein Klick beendet die Eingabe im Wertfeld, bevor das Feld wechselt
 	zentrum.add_child(_ansicht)
@@ -436,6 +438,7 @@ func _pinsel_gewaehlt(eintrag: Dictionary) -> void:
 		_werkzeuge.waehle("auswahl")
 		return
 	_pinsel = eintrag
+	_zuletzt = func() -> void: _palette.kachel(eintrag.kind, eintrag.param, eintrag.material, eintrag.quer).button_pressed = true
 	_werkzeuge.pause()
 	_ansicht.malen = eintrag.kind == "zeichen" and eintrag.param in ["W", "."]  # Wände und Boden zieht man
 	_meldung.text = ""
@@ -449,20 +452,54 @@ func _werkzeug_gewechselt(id: String) -> void:
 	_palette.abwaehlen()
 	_eigenschaften.zeige_neu("")
 	_ansicht.malen = id != "auswahl"
+	if id != AUSWAHL:
+		_zuletzt = _werkzeuge.waehle.bind(id)
 	_meldung.text = ""
 	_zeige_vorschau(_ansicht.schwebt_ueber())
 
 
 func _klick(feld: Vector2i) -> void:
 	if not _pinsel.is_empty():
+		var vorher := _daten.duplicate(true)
 		_setze_pinsel(feld)
+		if _daten != vorher:
+			_beende_nach_setzen()
 	_waehle(feld)
 
 
-## Rechtsklick beendet das Setzen; ohne gewählte Kachel markiert er das Feld.
+## Ob nach einmaligem Setzen Schluss ist. Wände, Boden und Löschen zeichnet man, sie bleiben aktiv.
+func _setzt_einmal() -> bool:
+	if _pinsel.is_empty():
+		return _werkzeuge.aktiv == "tuer"
+	return not (_pinsel.kind == "zeichen" and _pinsel.param in ["W", "."])
+
+
+## Nach einem Möbel, Gegenstand, Fenster oder einer Tür geht es zurück zur Auswahl; mit Umschalttaste nicht.
+## Die Meldung zum Gesetzten bleibt stehen.
+func _beende_nach_setzen() -> void:
+	if not _setzt_einmal() or _ansicht.mit_umschalt:
+		return
+	var meldung := _meldung.text
+	_werkzeuge.waehle(AUSWAHL)
+	_meldung.text = meldung
+
+
+func _strich_beginnt() -> void:
+	_strich += 1
+	_vor_strich = _daten.duplicate(true)
+
+
+func _strich_endet() -> void:
+	if _daten != _vor_strich:
+		_beende_nach_setzen()
+	_waehle(_markiert)
+	_zeige_stand()
+
+
+## Rechtsklick beendet jedes Werkzeug; in der Auswahl markiert er das Feld.
 func _rechtsklick(feld: Vector2i) -> void:
-	if not _pinsel.is_empty():
-		_werkzeuge.waehle("auswahl")
+	if not _pinsel.is_empty() or _werkzeuge.aktiv != AUSWAHL:
+		_werkzeuge.waehle(AUSWAHL)
 	elif feld != OHNE_FELD:
 		_waehle(feld)
 
@@ -488,9 +525,12 @@ func _setze_pinsel(feld: Vector2i, schluessel := "") -> void:
 func _zeige_vorschau(feld: Vector2i, gezogen_von := OHNE_FELD) -> void:
 	_ansicht.vorschau = {}
 	_ansicht.queue_redraw()
+	_ansicht.greifbar = _greifbare_felder()
+	_zeige_modus()
 	var zeichen := "" if feld == OHNE_FELD else _zeichen_bei(feld)
 	if zeichen == "":
-		_status.text = Texte.t("editor.status_ohne_feld") if _pinsel.is_empty() else _mit_ende(Texte.t("editor.status_kachel") % _pinsel.name)
+		var name := _aktiver_name()
+		_status.text = Texte.t("editor.status_ohne_feld") if name == "" else _mit_ende(Texte.t("editor.status_kachel") % name)
 		return
 	var beute := not GebaeudeBeute.eintrag_bei(_daten, feld).is_empty()
 	if not _pinsel.is_empty():
@@ -505,8 +545,31 @@ func _zeige_vorschau(feld: Vector2i, gezogen_von := OHNE_FELD) -> void:
 		_ansicht.vorschau = EditorVorschau.ziehen(ziehen, felder, gezogen_von, EditorBilder.zugeschnitten(_objekt_bild(gezogen_von)), _pruefe_vorschau)
 		_status.text = _ansicht.vorschau.text
 	else:
-		var ziehbar := GebaeudeVerschieben.ist_verschiebbar(_daten, feld)
-		_status.text = Texte.t("editor.status_auswahl_ziehen" if ziehbar else "editor.status_auswahl")
+		var schluessel := "editor.status_auswahl"
+		if GebaeudeVerschieben.ist_verschiebbar(_daten, feld):
+			schluessel = "editor.status_auswahl_ziehen" if feld in _ansicht.greifbar else "editor.status_auswahl_erst"
+		_status.text = Texte.t(schluessel)
+
+
+## Ziehen verschiebt nur, was vorher angeklickt wurde; überall sonst bewegt es die Ansicht.
+func _greifbare_felder() -> Array:
+	if not _pinsel.is_empty() or _werkzeuge.aktiv != AUSWAHL or _markiert == OHNE_FELD:
+		return []
+	if not GebaeudeVerschieben.ist_verschiebbar(_daten, _markiert):
+		return []
+	var felder := GebaeudeVerschieben.stueck(_daten, _markiert)
+	return felder if _markiert in felder else felder + [_markiert]
+
+
+## Das Werkzeug oder die Kachel, mit der ein Klick etwas verändert; "" in der Auswahl.
+func _aktiver_name() -> String:
+	if not _pinsel.is_empty():
+		return _pinsel.name
+	return "" if _werkzeuge.aktiv == AUSWAHL else Texte.t("editor.werkzeug_%s" % _werkzeuge.aktiv)
+
+
+func _zeige_modus() -> void:
+	_modus.zeige(_aktiver_name(), _setzt_einmal())
 
 
 func _mit_ende(satz: String) -> String:
@@ -718,9 +781,6 @@ func _pruefe_aktion(feld: Vector2i, a: Dictionary) -> Dictionary:
 ## Ziehen mit der Maus: das Möbel oder der Gegenstand auf dem Startfeld kommt auf das Zielfeld. Die Regeln prüft
 ## dieselbe Aktion wie beim Neusetzen. Ist auf dem Startfeld nichts, zählt es als Klick auf das Startfeld.
 func _verschieben_gewaehlt(von: Vector2i, nach: Vector2i) -> void:
-	if not _pinsel.is_empty():
-		_klick(nach)
-		return
 	if not GebaeudeVerschieben.ist_verschiebbar(_daten, von):
 		_waehle(von)
 		return
@@ -1013,11 +1073,27 @@ func _wirke(werkzeug: String, feld: Vector2i, schluessel := "") -> void:
 		_fuehre_aus(feld, befehl, schluessel)
 
 
+## Leertaste wechselt zwischen Auswahl und dem zuletzt benutzten Werkzeug.
+func _leertaste() -> void:
+	get_viewport().gui_release_focus()  # sonst drückt die Taste den zuletzt angeklickten Knopf
+	if not _pinsel.is_empty() or _werkzeuge.aktiv != AUSWAHL:
+		_werkzeuge.waehle(AUSWAHL)
+	elif _zuletzt.is_valid():
+		_zuletzt.call()
+	get_viewport().set_input_as_handled()
+
+
 ## Escape hebt Werkzeug und Auswahl auf, Entf entfernt. Strg+S speichert, Strg+Z nimmt zurück, Strg+Y oder Strg+Umschalt+Z wiederholt.
 ## Esc führt immer zu „Auswahl“, auch wenn gerade ein Wertfeld die Eingabe hat.
 func _input(event: InputEvent) -> void:
 	var taste := event as InputEventKey
-	if taste == null or not taste.pressed or taste.keycode != KEY_ESCAPE:
+	if taste == null or not taste.pressed:
+		return
+	var tippt := get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
+	if taste.keycode == KEY_SPACE and not taste.echo and not taste.ctrl_pressed and not tippt:
+		_leertaste()
+		return
+	if taste.keycode != KEY_ESCAPE:
 		return
 	get_viewport().gui_release_focus()
 	_werkzeuge.waehle("auswahl")

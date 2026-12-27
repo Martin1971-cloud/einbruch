@@ -16,6 +16,7 @@ signal feld_gemalt(feld: Vector2i)
 signal strich_beendet
 
 const FELD := 32.0
+const SCHIEBE_AB := 8.0  # ab so vielen Bildpunkten wird aus dem Klick ein Bewegen der Ansicht
 const OHNE_FELD := Vector2i(-1, -1)
 const ZOOM_MIN := 0.5
 const ZOOM_MAX := 4.0
@@ -45,6 +46,10 @@ var zoom := 1.0
 ## Ob beim Ziehen und Loslassen die Umschalttaste gedrückt ist: dann wird nur die Beute gezogen, nicht das Möbel darunter.
 var mit_umschalt := false
 var _strich := OHNE_FELD  # zuletzt gemaltes Feld, solange ein Strich läuft
+## Felder, deren Inhalt sich ziehen lässt: das vorher angeklickte Stück. Ziehen anderswo bewegt die Ansicht.
+var greifbar: Array = []
+var _druck_punkt := Vector2.ZERO
+var _schiebt := false
 ## Feld, auf dem die linke Taste gedrückt wurde. Leer, solange nichts gedrückt ist.
 var _druck := OHNE_FELD
 var _schwebe := OHNE_FELD  # Feld unter dem Mauszeiger
@@ -79,6 +84,10 @@ func _gui_input(event: InputEvent) -> void:
 			_verschiebe(m.relative)
 		elif _strich != OHNE_FELD:
 			_male_bis(_feld_bei(m.position))
+		elif _druck != OHNE_FELD and not _druck in greifbar:
+			_schiebt = _schiebt or m.position.distance_to(_druck_punkt) >= SCHIEBE_AB
+			if _schiebt:
+				_verschiebe(m.relative)
 		_ueberfahre(_feld_bei(m.position))
 
 
@@ -90,7 +99,7 @@ func _notification(was: int) -> void:
 func _ueberfahre(feld: Vector2i) -> void:
 	if feld != _schwebe:
 		_schwebe = feld
-		feld_ueberfahren.emit(feld, _druck)
+		feld_ueberfahren.emit(feld, _druck if _druck in greifbar else OHNE_FELD)
 
 
 ## Das Feld unter dem Mauszeiger.
@@ -112,6 +121,11 @@ func _taste(m: InputEventMouseButton) -> void:
 				_strich_taste(m)
 			elif m.pressed:
 				_druck = _feld_bei(m.position)
+				_druck_punkt = m.position
+				_schiebt = false
+			elif _schiebt:
+				_druck = OHNE_FELD
+				_schiebt = false
 			else:
 				mit_umschalt = m.shift_pressed
 				_loslassen(_feld_bei(m.position))
@@ -119,6 +133,7 @@ func _taste(m: InputEventMouseButton) -> void:
 
 func _strich_taste(m: InputEventMouseButton) -> void:
 	var feld := _feld_bei(m.position)
+	mit_umschalt = m.shift_pressed
 	if m.pressed and feld != OHNE_FELD:
 		strich_begonnen.emit()
 		_strich = feld
@@ -195,7 +210,7 @@ func _loslassen(nach: Vector2i) -> void:
 		return
 	if nach == von:
 		feld_geklickt.emit(nach)
-	else:
+	elif von in greifbar:
 		feld_verschoben.emit(von, nach)
 
 

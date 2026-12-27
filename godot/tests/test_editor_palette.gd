@@ -23,8 +23,11 @@ func _init() -> void:
 	var pflanze := leiste.kachel("moebel", "N")
 	pflanze.button_pressed = true
 	_pruefe("Mit gewählter Kachel ist kein Werkzeug aktiv", editor._werkzeuge.aktiv == "" and editor._werkzeuge.knoepfe.values().all(func(b): return not b.button_pressed))
+	editor._ansicht.mit_umschalt = true
 	editor._klick(boden)
 	_pruefe("Der Klick setzt die Kachel", editor._zeichen_bei(boden) == "N")
+	_pruefe("Mit Umschalttaste bleibt die Kachel gewählt", not editor._pinsel.is_empty())
+	editor._ansicht.mit_umschalt = false
 	editor._klick(boden)
 	_pruefe("Auf einem belegten Feld steht der Grund in der Meldung", editor._meldung.text == Texte.t("moebel.nicht_frei"))
 	editor._rechtsklick(boden)
