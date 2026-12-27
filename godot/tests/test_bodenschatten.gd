@@ -36,7 +36,7 @@ func _pruefe(tid: String) -> void:
 	var figuren: Array = welt._crew_nodes.values() + welt._guard_nodes.values()
 	_check(figuren.all(func(f): return f.get_children().any(func(k): return k.has_meta("stand"))), "%s: jede Figur hat ihren Schatten" % tid)
 	var vitrinen: int = alle.filter(func(n): return n.name.begins_with("Glasdeckel")).size()
-	var tresore: int = welt._safe_korpus.size()
+	var tresore: int = welt._teil_zu.size()
 	_check(schatten.size() >= figuren.size() + vitrinen + tresore, "%s: Schatten für %d Figuren, %d Vitrinen, %d Tresore" % [tid, figuren.size(), vitrinen, tresore])
 	welt.free()
 

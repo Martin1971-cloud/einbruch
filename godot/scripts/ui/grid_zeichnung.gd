@@ -251,7 +251,7 @@ func _draw_fine(spec: Dictionary) -> void:
 	for b in balken:
 		draw_rect(b, WALL_TOP)
 
-# Ein Feld des Grundrisses nach seinem Code: Boden, Öffnungen, Vitrinen und Safes, sonst Einrichtung.
+# Ein Feld des Grundrisses nach seinem Code: Boden, Öffnungen, Vitrinen, Tresore und Kassen, sonst Einrichtung.
 func _zeichne_feld(r: Array, rect: Rect2, lines) -> void:
 	match String(r[4]):
 		".":
@@ -269,11 +269,10 @@ func _zeichne_feld(r: Array, rect: Rect2, lines) -> void:
 			# Vitrine: Deckel zu oder offen. Sie ist nur gut einen halben Meter tief, darum liegt Boden darunter
 			_tile(rect, GameData.oberflaeche(target, "boden"), 0, 0)
 			_tex_in(rect, _zustand("vitrine_offen" if _obj_offen(_anker(r)) else "vitrine_zu"))
-		"S":
-			# Safe: Tür zu oder offen
-			_tex_in(rect, _zustand("safe_offen" if _obj_offen(_anker(r)) else "safe_zu"))
-		"K":
-			_zeichne_kasse(rect)
+		"S", "K":
+			# Tresor und Kasse: Bild aus dem 3D-Modell, zu oder offen
+			var typ: String = GameData.MOEBEL_TYP_FUER_CODE[String(r[4])]
+			_tex_in(rect, _zustand(typ + ("_offen" if _obj_offen(_anker(r)) else "_zu")))
 		_:
 			_zeichne_einrichtung(String(r[4]), rect)
 
@@ -295,12 +294,6 @@ func _zeichne_treppe(rect: Rect2) -> void:
 		var sy := rect.position.y + rect.size.y * float(k) / 5.0
 		draw_line(Vector2(rect.position.x + 2.0, sy), Vector2(rect.end.x - 2.0, sy), Color(0.95, 0.85, 0.6), maxf(1.0, _cell * 0.05))
 	draw_rect(rect, GOLD, false, 1.0)
-
-# Kassengerät, 0,45 m, auf dem Tresen
-func _zeichne_kasse(rect: Rect2) -> void:
-	var kc := rect.get_center()
-	var ks := 0.45 * sqrt(_cw * _ch)
-	draw_rect(Rect2(kc - Vector2(ks, ks) * 0.5, Vector2(ks, ks)), Color(0.85, 0.2, 0.2))
 
 # Einrichtung ohne Öffnung: Tresen, Schränke, Möbel und Poly-Haven-Varianten
 func _zeichne_einrichtung(code: String, rect: Rect2) -> void:
@@ -835,20 +828,11 @@ func _draw_alarm() -> void:
 		else:
 			_text_center(pp + Vector2(0, -_cell * 0.6), Texte.t("grid.alarm_aktiv"), rot, 12)
 
-## Kleines Zeichen am Schloss: rotes Schloss = verschlossen, gelb = entriegelt, grüner Ring = offen.
+## Schlosszeichen rechts oben am Beutestück (SchlossZeichen: verschlossen, entriegelt, offen).
 func _draw_lock_marker(cell: Vector2i) -> void:
-	var st := _obj_at(cell.x, cell.y)
-	if st.is_empty():
-		return
-	var p := _c(cell) + Vector2(_cell * 0.32, -_cell * 0.32)
-	var s := _cell * 0.2
-	if bool(st.get("open", false)):
-		draw_arc(p, s, 0, TAU, 16, Color(0.5, 1.0, 0.55), 2.5)
-	elif bool(st.get("locked", false)):
-		draw_rect(Rect2(p - Vector2(s, s * 0.6), Vector2(s * 2, s * 1.6)), Color(0.9, 0.2, 0.2))
-		draw_arc(p + Vector2(0, -s * 0.6), s * 0.6, PI, TAU, 8, Color(0.9, 0.2, 0.2), 2.0)
-	else:
-		draw_circle(p, s * 0.8, Color(1.0, 0.85, 0.3))
+	var zustand := SchlossZeichen.zustand_von(_obj_at(cell.x, cell.y))
+	if zustand != "":
+		SchlossZeichen.zeichne(self, _c(cell) + Vector2(_cell * 0.36, -_cell * 0.36), _cell * 0.2, zustand)
 
 ## Person im Grundriss. Läuft sie, wechseln die Beine und der Körper hebt sich leicht (Original: livDoAnims).
 func _draw_walker(cp: Vector2, col: Color, initial: String, cdata: Array, key := "") -> void:

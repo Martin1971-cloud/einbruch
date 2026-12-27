@@ -92,5 +92,15 @@ func _pruefe_wandabstand() -> void:
 		var rest := fposmod(box.position.z, 1.0)
 		an_der_wand += 1
 		_check(absf(rest - (0.75 + ExecGrund.WAND_FUGE)) < 0.03, "%s steht an der Nordwand (Rücken bei %.2f)" % [m.get_meta("moebel"), box.position.z])
+	welt._baue_beute(true)
+	for zelle in welt._teil_zu:
+		if String(welt.cfg.target.map[zelle.y])[zelle.x] != "S":
+			continue
+		var tuer: Node3D = welt._teil_zu[zelle]
+		var tresor := tuer.get_parent() as Node3D
+		var innen: AABB = tresor.transform * welt._modell_box(tresor)
+		for id in welt.cfg.target.loot.filter(func(l): return Sim._v2i(l.pos) == zelle).map(func(l): return l.id):
+			var bild: Vector3 = welt._loot_nodes[id].position
+			_check(innen.grow(-0.05).has_point(bild), "Beute %s liegt im Tresor, nicht davor" % id)
 	_check(an_der_wand >= 3, "Wandmöbel an der Nordwand gefunden (%d)" % an_der_wand)
 	welt.free()

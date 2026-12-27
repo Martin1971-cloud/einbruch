@@ -38,7 +38,7 @@ Status: ✔ vorhanden und im Spiel, ◐ vorhanden, aber nicht passend oder nicht
 | Objekt | Art | 3D | 2D | Status |
 |---|---|---|---|---|
 | Kasse (`kasse`, Bargeld) | Kasse auf Tresen | Kasse + Schublade ◐ | `kasse` Draufsicht ✔ | 3D-Kasse fehlt als eigene Grafik, Kasten |
-| Safe (`safe`, 22.000 €) | Wertschrank | `safe_offen` ✔ + Körper | `safe_zu` ✔, `safe_offen` ✔ (aus Teilen) | Körper 3D nur Kasten, Tür als Bild ✔ |
+| Safe (`safe`, 22.000 €) | Wertschrank | `tresor.glb` ✔ (Teile Zu und Offen) | `tresor_zu` ✔, `tresor_offen` ✔ (aus dem Modell) | 2D und 3D aus einer Quelle ✔ |
 
 ### 3b. Mit Beute (Testgebäude)
 | Objekt | Art | 3D | 2D | Status |

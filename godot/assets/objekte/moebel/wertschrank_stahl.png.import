@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dd6g665jyorrx"
-path="res://.godot/imported/safe_offen.png-d56708bdf4a42b2bec66be8330b00cf7.ctex"
+uid="uid://37lt6lvrywxu"
+path="res://.godot/imported/wertschrank_stahl.png-99171850756b70f1b98148c60d408cbf.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "797a6b11bf17cf45d5123caef660f123"
 }
 
 [deps]
 
-source_file="res://assets/objekte/zustand/2d/safe_offen.png"
-dest_files=["res://.godot/imported/safe_offen.png-d56708bdf4a42b2bec66be8330b00cf7.ctex"]
+source_file="res://assets/objekte/moebel/wertschrank_stahl.png"
+dest_files=["res://.godot/imported/wertschrank_stahl.png-99171850756b70f1b98148c60d408cbf.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

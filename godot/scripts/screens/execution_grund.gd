@@ -68,8 +68,8 @@ var _spots: Array = []        # Scheinwerfer: leuchten bei Alarm
 
 var _siren: MeshInstance3D = null  # Sirene: dreht sich und blinkt bei Alarm
 
-var _safe_innen := {}     # Aufgeschwenkte Tür des Safes (Zelle -> Knoten), sichtbar, sobald der Tresor offen ist
-var _safe_korpus := {}    # Geschlossene Tür des Safes (Zelle -> Knoten)
+var _teil_offen := {}     # Offene Tresortür oder Kassenschublade (Zelle -> Knoten), sichtbar, sobald offen
+var _teil_zu := {}        # Geschlossene Tresortür oder Kassenschublade (Zelle -> Knoten)
 var _vordere_mats := []   # Materialien der Vorderwand (zur Straße): werden im Gebäude gerastert durchlässig
 var _roentgen_mats := []  # Materialien der übrigen Wände: Röntgen-Kreis um die erste Figur
 var _rand_cache := {}     # Randumriss je Figurenbild (Schlüssel: Bild-ID)
@@ -129,6 +129,9 @@ const DOOR_H := 2.08  # Türhöhe: Standardmaß einer Innentür (2,08 m)
 const LEVEL_H := 3.2  # Höhe einer Etage (Wand plus Decke)
 const ETAGEN_ABSTAND := 2.0  # Abstand in Feldern zwischen den Etagen in der Ansicht "Alle"
 
+const TRESOR_BEUTE_VORN := 0.2     # Beutebild im Tresor: so weit aus der Mitte nach vorn (Anteil der Tiefe)
+const TRESOR_BEUTE_HOEHE := 0.27   # und auf dieser Höhe (Anteil der Tresorhöhe), im unteren Fach
+const TRESOR_BEUTE_GROESSE := 0.65  # verkleinert, damit das Bild in das Fach passt
 const WAND_FUGE := 0.02   # Abstand eines Wandmöbels zur Wandfläche, damit sich die Flächen nicht berühren
 const BLICK_RICHTUNG := {"sued": Vector2i(0, 1), "nord": Vector2i(0, -1), "ost": Vector2i(1, 0), "west": Vector2i(-1, 0)}
 const WALL_T := 0.25  # sichtbare Wandstärke in 3D (die Kollision bleibt beim Originalmaß)

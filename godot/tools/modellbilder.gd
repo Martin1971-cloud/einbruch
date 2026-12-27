@@ -1,14 +1,16 @@
 extends SceneTree
 ## Erzeugt aus den 3D-Modellen des Spiels die Bilder ohne Hintergrund:
 ## - Gebäude-Editor: Vitrine und Möbelmodelle (je Blickrichtung) im Winkel der Spielkamera.
-## - Planungsfenster: Vitrine von oben, zu und offen.
+## - Planungsfenster: Vitrine von oben, Tresor und Kasse schräg von vorn, je zu und offen aus demselben Modell.
 ## Nach neuen Modellen erneut ausführen:
 ##   xvfb-run -a godot --path . --script res://tools/modellbilder.gd   (danach: godot --headless --path . --import)
 
 const VITRINE := "res://assets/objekte/einrichtung/vitrine_modellbild.png"
 const VON_OBEN := "res://assets/objekte/zustand/2d/vitrine_%s.png"
+const ZUSTAND := "res://assets/objekte/zustand/2d/%s_%s.png"
 const MOEBEL := "res://assets/objekte/einrichtung/modellbilder"
 const SCHRAEG := 55.0  # wie die Spielkamera (ExecGrund.CAM_NEIGUNG)
+const SCHRAEG_ZUSTAND := 40.0  # flacher, damit man in den offenen Tresor und die Schublade sieht
 const SENKRECHT := 90.0
 const KANTE := 512
 const OFFEN_HELLIGKEIT := 0.5
@@ -26,6 +28,8 @@ func _init() -> void:
 	var offen := await _foto(buehne, vitrine, SENKRECHT, 0.0, "Glasdeckel")
 	offen.adjust_bcs(OFFEN_HELLIGKEIT, 1.0, 1.0)  # dunkles Inneres, damit man offen und zu im Plan unterscheidet
 	_speichere(_quadrat(offen), VON_OBEN % "offen")
+	for code in ["S", "K"]:
+		await _zustandsbilder(buehne, GameData.MOEBEL_TYP_FUER_CODE[code])
 	buehne.size = Vector2i(KANTE_MOEBEL, KANTE_MOEBEL)
 	for typ in GameData.MOEBEL_MODELL:
 		var eintrag: Dictionary = GameData.MOEBEL_MODELL[typ]
@@ -87,9 +91,9 @@ func _foto(buehne: SubViewport, pfad: String, neigung: float, dreh := 0.0, ohne 
 	var halter := Node3D.new()
 	var modell := (load(pfad) as PackedScene).instantiate() as Node3D
 	halter.add_child(modell)
-	var offene_tuer := modell.find_child("Tuer_offen", true, false)
-	if offene_tuer:  # Bilder zeigen den Tresor geschlossen
-		offene_tuer.free()
+	var offen := modell.find_child("Offen", true, false)
+	if offen:  # Möbelbilder zeigen Tresor und Kasse geschlossen
+		offen.free()
 	buehne.add_child(halter)
 	if laenge > 0.0:
 		modell.scale.x = laenge / _box(modell).size.x
@@ -112,6 +116,31 @@ func _foto(buehne: SubViewport, pfad: String, neigung: float, dreh := 0.0, ohne 
 	var bild := buehne.get_texture().get_image()
 	halter.free()
 	return bild.get_region(bild.get_used_rect())
+
+
+## Zu und offen mit derselben Kamera und demselben Ausschnitt: der Körper sitzt in beiden Bildern an derselben Stelle.
+func _zustandsbilder(buehne: SubViewport, typ: String) -> void:
+	var halter := Node3D.new()
+	var modell := (load(GameData.MOEBEL_MODELL[typ].pfad) as PackedScene).instantiate() as Node3D
+	halter.add_child(modell)
+	buehne.add_child(halter)
+	var box := _box(halter)  # beide Teile zusammen
+	var kamera: Camera3D = buehne.get_node("Kamera")
+	var r := deg_to_rad(SCHRAEG_ZUSTAND)
+	kamera.size = box.size.length()
+	kamera.look_at_from_position(box.get_center() + Vector3(0.0, sin(r), cos(r)) * 10.0, box.get_center())
+	var bilder := {}
+	for zustand in ["zu", "offen"]:
+		(modell.find_child("Zu", true, false) as Node3D).visible = zustand == "zu"
+		(modell.find_child("Offen", true, false) as Node3D).visible = zustand == "offen"
+		for i in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		bilder[zustand] = buehne.get_texture().get_image()
+	halter.free()
+	var ausschnitt: Rect2i = bilder.zu.get_used_rect().merge(bilder.offen.get_used_rect())
+	for zustand in bilder:
+		_speichere(_quadrat(bilder[zustand].get_region(ausschnitt)), ZUSTAND % [typ, zustand])
 
 
 func _box(wurzel: Node3D) -> AABB:

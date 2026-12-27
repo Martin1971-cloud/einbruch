@@ -108,7 +108,8 @@
     "kasse": {
       "front": "sued",
       "pfad": "res://assets/objekte/moebel/kasse.glb",
-      "quelle": "polyhaven:CashRegister_01"
+      "quelle": "polyhaven:CashRegister_01",
+      "nacharbeit": "tools/kasse_teile.py"
     },
     "kommode": {
       "front": "sued",

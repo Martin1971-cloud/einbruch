@@ -237,7 +237,7 @@ func _sync_body() -> void:
 	_sync_vitrinen()
 	_sync_beute()
 	_sync_schaufenster()
-	_sync_safes()
+	_sync_behaelter()
 	_sync_bearbeitung()
 	_car_node.visible = sim.car.present
 	_refresh_ui()
@@ -381,17 +381,17 @@ func _bewege_splitter(dt: float) -> void:
 			shn.queue_free()
 	_shards = alive
 
-# Wertschrank geöffnet: die Tresortür schwingt auf
-func _sync_safes() -> void:
+# Behälter geöffnet: Tresortür schwingt auf, Kassenschublade fährt heraus
+func _sync_behaelter() -> void:
 	for lid in sim.loot:
 		var sl: Dictionary = sim.loot[lid]
 		var scell := Sim._v2i(sl.pos)
-		if not _safe_korpus.has(scell):
+		if not _teil_zu.has(scell):
 			continue
-		# Eine Tür ersetzt die andere: geschlossen oder aufgeschwenkt
+		# Ein Teil ersetzt das andere: geschlossen oder offen
 		var offen := bool(sl.get("opened", false))
-		_safe_korpus[scell].visible = not offen
-		_safe_innen[scell].visible = offen
+		_teil_zu[scell].visible = not offen
+		_teil_offen[scell].visible = offen
 
 # Objekt wird bearbeitet (Dietrich, Brecheisen, Öffnen): das Beutestück am Objekt pulsiert
 func _sync_bearbeitung() -> void:

@@ -340,11 +340,24 @@ func _baue_beute(fine_on: bool) -> void:
 			_box(Vector3(0.7, 0.9, 0.7), lp + Vector3(0, 0.45, 0), Color(0.93, 0.9, 0.86), 0.25)
 		# Beute auf dem Samt der Vitrine: ihr Icon, zur Kamera gedreht
 		var n := _beute_icon(str(GameData.ITEMS[l.id].icon), lp + Vector3(0, 0.8, 0))
+		_stelle_in_tresor(n, Sim._v2i(l.pos))
 		_in_etage_heben(n)
 		_loot_nodes[l.id] = n
 		if not fine_on:
 			for off in [Vector3(0.6, 0, 0.6), Vector3(-0.6, 0, 0.6), Vector3(0.6, 0, -0.6), Vector3(-0.6, 0, -0.6)]:
 				_cyl(0.04, 0.9, lp + off + Vector3(0, 0.45, 0), Color(0.85, 0.7, 0.3), 0.2, 1.0)
+
+
+## Beutebild eines Tresors: vorne ins untere Fach stellen (dort sieht man es durch die offene Tür).
+func _stelle_in_tresor(bild: MeshInstance3D, zelle: Vector2i) -> void:
+	if not _teil_zu.has(zelle) or String(cfg.target.map[zelle.y])[zelle.x] != "S":
+		return
+	var modell := (_teil_zu[zelle] as Node3D).get_parent() as Node3D
+	var box := modell.transform * _modell_box(modell)
+	var vorn := Vector2(BLICK_RICHTUNG[modell.get_meta("blick")])
+	bild.scale = Vector3.ONE * TRESOR_BEUTE_GROESSE
+	var mitte := box.get_center() + Vector3(vorn.x * box.size.x, 0.0, vorn.y * box.size.z) * TRESOR_BEUTE_VORN
+	bild.position = Vector3(mitte.x, box.position.y + box.size.y * TRESOR_BEUTE_HOEHE, mitte.z)
 
 
 ## Beute-Icon: ein Bild, das immer zur Kamera zeigt. Die Icons stammen aus den Gegenständen (gegenstaende.json).
@@ -658,7 +671,8 @@ func _baue_feld(r: Array, treppenfelder: Dictionary, wandzellen: Array) -> void:
 		"K":
 			# Die Kasse steht auf der Oberkante der Theke oder des Tisches
 			var platz := AABB(Vector3(feld.position.x, _kasse_ablage(r), feld.position.y), Vector3(feld.size.x, 0, feld.size.y))
-			_stelle_modell(_typ_fuer_code("K"), platz, blick_name(moebel_front(cfg.target, r)), GameData.OBJEKT_HOEHE.kasse)
+			var kasse := _stelle_modell(_typ_fuer_code("K"), platz, blick_name(moebel_front(cfg.target, r)), GameData.OBJEKT_HOEHE.kasse)
+			_merke_zustaende(kasse, _feld_anker(r))
 		"C":
 			_baue_vitrine(r, feld)
 		"S":
@@ -851,9 +865,13 @@ func _baue_tresor(r: Array, feld: Rect2) -> void:
 	_kollisionskasten(Vector3(sz.x, 1.6, sz.z), _mitte3(feld) + Vector3(0, BODEN_OBEN + 0.8, 0), Color(0.5, 0.5, 0.56))
 	var modell := _stelle_modell(_typ_fuer_code("S"), _moebel_grund(r), blick_name(moebel_front(cfg.target, r)), 0.0, moebel_wand_seiten(cfg.target, r))
 	var anc_s := _feld_anker(r)
-	_safe_korpus[anc_s] = modell.find_child("Tuer_zu", true, false)
-	_safe_innen[anc_s] = modell.find_child("Tuer_offen", true, false)
-	_safe_innen[anc_s].visible = false
+	_merke_zustaende(modell, anc_s)
+
+## Behälter mit eigenen Teilen "Zu" und "Offen" (Tresortür, Kassenschublade): merken und geschlossen zeigen.
+func _merke_zustaende(modell: Node3D, zelle: Vector2i) -> void:
+	_teil_zu[zelle] = modell.find_child("Zu", true, false)
+	_teil_offen[zelle] = modell.find_child("Offen", true, false)
+	_teil_offen[zelle].visible = false
 
 ## Richtungen (Felder), in denen eine Wand an das Möbelstück grenzt. Außerhalb des Grundrisses zählt als Wand.
 static func moebel_wand_seiten(target: Dictionary, r: Array) -> Array:
@@ -1007,13 +1025,13 @@ static func _blick_winkel(blick: String) -> float:
 	var richtung := Vector2(BLICK_RICHTUNG[blick])
 	return atan2(richtung.x, richtung.y)
 
-## Begrenzungskasten eines Modells in seinem eigenen Raum (alle Gitter zusammen, ohne die aufgeschwenkte Tür).
+## Begrenzungskasten eines Modells in seinem eigenen Raum (alle Gitter zusammen, ohne das Teil für den offenen Zustand).
 func _modell_box(modell: Node3D) -> AABB:
 	var box := AABB()
 	var erster := true
 	for m in modell.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
-		if mi.name == "Tuer_offen":
+		if mi.name == "Offen":
 			continue
 		var teil := _lage_relativ(mi, modell) * mi.get_aabb()
 		box = teil if erster else box.merge(teil)

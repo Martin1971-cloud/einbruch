@@ -117,6 +117,14 @@ func _legend_row(col: Color, text: String) -> HBoxContainer:
 	h.add_child(_l(text, 12, Color(0.8, 0.84, 0.9)))
 	return h
 
+## Legendenzeile für ein Schlosszeichen.
+func _legend_schloss(zustand: String) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	h.add_child(SchlossZeichen.new(zustand))
+	h.add_child(_l(Texte.t("plan.leg_schloss_" + zustand), 12, Color(0.8, 0.84, 0.9)))
+	return h
+
 ## Setzt die Schriftgröße für Schaltflächen, Eingaben und Auswahlfelder unterhalb von node.
 func _shrink_text(node: Node, size: int) -> void:
 	for c in node.get_children():
