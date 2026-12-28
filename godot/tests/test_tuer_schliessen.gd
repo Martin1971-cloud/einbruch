@@ -22,7 +22,7 @@ func _process(_d: float) -> bool:
 		G.car_id = "limo"
 		G.target_id = "kiosk"
 		G.unlocked["kiosk"] = true
-		G.intel["kiosk"] = 2
+		G.setze_ermittlung("kiosk", 2)
 		G.money = 100000
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)
@@ -31,8 +31,7 @@ func _process(_d: float) -> bool:
 	if _f < 6:
 		return false
 	if _s == 0:
-		_main.current._on_look()
-		_main.current._on_look()
+		root.get_node("/root/Game").setze_ermittlung(root.get_node("/root/Game").target_id, 1)
 		_main.go("organisation")
 		_s = 1
 		return false

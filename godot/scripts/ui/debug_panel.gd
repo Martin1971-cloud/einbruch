@@ -46,10 +46,8 @@ static func _gruppe(titel: String) -> Label:
 
 ## Ermittlung für alle Gebäude auf voll.
 static func ermittlung_voll() -> void:
-	# Umsehen (2x) und Informant: genau das ergibt die volle Ermittlung in Stadt und Planung
 	for z in ZIELE:
-		_g().intel[z] = 2
-		_g().ermittlung_quelle[z] = {"look": 2, "inf": true}
+		_g().setze_ermittlung(z, 2)
 
 
 ## Bild des gesamten Fensters speichern (Ordner user://screenshots).
@@ -74,12 +72,12 @@ static func alles_freischalten() -> void:
 			_g().cars_owned[c] = true
 	for z in ZIELE:
 		_g().unlocked[z] = true
-		_g().intel[z] = 2
+		_g().setze_ermittlung(z, 2)
 
 
 ## Ein Gebäude direkt planen: auswählen, freischalten, Ermittlung voll, dann zur Organisation.
 static func gebaeude_starten(ziel: String, main: Node) -> void:
 	_g().unlocked[ziel] = true
-	_g().intel[ziel] = 2
+	_g().setze_ermittlung(ziel, 2)
 	_g().target_id = ziel
 	main.go("organisation")

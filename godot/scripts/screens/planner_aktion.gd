@@ -165,17 +165,75 @@ func _open_editor(crew_id: String, idx: int) -> void:
 	add_child(pop)
 	pop.popup_centered(Vector2i(460, 150))
 
+## Die Notizwand ersetzt links die Ortskarte; ihre Nummern stehen dann im Grundriss.
+func _oeffne_notizwand(auf: bool) -> void:
+	_notizwand.visible = auf
+	_info_karte.visible = not auf
+	_zeige_notiz("")
+
+
+func _zeige_notiz(id: String) -> void:
+	_notizwand.zeige(id)
+	_grid.notizen = Notizwand.marken(target, id) if _notizwand.visible else []
+	_grid.queue_redraw()
+
+
+## Ein grauer Zettel wurde angeklickt: beobachten oder den Informanten bezahlen, ohne die Planung zu verlassen.
+func _ermittle(erkenntnis: String) -> void:
+	var informant := erkenntnis == "informant"
+	if informant and Game.money < int(target.price_intel):
+		_notizwand.meldung.text = Texte.t("notiz.zu_wenig_geld")
+		return
+	var text := Texte.t("notiz.neu_informant")
+	if informant:
+		Game.informant(target.id)
+	else:
+		Game.beobachte(target.id, erkenntnis)
+		text = Texte.t("notiz.neu_beobachtet") % [int(GameData.BEOBACHTEN_STUNDEN), Texte.t("notiz." + erkenntnis)]
+		if Game.aufgefallen(target.id):
+			text += " " + Texte.t("notiz.bemerkt") % int(Game.heat)
+	Game.save_game()
+	if Game.game_over:
+		main.go("town")
+		return
+	_refresh_all()
+	_on_preview()
+	_zeige_notiz(erkenntnis)
+	_notizwand.meldung.text = text
+
+
+## Uhrzeit und die Angaben der Ortskarte, die erst durch Ermitteln erscheinen.
+func _refresh_wissen() -> void:
+	_zeit_lbl.text = Texte.t("plan.tag_zeit") % [Game.day, Game.clock_text()]
+	for c in _wissen_box.get_children():
+		_wissen_box.remove_child(c)
+		c.queue_free()
+	_wissen_box.add_child(_l(Texte.t("plan.beutewert") % GameData.loot_text(target, Game.wert_stufe(target.id)), 13, Color(0.85, 0.88, 0.94)))
+	if target.has("panel") and Game.kennt(target.id, "informant"):
+		var aus := _alarm_aus_im_plan()
+		_wissen_zeile(Texte.t("plan.alarm_sichert") % _gesichert_namen(target), Color(0.6, 0.85, 1.0))
+		_wissen_zeile(Texte.t("grid.alarm_aus") if aus else Texte.t("grid.alarm_aktiv"), Color(0.6, 0.62, 0.68) if aus else Color(0.95, 0.5, 0.45))
+	if str(target.get("karte_tuer", "")) != "":
+		var da := Game.kennt(target.id, "informant")
+		_wissen_zeile(Texte.t("plan.karte_da") if da else Texte.t("plan.karte_fehlt"), Color(0.6, 0.85, 0.6) if da else Color(0.95, 0.7, 0.4))
+
+
+func _wissen_zeile(text: String, farbe: Color) -> void:
+	var l := _l(text, 12, farbe)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_wissen_box.add_child(l)
+
+
 func _refresh_all() -> void:
+	_refresh_wissen()
 	_refresh_grid()
 	_refresh_checklist()
 
 func _refresh_grid() -> void:
-	var lvl: int = int(Game.intel.get(target.id, 0))
-	_grid.alles_bekannt = Game.ermittlung_key(target.id) == "stadt.erm_beide"
-	_grid.set_state(target, lvl, plans, Game.team)
-	# Ist alles bekannt (Umsehen und Informant), steht hier nichts mehr: die Hinweise braucht man dann nicht
-	var schluessel := Game.ermittlung_key(target.id)
-	_intel_label.text = "" if schluessel == "stadt.erm_beide" else Texte.t("stadt.ermittlung") % Texte.t(schluessel)
+	_grid.alles_bekannt = alles_bekannt()
+	_grid.set_state(target, Game.wissen.get(target.id, []), plans, Game.team)
+	var offen := Game.offen(target.id).size()
+	_intel_label.text = "" if offen == 0 else Texte.t("plan.offene_fragen") % offen
 
 ## Tooltip am Namen in der Zeitleiste: Rolle, Fähigkeiten, Honorar, Etage und worauf die Person wartet.
 func _person_tip(id: String) -> String:
@@ -382,14 +440,9 @@ func _on_palette(kind: String) -> void:
 func _refresh_checklist() -> void:
 	for c in _checklist.get_children():
 		c.queue_free()
-	var quelle: Dictionary = Game.quelle_of(target.id)
-	var hat_umsehen := int(quelle.get("look", 0)) >= 1
-	var hat_informant := bool(quelle.get("inf", false))
 	var has_door := Game.team.any(func(p): return plans[p.id].any(func(a): return a.t == "TOOL"))
 	var items := [
-		[Texte.t("plan.chk_info"), hat_umsehen or hat_informant],
-		[Texte.t("plan.chk_grundriss"), hat_umsehen],
-		[Texte.t("plan.chk_sicherheit"), hat_informant],
+		[Texte.t("plan.chk_fragen"), alles_bekannt()],
 		[Texte.t("plan.chk_zugang"), has_door],
 		[Texte.t("plan.chk_flucht"), all_at_car()],
 	]
@@ -400,6 +453,8 @@ func _refresh_checklist() -> void:
 		h.add_child(lbl)
 		h.add_child(_l("✓" if it[1] else "○", 15, Color(0.4, 0.9, 0.5) if it[1] else Color(0.5, 0.55, 0.62)))
 		_checklist.add_child(h)
+	var alle := GameData.ERKENNTNISSE.size()
+	_checklist.add_child(UI.button(Texte.t("plan.notizwand") % [alle - Game.offen(target.id).size(), alle], func() -> void: _oeffne_notizwand(not _notizwand.visible), 0))
 
 func _on_dropped(crew_id: String, kind: String) -> void:
 	var action := _default_action(kind)
@@ -492,7 +547,7 @@ func _zeige_status(res: Dictionary, fahrzeug_problem: bool) -> void:
 
 # Dauer gegen Polizei; beim Darüberfahren der laute Alarm und die Dauer je Person
 func _status_dauer(res: Dictionary) -> void:
-	var polizei := GameData.police_text(target, bool(Game.quelle_of(target.id).get("inf", false)))
+	var polizei := GameData.police_text(target, Game.kennt(target.id, "informant"))
 	var zeilen: Array = [Texte.t("plan.polizei") % polizei]
 	zeilen.append(Texte.t("plan.polizei_laut") % ["%d" % roundi(GameData.LAUT_MIN_S / 60.0), "%d" % roundi(GameData.LAUT_MAX_S / 60.0)])
 	zeilen.append_array(_duration_lines(res))
@@ -504,12 +559,11 @@ func _status_gewinn(res: Dictionary) -> void:
 	var kosten := _kosten_aufteilung()
 	var rest: int = Game.money - int(kosten.cost)
 	_status.setze("konto", Texte.t("plan.st_konto") % GameData.geld(Game.money), Statuszeile.SCHLECHT if rest < 0 else Statuszeile.NEUTRAL, Texte.t("plan.konto_zeile") % [_fmt(kosten.cost), _fmt(rest)])
-	var netto: int = int(res.schaetzung) - int(kosten.cost)
-	var zeilen: Array = [_team_kosten_zeile(res, kosten), Texte.t("plan.auszahlung_zeile") % [_fmt(int(res.schaetzung)), int(res.heat)]]
-	if _beute_bekannt():
-		# Werte so genau wie links beim Beutewert: ohne gründliche Ermittlung nur als Spanne
-		var stufe := int(Game.intel.get(target.id, 0))
-		zeilen.append(Texte.t("plan.ganze_beute") % [GameData.loot_text(target, stufe), GameData.wert_text(_erloes_aller_beute(), stufe)])
+	var netto: int = _schaetzung(res) - int(kosten.cost)
+	var zeilen: Array = [_team_kosten_zeile(res, kosten), Texte.t("plan.auszahlung_zeile") % [_fmt(_schaetzung(res)), int(res.heat)]]
+	# Werte so genau wie links beim Beutewert: ohne Ermittlung 0 €, sonst ohne Informant nur als Spanne
+	var stufe := Game.wert_stufe(target.id)
+	zeilen.append(Texte.t("plan.ganze_beute") % [GameData.loot_text(target, stufe), GameData.wert_text(_erloes_aller_beute(), stufe)])
 	if Game.car_id != "":
 		zeilen.append(Game.auffaelligkeit_anzeige(Game.car_id))
 	if not Game.driver.is_empty():
@@ -517,8 +571,15 @@ func _status_gewinn(res: Dictionary) -> void:
 	if res.get("beute_mitgenommen", []).is_empty():
 		_status.setze("gewinn", Texte.t("plan.st_nur_kosten") % _fmt(kosten.cost), Statuszeile.NEUTRAL, "\n".join(zeilen))
 		return
+	if stufe == 0:
+		_status.setze("gewinn", Texte.t("plan.st_unbekannt") % _fmt(kosten.cost), Statuszeile.NEUTRAL, "\n".join(zeilen))
+		return
 	var text := Texte.t("plan.st_gewinn") % [("+" if netto >= 0 else "") + _fmt(netto)]
 	_status.setze("gewinn", text, Statuszeile.GUT if netto >= 0 else Statuszeile.SCHLECHT, "\n".join(zeilen))
+
+# Erlös laut Plan; wer die Beute nie beobachtet hat, kennt ihn nicht (0 €)
+func _schaetzung(res: Dictionary) -> int:
+	return int(res.schaetzung) if Game.wert_stufe(target.id) > 0 else 0
 
 # Beutestücke des Gebäudes mit Wert, als [Wert, Art] für die Hehler-Rechnung
 func _beute_posten() -> Array:
@@ -531,7 +592,7 @@ func _erloes_aller_beute() -> int:
 func _status_beute(res: Dictionary, problem: bool) -> void:
 	var frames: Array = res.get("frames", [])
 	var traeger: Dictionary = {} if frames.is_empty() else frames.back().get("traeger", {})
-	var lvl := int(Game.intel.get(target.id, 0))
+	var lvl := Game.wert_stufe(target.id)
 	var zuladung := float(res.get("car_zuladung", 0.0))
 	var z := GameData.beute_zahlen(target, traeger)
 	# Die Gesamtzahl kennt man erst nach dem Umsehen
@@ -633,7 +694,7 @@ func _geld_warnungen(res: Dictionary) -> Array:
 	# Nur wenn der Spieler die Beute kennt: sonst verriete die Warnung den Wert
 	# Ohne eingeplante Beute zählt, was das Gebäude überhaupt einbringen kann
 	var erloes: int = _erloes_aller_beute() if res.get("beute_mitgenommen", []).is_empty() else int(res.schaetzung)
-	if GameData.verlustgefahr(erloes, kosten) and _beute_bekannt():
+	if GameData.verlustgefahr(erloes, kosten) and Game.wert_stufe(target.id) > 0:
 		msgs.append(Texte.t("plan.honorar_warnung"))
 	return msgs
 
@@ -653,7 +714,7 @@ func _kosten_aufteilung() -> Dictionary:
 # Teamgröße mit Kosten und Dauer: der Spieler wägt Gewinn gegen Zeit ab
 func _team_kosten_zeile(res: Dictionary, kosten: Dictionary) -> String:
 	var team_n: int = Game.team.size()
-	var net: int = int(res.schaetzung) - int(kosten.cost)
+	var net: int = _schaetzung(res) - int(kosten.cost)
 	return Texte.t("plan.team_zeile") % [team_n, _fmt(kosten.cost), _fmt(kosten.personen), _fmt(kosten.rent), "+" if net >= 0 else "", _fmt(net), Sim.clock(float(res.time))]
 
 func _refresh_timeline(res: Dictionary) -> void:
@@ -881,6 +942,8 @@ func _ask_plan_for_execution() -> void:
 			_run_execution(), 0)
 		knopf.disabled = not fertig
 		box.add_child(knopf)
+	if not alles_bekannt():
+		box.add_child(_l(Texte.t("plan.offene_fragen") % Game.offen(target.id).size(), 13, Color(1.0, 0.6, 0.48)))
 	box.add_child(UI.button(Texte.t("ui.abbrechen"), func() -> void: pop.hide(), 0))
 	pop.add_child(box)
 	add_child(pop)
@@ -961,6 +1024,10 @@ func _feld_eintraege(cell: Vector2i) -> Array:
 	return eintraege
 
 func _on_map_click(cell: Vector2i) -> void:
+	for n in _grid.notizen:  # ein Klick auf eine Nummer wählt ihren Zettel und plant nichts
+		if n.feld == cell:
+			_zeige_notiz(n.id)
+			return
 	_einf_ereignis("feld")
 	if _active == "" and not Game.team.is_empty():
 		_setze_person(Game.team[0].id)

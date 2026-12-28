@@ -58,7 +58,7 @@ const CREW_COL := GridView.COLORS
 
 const LOUD_HINT_DB := 5.5  # ab diesem Lärm erklärt der Hinweis „Lärm“ (über dem Gehen)
 
-const LEFT_W := 560
+const LEFT_W := 420  # schmal: der Grundriss ist der wichtigste Bereich
 
 const RIGHT_W := 560
 
@@ -199,6 +199,10 @@ func _gesichert_namen(t: Dictionary) -> String:
 
 ## Jede neue Aktion merken, damit man sie wieder zurücknehmen kann (Original: Escape = RemLastAction).
 var _history: Array = []
+var _notizwand: Notizwand
+var _info_karte: Control  # Ortskarte links, weicht der offenen Notizwand
+var _wissen_box: VBoxContainer  # die Zeilen der Ortskarte, die vom Wissen abhängen
+var _zeit_lbl: Label
 
 ## Letzte Aktion zurücknehmen. Die Zeit springt an den Anfang dieser Aktion zurück.
 func _has_call_car(id: String) -> bool:
@@ -375,7 +379,7 @@ func _config() -> Dictionary:
 	var skill := float(Game.driver.get("skills", {}).get("FAHREN", 85))
 	var car: Dictionary = GameData.car_now(Game.car_id, skill)  # gewähltes Fahrzeug (gemietet oder gekauft)
 	# Eintrittskarte: liegt vor, wenn der Informant für dieses Ziel gesprochen wurde
-	var karte := bool(Game.quelle_of(str(target.id)).get("inf", false))
+	var karte := Game.kennt(str(target.id), "besonderheit")
 	return {"target": target, "team": team, "plans": plans, "car": car, "karte": karte}
 
 ## Werkzeugdauer je Person: Dauer und Fähigkeit, die sie dafür mitbringt.
@@ -585,7 +589,7 @@ func _zweite_person_reicht() -> bool:
 
 ## Ohne Umsehen kennt die Planung das Gewicht der Beute nicht. Erst mit Umsehen gibt es Gewicht und Warnung.
 func _beute_bekannt() -> bool:
-	return int(Game.intel.get(target.id, 0)) >= 1 or bool(Game.gelernt.get(target.id, false))
+	return Game.kennt(target.id, "tag") or bool(Game.gelernt.get(target.id, false))
 
 ## Positiv: so viel kg Beute bleibt liegen, weil das Team nicht alles tragen kann. Null, wenn es passt, kein Team gewählt ist oder das Gewicht unbekannt ist.
 func _traglast_luecke() -> float:
@@ -603,7 +607,7 @@ func _sitze_zu_klein() -> bool:
 
 ## Umsehen und Informant liegen vor.
 func alles_bekannt() -> bool:
-	return Game.ermittlung_key(target.id) == "stadt.erm_beide"
+	return Game.offen(target.id).is_empty()
 
 ## Wie die Simulation: die Person erreicht ein Objekt nur innerhalb etwa eines Feldes von seiner Mitte.
 func _in_reichweite(stand: Dictionary, cell: Vector2i) -> bool:

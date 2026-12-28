@@ -50,9 +50,8 @@ func _stadt() -> void:
 	var G = root.get_node("/root/Game")
 	_money_before = G.money
 	print("Stadt: Geld %d €, Tag %d %s, Fahndung %d %%" % [G.money, G.day, G.clock_text(), int(G.heat)])
-	_main.current._on_look()
-	_main.current._on_look()
-	print("Umsehen zweimal: Ermittlungsstufe %d" % G.intel["kiosk"])
+	root.get_node("/root/Game").setze_ermittlung(root.get_node("/root/Game").target_id, 1)
+	print("Umsehen zweimal: Ermittlungsstufe %d" % G.intel_level("kiosk"))
 	_main.go("organisation")
 	_step = 1
 

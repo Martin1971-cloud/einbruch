@@ -16,6 +16,8 @@ func _ready() -> void:
 	if not Game.team.is_empty():
 		_setze_person(Game.team[0].id)
 	_on_preview()
+	if Game.intel_level(target.id) == 0:
+		_oeffne_notizwand(true)  # ohne jedes Wissen beginnt die Planung bei den offenen Fragen
 
 # Neutraler Hintergrund und Büro-Bild über die ganze Fläche, nur schwach sichtbar: Menüs stehen davor
 func _baue_hintergrund() -> void:
@@ -64,7 +66,7 @@ func _baue_spalten(root: VBoxContainer) -> void:
 	# Layout: Ort, Vorbereitung und Hinweise links; Grundriss rechts davon
 	var left := _left_column()
 	left.add_child(_hinweis_fold())
-	row_a.add_child(left)
+	row_a.add_child(_rollbar(left))
 	row_a.add_child(_center_column())  # Grundriss in der Mitte
 	row_a.add_child(_schritt_spalte())  # rechts die Schritte der gewählten Person
 	var row_b := HBoxContainer.new()
@@ -112,7 +114,8 @@ func _header() -> PanelContainer:
 	var werkzeuge := HBoxContainer.new()
 	werkzeuge.add_theme_constant_override("separation", 12)
 	werkzeuge.add_child(_l(Texte.t("plan.titel"), 15, Color(0.62, 0.7, 0.8)))
-	werkzeuge.add_child(_l(Texte.t("plan.tag_zeit") % [Game.day, Game.clock_text()], 15, Color(0.85, 0.88, 0.94)))
+	_zeit_lbl = _l("", 15, Color(0.85, 0.88, 0.94))
+	werkzeuge.add_child(_zeit_lbl)
 	_status = Statuszeile.new()
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	werkzeuge.add_child(_status)
@@ -124,6 +127,15 @@ func _header() -> PanelContainer:
 	wrap.add_theme_stylebox_override("panel", UI.card_style(Color(0.05, 0.07, 0.12, 0.7)))
 	wrap.add_child(col)
 	return wrap
+
+## Die linke Spalte rollt bei Bedarf selbst: ihre Höhe darf weder Grundriss noch Zeitplan verdrängen.
+func _rollbar(spalte: Control) -> ScrollContainer:
+	var rollen := ScrollContainer.new()
+	rollen.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	spalte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spalte.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rollen.add_child(spalte)
+	return rollen
 
 func _left_column() -> Control:
 	var col := VBoxContainer.new()
@@ -150,19 +162,17 @@ func _left_column() -> Control:
 	info.add_child(art)
 	info.add_child(_l(Texte.t("plan.vorhaben"), 11, Color(0.6, 0.66, 0.74)))
 	info.add_child(_l(Texte.t(target.name), 17, Color(0.97, 0.85, 0.55)))
-	info.add_child(_l(Texte.t("plan.beutewert") % GameData.loot_text(target, int(Game.intel.get(target.id, 0))), 13, Color(0.85, 0.88, 0.94)))
-	if target.has("panel"):
-		var alarm := _l(Texte.t("plan.alarm_sichert") % _gesichert_namen(target), 12, Color(0.6, 0.85, 1.0))
-		alarm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info.add_child(alarm)
-		var status := _l(Texte.t("grid.alarm_aus") if _alarm_aus_im_plan() else Texte.t("grid.alarm_aktiv"), 12, Color(0.95, 0.5, 0.45) if not _alarm_aus_im_plan() else Color(0.6, 0.62, 0.68))
-		info.add_child(status)
-	if str(target.get("karte_tuer", "")) != "":
-		var karte_da := bool(Game.quelle_of(target.id).get("inf", false))
-		var karte := _l(Texte.t("plan.karte_da") if karte_da else Texte.t("plan.karte_fehlt"), 12, Color(0.6, 0.85, 0.6) if karte_da else Color(0.95, 0.7, 0.4))
-		karte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info.add_child(karte)
-	col.add_child(_card(info))
+	_wissen_box = VBoxContainer.new()
+	_wissen_box.add_theme_constant_override("separation", 4)
+	info.add_child(_wissen_box)
+	_info_karte = _card(info)
+	col.add_child(_info_karte)
+	_notizwand = Notizwand.new(target)
+	_notizwand.visible = false
+	_notizwand.gewaehlt.connect(_zeige_notiz)
+	_notizwand.gefragt.connect(_ermittle)
+	_notizwand.geschlossen.connect(_oeffne_notizwand.bind(false))
+	col.add_child(_notizwand)
 	_checklist = VBoxContainer.new()
 	_checklist.add_theme_constant_override("separation", 4)
 	col.add_child(UI.fold(Texte.t("plan.vorbereitung"), _checklist, false))
@@ -248,7 +258,7 @@ func _hinweis_fold() -> Control:
 	_preview.meta_clicked.connect(_zeige_problem)
 	_preview.add_theme_color_override("default_color", Color(0.85, 0.87, 0.9))
 	_preview.add_theme_font_size_override("normal_font_size", _text_size)
-	_preview.custom_minimum_size = Vector2(LEFT_W - 30, 150)
+	_preview.custom_minimum_size = Vector2(LEFT_W - 30, 60)  # wächst mit dem Platz, drängt aber die Zeitleiste nicht hinaus
 	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var fold := UI.fold(Texte.t("plan.hinweise"), _preview, true)
 	fold.size_flags_vertical = Control.SIZE_EXPAND_FILL  # nutzt den restlichen Platz links

@@ -4,7 +4,7 @@ Grundlage: Quellcode der Open-Source-Portierung 0.7 (Dateien `planing/`, `scenes
 Status: **bestätigt (Stand: nach Rückfrage).**
 
 ## 1. Ablauf eines Coups
-1. **Stadt:** Ziel wählen, Informationen sammeln (Umsehen, Informant). Ermittlungsstand bestimmt, was in der Planung sichtbar ist.
+1. **Stadt:** Ziel wählen, Die Erkenntnisse sammelt man in der Planung auf der Notizwand (tagsüber oder nachts beobachten, Informant); der Grundriss zeigt nur, was bekannt ist.
 2. **Organisation:** Team zusammenstellen. Mindestens ein Einbrecher und ein Fahrer. Werkzeug und Kleidung kaufen.
 3. **Planung:** Jede Einbrecherin hat eine eigene Aktions-Zeitleiste. **Alle starten am Fluchtwagen.** Die Planung endet erst, wenn jede Einbrecherin den Plan **am Fluchtwagen** abgeschlossen hat (Quelle: `planing/planer.c`, Menüs mit Rückkehr-Aktion).
 4. **Ausführung:** Alle Zeitleisten laufen gleichzeitig ab. Wachen folgen ihren aufgezeichneten Routen.

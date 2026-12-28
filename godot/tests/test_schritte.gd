@@ -37,7 +37,7 @@ func _process(_d: float) -> bool:
 func _richte_team_ein() -> void:
 	_G = root.get_node("/root/Game")
 	_G.reset()
-	_G.intel["kiosk"] = 1
+	_G.setze_ermittlung("kiosk", 1)
 	for tid in GameData.TOOLS:
 		_G.tools_owned[tid] = true
 	_G.target_id = "kiosk"
@@ -142,8 +142,8 @@ func _pruefe_liste(p, _schritte: Array, res: Dictionary) -> void:
 	var warnungen: String = p._preview.text
 	p._melde("Testmeldung")
 	_check(p._preview.text.begins_with("Testmeldung") and p._preview.text.ends_with(warnungen), "Meldung lässt die Warnungen stehen")
-	_check(_haken(p, {}) == false, "Ohne Umsehen ist „Grundrisse“ nicht abgehakt")
-	_check(_haken(p, {"look": 1}) == true, "Nach dem Umsehen ist „Grundrisse“ abgehakt")
+	_check(_haken(p, 1) == false, "Mit offenen Fragen ist „Alle Fragen geklärt“ nicht abgehakt")
+	_check(_haken(p, 2) == true, "Mit allen Erkenntnissen ist „Alle Fragen geklärt“ abgehakt")
 
 	p._problems = []
 	p._problem_orte = {}
@@ -162,13 +162,13 @@ func _pruefe_liste(p, _schritte: Array, res: Dictionary) -> void:
 	_check(p._lage(Sim._v2i(beute.pos) + Vector2i(1, 0)).contains(Texte.t(beute.name)) or p._lage(Sim._v2i(beute.pos) + Vector2i(1, 0)).begins_with(Texte.t("ort.bei") % ""), "Neben der Beute steht „bei …“")
 
 
-func _haken(p, quelle: Dictionary) -> bool:
-	root.get_node("/root/Game").ermittlung_quelle[p.target.id] = quelle
+func _haken(p, stufe: int) -> bool:
+	root.get_node("/root/Game").setze_ermittlung(p.target.id, stufe)
 	for alt in p._checklist.get_children():
 		p._checklist.remove_child(alt)
 		alt.queue_free()
 	p._refresh_checklist()
-	return p._checklist.get_child(1).get_child(1).text == "✓"
+	return p._checklist.get_child(0).get_child(1).text == "✓"
 
 
 func _klick(ziel: Control, ort: Vector2) -> void:

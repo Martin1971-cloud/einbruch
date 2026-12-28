@@ -26,7 +26,7 @@ func _process(_d: float) -> bool:
 	if _frames == 2:
 		var G = root.get_node("/root/Game")
 		G.reset()
-		G.intel["kiosk"] = 1
+		G.setze_ermittlung("kiosk", 1)
 		G.target_id = "kiosk"
 		G.team = []
 		for c in GameData.CREW:

@@ -581,10 +581,6 @@ func _warnen(schluessel: String) -> void:
 func _on_confirm() -> void:
 	var burglars := _selected_ids(false)
 	var drivers := _selected_ids(true)
-	# Original: Teamplanung nur mit Ermittlungsstand über etwa 50 % (organisa.c, tcCheckOrganisation)
-	if int(Game.intel.get(Game.target_id, 0)) < 1:
-		_warnen("org.msg_ermitteln")
-		return
 	if drivers.is_empty():
 		_warnen("org.msg_fahrer")
 		return

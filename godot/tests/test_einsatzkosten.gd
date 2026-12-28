@@ -21,7 +21,7 @@ func _process(_d: float) -> bool:
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)
 	elif _f == 4:
-		_game.intel["kiosk"] = 1
+		_game.setze_ermittlung("kiosk", 1)
 		_game.car_id = "limo"
 		var vorher: int = _game.money
 		for i in range(2):

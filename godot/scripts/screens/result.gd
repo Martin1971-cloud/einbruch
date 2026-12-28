@@ -265,9 +265,11 @@ func _cell(txt: String, w: float, col: Color, grow := false) -> Label:
 	return l
 
 
-## Gesamtwert der Beute, die in die Tasche gekommen ist (vor dem Verkauf)
+## Gesamtwert der Beute, die in die Tasche gekommen ist (vor dem Verkauf). Ohne Ermittlung 0 €: den Wert nennt erst der Hehler.
 func _beute_wert(res: Dictionary) -> int:
 	var summe := 0
+	if Game.wert_stufe(Game.target_id) == 0:
+		return summe
 	for b in res.get("beute_mitgenommen", []):
 		summe += int(b.value)
 	return summe

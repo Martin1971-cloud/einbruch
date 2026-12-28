@@ -61,12 +61,11 @@ func _setze_teo() -> void:
 ## Alle Prüfungen des Planers. Die Reihenfolge bestimmt die Ausgabe.
 func _pruefe_zuladung(p) -> void:
 	print("Ohne alle Informationen")
-	_G.intel["kiosk"] = 1
-	_G.ermittlung_quelle["kiosk"] = {"look": 1, "inf": false}
+	_G.setze_ermittlung("kiosk", 1)
 	_check(p._koennte_zuladung(), "Kleinwagen: allgemeiner Hinweis, dass die Zuladung zu klein sein könnte")
 	_check(p._zuladung_luecke() == 0.0, "Ohne alle Informationen: keine Zahlen")
 	print("Mit allen Informationen")
-	_G.ermittlung_quelle["kiosk"] = {"look": 2, "inf": true}
+	_G.setze_ermittlung("kiosk", 2)
 	var beute: float = p._beute_gewicht()
 	_check(not p._koennte_zuladung(), "Mit allen Informationen: kein allgemeiner Hinweis mehr")
 	_check(absf(p._zuladung_luecke() - maxf(0.0, beute - 6.0)) < 0.001, "Kleinwagen (6 kg): Überschuss %.1f kg Beute (%.1f kg)" % [p._zuladung_luecke(), beute])
@@ -104,9 +103,9 @@ func _pruefe_speicherwarnung(p) -> void:
 	_check(p._speicher_warnung() != "", "Kein Wagen gewählt: Speicherwarnung")
 	_G.car_id = "kleinwagen"
 	_setze_team(2)
-	_G.ermittlung_quelle["kiosk"] = {"look": 1, "inf": false}
+	_G.setze_ermittlung("kiosk", 1)
 	_check(p._speicher_warnung() == Texte.t("plan.zuladung_vielleicht") % 6, "Ohne alle Informationen: Hinweis, dass die Zuladung zu klein sein könnte")
-	_G.ermittlung_quelle["kiosk"] = {"look": 2, "inf": true}
+	_G.setze_ermittlung("kiosk", 2)
 
 
 ## Wagenauswahl im Planer: Liste nur mit gekauften Wagen, Auswahl setzt den Fluchtwagen.

@@ -21,7 +21,7 @@ func _run() -> void:
 	G.day = 3
 	G.hour = 14.5
 	G.heat = 27.0
-	G.intel["kiosk"] = 2
+	G.setze_ermittlung("kiosk", 2)
 	G.tools_owned["crowbar"] = true
 	G.gear_owned["gloves"] = true
 	G.team = [{"id": "teo", "name": "Teodor Vance", "skills": {"TECH": 40}, "gear": ["gloves"]}]
@@ -34,7 +34,7 @@ func _run() -> void:
 	_check(G.load_game(), "Spielstand wird geladen")
 	_check(G.money == 12345, "Geld bleibt erhalten")
 	_check(G.day == 3 and absf(G.hour - 14.5) < 0.01, "Tag und Uhrzeit bleiben erhalten")
-	_check(G.intel["kiosk"] == 2, "Ermittlung bleibt erhalten")
+	_check(G.intel_level("kiosk") == 2, "Ermittlung bleibt erhalten")
 	_check(G.tools_owned.has("crowbar") and G.gear_owned.has("gloves"), "Werkzeug und Kleidung bleiben erhalten")
 	_check(G.team.size() == 1 and G.team[0].id == "teo", "Team bleibt erhalten")
 	_check(G.driver.get("id", "") == "greta", "Fahrerin bleibt erhalten")

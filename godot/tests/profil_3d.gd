@@ -47,14 +47,13 @@ func _starte() -> void:
 	var G = H.spiel_zuruecksetzen(root)
 	G.target_id = "testhaus"
 	G.unlocked["testhaus"] = true
-	G.intel["testhaus"] = 2
+	G.setze_ermittlung("testhaus", 2)
 	G.money = 1000000
 	_main = H.szene_starten(root, "town")
 
 
 func _stadt() -> void:
-	_main.current._on_look()
-	_main.current._on_look()
+	root.get_node("/root/Game").setze_ermittlung(root.get_node("/root/Game").target_id, 1)
 	_main.go("organisation")
 	_step = 1
 

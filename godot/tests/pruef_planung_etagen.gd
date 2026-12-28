@@ -27,7 +27,7 @@ func _process(_d: float) -> bool:
 		G.money = 30000  # Beispielteam kostet mehr als das Startkapital
 		G.target_id = "testhaus"
 		G.unlocked["testhaus"] = true
-		G.intel["testhaus"] = 2
+		G.setze_ermittlung("testhaus", 2)
 		G.money = 1000000
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)
@@ -38,8 +38,7 @@ func _process(_d: float) -> bool:
 	var G = root.get_node("/root/Game")
 	match _step:
 		0:
-			_main.current._on_look()
-			_main.current._on_look()
+			root.get_node("/root/Game").setze_ermittlung(root.get_node("/root/Game").target_id, 1)
 			_main.go("organisation")
 			_step = 1
 		1:

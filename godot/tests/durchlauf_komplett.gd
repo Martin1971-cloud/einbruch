@@ -36,8 +36,7 @@ func _start() -> void:
 
 
 func _stadt() -> void:
-	_main.current._on_look()
-	_main.current._on_look()
+	root.get_node("/root/Game").setze_ermittlung(root.get_node("/root/Game").target_id, 1)
 	_main.go("organisation")
 
 

@@ -185,7 +185,7 @@ func _vorbereiten() -> void:
 	_G.money = 30000
 	for t in ["lockpick", "bypass", "schneidbrenner"]:
 		_G.tools_owned[t] = true
-	_G.intel["testhaus"] = 1
+	_G.setze_ermittlung("testhaus", 1)
 	_G.car_id = "kombi"
 	_G.cars_owned["kombi"] = true
 

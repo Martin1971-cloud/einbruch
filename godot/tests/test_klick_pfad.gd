@@ -39,7 +39,7 @@ func _starte() -> void:
 	G.reset()
 	G.car_id = "limo"  # Leihwagen im Autoverleih gemietet
 	G.money = 30000  # Beispielteam kostet mehr als das Startkapital
-	G.intel["kiosk"] = 1  # Teamplanung erst nach Ermittlung (Stufe 1)
+	G.setze_ermittlung("kiosk", 1)  # Teamplanung erst nach Ermittlung (Stufe 1)
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 	_weiter(0)

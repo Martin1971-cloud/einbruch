@@ -9,14 +9,14 @@ var day := 1
 var hour := START_HOUR
 var heat := 0.0
 const HEAT_ABBAU_PRO_TAG := 10.0
-var intel := {}          # target_id -> Stufe 0..2
+var wissen := {}         # target_id -> bekannte Erkenntnisse (GameData.ERKENNTNISSE)
+var argwohn := {}        # target_id -> Argwohn durch Beobachten
 # target_id -> true: Beutegewichte sind nach einem Durchlauf bekannt. Gespeichert; alte Stände ohne Eintrag bleiben leer.
 var gelernt := {}
 var beute := []  # Beute in der Tasche, noch nicht verkauft: je {"id", "value", "kat"}
 var car_gelernt := {}  # Fahrzeug-ID -> true, sobald ein Einbruch mit diesem Wagen gelaufen ist (Auffälligkeit bekannt)
 var erloes := 0  # Summe aller Verkäufe beim Hehler: nur echtes Geld zählt für den Rang
 ## Woher die Informationen stammen: target_id -> {"look": 0..2 (Umsehen), "inf": bool (Informant)}
-var ermittlung_quelle := {}
 var haft := {}  # Person-ID -> Tag, ab dem sie wieder frei ist (Sitzung, nicht gespeichert)
 var ausfuehrung_cfg := {}  # gültige Planung für die Ausführung (leer: nichts bereit, nur zur Laufzeit)
 var tools_owned := {}    # tool_id -> true
@@ -84,7 +84,7 @@ func geldhinweis(kosten: int) -> String:
 func save_game() -> void:
 	var data := {
 		"money": money, "day": day, "hour": hour, "heat": heat,
-		"intel": intel, "gelernt": gelernt, "beute": beute, "erloes": erloes, "car_gelernt": car_gelernt, "ermittlung_quelle": ermittlung_quelle, "tools_owned": tools_owned, "gear_owned": gear_owned,
+		"wissen": wissen, "argwohn": argwohn, "gelernt": gelernt, "beute": beute, "erloes": erloes, "car_gelernt": car_gelernt, "tools_owned": tools_owned, "gear_owned": gear_owned,
 		"cars_owned": cars_owned, "car_id": car_id,
 		"team": team, "driver": driver, "roster": roster, "stufe": stufe,
 		"target_id": target_id, "unlocked": unlocked, "game_over": game_over,
@@ -201,12 +201,11 @@ func _apply_save(parsed: Dictionary) -> void:
 	day = int(parsed.get("day", 1))
 	hour = float(parsed.get("hour", START_HOUR))
 	heat = float(parsed.get("heat", 0.0))
-	intel = parsed.get("intel", intel)
 	gelernt = parsed.get("gelernt", {})
 	beute = parsed.get("beute", [])
 	erloes = int(parsed.get("erloes", 0))
 	car_gelernt = parsed.get("car_gelernt", {})
-	ermittlung_quelle = parsed.get("ermittlung_quelle", {})
+	_uebernimm_ermittlung(parsed)
 	tools_owned = parsed.get("tools_owned", {})
 	gear_owned = parsed.get("gear_owned", {"none": true})
 	cars_owned = parsed.get("cars_owned", {})
@@ -243,15 +242,12 @@ func reset() -> void:
 	day = 1
 	hour = START_HOUR
 	heat = 0.0
-	intel = {}
+	wissen = {}
+	argwohn = {}
 	gelernt = {}
 	beute = []
 	erloes = 0
 	car_gelernt = {}
-	ermittlung_quelle = {}
-	for t in GameData.TARGETS:
-		intel[t] = 0
-		ermittlung_quelle[t] = {"look": 0, "inf": false}
 	tools_owned = {}
 	gear_owned = {"none": true}
 	cars_owned = {}
@@ -286,6 +282,8 @@ func advance_hours(h: float) -> void:
 		hour -= 24.0
 		day += 1
 		heat = maxf(0.0, heat - HEAT_ABBAU_PRO_TAG)  # Fahndungslevel klingt jeden Tag ab
+		for t in argwohn:
+			argwohn[t] = maxi(0, int(argwohn[t]) - GameData.ARGWOHN_ABBAU_PRO_TAG)
 
 
 func skills_of(id: String) -> Dictionary:
@@ -371,38 +369,88 @@ func naechstes_gebaeude() -> String:
 	return target_id
 
 
-## Quelle der Ermittlung eines Gebäudes (fehlt sie, etwa in alten Ständen: nichts ermittelt).
-func quelle_of(target_id: String) -> Dictionary:
-	if ermittlung_quelle.has(target_id):
-		return ermittlung_quelle[target_id]
-	# alter Stand ohne Quelle: bisherige Stufe als Umsehen werten
-	return {"look": int(intel.get(target_id, 0)), "inf": false}
+## Ob die Erkenntnis über das Gebäude bekannt ist.
+func kennt(target_id: String, erkenntnis: String) -> bool:
+	return erkenntnis in wissen.get(target_id, [])
 
 
-## Schlüssel des Ermittlungstextes nach Quellen (Umsehen, Informant). Stadt und Planung nutzen denselben Text.
-func ermittlung_key(target_id: String) -> String:
-	var q := quelle_of(target_id)
-	var n := int(q.get("look", 0))
-	var inf := bool(q.get("inf", false))
-	if inf and n >= 2:
-		return "stadt.erm_beide"
-	if inf and n == 1:
-		return "stadt.erm_inf_look1"
-	if inf:
-		return "stadt.erm_inf"
-	if n >= 2:
-		return "stadt.erm_look2"
-	if n == 1:
-		return "stadt.erm_look1"
-	return "stadt.ermittlung_0"
+## Die noch offenen Fragen zum Gebäude.
+func offen(target_id: String) -> Array:
+	return GameData.ERKENNTNISSE.filter(func(e): return not kennt(target_id, e))
 
 
-## Stufe für Loot-Spanne: der Informant liefert den genauen Beutewert, Umsehen nur eine Spanne.
+func _lerne(target_id: String, erkenntnisse: Array) -> void:
+	var bekannt: Array = wissen.get(target_id, [])
+	for e in erkenntnisse:
+		if not e in bekannt:
+			bekannt.append(e)
+	wissen[target_id] = bekannt
+
+
+## Einmal beobachten: deckt die gefragte Erkenntnis auf, kostet Zeit und erhöht den Argwohn. Wer zu oft da ist, fällt
+## auf, dann steigt die Fahndung. false, wenn man das so nicht (mehr) erfährt; das kostet nichts.
+func beobachte(target_id: String, erkenntnis: String) -> bool:
+	if kennt(target_id, erkenntnis) or erkenntnis == "informant":
+		return false
+	_lerne(target_id, [erkenntnis])
+	advance_hours(GameData.BEOBACHTEN_STUNDEN)
+	argwohn[target_id] = mini(int(argwohn.get(target_id, 0)) + 1, GameData.ARGWOHN_GRENZE)
+	if aufgefallen(target_id):
+		heat = clampf(heat + GameData.ARGWOHN_FAHNDUNG, 0.0, 100.0)
+		if heat >= 100.0:
+			_end_game("fahndung")
+	return true
+
+
+func aufgefallen(target_id: String) -> bool:
+	return int(argwohn.get(target_id, 0)) >= GameData.ARGWOHN_GRENZE
+
+
+## Der Informant verrät gegen Geld, was nur er weiß.
+func informant(target_id: String) -> void:
+	money -= int(GameData.TARGETS[target_id].price_intel)
+	_lerne(target_id, ["informant"])
+	advance_hours(GameData.INFORMANT_STUNDEN)
+
+
+## Setzt das Wissen auf eine Stufe: 0 nichts, 1 alles Beobachtbare, 2 alles. Für das Testfeld und die Tests.
+func setze_ermittlung(target_id: String, stufe: int) -> void:
+	wissen.erase(target_id)
+	if stufe >= 1:
+		_lerne(target_id, ["tag", "nacht"])
+	if stufe >= 2:
+		_lerne(target_id, ["informant"])
+
+
+## Spielstände vor der Notizwand kennen nur "Umsehen" (0 bis 2) und "Informant"; daraus wird das Wissen.
+func _uebernimm_ermittlung(parsed: Dictionary) -> void:
+	argwohn = parsed.get("argwohn", {})
+	wissen = parsed.get("wissen", {})
+	if parsed.has("wissen"):
+		return
+	var alt: Dictionary = parsed.get("ermittlung_quelle", {})
+	for t in GameData.TARGETS:
+		var q: Dictionary = alt.get(t, {"look": parsed.get("intel", {}).get(t, 0), "inf": false})
+		if int(q.get("look", 0)) >= 1:
+			_lerne(t, ["tag"])
+		if int(q.get("look", 0)) >= 2:
+			_lerne(t, ["nacht"])
+		if bool(q.get("inf", false)):
+			_lerne(t, ["informant"])
+
+
+## Stufe für Beutewerte: 0, solange die Beute nie beobachtet wurde, dann ungefähr, mit dem Informanten genau.
+func wert_stufe(target_id: String) -> int:
+	if not kennt(target_id, "tag"):
+		return 0
+	return 2 if kennt(target_id, "informant") else 1
+
+
+## Stufe für die Angaben zu den Fähigkeiten in der Stadt: 2 mit dem genauen Wert vom Informanten, 1 mit irgendeinem Wissen.
 func intel_level(target_id: String) -> int:
-	var q := quelle_of(target_id)
-	if bool(q.get("inf", false)):
+	if kennt(target_id, "informant"):
 		return 2
-	return 1 if int(q.get("look", 0)) >= 1 else 0
+	return 1 if not wissen.get(target_id, []).is_empty() else 0
 
 
 ## Anzahl erfolgreich abgeschlossener Gebäude (Stufe für Werkzeuge und Autos).

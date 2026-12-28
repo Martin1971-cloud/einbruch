@@ -3,6 +3,9 @@ extends GridKern
 
 const BODEN_KACHEL_FELDER := 4.0  # Felder, über die sich ein Bodenbild wiederholt
 const WALL_KORPER := Color(0.2, 0.23, 0.31)  # dunkler Körper eines Wandfelds im Grundriss
+const NOTIZ_GELB := Color(0.95, 0.9, 0.75)  # Zettel und Nummern der Notizwand
+const NOTIZ_ROT := Color(0.85, 0.2, 0.17)
+const NOTIZ_SCHRIFT := Color(0.1, 0.07, 0.03)
 ## Rasteransicht, Zeichnung: Grundriss, Etagen, Wände, Alarm, Figuren, Kegel.
 
 ## Rechteck in Unterfeldern (wie in Sim.paint) auf den Bildschirm.
@@ -519,6 +522,7 @@ func _draw() -> void:
 	_zeichne_wege()
 	_zeichne_schritt_markierung()
 	_zeichne_personen()
+	_zeichne_notizen()
 	if not _frame.is_empty():
 		_draw_dynamic()
 
@@ -608,43 +612,57 @@ func _zeichne_raumnamen() -> void:
 		draw_string(ThemeDB.fallback_font, p + Vector2(-sz.x * 0.5, fs * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.98, 0.9, 0.7, 0.9))
 
 
-## Wachen: Sichtradius und Routen (ab Ermittlungsstand 1).
+## Wachen: Standort, Sichtkreis und Runde, sobald man sie nachts beobachtet hat.
 func _zeichne_wachen() -> void:
-	# Wachen: Sichtradius und Routen (ab Ermittlungsstand 1)
-	for g in (target.guards if _frame.is_empty() else []):
+	for g in (target.guards if _frame.is_empty() and "nacht" in wissen else []):
 		var start := _c(g.start)
-		if intel >= 1:
-			var vis := float(g.vision) * _cell
-			draw_circle(start, vis, Color(RED, 0.08))
-			draw_arc(start, vis, 0, TAU, 56, Color(RED, 0.35), 1.5)
-			var route: Array = g.route
-			for i in range(route.size()):
-				_dashed(_c(route[i]), _c(route[(i + 1) % route.size()]), Color(RED, 0.8), 2.0)
-			draw_circle(start + Vector2(1.5, 2), _cell * 0.36, Color(0, 0, 0, 0.35))
-			draw_circle(start, _cell * 0.36, Color(0.9, 0.2, 0.2))
-			draw_arc(start, _cell * 0.36, 0, TAU, 24, Color(1, 1, 1, 0.85), 1.5)
-		else:
-			draw_circle(start, _cell * 0.36, Color(0.42, 0.44, 0.5))
-			_text_center(start, "?", Color.WHITE, _cell * 0.45)
+		var vis := float(g.vision) * _cell
+		draw_circle(start, vis, Color(RED, 0.08))
+		draw_arc(start, vis, 0, TAU, 56, Color(RED, 0.35), 1.5)
+		var route: Array = g.route
+		for i in range(route.size()):
+			_dashed(_c(route[i]), _c(route[(i + 1) % route.size()]), Color(RED, 0.8), 2.0)
+		draw_circle(start + Vector2(1.5, 2), _cell * 0.36, Color(0, 0, 0, 0.35))
+		draw_circle(start, _cell * 0.36, Color(0.9, 0.2, 0.2))
+		draw_arc(start, _cell * 0.36, 0, TAU, 24, Color(1, 1, 1, 0.85), 1.5)
 
 
 ## Sensoren und Alarmpanel.
 func _zeichne_sensoren() -> void:
-	# Sensoren und Alarmpanel
-	if intel >= 2:
-		for s in target.sensors:
-			var sp := _c(s.pos)
-			draw_circle(sp, _cell * 0.7, Color(CYAN, 0.18))
-			draw_circle(sp, _cell * 0.4, Color(CYAN, 0.35))
-			draw_rect(Rect2(sp - Vector2(_cell * 0.2, _cell * 0.2), Vector2(_cell * 0.4, _cell * 0.4)), CYAN)
-		if target.has("panel"):
-			var pp := _c(target.panel.pos)
-			draw_circle(pp, _cell * 0.7, Color(CYAN, 0.2))
-			draw_rect(Rect2(pp - Vector2(_cell * 0.3, _cell * 0.3), Vector2(_cell * 0.6, _cell * 0.6)), Color(0.08, 0.16, 0.2))
-			draw_rect(Rect2(pp - Vector2(_cell * 0.3, _cell * 0.3), Vector2(_cell * 0.6, _cell * 0.6)), CYAN, false, 2.0)
-	else:
-		for s in target.sensors:
-			draw_rect(Rect2(_c(s.pos) - Vector2(_cell * 0.12, _cell * 0.12), Vector2(_cell * 0.24, _cell * 0.24)), Color(0.4, 0.45, 0.5))
+	if not "informant" in wissen:
+		return
+	for s in target.sensors:
+		var sp := _c(s.pos)
+		draw_circle(sp, _cell * 0.7, Color(CYAN, 0.18))
+		draw_circle(sp, _cell * 0.4, Color(CYAN, 0.35))
+		draw_rect(Rect2(sp - Vector2(_cell * 0.2, _cell * 0.2), Vector2(_cell * 0.4, _cell * 0.4)), CYAN)
+	if target.has("panel"):
+		var pp := _c(target.panel.pos)
+		draw_circle(pp, _cell * 0.7, Color(CYAN, 0.2))
+		draw_rect(Rect2(pp - Vector2(_cell * 0.3, _cell * 0.3), Vector2(_cell * 0.6, _cell * 0.6)), Color(0.08, 0.16, 0.2))
+		draw_rect(Rect2(pp - Vector2(_cell * 0.3, _cell * 0.3), Vector2(_cell * 0.6, _cell * 0.6)), CYAN, false, 2.0)
+
+
+## Die Nummern der Notizwand an ihren Stellen; die gewählte ist größer und rot.
+func _zeichne_notizen() -> void:
+	var font := get_theme_default_font()
+	for n in notizen:
+		var p := _c([n.feld.x, n.feld.y])
+		var r := _cell * (0.55 if n.gewaehlt else 0.36)
+		draw_circle(p, r + 2.0, Color(0.14, 0.1, 0.05))
+		draw_circle(p, r, NOTIZ_ROT if n.gewaehlt else NOTIZ_GELB)
+		var fs := maxi(10, int(r * 1.3))
+		draw_string(font, p + Vector2(-r, fs * 0.36), str(n.nr), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color.WHITE if n.gewaehlt else NOTIZ_SCHRIFT)
+
+
+## Text des Wertschilds. Ungefähr heißt auf 5.000 € gerundet, kleine Stücke feiner, damit nie „ca. 0 €“ erscheint.
+func _wert_schild(wert: int) -> String:
+	if not "tag" in wissen:
+		return "0 €"
+	if "informant" in wissen:
+		return "%s €" % _grp_money(wert)
+	var schritt := 5000 if wert >= 10000 else (500 if wert >= 1000 else 100)
+	return "ca. %s €" % _grp_money(maxi(schritt, int(round(float(wert) / schritt)) * schritt))
 
 
 ## Beute mit Leuchten und Wertschild.
@@ -674,17 +692,14 @@ func _zeichne_beute() -> void:
 			# Ohne Maus: nur ein Markierungspunkt, das Bild bleibt dem Darüberfahren vorbehalten
 			draw_circle(lp, _cell * 0.3, GOLD)
 			draw_circle(lp, _cell * 0.3, Color(0.05, 0.06, 0.09), false, 1.5)
-		# Wertangabe als kleines Schild unter dem Objekt, erst ab „Umsehen“
-		# Mit „Umsehen“ nur ungefährer Wert (auf 5.000 € gerundet), mit „Informant“ genau
-		if intel >= 1:
-			var wert := int(l.value) if intel >= 2 else int(round(float(l.value) / 5000.0)) * 5000
-			var val := ("%s €" if intel >= 2 else "ca. %s €") % _grp_money(wert)
-			var fs := maxi(10, int(_cell * 0.34))
-			var vsz := font_for_label().get_string_size(val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-			var vb := Rect2(lp + Vector2(-vsz.x * 0.5 - 4, isz * 0.62 + 2), Vector2(vsz.x + 8, fs + 6))
-			draw_rect(vb, Color(0.05, 0.06, 0.09, 0.9))
-			draw_rect(vb, GOLD, false, 1.0)
-			draw_string(font_for_label(), vb.position + Vector2(4, fs + 1), val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.85, 0.55))
+		# Wertangabe als kleines Schild unter dem Objekt: ohne Ermittlung 0 €, dann ungefähr, mit Informant genau
+		var val := _wert_schild(int(l.value))
+		var fs := maxi(10, int(_cell * 0.34))
+		var vsz := font_for_label().get_string_size(val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		var vb := Rect2(lp + Vector2(-vsz.x * 0.5 - 4, isz * 0.62 + 2), Vector2(vsz.x + 8, fs + 6))
+		draw_rect(vb, Color(0.05, 0.06, 0.09, 0.9))
+		draw_rect(vb, GOLD, false, 1.0)
+		draw_string(font_for_label(), vb.position + Vector2(4, fs + 1), val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.85, 0.55))
 		_draw_lock_marker(Sim._v2i(l.pos))
 
 
@@ -805,7 +820,7 @@ func _zeichne_personen() -> void:
 ## Alarmanlage zeichnen: aktiv = Alarmzeichen an den Objekten, aus = keine Zeichen mehr.
 ## Beim Darüberfahren über das Panel: Verbindungen zu den Objekten (aktiv: durchgezogen, aus: gestrichelt).
 func _draw_alarm() -> void:
-	if not target.has("panel") or intel < 1:
+	if not target.has("panel") or not "informant" in wissen:
 		return
 	var aus := alarm_aus()
 	var pp := _c(target.panel.pos)
@@ -970,7 +985,7 @@ func _zeichne_geraeusche() -> void:
 # Wache mit Sichtkegel, Verdachtsring und Namensschild
 func _zeichne_wache_sicht(g: Dictionary, font: Font) -> void:
 	var data: Array = _frame.guards.get(g.id, [])
-	if data.is_empty() or data[2] == "IDLE" or intel < 1:
+	if data.is_empty() or data[2] == "IDLE" or not "nacht" in wissen:
 		return
 	var gp := _pos_of(data[0], data[1])
 	var st: String = data[2]
@@ -1006,7 +1021,7 @@ func _zeichne_dyn_personen() -> void:
 		var seen: bool = cdata[2]
 		for g in target.guards:
 			var gd: Array = _frame.guards.get(g.id, [])
-			if gd.is_empty() or not gd[4] or gd[2] == "IDLE" or intel < 1:
+			if gd.is_empty() or not gd[4] or gd[2] == "IDLE" or not "nacht" in wissen:
 				continue
 			_dashed(_pos_of(gd[0], gd[1]), cp, Color(1.0, 0.85, 0.2, 0.9), 1.5)
 		var col2: Color = COLORS.get(c.id, Color.WHITE)

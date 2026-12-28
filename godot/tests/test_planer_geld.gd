@@ -28,7 +28,7 @@ func _process(_d: float) -> bool:
 func _richte_team_ein() -> void:
 	_G = root.get_node("/root/Game")
 	_G.reset()
-	_G.intel["kiosk"] = 1
+	_G.setze_ermittlung("kiosk", 1)
 	for tid in GameData.TOOLS:
 		_G.tools_owned[tid] = true
 	_G.target_id = "kiosk"

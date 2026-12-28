@@ -73,8 +73,10 @@ const GLASS := Color(0.55, 0.8, 0.98)
 
 var target: Dictionary = {}
 
-var intel := 0
-var alles_bekannt := false  # Umsehen und Informant: Dekoration braucht nicht mehr durchsucht zu werden
+var wissen: Array = []  # bekannte Erkenntnisse über das Gebäude; Unbekanntes zeigt der Grundriss nicht
+var alles_bekannt := false  # alle Erkenntnisse: Dekoration braucht nicht mehr durchsucht zu werden
+## Nummern der Notizwand im Grundriss: {feld, nr, id, gewaehlt}; leer, wenn sie zu ist.
+var notizen: Array = []
 
 var plans: Dictionary = {}
 

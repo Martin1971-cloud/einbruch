@@ -28,8 +28,7 @@ func _process(_d: float) -> bool:
 	var G = root.get_node("/root/Game")
 	match _step:
 		0:
-			_main.current._on_look()
-			_main.current._on_look()
+			root.get_node("/root/Game").setze_ermittlung(root.get_node("/root/Game").target_id, 1)
 			_main.go("organisation")
 			_step = 1
 		1:

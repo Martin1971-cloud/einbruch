@@ -9,7 +9,7 @@ func _init() -> void:
 	var g := GridView.new()
 	g.size = Vector2(800, 600)
 	g.target = GameData.TARGETS.kiosk
-	g.intel = 2
+	g.wissen = GameData.ERKENNTNISSE.duplicate()
 	g.cell_clicked.connect(func(c: Vector2i) -> void: _clicked.append(c))
 	root.add_child(g)
 	g._layout()

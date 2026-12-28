@@ -521,7 +521,7 @@ func _refresh_ui() -> void:
 	if sim.car.called and not sim.car.present:
 		parts.append(Texte.t("ausf.wagen_unterwegs"))
 	# Beute in der Statuszeile: wer trägt wie viel (zuverlässig, auch wenn das Namensschild nicht mitzieht)
-	parts.append(GameData.beute_text(cfg.target, sim.traeger_map(), int(Game.intel.get(cfg.target.id, 0)), GameData.vornamen(sim.crew)))
+	parts.append(GameData.beute_text(cfg.target, sim.traeger_map(), Game.wert_stufe(cfg.target.id), GameData.vornamen(sim.crew)))
 	var naechster := _naechster_meilenstein()
 	if naechster != "":
 		parts.append(naechster)

@@ -225,9 +225,9 @@ func set_frame(f: Dictionary, noise: Array) -> void:
 		focus_on(Vector2(float(cd[0]), float(cd[1])), -1.0, false)
 	queue_redraw()
 
-func set_state(p_target: Dictionary, p_intel: int, p_plans: Dictionary, p_team: Array) -> void:
+func set_state(p_target: Dictionary, p_wissen: Array, p_plans: Dictionary, p_team: Array) -> void:
 	target = p_target
-	intel = p_intel
+	wissen = p_wissen
 	plans = p_plans
 	team = p_team
 	queue_redraw()
@@ -240,7 +240,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	## Beim Darüberfahren: zuerst ein Haltepunkt oder eine Objekt-Aktion im Plan, sonst die Zelle.
 	if target.is_empty():
 		return ""
-	if target.has("panel") and intel >= 1 and _c(target.panel.pos).distance_to(at_position) < _cell * 0.6:
+	if target.has("panel") and "informant" in wissen and _c(target.panel.pos).distance_to(at_position) < _cell * 0.6:
 		return _panel_tooltip()
 	var wp_txt := _haltepunkt_text(at_position)
 	var cx := int(floor((at_position.x - _origin.x) / _cw))
@@ -284,7 +284,7 @@ func _beute_tooltip(cell: Vector2i, wp_txt: String) -> String:
 			if alles_bekannt and not l.get("durchsucht", false):
 				return "%s – %s" % [Texte.t(l.name), Texte.t("grid.dekor_nichts")]
 			return "%s – %s" % [Texte.t(l.name), Texte.t("sim.msg_leer") if l.get("durchsucht", false) else Texte.t("grid.dekor")]
-		if intel >= 1 and Sim._v2i(l.pos) == cell:
+		if "tag" in wissen and Sim._v2i(l.pos) == cell:
 			var parts_txt := ""
 			if l.has("parts"):
 				var ps: Array = []
@@ -299,7 +299,7 @@ func _beute_tooltip(cell: Vector2i, wp_txt: String) -> String:
 
 # Das Feld selbst: Wache, Treppe, Fenster, Tür oder Raum nach dem Zeichen der Karte.
 func _feld_tooltip(cell: Vector2i, row: String, cx: int) -> String:
-	if intel >= 1:
+	if "nacht" in wissen:
 		for g in target.guards:
 			if Sim._v2i(g.start) == cell:
 				return Texte.t("gridv.sicht") % [Texte.t(g.name), int(g.vision), int(g.hearing)]

@@ -57,17 +57,17 @@ func _process(_d: float) -> bool:
 		var G = root.get_node("/root/Game")
 		var kg_text := "1 kg"
 
-		G.intel["kiosk"] = 0
+		G.setze_ermittlung("kiosk", 0)
 		var ohne := _beschriftung(p, kasse, "kasse")
 		_check(ohne != "", "Kasse ohne Umsehen: Beute nehmen wird angeboten")
 		_check(not ohne.contains(kg_text), "Kasse ohne Umsehen: kein Gewicht im Text (%s)" % ohne)
 		_check(p._traglast_luecke() == 0.0, "Ohne Umsehen: keine Traglast-Lücke verraten")
 
-		G.intel["kiosk"] = 1
+		G.setze_ermittlung("kiosk", 1)
 		var mit := _beschriftung(p, kasse, "kasse")
 		_check(mit.contains(kg_text), "Kasse mit Umsehen: Gewicht steht im Text (%s)" % mit)
 
-		G.intel["kiosk"] = 0
+		G.setze_ermittlung("kiosk", 0)
 		G.gelernt["kiosk"] = true
 		var gelernt_text := _beschriftung(p, kasse, "kasse")
 		_check(gelernt_text.contains(kg_text), "Nach einem Durchlauf (gelernt): Gewicht steht im Text (%s)" % gelernt_text)

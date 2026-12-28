@@ -13,7 +13,6 @@ var _heat_bar: ProgressBar
 var _loc_box: VBoxContainer
 var _image_box: PanelContainer
 var _dialog: Label
-var _msg: Label
 ## Schriftgröße der Ortskarte, mit A− und A+ einstellbar (Grenzen wie im Planer)
 var _text_size := 13
 var _text_lbl: Label
@@ -68,9 +67,6 @@ func _ready() -> void:
 	info_card.size_flags_stretch_ratio = 0.9
 	body.add_child(info_card)
 
-	_msg = UI.label("", 14, Color(0.85, 0.95, 0.75))
-	_msg.autowrap_mode = TextServer.AUTOWRAP_OFF
-	root.add_child(_msg)
 	_refresh()
 
 
@@ -217,10 +213,6 @@ func _info_card() -> PanelContainer:
 	_loc_box = VBoxContainer.new()
 	_loc_box.add_theme_constant_override("separation", 6)
 	col.add_child(_loc_box)
-	var luft := Control.new()
-	luft.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(luft)
-	col.add_child(_action_bar())
 	var c := _panel(col)
 	c.custom_minimum_size = Vector2(300, 0)
 	return c
@@ -230,46 +222,6 @@ func _set_text_size(v: int) -> void:
 	_text_size = clampi(v, PlannerDaten.TEXT_MIN, PlannerDaten.TEXT_MAX)
 	_text_lbl.text = str(_text_size)
 	_refresh()
-
-
-func _with_icon(b: Button, icon_name: String) -> Button:
-	var tex := UI.icon(icon_name)
-	if tex != null:
-		b.icon = tex
-		b.expand_icon = false
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	return b
-
-
-## Handlungen am gewählten Ort, unter den Ortsangaben (untereinander, volle Breite)
-func _action_bar() -> VBoxContainer:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	col.add_child(_handlung_knopf(Texte.t("stadt.umsehen"), "look", _on_look, Texte.t("stadt.hint_umsehen")))
-	col.add_child(_handlung_knopf(Texte.t("stadt.sprechen"), "talk", _on_informant, Texte.t("stadt.hint_informant")))
-	col.add_child(UI.label(Texte.t("stadt.erklaer_umsehen"), _text_size - 2, Color(0.85, 0.88, 0.93), true))
-	col.add_child(UI.label(Texte.t("stadt.erklaer_informant"), _text_size - 2, Color(0.85, 0.88, 0.93), true))
-	return col
-
-
-## Handlungsknopf am Ort: gerahmt, heller Grund und größere Schrift, damit er vom Text abgesetzt ist
-func _handlung_knopf(text: String, icon_name: String, cb: Callable, hint: String) -> Button:
-	var b := _with_icon(UI.button(text, cb, 0), icon_name)
-	b.tooltip_text = hint
-	b.custom_minimum_size = Vector2(0, 56)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", _text_size + 2)
-	b.add_theme_color_override("font_color", Color(0.97, 0.95, 0.9))
-	for zustand in ["normal", "hover", "pressed"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.22, 0.32, 0.46) if zustand == "hover" else Color(0.16, 0.24, 0.36)
-		sb.border_color = Color(0.97, 0.85, 0.55)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(10)
-		sb.set_content_margin_all(8)
-		b.add_theme_stylebox_override(zustand, sb)
-	return b
 
 
 func _panel(content: Control) -> PanelContainer:
@@ -290,12 +242,13 @@ func _refresh() -> void:
 		c.queue_free()
 	var erfolgreich := Game.stufe_of(_selected) > 0
 	_baue_ortskopf(t, erfolgreich)
-	var lvl: int = int(Game.intel.get(_selected, 0))
-	_baue_fakten(t, Game.quelle_of(_selected))
+	var lvl := Game.intel_level(_selected)
+	_baue_fakten(t)
 	_baue_bedarf(t, lvl)
-	_loc_box.add_child(UI.label(Texte.t("stadt.ermittlung") % _ermittlung_text(lvl), _text_size, Color(0.6, 0.85, 1.0), true))
-	if lvl >= 2:
-		_loc_box.add_child(UI.label(Texte.t("plan.beutewert") % GameData.loot_text(t, lvl), _text_size, Color(0.97, 0.85, 0.55)))
+	var alle := GameData.ERKENNTNISSE.size()
+	_loc_box.add_child(UI.label(Texte.t("stadt.stand") % [alle - Game.offen(_selected).size(), alle], _text_size, Color(0.6, 0.85, 1.0), true))
+	if Game.wert_stufe(_selected) >= 2:
+		_loc_box.add_child(UI.label(Texte.t("plan.beutewert") % GameData.loot_text(t, 2), _text_size, Color(0.97, 0.85, 0.55)))
 	if erfolgreich:
 		_loc_box.add_child(UI.label(Texte.t("stadt.erfolgreich"), _text_size + 2, Color(0.55, 0.92, 0.55)))
 	_refresh_image()
@@ -319,13 +272,13 @@ func _baue_ortskopf(t: Dictionary, erfolgreich: bool) -> void:
 	_loc_box.add_child(UI.label(Texte.t(t.desc), _text_size, Color(0.92, 0.92, 0.95), true))
 
 # Sichtbare Fakten des Ortes, die Polizeizeit steht immer obenan
-func _baue_fakten(t: Dictionary, q: Dictionary) -> void:
+func _baue_fakten(t: Dictionary) -> void:
 	var shown_facts: Array = []
 	for f in t.facts:
-		if _fakt_sichtbar(str(f[0]), q):
+		if Game.kennt(_selected, GameData.FAKT_ERKENNTNIS.get(str(f[0]), "")):
 			shown_facts.append(f)
-	# Polizeizeit ist immer bekannt (Original: PoliceTime wird immer angezeigt)
-	shown_facts.insert(0, [Texte.t("stadt.polizeizeit"), Texte.t("stadt.polizeizeit_wert") % GameData.police_text(t, bool(q.get("inf", false)))])
+	# Polizeizeit ist immer bekannt (Original: PoliceTime wird immer angezeigt), genau nur vom Informanten
+	shown_facts.insert(0, [Texte.t("stadt.polizeizeit"), Texte.t("stadt.polizeizeit_wert") % GameData.police_text(t, Game.kennt(_selected, "informant"))])
 	for f in shown_facts:
 		var h := HBoxContainer.new()
 		var k := UI.label(Texte.t(GameData.FAKTEN.get(f[0], f[0])), _text_size, Color(0.7, 0.75, 0.82))
@@ -354,21 +307,6 @@ func _baue_bedarf(t: Dictionary, lvl: int) -> void:
 			txt = Texte.t("stadt.skill_ab") % [nm, wert, Texte.t(t.bedarf[skill].grund)]
 		req.add_child(UI.label(txt, _text_size - 2, Color(0.8, 0.85, 0.9), true))
 	_loc_box.add_child(UI.fold(Texte.t("stadt.braucht"), req, true))
-
-
-## Ermittlungstext: je nach Aktionen (Umsehen einmal oder zweimal, Informant).
-## Welche Fakten sichtbar sind: Lage und Öffnungszeiten ab Umsehen 1x, Wache und Überwachung ab Umsehen 2x, Besonderheit über den Informanten.
-func _fakt_sichtbar(name: String, q: Dictionary) -> bool:
-	var n := int(q.get("look", 0))
-	if name == "besonderheit":
-		return bool(q.get("inf", false))  # Insiderwissen gibt es nur über den Informanten
-	if name == "wache" or name == "ueberwachung":
-		return n >= 2  # erst beim zweiten Umsehen
-	return n >= 1  # Lage, Öffnungszeiten: schon beim ersten Umsehen
-
-
-func _ermittlung_text(_lvl: int) -> String:
-	return Texte.t(Game.ermittlung_key(_selected))
 
 
 func _refresh_image() -> void:
@@ -413,32 +351,6 @@ func _select(id: String) -> void:
 	_refresh()
 
 
-func _on_look() -> void:
-	var q: Dictionary = Game.quelle_of(_selected)
-	q["look"] = mini(int(q.get("look", 0)) + 1, 2)
-	Game.ermittlung_quelle[_selected] = q
-	Game.intel[_selected] = Game.intel_level(_selected)
-	Game.advance_hours(1.0)
-	_log(Texte.t("stadt.log_umsehen"))
-
-
-func _on_informant() -> void:
-	if bool(Game.quelle_of(_selected).get("inf", false)):
-		_msg.text = Texte.t("stadt.erm_inf_bereits")
-		return
-	var price: int = int(GameData.TARGETS[_selected].price_intel)
-	if Game.money < price:
-		_msg.text = Texte.t("stadt.zu_wenig_geld")
-		return
-	Game.money -= price
-	var q: Dictionary = Game.quelle_of(_selected)
-	q["inf"] = true
-	Game.ermittlung_quelle[_selected] = q
-	Game.intel[_selected] = Game.intel_level(_selected)
-	Game.advance_hours(0.5)
-	_log(Texte.t("stadt.log_informant"))
-
-
 ## Erste Schritte in der Stadt: ein Hinweis nach dem anderen, mit Weiter und Ausblenden.
 func _schritt_leiste() -> PanelContainer:
 	_schritt_box = PanelContainer.new()
@@ -477,11 +389,6 @@ func _hilfe_knopf(begriff: String) -> Button:
 	b.add_theme_color_override("font_color", Color(0.97, 0.85, 0.55))
 	b.pressed.connect(func() -> void: main.open_lexikon(begriff))
 	return b
-
-
-func _log(text: String) -> void:
-	_msg.text = text
-	_refresh()
 
 
 func _fmt(n: int) -> String:

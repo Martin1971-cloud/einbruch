@@ -30,7 +30,7 @@ func _process(_d: float) -> bool:
 		G.hints_seen = {}
 		G.target_id = "kiosk"
 		G.unlocked["kiosk"] = true
-		G.intel["kiosk"] = 2
+		G.setze_ermittlung("kiosk", 2)
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)
 		_main.go("planner")

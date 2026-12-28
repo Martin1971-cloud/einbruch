@@ -18,7 +18,7 @@ func _process(_d: float) -> bool:
 		var G = root.get_node("/root/Game")
 		G.reset()
 		G.target_id = "testhaus"
-		G.intel["testhaus"] = 1
+		G.setze_ermittlung("testhaus", 1)
 		G.team = []
 		for c in GameData.CREW:
 			if c.id == "teo":

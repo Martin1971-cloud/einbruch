@@ -107,7 +107,17 @@ const EINFUEHRUNG := ["person", "feld", "menue", "zeitleiste", "einsteigen"]
 ## Zusätzliche Erklärungen bei der Hilfe-Stufe Ausführlich. Sie werden mit „Weiter“ bestätigt, nicht durch eine Handlung.
 const EINFUEHRUNG_AUSF := ["werkzeug", "wache", "beute", "auto", "lexikon"]
 ## Erste Schritte in der Stadt, in dieser Reihenfolge; jeder Schritt erscheint einmal.
-const STADT_EINFUEHRUNG := ["karte", "umsehen", "informant"]
+const STADT_EINFUEHRUNG := ["karte", "planung"]
+
+## Ermittlung: je Weg eine Frage auf der Notizwand, so wird nichts doppelt gefragt. Die Reihenfolge ist die der Zettel.
+const ERKENNTNISSE := ["tag", "nacht", "informant"]
+## Welche Erkenntnis einen Fakt des Gebäudes sichtbar macht.
+const FAKT_ERKENNTNIS := {"Lage": "tag", "oeffnung": "tag", "wache": "nacht", "ueberwachung": "informant", "besonderheit": "informant"}
+const BEOBACHTEN_STUNDEN := 2.0
+const INFORMANT_STUNDEN := 1.0
+const ARGWOHN_GRENZE := 2         # ab so vielen Beobachtungen fällt man auf
+const ARGWOHN_FAHNDUNG := 10.0    # Fahndung je auffälliger Beobachtung
+const ARGWOHN_ABBAU_PRO_TAG := 1
 
 ## Reihenfolge der Gebäude: jedes erfolgreiche Gebäude schaltet die Werkzeuge und Autos der nächsten Stufe frei.
 ## Testhilfen (Beispielteam, Beispielplan) im Spiel anzeigen. Im Spiel ausgeblendet; zum Testen auf true setzen.
@@ -505,7 +515,7 @@ static var TARGETS := _mit_beute(ZIELE_ROH)
 
 
 ## Beutewert-Spanne: Abweichung je Stufe (0 = genau)
-const STAGE_LOOT_SPREAD := {0: 0.4, 1: 0.15, 2: 0.0}
+const STAGE_LOOT_SPREAD := {1: 0.15, 2: 0.0}
 
 
 ## Beutewert als Text, je nach Ermittlungsstufe. Stufe 2 ist genau.
@@ -516,13 +526,17 @@ static func loot_text(target: Dictionary, lvl: int) -> String:
 	return wert_text(total, lvl)
 
 
-## Ein Geldbetrag als Spanne je Ermittlungsstufe (Stufe 2 genau, ohne Spanne).
+## Ein Geldbetrag je Ermittlungsstufe: 0 (Beute nie beobachtet) sagt nichts und zeigt 0 €, 1 eine Spanne, 2 genau.
+## Den echten Wert erfährt man ohne Ermittlung erst beim Hehler.
 static func wert_text(betrag: int, lvl: int) -> String:
-	var spread: float = float(STAGE_LOOT_SPREAD.get(lvl, 0.4))
+	if lvl <= 0 or betrag == 0:
+		return "0 €"
+	var spread: float = float(STAGE_LOOT_SPREAD.get(lvl, 0.0))
 	if spread <= 0.0:
 		return "%s €" % _grp(betrag)
-	var lo := int(round(betrag * (1.0 - spread) / 1000.0)) * 1000
-	var hi := int(round(betrag * (1.0 + spread) / 1000.0)) * 1000
+	var schritt := 1000.0 if betrag >= 10000 else 100.0
+	var lo := int(round(betrag * (1.0 - spread) / schritt) * schritt)
+	var hi := int(round(betrag * (1.0 + spread) / schritt) * schritt)
 	return "%s – %s €" % [_grp(lo), _grp(hi)]
 
 

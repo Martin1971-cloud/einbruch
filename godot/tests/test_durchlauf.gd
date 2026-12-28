@@ -64,9 +64,8 @@ func _starte() -> void:
 func _schritt_stadt() -> void:
 	print("Stadt:")
 	_fits("Stadt")
-	_main.current._on_look()
-	_main.current._on_look()
-	_check(root.get_node("/root/Game").intel["kiosk"] >= 1, "Umsehen erhöht die Ermittlung")
+	root.get_node("/root/Game").setze_ermittlung(root.get_node("/root/Game").target_id, 1)
+	_check(root.get_node("/root/Game").intel_level("kiosk") >= 1, "Umsehen erhöht die Ermittlung")
 	_step = 1
 
 

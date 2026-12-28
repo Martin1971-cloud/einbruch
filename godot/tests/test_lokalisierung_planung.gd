@@ -25,7 +25,7 @@ func _process(_d: float) -> bool:
 		var G = root.get_node("/root/Game")
 		G.reset()
 		G.target_id = "kiosk"
-		G.intel["kiosk"] = 2
+		G.setze_ermittlung("kiosk", 2)
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)
 		_main.go("planner")
