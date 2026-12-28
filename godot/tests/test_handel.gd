@@ -42,7 +42,8 @@ func _pruefe_laden() -> void:
 	h.knoepfe[0].pressed.emit()
 	_check(_G.tools_owned.has("lockpick") and h.rueckfrage != null, "Verkaufen fragt erst nach")
 	h.rueckfrage.confirmed.emit()
-	_check(not _G.tools_owned.has("lockpick") and _G.money == start - 150, "Bestätigt: verkauft zum halben Preis")
+	_check(not _G.tools_owned.has("lockpick") and _G.money == start, "Bestätigt: im selben Besuch zum vollen Preis")
+	await _pruefe_wagen()
 
 
 func _pruefe_hehler() -> void:
@@ -55,3 +56,16 @@ func _pruefe_hehler() -> void:
 	_check(_G.beute.size() == 1 and h.rueckfrage != null, "Auch beim Hehler wird erst gefragt")
 	h.rueckfrage.confirmed.emit()
 	_check(_G.beute.is_empty() and _G.money == start + 800, "Bestätigt: verkauft zum Satz des Hehlers")
+
+
+## Ein zurückgenommener Wagenkauf stellt Geld und die alte Wahl wieder her.
+func _pruefe_wagen() -> void:
+	_G.money = 20000
+	_G.car_id = "limo"
+	var h = await _fenster("shop", {"kind": "autohaus"})
+	h.kacheln["angebot:kleinwagen"].pressed.emit()
+	h.knoepfe[0].pressed.emit()
+	h.kacheln["besitz:kleinwagen"].pressed.emit()
+	h.knoepfe[1].pressed.emit()
+	h.rueckfrage.confirmed.emit()
+	_check(_G.money == 20000 and _G.car_id == "limo" and not _G.cars_owned.has("kleinwagen"), "Wagenkauf zurückgenommen: Geld und Wahl wie vorher")

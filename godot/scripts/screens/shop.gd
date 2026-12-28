@@ -6,6 +6,7 @@ var main
 var args: Dictionary = {}
 var kind := "laden"
 var _handel: Handel
+var _eben := {}  # bei diesem Besuch gekauft: id -> Wagen, der vorher gewählt war
 
 
 func _ready() -> void:
@@ -71,9 +72,17 @@ func _angebot(id: String, name_key: String, preis: int, stufe: int, kaufen: Call
 
 ## Ein Stück, das dir gehört.
 func _eigenes(id: String, name_key: String, preis: int, verkaufen: Callable) -> Dictionary:
-	var erloes := GameData.rueckkauf(preis)
-	return {"id": id, "name": Texte.t(name_key), "zeile": Texte.t("handel.erloes") % _fmt(erloes),
+	var erloes := _erloes(id, preis)
+	var zeile := Texte.t("handel.erloes") % _fmt(erloes)
+	if _eben.has(id):
+		zeile += "\n" + Texte.t("handel.eben_gekauft")
+	return {"id": id, "name": Texte.t(name_key), "zeile": zeile,
 		"aktionen": [{"text": Texte.t("handel.verkaufen"), "tun": verkaufen, "frage": Texte.t("handel.frage_verkauf") % [Texte.t(name_key), _fmt(erloes)]}]}
+
+
+## Wer sich verklickt hat, bekommt noch im selben Besuch den vollen Preis zurück, sonst die Hälfte.
+func _erloes(id: String, preis: int) -> int:
+	return preis if _eben.has(id) else GameData.rueckkauf(preis)
 
 
 func _werkzeuge(waren: Array, besitz: Array) -> void:
@@ -166,12 +175,14 @@ func buy_tool(tid: String) -> void:
 	var t: Dictionary = GameData.TOOLS[tid]
 	if not Game.tools_owned.has(tid) and _bezahle(t.name, int(t.price), int(t.get("stufe", 0))):
 		Game.tools_owned[tid] = true
+		_eben[tid] = ""
 	_build()
 
 
 func sell_tool(tid: String) -> void:
 	if Game.tools_owned.erase(tid):
-		_erhalte(GameData.TOOLS[tid].name, GameData.rueckkauf(int(GameData.TOOLS[tid].price)))
+		_erhalte(GameData.TOOLS[tid].name, _erloes(tid, int(GameData.TOOLS[tid].price)))
+		_eben.erase(tid)
 	_build()
 
 
@@ -179,12 +190,14 @@ func buy_gear(gid: String) -> void:
 	var g: Dictionary = GameData.GEAR[gid]
 	if not Game.gear_owned.has(gid) and _bezahle(g.name, int(g.price), 0):
 		Game.gear_owned[gid] = true
+		_eben[gid] = ""
 	_build()
 
 
 func sell_gear(gid: String) -> void:
 	if Game.gear_owned.erase(gid):
-		_erhalte(GameData.GEAR[gid].name, GameData.rueckkauf(int(GameData.GEAR[gid].price)))
+		_erhalte(GameData.GEAR[gid].name, _erloes(gid, int(GameData.GEAR[gid].price)))
+		_eben.erase(gid)
 	_build()
 
 
@@ -193,6 +206,7 @@ func buy_car(cid: String) -> void:
 	var c: Dictionary = GameData.CARS[cid]
 	if not Game.cars_owned.has(cid) and _bezahle(c.name, int(c.price), int(c.get("stufe", 0))):
 		Game.cars_owned[cid] = true
+		_eben[cid] = Game.car_id
 		Game.car_id = cid
 	_build()
 
@@ -201,10 +215,13 @@ func buy_car(cid: String) -> void:
 func sell_car(cid: String) -> void:
 	if cid == "limo" or not Game.cars_owned.has(cid):
 		return
-	var betrag := Game.rueckkaufwert(cid)
+	var betrag := _erloes(cid, int(GameData.CARS[cid].price))
 	Game.cars_owned.erase(cid)
 	if Game.car_id == cid:
-		Game.car_id = ""
+		# Ein zurückgenommener Kauf stellt auch die alte Wahl wieder her
+		var vorher := str(_eben.get(cid, ""))
+		Game.car_id = vorher if vorher == "limo" or Game.cars_owned.has(vorher) else ""
+	_eben.erase(cid)
 	_erhalte(GameData.CARS[cid].name, betrag)
 	_build()
 
