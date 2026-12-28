@@ -1,7 +1,7 @@
 class_name Handel
 extends VBoxContainer
 ## Das Handelsfenster für Laden, Autohaus, Verleih und Hehler: links das Angebot des Händlers, rechts dein Besitz,
-## unten das gewählte Stück mit seinen Knöpfen. Gehandelt wird überall gleich; wer verkauft, wird vorher gefragt.
+## unten das gewählte Stück mit seinen Knöpfen. Jede Angabe steht nur an einer Stelle. Gehandelt wird überall gleich; wer verkauft, wird vorher gefragt.
 ##
 ## Eine Ware: {id, name, zeile (Preisangabe), info, bild (Pfad oder ""), gruppe (Überschrift oder ""),
 ## sperre (Grund oder ""), aktionen: [{text, tun: Callable, frage (Rückfrage oder ""), aus (nicht möglich)}]}
@@ -126,7 +126,6 @@ func _kachel(key: String, ware: Dictionary) -> Button:
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_font_size_override("font_size", 13)
 	_setze_bild(b, str(ware.get("bild", "")))
-	b.tooltip_text = sperre if sperre != "" else str(ware.get("info", ""))
 	for zustand in [["normal", 0.4, 1], ["hover", 0.8, 1], ["pressed", 1.0, 3], ["hover_pressed", 1.0, 3]]:
 		var rahmen := UI.card_style(Color(0.1, 0.13, 0.2, 0.9))
 		rahmen.border_color = Color(GOLD, zustand[1])
@@ -160,10 +159,10 @@ func _waehle(key: String) -> void:
 	var ware: Dictionary = _waren[key]
 	var text := VBoxContainer.new()
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_child(UI.label("%s  ·  %s" % [ware.name, ware.zeile], 18, Color(0.97, 0.85, 0.55)))
+	text.add_child(UI.label(str(ware.name), 18, Color(0.97, 0.85, 0.55)))  # Preis und Stand stehen schon auf der Kachel
 	var sperre := str(ware.get("sperre", ""))
 	if sperre != "":
-		text.add_child(UI.label(sperre.strip_edges().trim_prefix("·").strip_edges(), 14, Color(1.0, 0.6, 0.45), true))
+		text.add_child(UI.label(sperre, 14, Color(1.0, 0.6, 0.45), true))
 	text.add_child(UI.label(str(ware.get("info", "")), 13, Color(0.86, 0.9, 0.95), true))
 	_detail.add_child(text)
 	for aktion in ware.aktionen:

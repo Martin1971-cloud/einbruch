@@ -40,7 +40,7 @@ func _process(_d: float) -> bool:
 		var axt := _find(btns, "Axt")
 		var bohr := _find(btns, "Bohrmaschine")
 		_check(glas != null and _kaufbar(glas), "Glasschneider ist von Anfang an kaufbar (Stufe 0)")
-		_check(axt != null and not _kaufbar(axt) and axt.text.contains("gesperrt") and axt.tooltip_text.contains("Kiosk"), "Axt ist gesperrt mit Hinweis (Stufe 1)")
+		_check(axt != null and not _kaufbar(axt) and axt.text.contains("gesperrt") and _unten().contains("Kiosk"), "Axt ist gesperrt mit Hinweis (Stufe 1)")
 		_check(bohr != null and not _kaufbar(bohr) and bohr.text.contains("gesperrt"), "Bohrmaschine ist gesperrt (Stufe 2, ohne Hinweis auf das Prüfgebäude)")
 		G.stufe["kiosk"] = 1
 		_main.current._build()
@@ -59,3 +59,11 @@ func _process(_d: float) -> bool:
 func _kaufbar(kachel: Button) -> bool:
 	kachel.pressed.emit()
 	return not _main.current._handel.knoepfe[0].disabled
+
+
+## Was unten zum gewählten Stück steht.
+func _unten() -> String:
+	var text := ""
+	for l in _main.current._handel.find_children("*", "Label", true, false):
+		text += str(l.text) + "\n"
+	return text

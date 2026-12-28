@@ -20,6 +20,7 @@ func _init() -> void:
 	root.add_child(_main)
 	await _pruefe_laden()
 	await _pruefe_hehler()
+	await _pruefe_doppelt()
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
 
@@ -66,6 +67,21 @@ func _pruefe_wagen() -> void:
 	h.kacheln["angebot:kleinwagen"].pressed.emit()
 	h.knoepfe[0].pressed.emit()
 	h.kacheln["besitz:kleinwagen"].pressed.emit()
-	h.knoepfe[1].pressed.emit()
+	_check(h.knoepfe.size() == 1, "Beim gewählten Wagen bleibt nur „Verkaufen“")
+	h.knoepfe[0].pressed.emit()
 	h.rueckfrage.confirmed.emit()
 	_check(_G.money == 20000 and _G.car_id == "limo" and not _G.cars_owned.has("kleinwagen"), "Wagenkauf zurückgenommen: Geld und Wahl wie vorher")
+
+
+## Der Preis steht auf der Kachel und nirgends ein zweites Mal.
+func _pruefe_doppelt() -> void:
+	_G.money = 20000
+	for seite in [["shop", {"kind": "laden"}], ["shop", {"kind": "autohaus"}], ["shop", {"kind": "verleih"}]]:
+		var h = await _fenster(seite[0], seite[1])
+		var texte: Array = []
+		for l in h.find_children("*", "Label", true, false):
+			texte.append(str(l.text))
+		for k in h.kacheln.values():
+			var preis: String = k.text.split("\n")[1]
+			_check(not texte.any(func(t: String) -> bool: return t.contains(preis)), "Preis nur auf der Kachel: %s (%s)" % [preis, seite[1].kind])
+			break

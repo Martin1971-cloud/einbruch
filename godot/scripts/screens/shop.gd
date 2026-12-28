@@ -125,9 +125,10 @@ func _wagen(waren: Array, besitz: Array) -> void:
 		if Game.cars_owned.has(cid):
 			ware = _eigenes(cid, c.name, int(c.price), sell_car.bind(cid))
 			var gewaehlt: bool = Game.car_id == cid
-			ware.aktionen.push_front({"text": Texte.t("shop.gewaehlt" if gewaehlt else "shop.nehmen"), "tun": choose_car.bind(cid), "aus": gewaehlt})
 			if gewaehlt:
 				ware.zeile += "\n✓ " + Texte.t("shop.gewaehlt")
+			else:
+				ware.aktionen.push_front({"text": Texte.t("shop.nehmen"), "tun": choose_car.bind(cid)})
 			besitz.append(ware)
 		else:
 			ware = _angebot(cid, c.name, int(c.price), int(c.get("stufe", 0)), buy_car.bind(cid))
@@ -139,9 +140,9 @@ func _wagen(waren: Array, besitz: Array) -> void:
 ## Autoverleih: Leihwagen mieten oder den Mietvertrag kündigen. Gemietet wird nur, nichts verkauft.
 func _leihwagen(waren: Array, besitz: Array) -> void:
 	var leih: Dictionary = GameData.CARS.limo
-	var info := "%s\n%s\n%s" % [Texte.t("shop.verleih_kopf"), Texte.t(str(leih.info)), Game.auffaelligkeit_anzeige("limo")]
+	var info := "%s\n%s" % [Texte.t(str(leih.info)), Game.auffaelligkeit_anzeige("limo")]
 	if Game.car_id != "" and Game.car_id != "limo":
-		info += "\n" + Texte.t("shop.verleih_anderes") % Texte.t(GameData.CARS[Game.car_id].name)
+		info += "\n" + Texte.t("shop.verleih_anderes")
 	var ware := {"id": "limo", "name": Texte.t(leih.name), "zeile": Texte.t("shop.miete") % _fmt(int(leih.rent)), "bild": str(leih.bild), "info": info}
 	if Game.car_id == "limo":
 		ware.aktionen = [{"text": Texte.t("shop.verleih_kuendigen"), "tun": verleih_kuendigen}]
@@ -162,13 +163,13 @@ func _bezahle(name_key: String, preis: int, stufe: int) -> bool:
 		_handel.melde(Texte.t("shop.zu_wenig") % Texte.t(name_key))
 		return false
 	Game.money -= preis
-	_handel.melde(Texte.t("handel.gekauft") % [Texte.t(name_key), _fmt(preis), _fmt(Game.money)])
+	_handel.melde(Texte.t("handel.gekauft") % [Texte.t(name_key), _fmt(preis)])
 	return true
 
 
 func _erhalte(name_key: String, betrag: int) -> void:
 	Game.money += betrag
-	_handel.melde(Texte.t("handel.verkauft") % [Texte.t(name_key), _fmt(betrag), _fmt(Game.money)])
+	_handel.melde(Texte.t("handel.verkauft") % [Texte.t(name_key), _fmt(betrag)])
 
 
 func buy_tool(tid: String) -> void:
@@ -250,7 +251,7 @@ func verleih_kuendigen() -> void:
 
 # ---------------------------------------------------------------- Texte
 
-## Sperrtext eines Werkzeugs oder Wagens. Ohne Hinweis (kein auswählbares Gebäude für die Stufe) nur „gesperrt“.
+## Warum etwas gesperrt ist; „gesperrt“ selbst steht auf der Kachel.
 func _sperr_text(stufe: int) -> String:
 	var hinweis := GameData.stufe_hint(stufe)
 	return Texte.t("shop.gesperrt_zeile") % hinweis if hinweis != "" else Texte.t("shop.gesperrt")

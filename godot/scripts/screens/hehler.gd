@@ -59,11 +59,10 @@ func _satz() -> Array:
 	return out
 
 
-## Links, was der Hehler zahlt (er verkauft nichts), rechts die Beute aus der Tasche.
+## Links, was der Hehler zahlt (in Zahlen; die Beschreibung steht schon am Stadtplan) (er verkauft nichts), rechts die Beute aus der Tasche.
 func _fill() -> void:
 	var angebot := VBoxContainer.new()
 	angebot.add_theme_constant_override("separation", 8)
-	angebot.add_child(UI.label(Texte.t("hehler.%s.info" % _id), 15, Color(0.92, 0.92, 0.95), true))
 	angebot.add_child(UI.label(Texte.t("hehler.satz") % _satz(), 14, Color(0.7, 0.78, 0.9), true))
 	angebot.add_child(UI.label(Texte.t("hehler.besuch"), 13, Color(0.6, 0.85, 1.0), true))
 	var waren: Array = []
@@ -93,7 +92,7 @@ func _bild(name_key: String) -> String:
 func _on_verkaufen(i: int) -> void:
 	var name := Texte.t(str(Game.beute[i].key))
 	var betrag := Game.verkaufe(i, _id)
-	_handel.melde(Texte.t("handel.verkauft") % [name, GameData.geld(betrag), GameData.geld(Game.money)])
+	_handel.melde(Texte.t("handel.verkauft") % [name, GameData.geld(betrag)])
 	_fill()
 
 
@@ -112,5 +111,5 @@ func _verkaufe_alles() -> void:
 	var summe := 0
 	for i in range(stuecke - 1, -1, -1):
 		summe += Game.verkaufe(i, _id)
-	_handel.melde(Texte.t("handel.verkauft") % [Texte.t("handel.stuecke") % stuecke, GameData.geld(summe), GameData.geld(Game.money)])
+	_handel.melde(Texte.t("handel.verkauft") % [Texte.t("handel.stuecke") % stuecke, GameData.geld(summe)])
 	_fill()
