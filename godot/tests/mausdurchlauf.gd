@@ -231,6 +231,7 @@ func _start() -> void:
 		["Grundriss: Alles", func(): _klick_key("grid.alles")],
 		["Plan bauen", func(): _plan_einrichten()],
 		["Planung: Vorschau", func(): _snap("13_planung_fertig")],
+		["Speichern/Laden öffnen", func(): _klick_key("plan.ablage")],
 		["Planung speichern", func(): _klick_key("plan.speichern")],
 		["Ausführung starten", func(): _snap("14_planung_vor_start"); _klick_key("plan.ausfuehren")],
 		["Auswahl abwarten", null],

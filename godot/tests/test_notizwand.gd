@@ -94,18 +94,17 @@ func _pruefe_wand(G) -> void:
 	main.go("planner")
 	await process_frame
 	var p = main.current
-	p._notiz_kopf.button_pressed = true
-	_check(p._notizwand.visible and p._notiz_kopf.text.contains("VON 3"), "Die Notizwand ist aufgeklappt und zählt die Zettel")
+	p._links.zeige("notiz")
+	_check(p._notizwand.is_visible_in_tree() and p._links.register.karten.notiz.text.ends_with("/3"), "Die Notizwand liegt vorn und zählt die Zettel")
 	_check(p._notizwand.zettel.size() == GameData.ERKENNTNISSE.size(), "Je Erkenntnis ein Zettel")
 	_check(p._notizwand.zettel.informant.find_children("*", "Label", true, false)[1].text == Texte.t("notiz.frage.informant"), "Unbekanntes steht als Frage da")
 	_check(not p._grid.notizen.is_empty() and p._grid.notizen.all(func(n): return G.kennt("kiosk", n.id)), "Im Grundriss stehen nur bekannte Nummern")
 	p._notizwand.zettel.tag.pressed.emit()
 	_check(p._grid.notizen.any(func(n): return n.id == "tag" and n.gewaehlt), "Ein Klick auf den Zettel hebt die Stelle hervor")
-	p._notiz_kopf.button_pressed = false
-	_check(not p._notizwand.visible and p._grid.notizen.is_empty(), "Zugeklappt verschwinden die Nummern")
-	_pruefe_breite(p)
-	await process_frame
-	p._notiz_kopf.button_pressed = true
+	p._links.zeige("vorhaben")
+	_check(not p._notizwand.is_visible_in_tree() and p._grid.notizen.is_empty(), "Hinter einer anderen Karte verschwinden die Nummern")
+	await _pruefe_wegschieben(p)
+	p._links.zeige("notiz")
 	var stunde: float = G.hour
 	var zeit: String = p._zeit_lbl.text
 	p._notizwand.zettel.informant.pressed.emit()
@@ -118,13 +117,15 @@ func _pruefe_wand(G) -> void:
 	load("res://scripts/ui/ui.gd").klapp_stand.clear()
 	main.go("planner")
 	await process_frame
-	_check(main.current._notizwand.visible, "Ohne jedes Wissen beginnt die Planung mit der Notizwand")
+	_check(main.current._notizwand.is_visible_in_tree(), "Ohne jedes Wissen beginnt die Planung mit der Notizwand")
 
 
-## Ist links alles zugeklappt, wird die Spalte schmal; ein offener Bereich macht sie wieder breit.
-func _pruefe_breite(p) -> void:
-	for kopf in p._bereiche:
-		kopf.button_pressed = false
-	_check(p._links.custom_minimum_size.x == p.LEFT_ZU_W, "Alles zugeklappt: die linke Spalte gibt Breite ab")
-	p._bereiche.back().button_pressed = true
-	_check(p._links.custom_minimum_size.x == p.LEFT_W, "Aufgeklappt ist sie wieder breit")
+## Weggeschoben bleibt links nur die Randleiste; ihr Knopf holt die Karte zurück, der Grundriss gewinnt Breite.
+func _pruefe_wegschieben(p) -> void:
+	var breit: float = p._grid.size.x
+	p._links.zu_knopf.pressed.emit()
+	await process_frame
+	await process_frame
+	_check(not p._links.visible and p._links.rand.visible and p._grid.size.x > breit + 200.0, "Weggeschoben gehört die Breite dem Grundriss")
+	p._links.rand.get_child(0).pressed.emit()
+	_check(p._links.visible and not p._links.rand.visible, "Der Knopf am Rand holt die Karten zurück")

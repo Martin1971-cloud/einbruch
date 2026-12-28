@@ -1,0 +1,90 @@
+class_name Einschub
+extends PanelContainer
+## Ein Bereich mit Karteikarten, den man wegschieben kann. Am Rand bleiben dann die Namen der Karten stehen,
+## ein Klick holt die Karte zurück. Offen oder zu und die vordere Karte merkt sich das Spiel (UI.klapp_stand).
+
+signal umgeschaltet
+
+var register := Register.new()
+var rand := VBoxContainer.new()  # die Randleiste; der Aufrufer setzt sie neben den Bereich
+var zu_knopf: Button
+var _id := ""
+var _rand_immer := false  # die Randleiste bleibt auch bei offenem Bereich stehen
+var _sonst_offen := true
+var _randknoepfe := {}
+
+
+func _init(id: String, sonst_offen: bool, rand_immer: bool) -> void:
+	_id = id
+	_sonst_offen = sonst_offen
+	_rand_immer = rand_immer
+	add_theme_stylebox_override("panel", UI.card_style(Color(0.07, 0.1, 0.16, 0.96)))
+	add_child(register)
+	register.gewaehlt.connect(func(karte: String) -> void: UI.klapp_stand[_id + ".karte"] = karte)
+	rand.add_theme_constant_override("separation", 8)
+
+
+func add(karte: String, titel: String, seite: Control) -> void:
+	var vorn := str(UI.klapp_stand.get(_id + ".karte", ""))  # vor add: die erste Karte überschreibt den Stand
+	register.add(karte, titel, seite)
+	if vorn != "":
+		UI.klapp_stand[_id + ".karte"] = vorn
+	var knopf := Randknopf.new()
+	knopf.pressed.connect(zeige.bind(karte))
+	rand.add_child(knopf)
+	_randknoepfe[karte] = knopf
+	setze_titel(karte, titel)
+
+
+## Nach der letzten Karte aufrufen: Schließknopf anhängen und den gemerkten Stand herstellen.
+func fertig() -> void:
+	zu_knopf = UI.button("✕", func() -> void: klappe(false), 34)
+	zu_knopf.flat = true
+	zu_knopf.tooltip_text = Texte.t("ui.klick_aufklappen")
+	register.kopf.add_child(zu_knopf)
+	var karte := str(UI.klapp_stand.get(_id + ".karte", ""))
+	if register.karten.has(karte):
+		register.waehle(karte)
+	klappe(ist_offen())
+
+
+func ist_offen() -> bool:
+	return UI.klapp_stand.get(_id, _sonst_offen)
+
+
+func zeige(karte: String) -> void:
+	register.waehle(karte)
+	klappe(true)
+
+
+func klappe(auf: bool) -> void:
+	UI.klapp_stand[_id] = auf
+	visible = auf
+	rand.visible = _rand_immer or not auf
+	umgeschaltet.emit()
+
+
+func setze_titel(karte: String, titel: String) -> void:
+	register.karten[karte].text = titel
+	_randknoepfe[karte].beschrifte(titel)
+
+
+## Knopf am Rand mit senkrechter Schrift.
+class Randknopf:
+	extends Button
+	const SCHRIFT := 14
+	const BREITE := 36.0
+	var beschriftung := ""
+
+	func beschrifte(text_neu: String) -> void:
+		beschriftung = text_neu
+		tooltip_text = text_neu
+		var breit := get_theme_default_font().get_string_size(text_neu, HORIZONTAL_ALIGNMENT_LEFT, -1, SCHRIFT).x
+		custom_minimum_size = Vector2(BREITE, breit + 24.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var breit := font.get_string_size(beschriftung, HORIZONTAL_ALIGNMENT_LEFT, -1, SCHRIFT).x
+		draw_set_transform(Vector2(size.x * 0.5 - 5.0, (size.y - breit) * 0.5), PI * 0.5)
+		draw_string(font, Vector2.ZERO, beschriftung, HORIZONTAL_ALIGNMENT_LEFT, -1, SCHRIFT, Color(0.97, 0.85, 0.55))

@@ -9,8 +9,8 @@ signal dropped(crew_id: String, kind: String)
 signal bar_clicked(crew_id: String, index: int)
 signal person_clicked(crew_id: String)
 
-const ROW_H := 28.0
-const ZEILE_WUNSCH := 34.0  # Höhe je Person, mit der die Zeitleiste ihren Platz anmeldet
+const ROW_H := 24.0
+const ZEILE_WUNSCH := 26.0  # Höhe je Person, mit der die Zeitleiste ihren Platz anmeldet
 const LOUD_STD := 5.0  # Grundlautstärke einer Person (dB): darüber zeigt der Balken den Lärm
 var text_size := 11  # Schriftgröße der Zeitleiste (vom Planer über A−/A+ gesteuert)
 const MIN_SPANNE_S := 20.0

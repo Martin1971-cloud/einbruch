@@ -58,10 +58,8 @@ const CREW_COL := GridView.COLORS
 
 const LOUD_HINT_DB := 5.5  # ab diesem Lärm erklärt der Hinweis „Lärm“ (über dem Gehen)
 
-const LEFT_W := 420  # schmal: der Grundriss ist der wichtigste Bereich
-const LEFT_ZU_W := 220  # alles zugeklappt: nur die Kopfzeilen
-
-const RIGHT_W := 560
+const LEFT_W := 400  # schmal: der Grundriss ist der wichtigste Bereich
+const EINSCHUB_W := 390.0
 
 
 const TEXT_MIN := 10  # kleinste Schriftgröße in Zeitleiste und Vorschau
@@ -202,9 +200,12 @@ func _gesichert_namen(t: Dictionary) -> String:
 var _history: Array = []
 var _notizwand: Notizwand
 var _zeit_kopf: Button  # Kopfzeile des Zeitplans
-var _notiz_kopf: Button  # Kopfzeile des Bereichs Notizwand
-var _bereiche: Array = []  # Kopfzeilen der linken Spalte
-var _links: Control
+var _links: Einschub  # Karten zum Vorbereiten
+var _einschub: Einschub  # Schritte, Hinweise, Person
+var _meldung: Label  # kurze Rückmeldung über dem Grundriss
+var _person_lbl: Label
+var _schrittzahl := 0  # alle geplanten Schritte: beim ersten geht der Einschub auf
+var _ablage: PopupPanel  # Speichern und Laden
 var _wissen_box: VBoxContainer  # die Zeilen der Ortskarte, die vom Wissen abhängen
 var _zeit_lbl: Label
 

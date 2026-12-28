@@ -18,6 +18,11 @@ func _init() -> void:
 	zoom_box.add_child(UI.button(Texte.t("grid.alles"), func() -> void: _reset_view(), 40))
 	add_child(zoom_box)
 
+## Rückt die Zoomknöpfe um so viel nach links, wie rechts verdeckt ist.
+func ruecke_zoom(verdeckt: float) -> void:
+	zoom_box.offset_right = -8.0 - verdeckt
+	zoom_box.offset_left = zoom_box.offset_right - zoom_box.get_combined_minimum_size().x
+
 func _gui_input(event: InputEvent) -> void:
 	if target.is_empty():
 		return

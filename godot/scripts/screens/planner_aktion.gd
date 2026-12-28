@@ -140,6 +140,7 @@ func _select_step(crew_id: String, idx: int) -> void:
 	_grid.queue_redraw()
 	_gantt.hervor = {"id": crew_id, "i": idx}
 	_markiere_person()
+	_einschub.zeige("schritte")  # dort steht „Bearbeiten“
 
 ## Hover über einer Marke im Grundriss: der Balken in der Zeitleiste wird größer. Leer = zurücknehmen.
 func _hervorheben(crew_id: String, idx: int) -> void:
@@ -166,12 +167,13 @@ func _open_editor(crew_id: String, idx: int) -> void:
 	add_child(pop)
 	pop.popup_centered(Vector2i(460, 150))
 
-## Die Nummern der Notizzettel stehen im Grundriss, solange die Notizwand aufgeklappt ist.
+## Die Nummern der Notizzettel stehen im Grundriss, solange die Notizwand vorn liegt.
 func _zeige_notiz(id: String) -> void:
 	_notizwand.zeige(id)
 	var alle := GameData.ERKENNTNISSE.size()
-	_notiz_kopf.text = (Texte.t("plan.notizwand") % [alle - Game.offen(target.id).size(), alle]).to_upper()
-	_grid.notizen = Notizwand.marken(target, id) if _notiz_kopf.button_pressed else []
+	_links.setze_titel("notiz", Texte.t("plan.notizwand") % [alle - Game.offen(target.id).size(), alle])
+	var vorn := _links.ist_offen() and _links.register.aktiv == "notiz"
+	_grid.notizen = Notizwand.marken(target, id) if vorn else []
 	_grid.queue_redraw()
 
 
@@ -232,8 +234,13 @@ func _refresh_grid() -> void:
 	var offen := Game.offen(target.id).size()
 	_intel_label.text = "" if offen == 0 else Texte.t("plan.offene_fragen") % offen
 
-## Tooltip am Namen in der Zeitleiste: Rolle, Fähigkeiten, Honorar, Etage und worauf die Person wartet.
+## Tooltip am Namen in der Zeitleiste.
 func _person_tip(id: String) -> String:
+	var angaben := _person_angaben(id)
+	return angaben + "\n" + Texte.t("plan.klick_wahl") if angaben != "" else ""
+
+## Rolle, Fähigkeiten, Honorar, Etage und worauf die Person wartet.
+func _person_angaben(id: String) -> String:
 	for c in Game.team:
 		if c.id != id:
 			continue
@@ -291,13 +298,16 @@ func _markiere_person() -> void:
 	_gantt.queue_redraw()
 	_zeige_liste()
 
-## Liste neben dem Grundriss: nur, wenn jemand gewählt ist und die Person im Team ist.
+## Einschub: Schritte und Angaben der gewählten Person; ohne Person nur der Hinweis, eine zu wählen.
 func _zeige_liste() -> void:
 	_liste.visible = _zeilen_je_person.has(_active)
+	_person_lbl.text = _person_angaben(_active) if _liste.visible else Texte.t("plan.keine_person")
+	var zeilen: Array = _zeilen_je_person.get(_active, [])
+	_einschub.setze_titel("schritte", "%s %d" % [Texte.t("plan.schritte"), zeilen.size()] if _liste.visible else Texte.t("plan.schritte"))
 	if not _liste.visible:
 		return
 	var gewaehlt := int(_sel.get("i", -1)) if _sel.get("id", "") == _active else -1
-	_liste.zeige(Texte.t("plan.schritte_von") % _crew_name(_active), _zeilen_je_person[_active], gewaehlt, _text_size)
+	_liste.zeige(_crew_name(_active), zeilen, gewaehlt, _text_size)
 
 func _add(id: String, action: Dictionary) -> void:
 	plans[id].append(action)
@@ -529,6 +539,9 @@ func _melde(text: String) -> void:
 	if _warnungen.is_empty():
 		zeilen.append("[color=gray]%s[/color]" % Texte.t("plan.keine_warnungen"))
 	_preview.text = "\n".join(zeilen)
+	_meldung.text = text
+	var warnungen := _warnungen.size()
+	_einschub.setze_titel("hinweise", Texte.t("plan.hinweise") + (" ⚠%d" % warnungen if warnungen > 0 else ""))
 
 func _zeige_status(res: Dictionary, fahrzeug_problem: bool) -> void:
 	var farbe: Color = {"ENTKOMMEN": Statuszeile.GUT, "ENTKOMMEN_HEISS": Statuszeile.WARNUNG}.get(res.status, Statuszeile.SCHLECHT)
@@ -794,6 +807,11 @@ func _zeige_personen(schritte: Array) -> void:
 	_zeilen_je_person = listen
 	_gantt.set_status(status)
 	_zeige_liste()
+	var vorher := _schrittzahl
+	# Gezählt wird der Plan: auch ein Plan, den die Vorschau abbricht, hat Schritte
+	_schrittzahl = plans.values().reduce(func(summe: int, plan: Array) -> int: return summe + plan.size(), 0)
+	if vorher == 0 and _schrittzahl > 0:
+		_einschub.zeige("schritte")
 
 func _on_play() -> void:
 	_einf_ereignis("zeitleiste")

@@ -193,6 +193,13 @@ static func fold(title: String, content: Control, open := true) -> PanelContaine
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	p.add_child(v)
+	v.add_child(kopf_knopf(title, content, open))
+	v.add_child(content)
+	return p
+
+
+## Die Kopfzeile allein, für Leisten, die sie in ihre Zeile setzen: sie klappt content auf oder zu.
+static func kopf_knopf(title: String, content: Control, open := true) -> Button:
 	var head := Button.new()
 	head.toggle_mode = true
 	head.button_pressed = open
@@ -207,12 +214,10 @@ static func fold(title: String, content: Control, open := true) -> PanelContaine
 	head.toggled.connect(func(on: bool):
 		content.visible = on
 		head.icon = pfeil("unten" if on else "rechts"))
-	v.add_child(head)
-	v.add_child(content)
-	return p
+	return head
 
 
-static var klapp_stand := {}  # Kennung -> aufgeklappt; gilt, solange das Spiel läuft
+static var klapp_stand := {}  # Kennung -> aufgeklappt (oder vordere Karte); gilt, solange das Spiel läuft
 
 
 ## Die Kopfzeile eines Klappbereichs.

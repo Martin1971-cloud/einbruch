@@ -1,6 +1,6 @@
 extends PlannerAktion
-## Planungsphase: großer Grundriss in der Mitte, Team und Ablauf rechts,
-## Vorhaben und Aktionen links, Zeitplan unten. Aktionen per Drag & Drop.
+## Planungsphase: großer Grundriss in der Mitte, links Karten zum Vorbereiten, rechts als Einschub
+## Schritte, Hinweise und Person, Zeitplan unten.
 ## Der Aufbau der Oberfläche. Die Regeln stehen in planner_daten.gd und planner_aktion.gd.
 
 func _ready() -> void:
@@ -17,6 +17,7 @@ func _ready() -> void:
 		_setze_person(Game.team[0].id)
 	_on_preview()
 	_zeige_notiz("")
+	get_tree().process_frame.connect(_zeige_startetage, CONNECT_ONE_SHOT)  # erst dann kennt der Grundriss seine Größe
 
 # Neutraler Hintergrund und Büro-Bild über die ganze Fläche, nur schwach sichtbar: Menüs stehen davor
 func _baue_hintergrund() -> void:
@@ -62,14 +63,12 @@ func _baue_spalten(root: VBoxContainer) -> void:
 	row_a.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row_a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.add_child(row_a)
-	# Layout: Ort, Vorbereitung und Hinweise links; Grundriss rechts davon
-	var left := _left_column()
-	left.add_child(_hinweis_fold())
-	_links = left
-	_breite_links()
-	row_a.add_child(_rollbar(left))
+	var links := _linke_karten()
+	row_a.add_child(links.rand)
+	row_a.add_child(links)
 	row_a.add_child(_center_column())  # Grundriss in der Mitte
-	row_a.add_child(_schritt_spalte())  # rechts die Schritte der gewählten Person
+	_baue_einschub()
+	row_a.add_child(_einschub.rand)
 	var row_b := HBoxContainer.new()
 	row_b.add_theme_constant_override("separation", 10)
 	# Die Zeitleiste nimmt nur ihre Mindesthöhe, der Rest gehört dem Grundriss; die Phasenansicht bekommt ein Drittel
@@ -129,33 +128,33 @@ func _header() -> PanelContainer:
 	wrap.add_child(col)
 	return wrap
 
-## Ein Bereich der linken Spalte.
-func _bereich(id: String, titel: String, inhalt: Control, sonst_offen: bool) -> PanelContainer:
-	var f := UI.klappbar("plan." + id, titel, inhalt, sonst_offen)
-	var kopf := UI.kopf_von(f)
-	_bereiche.append(kopf)
-	kopf.toggled.connect(func(_an: bool) -> void: _breite_links())
-	return f
+## Die Karten zum Vorbereiten: Notizwand, Vorhaben, Vorbereitung. Ohne jedes Wissen liegt die Notizwand vorn.
+func _linke_karten() -> Einschub:
+	_links = Einschub.new("plan.links", true, false)
+	_links.custom_minimum_size = Vector2(LEFT_W, 0)
+	_notizwand = Notizwand.new(target)
+	_notizwand.gewaehlt.connect(_zeige_notiz)
+	_notizwand.gefragt.connect(_ermittle)
+	var karten := {"notiz": ["", _notizwand], "vorhaben": [Texte.t("plan.vorhaben"), _vorhaben_seite()],
+		"vorbereitung": [Texte.t("plan.vorbereitung"), _vorbereitung_seite()]}
+	var folge := ["notiz", "vorhaben", "vorbereitung"] if Game.intel_level(target.id) == 0 else ["vorhaben", "notiz", "vorbereitung"]
+	for id in folge:
+		_links.add(id, karten[id][0], _rollbar(karten[id][1]))
+	_links.fertig()
+	_links.register.gewaehlt.connect(func(_id: String) -> void: _zeige_notiz(""))
+	_links.umgeschaltet.connect(_zeige_notiz.bind(""))
+	return _links
 
-## Ist links alles zugeklappt, bekommt der Grundriss auch die Breite.
-func _breite_links() -> void:
-	if _links == null:
-		return
-	var offen := _bereiche.any(func(k: Button) -> bool: return k.button_pressed)
-	_links.custom_minimum_size.x = LEFT_W if offen else LEFT_ZU_W
-
-## Die linke Spalte rollt bei Bedarf selbst: ihre Höhe darf weder Grundriss noch Zeitplan verdrängen.
-func _rollbar(spalte: Control) -> ScrollContainer:
+## Jede Karte rollt bei Bedarf selbst: ihre Höhe darf weder Grundriss noch Zeitplan verdrängen.
+func _rollbar(seite: Control) -> ScrollContainer:
 	var rollen := ScrollContainer.new()
 	rollen.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	spalte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spalte.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rollen.add_child(spalte)
+	seite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seite.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rollen.add_child(seite)
 	return rollen
 
-func _left_column() -> Control:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+func _vorhaben_seite() -> Control:
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 4)
 	var photo_path := "res://assets/art/location_%s.png" % target.id
@@ -179,20 +178,46 @@ func _left_column() -> Control:
 	_wissen_box = VBoxContainer.new()
 	_wissen_box.add_theme_constant_override("separation", 4)
 	info.add_child(_wissen_box)
-	# Ohne jedes Wissen beginnt die Planung bei den offenen Fragen, sonst beim Vorhaben
-	var ahnungslos := Game.intel_level(target.id) == 0
-	col.add_child(_bereich("vorhaben", Texte.t("plan.vorhaben"), info, not ahnungslos))
-	_notizwand = Notizwand.new(target)
-	_notizwand.gewaehlt.connect(_zeige_notiz)
-	_notizwand.gefragt.connect(_ermittle)
-	var wand := _bereich("notiz", "", _notizwand, ahnungslos)
-	_notiz_kopf = _bereiche.back()
-	_notiz_kopf.toggled.connect(func(_an: bool) -> void: _zeige_notiz(""))
-	col.add_child(wand)
+	return info
+
+## Was vor dem Einbruch stehen muss, mit der Wahl des Fluchtwagens.
+func _vorbereitung_seite() -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
 	_checklist = VBoxContainer.new()
 	_checklist.add_theme_constant_override("separation", 4)
-	col.add_child(_bereich("vorbereitung", Texte.t("plan.vorbereitung"), _checklist, false))
+	col.add_child(_checklist)
+	_car_opt = OptionButton.new()
+	_car_opt.add_theme_font_size_override("font_size", 14)
+	_car_opt.tooltip_text = Texte.t("plan.wagen_tip")
+	_car_opt.item_selected.connect(_on_car_selected)
+	col.add_child(_car_opt)
+	_refresh_car_list()
 	return col
+
+## Rechts, über dem Grundriss: Schritte, Hinweise und die gewählte Person. Zu, bis der erste Schritt geplant ist.
+func _baue_einschub() -> void:
+	_einschub = Einschub.new("plan.schritte", false, true)
+	_einschub.add("schritte", Texte.t("plan.schritte"), _schritt_seite())
+	_einschub.add("hinweise", Texte.t("plan.hinweise"), _hinweis_seite())
+	_person_lbl = _w("", 14)
+	_person_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_einschub.add("person", Texte.t("plan.person"), _rollbar(_person_lbl))
+	_einschub.fertig()
+	_grid.add_child(_einschub)
+	_einschub.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	_einschub.offset_left = -EINSCHUB_W
+	_einschub.umgeschaltet.connect(_ruecke_zoom)
+	_ruecke_zoom()
+
+## Die Zoomknöpfe bleiben neben dem offenen Einschub bedienbar.
+func _ruecke_zoom() -> void:
+	_grid.ruecke_zoom(EINSCHUB_W if _einschub.ist_offen() else 0.0)
+
+func _zeige_startetage() -> void:
+	var etagen := _floor_list()
+	if not etagen.is_empty():
+		_on_floor(etagen[maxi(0, _etage_nach_plan(_active))])
 
 func _center_column() -> Control:
 	var col := VBoxContainer.new()
@@ -212,9 +237,10 @@ func _center_column() -> Control:
 		_etagen_knoepfe.append(UI.button(Texte.t("plan.alle_etagen"), _on_alle_etagen, 64))
 	for b in _etagen_knoepfe:
 		head.add_child(b)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sp)
+	_meldung = _l("", 13, Color(0.97, 0.9, 0.7))  # kurze Rückmeldung, auch wenn die Hinweise zu sind
+	_meldung.clip_text = true
+	_meldung.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_meldung)
 	_intel_label = _l("", 12, Color(0.6, 0.85, 1.0))
 	_intel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_intel_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -231,6 +257,19 @@ func _center_column() -> Control:
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inner.add_child(_grid)
+	var legend := _baue_legende()
+	inner.add_child(legend)
+	head.add_child(_legenden_knopf(legend))
+	var help_btn := UI.button("?", func(): pass, 36)
+	help_btn.tooltip_text = Texte.t("plan.hilfe_gesamt")
+	head.add_child(help_btn)
+	var mid_card := _card(inner)
+	mid_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(mid_card)
+	return col
+
+## Die Farben und Zeichen des Grundrisses, zu Beginn zugeklappt.
+func _baue_legende() -> Control:
 	var legend := HFlowContainer.new()
 	legend.add_theme_constant_override("h_separation", 16)
 	legend.add_theme_constant_override("v_separation", 2)
@@ -248,17 +287,9 @@ func _center_column() -> Control:
 	legend.add_child(_legend_row(Color(0.9, 0.9, 1.0), Texte.t("plan.leg_geraeusch")))
 	legend.add_child(_legend_row(Color(1.0, 0.6, 0.25), Texte.t("plan.leg_verdacht")))
 	legend.visible = false
-	inner.add_child(legend)
-	head.add_child(_legenden_knopf(legend))
-	var help_btn := UI.button("?", func(): pass, 36)
-	help_btn.tooltip_text = Texte.t("plan.hilfe_gesamt")
-	head.add_child(help_btn)
-	var mid_card := _card(inner)
-	mid_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(mid_card)
-	return col
+	return legend
 
-## Hinweise: Warnungen und Fehler bleiben immer sichtbar neben dem Grundriss, darüber die letzte Meldung
+## Der Knopf, der die Legende auf- und zuklappt.
 func _legenden_knopf(legend: Control) -> Button:
 	var b := UI.button(Texte.t("plan.legende"), func() -> void: legend.visible = not legend.visible, 120)
 	b.icon = UI.pfeil("oben" if legend.visible else "unten")
@@ -268,18 +299,13 @@ func _legenden_knopf(legend: Control) -> Button:
 	return b
 
 
-func _hinweis_fold() -> Control:
+func _hinweis_seite() -> Control:
 	_preview = RichTextLabel.new()
 	_preview.bbcode_enabled = true
 	_preview.meta_clicked.connect(_zeige_problem)
 	_preview.add_theme_color_override("default_color", Color(0.85, 0.87, 0.9))
 	_preview.add_theme_font_size_override("normal_font_size", _text_size)
-	_preview.custom_minimum_size = Vector2(LEFT_W - 30, 60)  # wächst mit dem Platz, drängt aber die Zeitleiste nicht hinaus
-	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var fold := _bereich("hinweise", Texte.t("plan.hinweise"), _preview, true)
-	fold.size_flags_vertical = Control.SIZE_EXPAND_FILL  # nutzt den restlichen Platz links
-	UI.weicht(fold, fold)
-	return fold
+	return _preview
 
 ## Schriftgröße: A− und A+ in der Werkzeugzeile, Mindestwert TEXT_MIN
 func _schrift_zeile() -> Control:
@@ -296,20 +322,25 @@ func _timeline_card() -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var flaeche := VBoxContainer.new()
+	flaeche.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Eine Zeile: Überschrift zum Zuklappen, Abspielen, Ansicht, Ablage und Ausführen
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
+	_zeit_kopf = UI.kopf_knopf(Texte.t("plan.zeitplan"), flaeche, UI.klapp_stand.get("plan.zeitplan", true))
+	_zeit_kopf.toggled.connect(func(an: bool) -> void:
+		UI.klapp_stand["plan.zeitplan"] = an
+		_zeige_phasen(_kanban.visible))
+	bar.add_child(_zeit_kopf)
 	_baue_abspiel_leiste(bar)
+	_baue_ablage(bar)
 	col.add_child(bar)
-	_baue_speicher_leiste(bar)
-	_refresh_saved_list()
-	_baue_zeitleiste(col)
+	col.add_child(flaeche)
+	_baue_zeitleiste(flaeche)
 	# Schriftzüge der Leiste etwas kleiner, damit mehr Platz für die Personen bleibt
 	_timeline_col = col
 	_shrink_text(col, _text_size)
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var card := UI.klappbar("plan.zeitplan", Texte.t("plan.zeitplan"), col)
-	_zeit_kopf = UI.kopf_von(card)
-	_zeit_kopf.toggled.connect(func(_an: bool) -> void: _zeige_phasen(_kanban.visible))
+	var card := _card(col)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return card
@@ -327,7 +358,6 @@ func _baue_abspiel_leiste(bar: HBoxContainer) -> void:
 	undo_btn.tooltip_text = Texte.t("plan.undo_tip")
 	bar.add_child(undo_btn)
 	# Zwei Ansichten nebeneinander: Zeitleiste (Hauptansicht) oder Phasen; die gewählte ist eingedrückt
-	bar.add_child(_l(Texte.t("plan.sicht"), 13, Color(0.62, 0.7, 0.8)))
 	var sicht := ButtonGroup.new()
 	_zeit_btn = _sicht_knopf(Texte.t("plan.sicht_zeitleiste"), false, sicht)
 	bar.add_child(_zeit_btn)
@@ -343,28 +373,32 @@ func _baue_abspiel_leiste(bar: HBoxContainer) -> void:
 	_time_lbl = _l("00:00 / 00:00", 13, Color(0.9, 0.9, 0.95))
 	bar.add_child(_time_lbl)
 
-# Speichern und Laden in derselben Zeile wie die Abspielsteuerung: die Zeitleiste bekommt die volle Höhe
-func _baue_speicher_leiste(bar: HBoxContainer) -> void:
-	bar.add_child(_vsep())
+# Speichern und Laden stecken hinter einem Knopf, daneben das Ausführen
+func _baue_ablage(bar: HBoxContainer) -> void:
+	_ablage = PopupPanel.new()
+	_ablage.add_theme_stylebox_override("panel", UI.card_style(Color(0.07, 0.1, 0.16)))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.custom_minimum_size = Vector2(320, 0)
+	_ablage.add_child(v)
 	_plan_name = LineEdit.new()
 	_plan_name.placeholder_text = Texte.t("plan.name")
-	_plan_name.custom_minimum_size = Vector2(150, 0)
-	bar.add_child(_plan_name)
-	var save_btn := UI.button(Texte.t("plan.speichern"), _save_plan, 110)
+	v.add_child(_plan_name)
+	var save_btn := UI.button(Texte.t("plan.speichern"), func() -> void:
+		_ablage.hide()  # die Warnung beim Speichern braucht das Fenster für sich
+		_save_plan())
 	save_btn.tooltip_text = Texte.t("plan.save_tip")
-	bar.add_child(save_btn)
+	v.add_child(save_btn)
 	_saved_opt = OptionButton.new()
-	_saved_opt.custom_minimum_size = Vector2(150, 0)
-	bar.add_child(_saved_opt)
-	_car_opt = OptionButton.new()
-	_car_opt.custom_minimum_size = Vector2(150, 0)
-	_car_opt.tooltip_text = Texte.t("plan.wagen_tip")
-	_car_opt.item_selected.connect(_on_car_selected)
-	bar.add_child(_car_opt)
-	_refresh_car_list()
-	var load_btn := UI.button(Texte.t("plan.laden"), _load_plan, 80)
+	v.add_child(_saved_opt)
+	var load_btn := UI.button(Texte.t("plan.laden"), func() -> void:
+		_ablage.hide()
+		_load_plan())
 	load_btn.tooltip_text = Texte.t("plan.load_tip")
-	bar.add_child(load_btn)
+	v.add_child(load_btn)
+	add_child(_ablage)
+	_refresh_saved_list()
+	bar.add_child(UI.button(Texte.t("plan.ablage"), func() -> void: _ablage.popup_centered(), 190))
 	var run_btn := UI.primary(Texte.t("plan.ausfuehren"), ausfuehren, 150)
 	run_btn.tooltip_text = Texte.t("plan.ausfuehren_tip")
 	bar.add_child(run_btn)
@@ -391,18 +425,12 @@ func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_gantt.tooltip_text = Texte.t("plan.gantt_tip")  # ohne Tooltip-Text fragt Godot _get_tooltip nicht ab
 
 ## Schritte der gewählten Person; „Bearbeiten“ öffnet den gewählten Schritt.
-func _schritt_spalte() -> Control:
+func _schritt_seite() -> Control:
+	var seite := VBoxContainer.new()
 	_liste = Schrittliste.new()
+	_liste.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_liste.schritt_geklickt.connect(func(i: int) -> void: _select_step(_active, i))
 	_liste.bearbeiten_gedrueckt.connect(func() -> void: _open_editor(str(_sel.get("id", "")), int(_sel.get("i", -1))))
 	_detail_btn = _liste.knopf
-	return _liste
-
-func _vsep() -> Control:
-	var v := ColorRect.new()
-	v.color = Color(0.4, 0.45, 0.55, 0.6)
-	v.custom_minimum_size = Vector2(1, 26)
-	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return v
-
-
+	seite.add_child(_liste)
+	return seite

@@ -73,12 +73,15 @@ func _pruefe_plan() -> void:
 	_check(probe == p._status_text("ENTKOMMEN"), "Probelauf des Beispielplans meldet Entkommen (%s)" % probe)
 
 
-## Zugeklappt gibt die Liste ihre Breite an den Grundriss ab; aufgeklappt ist alles wieder da.
-func _pruefe_klappen(liste) -> void:
-	liste.klapp_knopf.pressed.emit()
-	_check(liste.custom_minimum_size.x < 60.0 and not liste.knopf.visible, "Zugeklappt bleibt nur ein schmaler Streifen")
-	liste.klapp_knopf.pressed.emit()
-	_check(liste.custom_minimum_size.x > 300.0 and liste.knopf.visible, "Aufgeklappt ist die Liste wieder da")
+## Der Einschub lässt sich wegschieben; am Rand bleiben die Namen der Karten, ein Schritt holt ihn zurück.
+func _pruefe_einschub(p) -> void:
+	_check(p._einschub.visible and p._einschub.register.aktiv == "schritte", "Ein gewählter Schritt zeigt die Schritte")
+	p._einschub.zu_knopf.pressed.emit()
+	_check(not p._einschub.visible and p._einschub.rand.visible, "Weggeschoben bleibt die Randleiste")
+	p._einschub.rand.get_child(2).pressed.emit()
+	_check(p._einschub.visible and p._person_lbl.text.contains("Teodor"), "Die Karte „Person“ zeigt die gewählte Person")
+	_check(p._einschub.get_combined_minimum_size().x <= p.EINSCHUB_W, "Die Karte „Person“ bricht um, der Einschub bleibt schmal (%d)" % p._einschub.get_combined_minimum_size().x)
+	p._einschub.zeige("schritte")
 
 
 ## Jeder Balken, auch ein sehr kurzer, lässt sich anklicken und zeigt beim Darüberfahren seinen Text.
@@ -128,7 +131,7 @@ func _pruefe_liste(p, _schritte: Array, res: Dictionary) -> void:
 	_check(p._liste.visible and p._liste.eintraege.size() == res.segments.teo.size(), "Die Liste zeigt jeden Schritt der Person")
 	p._liste.eintraege[1].pressed.emit()
 	_check(int(p._sel.i) == int(res.segments.teo[1].i) and p._detail_btn.visible, "Klick auf eine Zeile wählt den Schritt")
-	_pruefe_klappen(p._liste)
+	_pruefe_einschub(p)
 	_pruefe_kurze_balken(p._gantt, res.segments.teo, mitte)
 	_klick(p._gantt, Vector2(60, mitte))
 	_check(p._active == "" and not p._liste.visible, "Zweiter Klick hebt die Auswahl auf")
