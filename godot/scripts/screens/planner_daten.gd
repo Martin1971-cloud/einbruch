@@ -59,6 +59,7 @@ const CREW_COL := GridView.COLORS
 const LOUD_HINT_DB := 5.5  # ab diesem Lärm erklärt der Hinweis „Lärm“ (über dem Gehen)
 
 const LEFT_W := 420  # schmal: der Grundriss ist der wichtigste Bereich
+const LEFT_ZU_W := 220  # alles zugeklappt: nur die Kopfzeilen
 
 const RIGHT_W := 560
 
@@ -200,7 +201,10 @@ func _gesichert_namen(t: Dictionary) -> String:
 ## Jede neue Aktion merken, damit man sie wieder zurücknehmen kann (Original: Escape = RemLastAction).
 var _history: Array = []
 var _notizwand: Notizwand
-var _info_karte: Control  # Ortskarte links, weicht der offenen Notizwand
+static var bereich_offen := {}  # linke Spalte: welche Bereiche der Spieler auf- oder zugeklappt hat
+var _notiz_kopf: Button  # Kopfzeile des Bereichs Notizwand
+var _bereiche: Array = []  # Kopfzeilen der linken Spalte
+var _links: Control
 var _wissen_box: VBoxContainer  # die Zeilen der Ortskarte, die vom Wissen abhängen
 var _zeit_lbl: Label
 

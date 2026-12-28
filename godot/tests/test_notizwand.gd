@@ -94,16 +94,18 @@ func _pruefe_wand(G) -> void:
 	main.go("planner")
 	await process_frame
 	var p = main.current
-	p._oeffne_notizwand(true)
-	_check(p._notizwand.visible and not p._info_karte.visible, "Die Notizwand ersetzt die Ortskarte")
+	p._notiz_kopf.button_pressed = true
+	_check(p._notizwand.visible and p._notiz_kopf.text.contains("VON 3"), "Die Notizwand ist aufgeklappt und zählt die Zettel")
 	_check(p._notizwand.zettel.size() == GameData.ERKENNTNISSE.size(), "Je Erkenntnis ein Zettel")
 	_check(p._notizwand.zettel.informant.find_children("*", "Label", true, false)[1].text == Texte.t("notiz.frage.informant"), "Unbekanntes steht als Frage da")
 	_check(not p._grid.notizen.is_empty() and p._grid.notizen.all(func(n): return G.kennt("kiosk", n.id)), "Im Grundriss stehen nur bekannte Nummern")
 	p._notizwand.zettel.tag.pressed.emit()
 	_check(p._grid.notizen.any(func(n): return n.id == "tag" and n.gewaehlt), "Ein Klick auf den Zettel hebt die Stelle hervor")
-	p._oeffne_notizwand(false)
-	_check(p._info_karte.visible and p._grid.notizen.is_empty(), "Geschlossen verschwinden die Nummern")
-	p._oeffne_notizwand(true)
+	p._notiz_kopf.button_pressed = false
+	_check(not p._notizwand.visible and p._grid.notizen.is_empty(), "Zugeklappt verschwinden die Nummern")
+	_pruefe_breite(p)
+	await process_frame
+	p._notiz_kopf.button_pressed = true
 	var stunde: float = G.hour
 	var zeit: String = p._zeit_lbl.text
 	p._notizwand.zettel.informant.pressed.emit()
@@ -113,6 +115,16 @@ func _pruefe_wand(G) -> void:
 	G.wissen.erase("kiosk")
 	p._ermittle("informant")
 	_check(not G.kennt("kiosk", "informant") and p._notizwand.meldung.text == Texte.t("notiz.zu_wenig_geld"), "Ohne Geld kein Informant")
+	p.bereich_offen.clear()
 	main.go("planner")
 	await process_frame
 	_check(main.current._notizwand.visible, "Ohne jedes Wissen beginnt die Planung mit der Notizwand")
+
+
+## Ist links alles zugeklappt, wird die Spalte schmal; ein offener Bereich macht sie wieder breit.
+func _pruefe_breite(p) -> void:
+	for kopf in p._bereiche:
+		kopf.button_pressed = false
+	_check(p._links.custom_minimum_size.x == p.LEFT_ZU_W, "Alles zugeklappt: die linke Spalte gibt Breite ab")
+	p._bereiche.back().button_pressed = true
+	_check(p._links.custom_minimum_size.x == p.LEFT_W, "Aufgeklappt ist sie wieder breit")

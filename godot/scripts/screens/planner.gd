@@ -16,8 +16,7 @@ func _ready() -> void:
 	if not Game.team.is_empty():
 		_setze_person(Game.team[0].id)
 	_on_preview()
-	if Game.intel_level(target.id) == 0:
-		_oeffne_notizwand(true)  # ohne jedes Wissen beginnt die Planung bei den offenen Fragen
+	_zeige_notiz("")
 
 # Neutraler Hintergrund und Büro-Bild über die ganze Fläche, nur schwach sichtbar: Menüs stehen davor
 func _baue_hintergrund() -> void:
@@ -66,6 +65,8 @@ func _baue_spalten(root: VBoxContainer) -> void:
 	# Layout: Ort, Vorbereitung und Hinweise links; Grundriss rechts davon
 	var left := _left_column()
 	left.add_child(_hinweis_fold())
+	_links = left
+	_breite_links()
 	row_a.add_child(_rollbar(left))
 	row_a.add_child(_center_column())  # Grundriss in der Mitte
 	row_a.add_child(_schritt_spalte())  # rechts die Schritte der gewählten Person
@@ -128,6 +129,23 @@ func _header() -> PanelContainer:
 	wrap.add_child(col)
 	return wrap
 
+## Ein Bereich der linken Spalte. Was der Spieler auf- oder zuklappt, bleibt beim nächsten Planen so.
+func _bereich(id: String, titel: String, inhalt: Control, sonst_offen: bool) -> PanelContainer:
+	var f := UI.fold(titel, inhalt, bereich_offen.get(id, sonst_offen))
+	var kopf: Button = f.get_child(0).get_child(0)
+	_bereiche.append(kopf)
+	kopf.toggled.connect(func(an: bool) -> void:
+		bereich_offen[id] = an
+		_breite_links())
+	return f
+
+## Ist links alles zugeklappt, bekommt der Grundriss auch die Breite.
+func _breite_links() -> void:
+	if _links == null:
+		return
+	var offen := _bereiche.any(func(k: Button) -> bool: return k.button_pressed)
+	_links.custom_minimum_size.x = LEFT_W if offen else LEFT_ZU_W
+
 ## Die linke Spalte rollt bei Bedarf selbst: ihre Höhe darf weder Grundriss noch Zeitplan verdrängen.
 func _rollbar(spalte: Control) -> ScrollContainer:
 	var rollen := ScrollContainer.new()
@@ -139,7 +157,6 @@ func _rollbar(spalte: Control) -> ScrollContainer:
 
 func _left_column() -> Control:
 	var col := VBoxContainer.new()
-	col.custom_minimum_size = Vector2(LEFT_W, 0)
 	col.add_theme_constant_override("separation", 10)
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 4)
@@ -160,22 +177,23 @@ func _left_column() -> Control:
 		building.map = target.map
 		art = building
 	info.add_child(art)
-	info.add_child(_l(Texte.t("plan.vorhaben"), 11, Color(0.6, 0.66, 0.74)))
 	info.add_child(_l(Texte.t(target.name), 17, Color(0.97, 0.85, 0.55)))
 	_wissen_box = VBoxContainer.new()
 	_wissen_box.add_theme_constant_override("separation", 4)
 	info.add_child(_wissen_box)
-	_info_karte = _card(info)
-	col.add_child(_info_karte)
+	# Ohne jedes Wissen beginnt die Planung bei den offenen Fragen, sonst beim Vorhaben
+	var ahnungslos := Game.intel_level(target.id) == 0
+	col.add_child(_bereich("vorhaben", Texte.t("plan.vorhaben"), info, not ahnungslos))
 	_notizwand = Notizwand.new(target)
-	_notizwand.visible = false
 	_notizwand.gewaehlt.connect(_zeige_notiz)
 	_notizwand.gefragt.connect(_ermittle)
-	_notizwand.geschlossen.connect(_oeffne_notizwand.bind(false))
-	col.add_child(_notizwand)
+	var wand := _bereich("notiz", "", _notizwand, ahnungslos)
+	_notiz_kopf = _bereiche.back()
+	_notiz_kopf.toggled.connect(func(_an: bool) -> void: _zeige_notiz(""))
+	col.add_child(wand)
 	_checklist = VBoxContainer.new()
 	_checklist.add_theme_constant_override("separation", 4)
-	col.add_child(UI.fold(Texte.t("plan.vorbereitung"), _checklist, false))
+	col.add_child(_bereich("vorbereitung", Texte.t("plan.vorbereitung"), _checklist, false))
 	return col
 
 func _center_column() -> Control:
@@ -260,8 +278,9 @@ func _hinweis_fold() -> Control:
 	_preview.add_theme_font_size_override("normal_font_size", _text_size)
 	_preview.custom_minimum_size = Vector2(LEFT_W - 30, 60)  # wächst mit dem Platz, drängt aber die Zeitleiste nicht hinaus
 	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var fold := UI.fold(Texte.t("plan.hinweise"), _preview, true)
+	var fold := _bereich("hinweise", Texte.t("plan.hinweise"), _preview, true)
 	fold.size_flags_vertical = Control.SIZE_EXPAND_FILL  # nutzt den restlichen Platz links
+	UI.weicht(fold, fold)
 	return fold
 
 ## Schriftgröße: A− und A+ in der Werkzeugzeile, Mindestwert TEXT_MIN

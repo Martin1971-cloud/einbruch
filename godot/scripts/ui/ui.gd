@@ -212,6 +212,19 @@ static func fold(title: String, content: Control, open := true) -> PanelContaine
 	return p
 
 
+## Ein Bereich, der den freien Platz füllt, gibt ihn zugeklappt an die anderen ab. huelle ist der Knoten, der den Platz
+## belegt (der Bereich selbst oder sein Rahmen); aufgeklappt bekommt er seine bisherigen Größenangaben zurück.
+static func weicht(bereich: PanelContainer, huelle: Control) -> void:
+	var offen_flags := huelle.size_flags_vertical
+	var kopf: Button = bereich.get_child(0).get_child(0)
+	var setzen := func(auf: bool) -> void:
+		huelle.size_flags_vertical = offen_flags if auf else Control.SIZE_SHRINK_BEGIN
+		if huelle is ScrollContainer:  # ohne Rollen ist er so hoch wie sein Inhalt
+			huelle.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if auf else ScrollContainer.SCROLL_MODE_DISABLED
+	kopf.toggled.connect(setzen)
+	setzen.call(kopf.button_pressed)
+
+
 ## Auswahlliste (Drop-down) für eine Einzelauswahl.
 static func dropdown(items: Array, selected: int, cb: Callable) -> OptionButton:
 	var ob := OptionButton.new()

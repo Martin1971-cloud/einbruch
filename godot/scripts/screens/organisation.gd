@@ -16,6 +16,9 @@ var _burgle := {}  # Fahrer, die zusätzlich einbrechen (Rolle „Einbrecher“)
 var _gear_pick := {}
 var _people_box: VBoxContainer
 var _besitz_box: VBoxContainer
+var _besitz_block: Control  # der Rahmen um den Besitz
+var _mitte: Control
+var _mitte_bereiche := {}  # Titel -> Kopfzeile der Klappbereiche in der Mitte
 var _shop_hint: Label
 var _cover_box: VBoxContainer
 var _cost_label: Label
@@ -130,17 +133,26 @@ func _baue_mitte(cols: HBoxContainer) -> void:
 	_cover_box.add_theme_constant_override("separation", 6)
 	var bedarf := UI.fold(Texte.t("org.bedarf"), _cover_box, true)
 	_fett_knopf(bedarf.get_child(0).get_child(0))
-	mid.add_child(_block(_scroll_col(bedarf)))
+	var bedarf_block := _block(_scroll_col(bedarf))
+	mid.add_child(bedarf_block)
+	UI.weicht(bedarf, bedarf_block)
 	# Einkauf-Hinweis: wo die Ausrüstung herkommt, zwischen Bedarf und Besitz
 	_shop_hint = _l("", 12, Color(0.85, 0.88, 0.94))
 	_shop_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mid.add_child(_block(_card(_shop_fold(Texte.t("org.ausruestung"), _shop_hint))))
+	var ausruestung := _shop_fold(Texte.t("org.ausruestung"), _shop_hint)
+	var ausruestung_block := _block(_card(ausruestung))
+	mid.add_child(ausruestung_block)
+	UI.weicht(ausruestung, ausruestung_block)
 	# Besitz: was das Team schon hat
 	_besitz_box = VBoxContainer.new()
 	_besitz_box.add_theme_constant_override("separation", 3)
 	_besitz_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mid.add_child(_block(_card(_besitz_box)))
+	_besitz_block = _block(_card(_besitz_box))
+	mid.add_child(_besitz_block)
 	cols.add_child(mid)
+	_mitte = mid
+	_folgt_breite("bedarf", bedarf)
+	_folgt_breite("ausruestung", ausruestung)
 
 # Unterste Leiste: Beispiel (nur mit Testhilfen) und Bestätigen.
 func _baue_fuss(root: VBoxContainer) -> void:
@@ -368,6 +380,10 @@ func _build_shop() -> void:
 	var besitz := _shop_fold(Texte.t("org.besitz"), owned)
 	besitz.size_flags_vertical = Control.SIZE_EXPAND_FILL  # füllt den Kasten bis unten aus
 	_besitz_box.add_child(besitz)
+	UI.weicht(besitz, besitz)
+	_besitz_block.size_flags_vertical = Control.SIZE_EXPAND_FILL  # Ausgangswert vor dem Zuklappen
+	UI.weicht(besitz, _besitz_block)
+	_folgt_breite("besitz", besitz)
 
 
 ## Wer das Werkzeug benutzen kann (wie im Original: Fähigkeit und Mindeststufe).
@@ -631,6 +647,22 @@ func _scroll_col(content: Control) -> ScrollContainer:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(content)
 	return sc
+
+
+## Ist in der Mitte alles zugeklappt, gibt sie auch Breite an die Personen ab.
+func _folgt_breite(id: String, bereich: PanelContainer) -> void:
+	var kopf: Button = bereich.get_child(0).get_child(0)
+	_mitte_bereiche[id] = kopf
+	kopf.toggled.connect(func(_an: bool) -> void: _breite_mitte())
+	_breite_mitte()
+
+
+func _breite_mitte() -> void:
+	if _mitte == null:
+		return
+	var offen := _mitte_bereiche.values().any(func(k) -> bool: return is_instance_valid(k) and k.button_pressed)
+	_mitte.custom_minimum_size.x = 440 if offen else 300
+	_mitte.size_flags_horizontal = Control.SIZE_EXPAND_FILL if offen else Control.SIZE_FILL
 
 
 ## Ein Block der Mittelspalte: füllt die Höhe, alle Blöcke bekommen gleich viel davon

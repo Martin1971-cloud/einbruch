@@ -165,16 +165,12 @@ func _open_editor(crew_id: String, idx: int) -> void:
 	add_child(pop)
 	pop.popup_centered(Vector2i(460, 150))
 
-## Die Notizwand ersetzt links die Ortskarte; ihre Nummern stehen dann im Grundriss.
-func _oeffne_notizwand(auf: bool) -> void:
-	_notizwand.visible = auf
-	_info_karte.visible = not auf
-	_zeige_notiz("")
-
-
+## Die Nummern der Notizzettel stehen im Grundriss, solange die Notizwand aufgeklappt ist.
 func _zeige_notiz(id: String) -> void:
 	_notizwand.zeige(id)
-	_grid.notizen = Notizwand.marken(target, id) if _notizwand.visible else []
+	var alle := GameData.ERKENNTNISSE.size()
+	_notiz_kopf.text = (Texte.t("plan.notizwand") % [alle - Game.offen(target.id).size(), alle]).to_upper()
+	_grid.notizen = Notizwand.marken(target, id) if _notiz_kopf.button_pressed else []
 	_grid.queue_redraw()
 
 
@@ -453,8 +449,6 @@ func _refresh_checklist() -> void:
 		h.add_child(lbl)
 		h.add_child(_l("✓" if it[1] else "○", 15, Color(0.4, 0.9, 0.5) if it[1] else Color(0.5, 0.55, 0.62)))
 		_checklist.add_child(h)
-	var alle := GameData.ERKENNTNISSE.size()
-	_checklist.add_child(UI.button(Texte.t("plan.notizwand") % [alle - Game.offen(target.id).size(), alle], func() -> void: _oeffne_notizwand(not _notizwand.visible), 0))
 
 func _on_dropped(crew_id: String, kind: String) -> void:
 	var action := _default_action(kind)

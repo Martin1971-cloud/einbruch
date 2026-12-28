@@ -5,7 +5,6 @@ extends PanelContainer
 
 signal gewaehlt(id: String)
 signal gefragt(id: String)
-signal geschlossen
 
 const KORK := Color(0.29, 0.2, 0.14)
 const RAHMEN := Color(0.18, 0.125, 0.085)
@@ -33,12 +32,6 @@ func _init(ziel: Dictionary) -> void:
 	var spalte := VBoxContainer.new()
 	spalte.add_theme_constant_override("separation", 10)
 	add_child(spalte)
-	var kopf := HBoxContainer.new()
-	var titel := UI.label(Texte.t("notiz.titel"), 16, UEBERSCHRIFT)
-	titel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	kopf.add_child(titel)
-	kopf.add_child(UI.button(Texte.t("notiz.zu"), func() -> void: geschlossen.emit(), 90))
-	spalte.add_child(kopf)
 	_argwohn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_argwohn.add_theme_font_size_override("font_size", 13)
 	_argwohn.add_theme_color_override("font_color", UEBERSCHRIFT)
