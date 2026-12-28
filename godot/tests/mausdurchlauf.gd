@@ -216,7 +216,7 @@ func _start() -> void:
 		["Stadt", func(): _snap("03_stadt"); _klick_key("stadt.umsehen")],
 		["Stadt: zweites Umsehen", func(): _snap("04_stadt_umgesehen"); _klick_key("stadt.umsehen")],
 		["Werkzeugladen", func(): _snap("05_stadt_zweimal"); _pin_klick("laden")],
-		["Laden: Dietrich-Set kaufen", func(): _snap("06_laden"); _klick_key("werkzeug.lockpick.name")],
+		["Laden: Dietrich-Set kaufen", func(): _snap("06_laden"); _klick_key("werkzeug.lockpick.name", false); _klick_key("handel.kaufen")],
 		["Laden verlassen", func(): _snap("07_laden_gekauft"); _klick_key("nav.stadt")],
 		["Autoverleih", func(): _pin_klick("autoverleih")],
 		["Leihwagen mieten", func(): _snap("07b_verleih"); _klick_key("shop.verleih_mieten")],

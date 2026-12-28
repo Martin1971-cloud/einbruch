@@ -92,12 +92,15 @@ func _baue_kopf(root: VBoxContainer) -> void:
 	titel.add_child(titel_abstand)
 	titel.add_child(_schrift_zeile())
 	root.add_child(titel)
-	root.add_child(_l(Texte.t("org.ziel_zeile") % [Texte.t(GameData.TARGETS[Game.target_id].name), Game.stufe_of(Game.target_id), _fmt(Game.money)], 14, Color(0.8, 0.85, 0.92)))
+	var zeilen := VBoxContainer.new()
+	var uebersicht := UI.klappbar("org.uebersicht", Texte.t("org.uebersicht"), zeilen)
+	root.add_child(uebersicht)
+	zeilen.add_child(_l(Texte.t("org.ziel_zeile") % [Texte.t(GameData.TARGETS[Game.target_id].name), Game.stufe_of(Game.target_id), _fmt(Game.money)], 14, Color(0.8, 0.85, 0.92)))
 	_summary = _l("", 14, Color(0.85, 0.9, 0.95))
-	root.add_child(_summary)
+	zeilen.add_child(_summary)
 	# Kosten direkt unter der Teamzeile, damit Team und Preis zusammen oben stehen
 	_cost_label = _l("", 14, Color(0.85, 0.9, 0.95))
-	root.add_child(_cost_label)
+	zeilen.add_child(_cost_label)
 
 # Links: Personen. Nur diese Liste scrollt.
 func _baue_personen_spalte(cols: HBoxContainer) -> void:
@@ -106,7 +109,6 @@ func _baue_personen_spalte(cols: HBoxContainer) -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_stretch_ratio = 1.6  # Personen etwas schmaler, die Mitte etwas breiter
 	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(_kopf(Texte.t("org.personen"), 12, Color(0.89, 0.71, 0.35)))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -115,7 +117,13 @@ func _baue_personen_spalte(cols: HBoxContainer) -> void:
 	_people_box.add_theme_constant_override("separation", 8)
 	_people_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_people_box)
-	cols.add_child(left)
+	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var personen := UI.klappbar("org.personen", Texte.t("org.personen"), left)
+	personen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	personen.size_flags_stretch_ratio = left.size_flags_stretch_ratio
+	personen.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_child(personen)
+	UI.weicht(personen, personen, true)
 
 # Mitte: drei Blöcke untereinander, gleich hoch verteilt. Feste Breite, scrollt nicht.
 func _baue_mitte(cols: HBoxContainer) -> void:
@@ -131,7 +139,7 @@ func _baue_mitte(cols: HBoxContainer) -> void:
 	mid.add_child(mid_kopf)
 	_cover_box = VBoxContainer.new()
 	_cover_box.add_theme_constant_override("separation", 6)
-	var bedarf := UI.fold(Texte.t("org.bedarf"), _cover_box, true)
+	var bedarf := UI.klappbar("org.bedarf", Texte.t("org.bedarf"), _cover_box)
 	_fett_knopf(bedarf.get_child(0).get_child(0))
 	var bedarf_block := _block(_scroll_col(bedarf))
 	mid.add_child(bedarf_block)

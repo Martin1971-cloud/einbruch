@@ -1,5 +1,5 @@
 extends SceneTree
-## Prüft: Kauf und Rückgabe von Werkzeug im Laden (Geld stimmt, Werkzeug ist da bzw. weg).
+## Prüft: Kauf und Verkauf von Werkzeug im Laden (Geld stimmt, Werkzeug ist da bzw. weg; verkauft wird zum halben Preis).
 var _fails := 0
 var _frames := 0
 var _main: Node
@@ -26,8 +26,10 @@ func _process(_d: float) -> bool:
 		_check(G.tools_owned.has("bohrmaschine"), "Bohrmaschine ist gekauft")
 		_check(G.money == start - 700, "Preis abgezogen (%d)" % G.money)
 		shop.buy_tool("bohrmaschine")
-		_check(not G.tools_owned.has("bohrmaschine"), "zweiter Klick gibt sie zurück")
-		_check(G.money == start, "voller Preis zurück")
+		_check(G.money == start - 700, "zweites Kaufen kostet nichts")
+		shop.sell_tool("bohrmaschine")
+		_check(not G.tools_owned.has("bohrmaschine"), "Bohrmaschine ist verkauft")
+		_check(G.money == start - 350, "halber Preis zurück (%d)" % G.money)
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false

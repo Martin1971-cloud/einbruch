@@ -66,6 +66,8 @@ func _ready() -> void:
 	info_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_card.size_flags_stretch_ratio = 0.9
 	body.add_child(info_card)
+	for karte in [map_card, image_card, info_card]:
+		UI.weicht(karte, karte, true)
 
 	_refresh()
 
@@ -119,7 +121,6 @@ func _map_card() -> PanelContainer:
 	col.add_theme_constant_override("separation", 6)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(UI.label(Texte.t("stadt.stadtplan"), 12, Color(0.89, 0.71, 0.35)))
 	_map = CityMap.new()
 	_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -144,7 +145,7 @@ func _map_card() -> PanelContainer:
 	for p in pins:
 		p["done"] = Game.stufe_of(p.id) > 0
 	_map.set_pins(pins, _selected)
-	var c := _panel(col)
+	var c := UI.klappbar("stadt.karte", Texte.t("stadt.stadtplan"), col)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.custom_minimum_size = Vector2(340, 0)
 	return c
@@ -167,13 +168,11 @@ func _image_card() -> PanelContainer:
 	_image_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_image_box.add_theme_stylebox_override("panel", UI.card_style(Color(0.08, 0.11, 0.17)))
 	col.add_child(_image_box)
-	var dlg := PanelContainer.new()
-	dlg.add_theme_stylebox_override("panel", UI.card_style(Color(0.1, 0.13, 0.2)))
 	var dv := VBoxContainer.new()
 	dv.add_theme_constant_override("separation", 4)
-	dlg.add_child(dv)
 	var sprecher := _sprecherin(_selected)
-	dv.add_child(UI.label(str(sprecher.name).to_upper(), 12, Color(0.97, 0.82, 0.42)))
+	var dlg := UI.klappbar("stadt.gespraech", str(sprecher.name), dv)
+	dlg.add_theme_stylebox_override("panel", UI.card_style(Color(0.1, 0.13, 0.2)))
 	# Porträt der Sprecherin (Dialog)
 	var sp_path := "res://assets/portraits/%s.png" % str(sprecher.bild)
 	if sp_path != "" and ResourceLoader.exists(sp_path):
@@ -186,7 +185,7 @@ func _image_card() -> PanelContainer:
 	_dialog = UI.label("", 14, Color(0.92, 0.92, 0.95), true)
 	dv.add_child(_dialog)
 	col.add_child(dlg)
-	var c := _panel(col)
+	var c := UI.klappbar("stadt.vor_ort", Texte.t("stadt.vor_ort"), col)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Mindestbreite: sonst bricht der Dialogtext so schmal um, dass die Stadtansicht unten abgeschnitten wird
 	c.custom_minimum_size = Vector2(260, 0)
@@ -200,7 +199,6 @@ func _info_card() -> PanelContainer:
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var kopf := HBoxContainer.new()
 	kopf.add_theme_constant_override("separation", 6)
-	kopf.add_child(UI.label(Texte.t("stadt.ort"), 12, Color(0.89, 0.71, 0.35)))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kopf.add_child(sp)
@@ -213,7 +211,7 @@ func _info_card() -> PanelContainer:
 	_loc_box = VBoxContainer.new()
 	_loc_box.add_theme_constant_override("separation", 6)
 	col.add_child(_loc_box)
-	var c := _panel(col)
+	var c := UI.klappbar("stadt.ort", Texte.t("stadt.ort"), col)
 	c.custom_minimum_size = Vector2(300, 0)
 	return c
 
@@ -306,7 +304,7 @@ func _baue_bedarf(t: Dictionary, lvl: int) -> void:
 		else:
 			txt = Texte.t("stadt.skill_ab") % [nm, wert, Texte.t(t.bedarf[skill].grund)]
 		req.add_child(UI.label(txt, _text_size - 2, Color(0.8, 0.85, 0.9), true))
-	_loc_box.add_child(UI.fold(Texte.t("stadt.braucht"), req, true))
+	_loc_box.add_child(UI.klappbar("stadt.braucht", Texte.t("stadt.braucht"), req))
 
 
 func _refresh_image() -> void:

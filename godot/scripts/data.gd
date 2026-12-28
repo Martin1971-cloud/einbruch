@@ -703,6 +703,10 @@ static func auszahlung(beute: Array, hehler_id: String) -> int:
 	return int(round(summe))
 
 
+## Was der Händler für Werkzeug, Kleidung und Wagen zurückgibt: die Hälfte des Kaufpreises.
+static func rueckkauf(preis: int) -> int:
+	return preis / 2
+
 ## Schätzung für die Planung, bevor man weiß, zu welchem Hehler man geht: Mittelwert über alle Hehler.
 static func schaetzung(beute: Array) -> int:
 	var summe := 0

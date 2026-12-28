@@ -36,10 +36,6 @@ func _init() -> void:
 	spalte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spalte.add_theme_constant_override("separation", 8)
 	rollen.add_child(spalte)
-	var kopf := Label.new()
-	kopf.text = Texte.t("editor.eigenschaften")
-	kopf.add_theme_color_override("font_color", EditorPalette.RAHMEN)
-	spalte.add_child(kopf)
 	neu_block = VBoxContainer.new()
 	neu_block.visible = false
 	spalte.add_child(neu_block)

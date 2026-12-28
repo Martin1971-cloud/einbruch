@@ -32,7 +32,7 @@ func _ready() -> void:
 		list.add_child(UI.label(Texte.t("journal.leer"), 13, Color(0.7, 0.72, 0.78), true))
 	# neueste zuerst
 	for i in range(Game.journal.size() - 1, -1, -1):
-		list.add_child(_entry(Game.journal[i]))
+		list.add_child(_entry(i))
 
 
 ## Zusammenfassung: Anzahl, Erfolge, Festnahmen, Summen.
@@ -52,7 +52,8 @@ func _summary() -> String:
 	return Texte.t("journal.summary") % [n, ok, caught, _fmt(pay), ("+" if gain >= 0 else "") + _fmt(gain), Texte.t(GameData.rang_key(pay))]
 
 
-func _entry(e: Dictionary) -> Control:
+func _entry(nr: int) -> Control:
+	var e: Dictionary = Game.journal[nr]
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	var st := str(e.status)
@@ -60,7 +61,7 @@ func _entry(e: Dictionary) -> Control:
 	var mark := "✔" if st.begins_with("ENTKOMMEN") else ("✖" if st == "GEFASST" else "–")
 	var col := Color(0.45, 0.9, 0.55) if st.begins_with("ENTKOMMEN") else (Color(1.0, 0.45, 0.4) if st == "GEFASST" else Color(0.85, 0.85, 0.6))
 	var word: String = str({"ENTKOMMEN": Texte.t("journal.st_entkommen"), "ENTKOMMEN_HEISS": Texte.t("journal.st_heiss"), "GEFASST": Texte.t("journal.st_gefasst")}.get(st, Texte.t("journal.st_abbruch")))
-	v.add_child(UI.label(Texte.t("journal.zeile_kopf") % [mark, int(e.tag), int(e.stunde), str(e.ziel), word], 15, col))
+	var titel := Texte.t("journal.zeile_kopf") % [mark, int(e.tag), int(e.stunde), str(e.ziel), word]
 	var zeile := Texte.t("journal.zeile_zahlen") % [_fmt(int(e.auszahlung)), _fmt(int(e.kosten)), "+" if int(e.gewinn) >= 0 else "", _fmt(int(e.gewinn)), int(e.dauer)]
 	v.add_child(UI.label(zeile, 13, Color(0.86, 0.88, 0.93)))
 	var beute: Array = e.beute
@@ -70,7 +71,10 @@ func _entry(e: Dictionary) -> Control:
 	if int(e.fehler) > 0:
 		var txt := Texte.t("journal.fehler") % [int(e.fehler), " · ".join(e.fehler_text)]
 		v.add_child(UI.label(txt, 13, Color(1.0, 0.6, 0.5), true))
-	return v
+	var bereich := UI.klappbar("journal.%d" % nr, titel, v)
+	for name in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_focus_color"]:
+		UI.kopf_von(bereich).add_theme_color_override(name, col)
+	return bereich
 
 
 func _names(a: Array) -> Array:

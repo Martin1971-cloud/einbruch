@@ -129,14 +129,12 @@ func _header() -> PanelContainer:
 	wrap.add_child(col)
 	return wrap
 
-## Ein Bereich der linken Spalte. Was der Spieler auf- oder zuklappt, bleibt beim nächsten Planen so.
+## Ein Bereich der linken Spalte.
 func _bereich(id: String, titel: String, inhalt: Control, sonst_offen: bool) -> PanelContainer:
-	var f := UI.fold(titel, inhalt, bereich_offen.get(id, sonst_offen))
-	var kopf: Button = f.get_child(0).get_child(0)
+	var f := UI.klappbar("plan." + id, titel, inhalt, sonst_offen)
+	var kopf := UI.kopf_von(f)
 	_bereiche.append(kopf)
-	kopf.toggled.connect(func(an: bool) -> void:
-		bereich_offen[id] = an
-		_breite_links())
+	kopf.toggled.connect(func(_an: bool) -> void: _breite_links())
 	return f
 
 ## Ist links alles zugeklappt, bekommt der Grundriss auch die Breite.
@@ -309,7 +307,9 @@ func _timeline_card() -> Control:
 	_timeline_col = col
 	_shrink_text(col, _text_size)
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var card := _card(col, Texte.t("plan.zeitplan"))
+	var card := UI.klappbar("plan.zeitplan", Texte.t("plan.zeitplan"), col)
+	_zeit_kopf = UI.kopf_von(card)
+	_zeit_kopf.toggled.connect(func(_an: bool) -> void: _zeige_phasen(_kanban.visible))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return card

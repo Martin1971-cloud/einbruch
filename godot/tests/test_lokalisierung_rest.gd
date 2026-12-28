@@ -2,9 +2,9 @@ extends SceneTree
 ## Prüft die Texte aus Werkzeugladen, Spielständen, Spielende und Journal: jeder Schlüssel in Deutsch und Englisch vorhanden.
 var _fails := 0
 const SCHLUESSEL := [
-	"shop.titel_laden", "shop.titel_autohaus", "shop.werkzeug_kopf", "shop.tool_btn",
-	"shop.gekauft", "shop.tool_tip", "shop.gear_btn", "shop.fahrzeug_kopf", "shop.gewaehlt_status",
-	"shop.nehmen", "shop.gewaehlt", "shop.zurueckgegeben", "shop.zu_wenig", "shop.car_gekauft",
+	"handel.angebot", "handel.besitz", "handel.frage_verkauf", "handel.verkauft", "shop.titel_laden", "shop.titel_autohaus", 
+	"shop.tool_tip", "shop.gewaehlt_status",
+	"shop.nehmen", "shop.gewaehlt", "shop.zu_wenig", 
 	"shop.nicht_dein", "shop.car_gewaehlt",
 	"slots.titel_neu", "slots.titel", "slots.zurueck", "slots.hinweis", "slots.einbrueche",
 	"slots.loeschen", "slots.loeschen_ok", "slots.fehler_hinweis", "slots.ueberschreiben_titel",

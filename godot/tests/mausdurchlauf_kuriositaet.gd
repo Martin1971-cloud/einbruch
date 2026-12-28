@@ -188,7 +188,7 @@ func _start() -> void:
 		["Auswertung: Rücksprung abwarten", null],
 		["Auswertung: zurück", func(): _snap("18_auswertung"); _klick_key("nav.stadt")],
 		["Hehler: Bargeld-Hehler", func(): _pin_klick("hehler_bar")],
-		["Hehler: alles verkaufen", func(): _snap("19_hehler"); _klick_key("hehler.alles")],
+		["Hehler: alles verkaufen", func(): _snap("19_hehler"); _klick_key("hehler.alles"); _main.current._handel.rueckfrage.confirmed.emit()],
 		["Hehler: zurück", func(): _klick_key("hehler.zurueck")],
 		["Ende", func(): _snap("20_ende")],
 	]

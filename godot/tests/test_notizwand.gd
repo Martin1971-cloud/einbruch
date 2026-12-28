@@ -115,7 +115,7 @@ func _pruefe_wand(G) -> void:
 	G.wissen.erase("kiosk")
 	p._ermittle("informant")
 	_check(not G.kennt("kiosk", "informant") and p._notizwand.meldung.text == Texte.t("notiz.zu_wenig_geld"), "Ohne Geld kein Informant")
-	p.bereich_offen.clear()
+	load("res://scripts/ui/ui.gd").klapp_stand.clear()
 	main.go("planner")
 	await process_frame
 	_check(main.current._notizwand.visible, "Ohne jedes Wissen beginnt die Planung mit der Notizwand")

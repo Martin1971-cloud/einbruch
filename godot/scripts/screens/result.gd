@@ -15,7 +15,7 @@ func _ready() -> void:
 	add_child(UI.margin(root, 26))
 	root.add_child(Navigation.leiste(main, "ergebnis"))
 	_baue_ergebnis_kopf(root, res)
-	root.add_child(UI.card(_baue_ergebnis_karte(res)))
+	root.add_child(UI.klappbar("res.ergebnis", Texte.t("res.ergebnis"), _baue_ergebnis_karte(res)))
 	root.add_child(_review_box(res))
 	root.add_child(_ablauf_box(res))
 	_baue_abschluss(root, res)
@@ -108,7 +108,6 @@ func _zur_stadt(res: Dictionary) -> void:
 func _review_box(res: Dictionary) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
-	box.add_child(UI.label(Texte.t("review.titel"), 18, Color(0.97, 0.82, 0.42)))
 	# Meilensteine aus den Ereignissen: erste Haupttür, Alarm, und wann alle im Auto sitzen
 	var tuer := -1.0
 	var alarm := -1.0
@@ -147,16 +146,13 @@ func _review_box(res: Dictionary) -> Control:
 		box.add_child(UI.label(Texte.t("review.engpass") % [engpass, int(engpass_s)], 15, Color(1.0, 0.7, 0.4)))
 	else:
 		box.add_child(UI.label(Texte.t("review.keine_wartezeit"), 15, Color(0.6, 0.9, 0.6)))
-	return UI.card(box)
+	return UI.klappbar("res.review", Texte.t("review.titel"), box)
 
 func _ablauf_box(res: Dictionary) -> Control:
 	_res = res
 	# Eigene Karte mit festem Hintergrund: der Text liegt sonst direkt auf dem Foto und ist schwer lesbar
-	var karte := PanelContainer.new()
-	karte.add_theme_stylebox_override("panel", UI.card_style())
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
-	box.add_child(UI.label(Texte.t("res.ablauf"), 18, Color(0.97, 0.82, 0.42)))
 	var filt := HBoxContainer.new()
 	filt.add_theme_constant_override("separation", 6)
 	box.add_child(filt)
@@ -185,8 +181,7 @@ func _ablauf_box(res: Dictionary) -> Control:
 	_ablauf.add_theme_constant_override("separation", 3)
 	scroll.add_child(_ablauf)
 	_fill()
-	karte.add_child(box)
-	return karte
+	return UI.klappbar("res.ablauf", Texte.t("res.ablauf"), box)
 
 
 func _set_filter(id: String) -> void:

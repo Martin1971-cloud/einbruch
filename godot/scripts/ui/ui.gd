@@ -212,13 +212,34 @@ static func fold(title: String, content: Control, open := true) -> PanelContaine
 	return p
 
 
+static var klapp_stand := {}  # Kennung -> aufgeklappt; gilt, solange das Spiel läuft
+
+
+## Die Kopfzeile eines Klappbereichs.
+static func kopf_von(bereich: PanelContainer) -> Button:
+	return bereich.get_child(0).get_child(0)
+
+
+## Klappbereich, der sich merkt, ob der Spieler ihn auf- oder zugeklappt hat.
+static func klappbar(id: String, title: String, content: Control, sonst_offen := true) -> PanelContainer:
+	var p := fold(title, content, klapp_stand.get(id, sonst_offen))
+	kopf_von(p).toggled.connect(func(an: bool) -> void: klapp_stand[id] = an)
+	return p
+
+
 ## Ein Bereich, der den freien Platz füllt, gibt ihn zugeklappt an die anderen ab. huelle ist der Knoten, der den Platz
 ## belegt (der Bereich selbst oder sein Rahmen); aufgeklappt bekommt er seine bisherigen Größenangaben zurück.
-static func weicht(bereich: PanelContainer, huelle: Control) -> void:
+## seitlich: eine Spalte neben anderen gibt auch ihre Breite ab. Erst aufrufen, wenn die Größen gesetzt sind.
+static func weicht(bereich: PanelContainer, huelle: Control, seitlich := false) -> void:
 	var offen_flags := huelle.size_flags_vertical
-	var kopf: Button = bereich.get_child(0).get_child(0)
+	var offen_breit := huelle.size_flags_horizontal
+	var offen_mindest := huelle.custom_minimum_size
+	var kopf := kopf_von(bereich)
 	var setzen := func(auf: bool) -> void:
 		huelle.size_flags_vertical = offen_flags if auf else Control.SIZE_SHRINK_BEGIN
+		if seitlich:
+			huelle.size_flags_horizontal = offen_breit if auf else Control.SIZE_SHRINK_BEGIN
+			huelle.custom_minimum_size = offen_mindest if auf else Vector2.ZERO
 		if huelle is ScrollContainer:  # ohne Rollen ist er so hoch wie sein Inhalt
 			huelle.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if auf else ScrollContainer.SCROLL_MODE_DISABLED
 	kopf.toggled.connect(setzen)

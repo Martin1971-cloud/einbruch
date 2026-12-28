@@ -94,7 +94,8 @@ func _meilensteine(res: Dictionary) -> Array:
 func _zeige_phasen(an: bool) -> void:
 	_gantt.visible = not an
 	_kanban.visible = an
-	_zeit_reihe.size_flags_vertical = Control.SIZE_EXPAND_FILL if an else Control.SIZE_FILL
+	var hoch := an and _zeit_kopf.button_pressed  # zugeklappt braucht auch die Phasenansicht keinen Platz
+	_zeit_reihe.size_flags_vertical = Control.SIZE_EXPAND_FILL if hoch else Control.SIZE_FILL
 
 ## Kanban: je Phase eine Spalte, je Schritt eine Karte in Personenfarbe. Klick wählt den Schritt aus.
 func _baue_kanban(schritte: Array) -> void:

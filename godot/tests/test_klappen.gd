@@ -31,5 +31,22 @@ func _init() -> void:
 	kopf.button_pressed = true
 	await process_frame
 	_check(absf(unten.size.y - vorher) < 2.0, "Aufgeklappt ist es wie vorher")
+	_pruefe_seitlich_und_merken(ui)
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
+
+
+## Eine Spalte gibt auch ihre Breite ab, und der Stand bleibt beim nächsten Aufbau.
+func _pruefe_seitlich_und_merken(ui) -> void:
+	var spalte: PanelContainer = ui.klappbar("probe", "rechts", Label.new())
+	spalte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spalte.custom_minimum_size = Vector2(300, 0)
+	ui.weicht(spalte, spalte, true)
+	ui.kopf_von(spalte).button_pressed = false
+	_check(spalte.custom_minimum_size == Vector2.ZERO and spalte.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN, "Zugeklappt gibt die Spalte ihre Breite ab")
+	var neu: PanelContainer = ui.klappbar("probe", "rechts", Label.new())
+	_check(not ui.kopf_von(neu).button_pressed, "Beim nächsten Aufbau bleibt sie zu")
+	ui.kopf_von(spalte).button_pressed = true
+	_check(spalte.custom_minimum_size.x == 300.0 and spalte.size_flags_horizontal == Control.SIZE_EXPAND_FILL, "Aufgeklappt hat sie wieder ihre Breite")
+	spalte.free()
+	neu.free()

@@ -145,10 +145,10 @@ func _baue_menue(titel: String, eintraege: Array) -> MenuButton:
 # Aktionsleiste: die Werkzeuge.
 func _baue_aktionsleiste(spalte: VBoxContainer) -> void:
 	var leiste := HFlowContainer.new()
-	spalte.add_child(leiste)
 	_werkzeuge = EditorWerkzeuge.new()
 	_werkzeuge.gewechselt.connect(_werkzeug_gewechselt)
 	leiste.add_child(_werkzeuge)
+	spalte.add_child(UI.klappbar("editor.werkzeuge", Texte.t("editor.werkzeuge"), leiste))
 
 
 ## Statuszeile unter dem Grundriss: links der nächste Klick, rechts die letzte Meldung.
@@ -202,7 +202,10 @@ func _baue_mitte(spalte: VBoxContainer) -> void:
 	_eigenschaften = EditorEigenschaften.new()
 	_eigenschaften.aktion_gewaehlt.connect(_aktion_gewaehlt)
 	_eigenschaften.wert_geaendert.connect(_wert_geaendert)
-	mitte.add_child(_eigenschaften)
+	var rechts := UI.klappbar("editor.eigenschaften", Texte.t("editor.eigenschaften"), _eigenschaften)
+	_eigenschaften.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mitte.add_child(rechts)
+	UI.weicht(rechts, rechts, true)
 	_befunde = EditorBefunde.new()
 	_befunde.feld_gewaehlt.connect(_springe_zu)
 	mitte.add_child(_befunde)

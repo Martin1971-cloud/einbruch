@@ -39,6 +39,7 @@ func _ready() -> void:
 	head.add_child(sp)
 	head.add_child(UI.button(Texte.t("optionen.schliessen"), close, 150))
 	box.add_child(head)
+	var ton := _gruppe(box, "opt.ton")
 
 	# Musik: Lautstärke in Schritten von 10 %
 	var mrow := HBoxContainer.new()
@@ -53,7 +54,8 @@ func _ready() -> void:
 	_music_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mrow.add_child(_music_lbl)
 	mrow.add_child(UI.button("+", func(): _set_music(Game.settings.music + 10), 44))
-	box.add_child(mrow)
+	ton.add_child(mrow)
+	var anzeige := _gruppe(box, "opt.anzeige")
 
 	# Textgröße (Planung): 10 bis 18
 	var trow := HBoxContainer.new()
@@ -68,23 +70,32 @@ func _ready() -> void:
 	_text_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	trow.add_child(_text_lbl)
 	trow.add_child(UI.button("A+", func(): _set_text(Game.settings.text_size + 1), 56))
-	box.add_child(trow)
+	anzeige.add_child(trow)
 
 	# Hinweise und Vollbild: Schalter
 	_hint_btn = UI.button("", _toggle_hints, 0)
-	box.add_child(_hint_btn)
 	_full_btn = UI.button("", _toggle_full, 0)
-	box.add_child(_full_btn)
+	anzeige.add_child(_full_btn)
+	var spiel := _gruppe(box, "opt.spiel")
+	spiel.add_child(_hint_btn)
 	# Telemetrie ist nur für die Entwicklung: in Auslieferungsbuilds nicht sichtbar
 	if OS.is_debug_build():
 		_tele_btn = UI.button("", _toggle_telemetrie, 0)
-		box.add_child(_tele_btn)
+		spiel.add_child(_tele_btn)
 	_einfach_btn = UI.button("", _toggle_einfach, 0)
-	box.add_child(_einfach_btn)
+	spiel.add_child(_einfach_btn)
 	box.add_child(UI.button(Texte.t("opt.beenden"), _on_beenden, 0))
 	box.add_child(UI.label(Texte.t("opt.hinweis_text"), 12, Color(0.7, 0.74, 0.8), true))
 	box.add_child(UI.label(Texte.t("opt.musik_quelle"), 11, Color(0.62, 0.66, 0.72), true))
 	_refresh()
+
+
+## Eine Gruppe von Einstellungen zum Auf- und Zuklappen.
+func _gruppe(box: VBoxContainer, key: String) -> VBoxContainer:
+	var zeilen := VBoxContainer.new()
+	zeilen.add_theme_constant_override("separation", 10)
+	box.add_child(UI.klappbar(key, Texte.t(key), zeilen))
+	return zeilen
 
 
 ## Spiel beenden. Im laufenden Spiel wird vorher gefragt, ob der Stand gespeichert werden soll.

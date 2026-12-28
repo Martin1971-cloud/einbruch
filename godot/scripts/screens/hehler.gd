@@ -5,9 +5,7 @@ extends Control
 var main
 var args: Dictionary = {}
 var _id := "bar"
-var _money: Label
-var _msg: Label
-var _liste: VBoxContainer
+var _handel: Handel
 
 
 func _ready() -> void:
@@ -40,19 +38,10 @@ func _ready() -> void:
 
 	var titel := VBoxContainer.new()
 	titel.add_child(UI.label(Texte.t("hehler." + _id), 22, Color(0.97, 0.82, 0.42)))
-	titel.add_child(UI.label(Texte.t("hehler.%s.info" % _id), 15, Color(0.92, 0.92, 0.95), true))
-	titel.add_child(UI.label(Texte.t("hehler.satz") % _satz(), 14, Color(0.7, 0.78, 0.9)))
-	titel.add_child(UI.label(Texte.t("hehler.besuch"), 13, Color(0.6, 0.85, 1.0)))
 	root.add_child(titel)
 
-	_money = UI.label("", 16, Color(0.95, 0.85, 0.5))
-	root.add_child(_money)
-	_liste = VBoxContainer.new()
-	_liste.add_theme_constant_override("separation", 6)
-	root.add_child(_liste)
-	_msg = UI.label("", 14, Color(0.85, 0.95, 0.75))
-	root.add_child(_msg)
-
+	_handel = Handel.new()
+	root.add_child(_handel)
 	var knoepfe := HBoxContainer.new()
 	knoepfe.add_theme_constant_override("separation", 10)
 	knoepfe.add_child(UI.button(Texte.t("hehler.alles"), _on_alles, 220))
@@ -70,43 +59,58 @@ func _satz() -> Array:
 	return out
 
 
+## Links, was der Hehler zahlt (er verkauft nichts), rechts die Beute aus der Tasche.
 func _fill() -> void:
-	for c in _liste.get_children():
-		c.queue_free()
-	_money.text = Texte.t("stadt.geld") % GameData.geld(Game.money)
-	if Game.beute.is_empty():
-		_liste.add_child(UI.label(Texte.t("hehler.leer"), 16, Color(0.92, 0.92, 0.95)))
-		return
-	# Tabelle wie beim Werkzeughändler: Gegenstand, Wert, Angebot, Verkauf
-	var tabelle := GridContainer.new()
-	tabelle.columns = 4
-	tabelle.add_theme_constant_override("h_separation", 22)
-	tabelle.add_theme_constant_override("v_separation", 8)
-	for kopf in [Texte.t("hehler.spalte_gegenstand"), Texte.t("hehler.spalte_wert"), Texte.t("hehler.spalte_angebot"), ""]:
-		tabelle.add_child(UI.label(kopf, 13, Color(0.7, 0.78, 0.9)))
+	var angebot := VBoxContainer.new()
+	angebot.add_theme_constant_override("separation", 8)
+	angebot.add_child(UI.label(Texte.t("hehler.%s.info" % _id), 15, Color(0.92, 0.92, 0.95), true))
+	angebot.add_child(UI.label(Texte.t("hehler.satz") % _satz(), 14, Color(0.7, 0.78, 0.9), true))
+	angebot.add_child(UI.label(Texte.t("hehler.besuch"), 13, Color(0.6, 0.85, 1.0), true))
+	var waren: Array = []
 	for i in range(Game.beute.size()):
-		var stueck: Dictionary = Game.beute[i]
-		var betrag := GameData.auszahlung([[int(stueck.value), str(stueck.kat)]], _id)
-		var name_lbl := UI.label(Texte.t(str(stueck.key)), 16)
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tabelle.add_child(name_lbl)
-		tabelle.add_child(UI.label(GameData.geld(int(stueck.value)), 16, Color(0.92, 0.92, 0.95)))
-		tabelle.add_child(UI.label(GameData.geld(betrag), 16, Color(0.97, 0.85, 0.55)))
-		tabelle.add_child(UI.button(Texte.t("hehler.verkaufen"), _on_verkaufen.bind(i), 150))
-	var karte := PanelContainer.new()
-	karte.add_child(UI.margin(tabelle, 12))
-	_liste.add_child(karte)
+		waren.append(_ware(i))
+	if waren.is_empty():
+		angebot.add_child(UI.label(Texte.t("hehler.leer"), 16, Color(0.97, 0.85, 0.55), true))
+	_handel.zeige({"titel": Texte.t("handel.angebot"), "waren": [], "hinweis": angebot}, {"titel": Texte.t("handel.besitz"), "waren": waren})
+
+
+func _ware(i: int) -> Dictionary:
+	var stueck: Dictionary = Game.beute[i]
+	var name := Texte.t(str(stueck.key))
+	var betrag := GameData.auszahlung([[int(stueck.value), str(stueck.kat)]], _id)
+	return {"id": str(i), "name": name, "zeile": Texte.t("handel.erloes") % GameData.geld(betrag), "bild": _bild(str(stueck.key)),
+		"info": Texte.t("handel.wert") % GameData.geld(int(stueck.value)),
+		"aktionen": [{"text": Texte.t("handel.verkaufen"), "tun": _on_verkaufen.bind(i), "frage": Texte.t("handel.frage_verkauf") % [name, GameData.geld(betrag)]}]}
+
+
+func _bild(name_key: String) -> String:
+	for id in GameData.ITEMS:
+		if str(GameData.ITEMS[id].name) == name_key:
+			return "res://assets/icons/loot/%s.png" % id
+	return ""
 
 
 func _on_verkaufen(i: int) -> void:
+	var name := Texte.t(str(Game.beute[i].key))
 	var betrag := Game.verkaufe(i, _id)
-	_msg.text = Texte.t("hehler.verkauft") % GameData.geld(betrag)
+	_handel.melde(Texte.t("handel.verkauft") % [name, GameData.geld(betrag), GameData.geld(Game.money)])
 	_fill()
 
 
+## Alles auf einmal, mit einer einzigen Rückfrage.
 func _on_alles() -> void:
+	if Game.beute.is_empty():
+		return
 	var summe := 0
-	for i in range(Game.beute.size() - 1, -1, -1):
+	for stueck in Game.beute:
+		summe += GameData.auszahlung([[int(stueck.value), str(stueck.kat)]], _id)
+	_handel.frage(Texte.t("handel.frage_alles") % [Game.beute.size(), GameData.geld(summe)], _verkaufe_alles)
+
+
+func _verkaufe_alles() -> void:
+	var stuecke := Game.beute.size()
+	var summe := 0
+	for i in range(stuecke - 1, -1, -1):
 		summe += Game.verkaufe(i, _id)
-	_msg.text = Texte.t("hehler.verkauft") % GameData.geld(summe)
+	_handel.melde(Texte.t("handel.verkauft") % [Texte.t("handel.stuecke") % stuecke, GameData.geld(summe), GameData.geld(Game.money)])
 	_fill()

@@ -42,9 +42,9 @@ func _process(_d: float) -> bool:
 	elif _frames == 7:
 		var n := 0
 		for c in _main._lexikon._list.get_children():
-			if c is Label:
+			if c is PanelContainer and load("res://scripts/ui/ui.gd").kopf_von(c).button_pressed:
 				n += 1
-		_check(n == 2, "Suche „treppe“ zeigt genau einen Eintrag (Begriff + Text)")
+		_check(n == 1, "Suche „treppe“ zeigt genau einen Eintrag, aufgeklappt")
 		_main.open_lexikon()
 	elif _frames == 9:
 		_check(_main._lexikon == null, "Zweites Öffnen schließt das Lexikon")

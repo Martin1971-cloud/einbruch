@@ -201,7 +201,7 @@ func _gesichert_namen(t: Dictionary) -> String:
 ## Jede neue Aktion merken, damit man sie wieder zurücknehmen kann (Original: Escape = RemLastAction).
 var _history: Array = []
 var _notizwand: Notizwand
-static var bereich_offen := {}  # linke Spalte: welche Bereiche der Spieler auf- oder zugeklappt hat
+var _zeit_kopf: Button  # Kopfzeile des Zeitplans
 var _notiz_kopf: Button  # Kopfzeile des Bereichs Notizwand
 var _bereiche: Array = []  # Kopfzeilen der linken Spalte
 var _links: Control

@@ -75,8 +75,9 @@ func _fill() -> void:
 		if q != "" and not (term.to_lower().contains(q) or text.to_lower().contains(q)):
 			continue
 		shown += 1
-		_list.add_child(UI.label(term, 15, Color(0.97, 0.85, 0.55)))
-		_list.add_child(UI.label(text, 13, Color(0.86, 0.88, 0.93), true))
+		var erklaerung := UI.label(text, 13, Color(0.86, 0.88, 0.93), true)
+		# Bei einer Suche stehen die Treffer offen, sonst bleibt jeder Begriff so, wie er zuletzt war
+		_list.add_child(UI.klappbar("lex." + str(e.term), term, erklaerung) if q == "" else UI.fold(term, erklaerung))
 	if shown == 0:
 		_list.add_child(UI.label(Texte.t("lexikon.kein_eintrag"), 13, Color(0.7, 0.72, 0.78)))
 

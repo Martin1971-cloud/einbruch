@@ -63,7 +63,10 @@ func _build_ui() -> void:
 	_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_log.scroll_following = true
 	_log.add_theme_color_override("default_color", Color(0.9, 0.9, 0.85))
-	bottom.add_child(_log)
+	var protokoll := UI.klappbar("ausf.protokoll", Texte.t("ausf.protokoll"), _log)
+	protokoll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.add_child(protokoll)
+	UI.weicht(protokoll, protokoll, true)
 	_result_btn = UI.button(Texte.t("ausf.auswertung"), _on_result, 200)
 	_result_btn.visible = false
 	bottom.add_child(_result_btn)

@@ -669,7 +669,7 @@ func _zahlungsunfaehig() -> bool:
 	return money + verkaufswert() < min_job_cost()
 
 
-## Was sich noch zu Geld machen lässt: Beute beim besten Hehler, Werkzeuge und Kleidung zum Kaufpreis, Wagen zum Rückkaufwert.
+## Was sich noch zu Geld machen lässt: Beute beim besten Hehler; Werkzeug, Kleidung und Wagen zum Rückkaufwert.
 func verkaufswert() -> int:
 	var summe := 0
 	for stueck in beute:
@@ -678,17 +678,17 @@ func verkaufswert() -> int:
 			bestes = maxi(bestes, GameData.auszahlung([[int(stueck.value), str(stueck.kat)]], hehler))
 		summe += bestes
 	for tid in tools_owned:
-		summe += int(GameData.TOOLS[tid].price)
+		summe += GameData.rueckkauf(int(GameData.TOOLS[tid].price))
 	for gid in gear_owned:
-		summe += int(GameData.GEAR[gid].price)
+		summe += GameData.rueckkauf(int(GameData.GEAR[gid].price))
 	for cid in cars_owned:
 		summe += rueckkaufwert(cid)
 	return summe
 
 
-## Gekaufte Wagen bringen beim Verkauf die Hälfte, der Leihwagen nichts.
+## Der Leihwagen gehört dir nicht und bringt nichts.
 func rueckkaufwert(cid: String) -> int:
-	return 0 if cid == "limo" else int(GameData.CARS[cid].price) / 2
+	return 0 if cid == "limo" else GameData.rueckkauf(int(GameData.CARS[cid].price))
 
 
 func _end_game(reason: String) -> void:

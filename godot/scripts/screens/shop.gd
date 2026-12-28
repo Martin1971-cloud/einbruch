@@ -1,13 +1,11 @@
 extends Control
-## Laden (Werkzeug, Kleidung) und Autohaus (Fahrzeuge). Wird über die Stadtkarte geöffnet.
-## kind = "laden" oder "autohaus" (wird über args von main.go übergeben).
+## Laden (Werkzeug, Kleidung), Autohaus und Verleih im gemeinsamen Handelsfenster. Wird über die Stadtkarte geöffnet.
+## kind = "laden", "autohaus" oder "verleih" (wird über args von main.go übergeben).
 
 var main
 var args: Dictionary = {}
 var kind := "laden"
-var _money: Label
-var _msg: Label
-var _body: VBoxContainer
+var _handel: Handel
 
 
 func _ready() -> void:
@@ -34,235 +32,207 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(UI.margin(root, 14))
 	root.add_child(Navigation.leiste(main, "stadt"))
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 12)
 	var title := Texte.t("shop.titel_laden") if kind == "laden" else (Texte.t("shop.titel_verleih") if kind == "verleih" else Texte.t("shop.titel_autohaus"))
-	head.add_child(UI.label(title, 22, Color(0.97, 0.82, 0.42)))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sp)
-	_money = UI.label("", 15, Color(0.85, 0.9, 0.95))
-	head.add_child(_money)
-	root.add_child(head)
-	# Bild des Ortes: ganz zu sehen, Seitenverhältnis bleibt
-	_msg = UI.label("", 14, Color(1, 0.8, 0.5))
-	root.add_child(_msg)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	_body = VBoxContainer.new()
-	_body.add_theme_constant_override("separation", 6)
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_body)
+	root.add_child(UI.label(title, 22, Color(0.97, 0.82, 0.42)))
+	_handel = Handel.new()
+	root.add_child(_handel)
 	_build()
 
 
 func _build() -> void:
-	for c in _body.get_children():
-		c.queue_free()
-	_money.text = Texte.t("shop.geld") % _fmt(Game.money)
+	var waren: Array = []
+	var besitz: Array = []
 	if kind == "laden":
-		_build_laden()
+		_werkzeuge(waren, besitz)
+		_kleidung(waren, besitz)
 	elif kind == "verleih":
-		_build_verleih()
+		_leihwagen(waren, besitz)
 	else:
-		_build_autohaus()
+		_wagen(waren, besitz)
+	_handel.zeige({"titel": Texte.t("handel.angebot"), "waren": waren}, {"titel": Texte.t("handel.besitz"), "waren": besitz})
 
 
-func _build_laden() -> void:
-	# Zwei Spalten nebeneinander: links Werkzeug (breiter), rechts Kleidung
-	var haupt := _body
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 26)
-	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cols.alignment = BoxContainer.ALIGNMENT_BEGIN
-	haupt.add_child(cols)
-	var werk := VBoxContainer.new()
-	werk.add_theme_constant_override("separation", 6)
-	werk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	werk.size_flags_stretch_ratio = 2.2
-	# Jede Tabelle in eine eigene Karte, damit die Bereiche klar getrennt sind
-	var karte_werk := PanelContainer.new()
-	karte_werk.add_theme_stylebox_override("panel", UI.card_style(Color(0.05, 0.07, 0.12, 0.82)))
-	karte_werk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	karte_werk.size_flags_stretch_ratio = 2.2
-	karte_werk.add_child(werk)
-	cols.add_child(karte_werk)
-	var kleid := VBoxContainer.new()
-	kleid.add_theme_constant_override("separation", 6)
-	kleid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	kleid.size_flags_stretch_ratio = 1.0
-	var karte_kleid := PanelContainer.new()
-	karte_kleid.add_theme_stylebox_override("panel", UI.card_style(Color(0.05, 0.07, 0.12, 0.82)))
-	karte_kleid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	karte_kleid.size_flags_stretch_ratio = 1.0
-	karte_kleid.add_child(kleid)
-	cols.add_child(karte_kleid)
-	_body = werk
-	_baue_werkzeuge()
-	_body = kleid
-	_baue_kleidung()
-	_body = haupt
+# ---------------------------------------------------------------- Waren
 
-# Werkzeugtabelle, alphabetisch nach dem angezeigten Namen
-func _baue_werkzeuge() -> void:
-	_body.add_child(UI.label(Texte.t("shop.werkzeug_kopf"), 15, Color(0.89, 0.71, 0.35)))
-	var ids: Array = GameData.TOOLS.keys()
-	ids.sort_custom(func(x, y): return Texte.t(GameData.TOOLS[x].name) < Texte.t(GameData.TOOLS[y].name))
-	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 6)
-	_body.add_child(grid)
-	for k in [Texte.t("shop.t_status"), Texte.t("shop.t_name"), Texte.t("shop.t_preis"), Texte.t("shop.t_faehig"), Texte.t("shop.t_bedingung"), Texte.t("shop.t_aktion")]:
-		grid.add_child(_zelle(k, 12, Color(0.6, 0.66, 0.74)))
-	for tid in ids:
-		_werkzeug_zeile(grid, tid)
-
-func _werkzeug_zeile(grid: GridContainer, tid) -> void:
-	var t: Dictionary = GameData.TOOLS[tid]
-	var owned: bool = Game.tools_owned.has(tid)
-	var locked: bool = (not owned) and int(t.get("stufe", 0)) > Game.stage()
-	var col := Color(0.92, 0.9, 0.85) if not locked else Color(0.55, 0.58, 0.64)
-	var lock_txt := _sperr_text(int(t.get("stufe", 0))) if locked else "–"
-	grid.add_child(_zelle(Texte.t("shop.haken_an") if owned else Texte.t("shop.haken_aus"), 13, col))
-	# Der Name ist ebenfalls ein Knopf: Klick auf den Namen kauft bzw. gibt zurück (wie der Knopf rechts)
-	var nk := Button.new()
-	nk.flat = true
-	nk.text = Texte.t(t.name)
-	nk.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	nk.add_theme_font_size_override("font_size", 13)
-	nk.add_theme_color_override("font_color", col)
-	nk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nk.disabled = locked or ((not owned) and Game.money < int(t.price))
-	nk.pressed.connect(func() -> void: buy_tool(tid))
-	grid.add_child(nk)
-	grid.add_child(_zelle("%s €" % _fmt(int(t.price)), 13, col))
-	grid.add_child(_zelle(_use_text(t), 13, col, true))
-	grid.add_child(_zelle(lock_txt, 12, Color(0.6, 0.62, 0.68) if locked else col, true))
-	var btn := UI.button(Texte.t("shop.knopf_zurueck") if owned else Texte.t("shop.knopf_kaufen"), func() -> void: buy_tool(tid), 0)
-	btn.add_theme_font_size_override("font_size", 12)
-	btn.disabled = locked or ((not owned) and Game.money < int(t.price))
-	btn.custom_minimum_size = Vector2(110, 28)
-	btn.tooltip_text = Texte.t("shop.tool_tip") % [t.time, t.noise, t.evidence, t.max] + "\n" + Texte.t("shop.tool_tip_skill")
-	grid.add_child(btn)
-
-# Kleidungstabelle, alphabetisch nach dem angezeigten Namen (ohne "keine Kleidung")
-func _baue_kleidung() -> void:
-	_body.add_child(UI.label(Texte.t("shop.kleidung_kopf"), 15, Color(0.89, 0.71, 0.35)))
-	var gids: Array = []
-	for gid in GameData.GEAR:
-		if gid != "none":
-			gids.append(gid)
-	gids.sort_custom(func(x, y): return Texte.t(GameData.GEAR[x].name) < Texte.t(GameData.GEAR[y].name))
-	var ggrid := GridContainer.new()
-	ggrid.columns = 4
-	ggrid.add_theme_constant_override("h_separation", 12)
-	ggrid.add_theme_constant_override("v_separation", 6)
-	_body.add_child(ggrid)
-	for k in [Texte.t("shop.t_status"), Texte.t("shop.t_name"), Texte.t("shop.t_preis"), Texte.t("shop.t_aktion")]:
-		ggrid.add_child(_zelle(k, 12, Color(0.6, 0.66, 0.74)))
-	for gid in gids:
-		_gear_zeile(ggrid, gid)
-
-func _gear_zeile(ggrid: GridContainer, gid) -> void:
-	var g: Dictionary = GameData.GEAR[gid]
-	var owned_g: bool = Game.gear_owned.has(gid)
-	ggrid.add_child(_zelle(Texte.t("shop.haken_an") if owned_g else Texte.t("shop.haken_aus"), 13, Color(0.92, 0.9, 0.85)))
-	var gk := Button.new()
-	gk.flat = true
-	gk.text = Texte.t(g.name)
-	gk.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	gk.add_theme_font_size_override("font_size", 13)
-	gk.add_theme_color_override("font_color", Color(0.92, 0.9, 0.85))
-	gk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gk.disabled = (not owned_g) and Game.money < int(g.price)
-	gk.pressed.connect(func() -> void: buy_gear(gid))
-	ggrid.add_child(gk)
-	ggrid.add_child(_zelle("%s €" % _fmt(int(g.price)), 13, Color(0.92, 0.9, 0.85)))
-	var bg := UI.button(Texte.t("shop.knopf_zurueck") if owned_g else Texte.t("shop.knopf_kaufen"), func() -> void: buy_gear(gid), 0)
-	bg.add_theme_font_size_override("font_size", 12)
-	bg.disabled = (not owned_g) and Game.money < int(g.price)
-	bg.custom_minimum_size = Vector2(110, 28)
-	ggrid.add_child(bg)
+## Alphabetisch nach dem angezeigten Namen.
+func _sortiert(tabelle: Dictionary) -> Array:
+	var ids: Array = tabelle.keys()
+	ids.erase("none")
+	ids.sort_custom(func(x, y): return Texte.t(tabelle[x].name) < Texte.t(tabelle[y].name))
+	return ids
 
 
-## Zelle einer Tabelle im Laden.
-func _zelle(txt: String, fs: int, col: Color, grow := false) -> Label:
-	var l := Label.new()
-	l.text = txt
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", col)
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if grow:
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return l
+## Ein Stück, das noch beim Händler steht.
+func _angebot(id: String, name_key: String, preis: int, stufe: int, kaufen: Callable) -> Dictionary:
+	return {"id": id, "name": Texte.t(name_key), "zeile": Texte.t("handel.preis") % _fmt(preis),
+		"sperre": _sperr_text(stufe) if stufe > Game.stage() else "",
+		"aktionen": [{"text": Texte.t("handel.kaufen"), "tun": kaufen, "aus": Game.money < preis}]}
 
 
-func _build_autohaus() -> void:
-	_body.add_child(UI.label(Texte.t("shop.fahrzeug_kopf"), 15, Color(0.89, 0.71, 0.35)))
+## Ein Stück, das dir gehört.
+func _eigenes(id: String, name_key: String, preis: int, verkaufen: Callable) -> Dictionary:
+	var erloes := GameData.rueckkauf(preis)
+	return {"id": id, "name": Texte.t(name_key), "zeile": Texte.t("handel.erloes") % _fmt(erloes),
+		"aktionen": [{"text": Texte.t("handel.verkaufen"), "tun": verkaufen, "frage": Texte.t("handel.frage_verkauf") % [Texte.t(name_key), _fmt(erloes)]}]}
+
+
+func _werkzeuge(waren: Array, besitz: Array) -> void:
+	for tid in _sortiert(GameData.TOOLS):
+		var t: Dictionary = GameData.TOOLS[tid]
+		var ware: Dictionary
+		if Game.tools_owned.has(tid):
+			ware = _eigenes(tid, t.name, int(t.price), sell_tool.bind(tid))
+			besitz.append(ware)
+		else:
+			ware = _angebot(tid, t.name, int(t.price), int(t.get("stufe", 0)), buy_tool.bind(tid))
+			waren.append(ware)
+		ware.gruppe = Texte.t("handel.werkzeug")
+		ware.bild = "res://assets/icons/handel/%s.svg" % tid
+		ware.info = "%s\n%s\n%s" % [_use_text(t), Texte.t("shop.tool_tip") % [t.time, t.noise, t.evidence, t.max], Texte.t("shop.tool_tip_skill")]
+
+
+func _kleidung(waren: Array, besitz: Array) -> void:
+	for gid in _sortiert(GameData.GEAR):
+		var g: Dictionary = GameData.GEAR[gid]
+		var ware: Dictionary
+		if Game.gear_owned.has(gid):
+			ware = _eigenes(gid, g.name, int(g.price), sell_gear.bind(gid))
+			besitz.append(ware)
+		else:
+			ware = _angebot(gid, g.name, int(g.price), 0, buy_gear.bind(gid))
+			waren.append(ware)
+		ware.gruppe = Texte.t("handel.kleidung")
+		ware.bild = "res://assets/icons/handel/%s.svg" % gid
+		ware.info = Texte.t("handel.kleidung_info") % [int(round(g.ev * 100.0)), int(round(g.noise * 100.0)), int(round(g.vis * 100.0))]
+
+
+## Autohaus: kaufen und verkaufen; bei den eigenen Wagen wird auch gewählt, welcher fährt.
+func _wagen(waren: Array, besitz: Array) -> void:
 	for cid in GameData.CARS:
 		if cid == "limo":
 			continue  # der Leihwagen wird im Autoverleih gemietet
-		_body.add_child(_fahrzeug_karte(cid))
+		var c: Dictionary = GameData.CARS[cid]
+		var ware: Dictionary
+		if Game.cars_owned.has(cid):
+			ware = _eigenes(cid, c.name, int(c.price), sell_car.bind(cid))
+			var gewaehlt: bool = Game.car_id == cid
+			ware.aktionen.push_front({"text": Texte.t("shop.gewaehlt" if gewaehlt else "shop.nehmen"), "tun": choose_car.bind(cid), "aus": gewaehlt})
+			if gewaehlt:
+				ware.zeile += "\n✓ " + Texte.t("shop.gewaehlt")
+			besitz.append(ware)
+		else:
+			ware = _angebot(cid, c.name, int(c.price), int(c.get("stufe", 0)), buy_car.bind(cid))
+			waren.append(ware)
+		ware.bild = str(c.get("bild", ""))
+		ware.info = "%s\n%s" % [Texte.t(str(c.info)), Game.auffaelligkeit_anzeige(cid)]
 
 
-## Ein Fahrzeug als Karte: Bild links, Name, Preis, Status, Beschreibung und Knöpfe rechts. Die Karte trennt die Fahrzeuge.
-func _fahrzeug_karte(cid: String) -> Control:
-	var c: Dictionary = GameData.CARS[cid]
-	var chosen: bool = Game.car_id == cid
-	var owned: bool = Game.cars_owned.has(cid)
-	var car_locked: bool = (not owned) and int(c.get("stufe", 0)) > Game.stage()
-	var status := Texte.t("shop.gewaehlt_status") if chosen else ""
-	if car_locked:
-		status = _sperr_text(int(c.get("stufe", 0)))
-	var karte := PanelContainer.new()
-	karte.add_theme_stylebox_override("panel", UI.card_style(Color(0.05, 0.07, 0.12, 0.82)))
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 18)
-	karte.add_child(h)
-	if c.has("bild") and ResourceLoader.exists(str(c.bild)):
-		var tr := TextureRect.new()
-		tr.texture = load(str(c.bild))
-		tr.custom_minimum_size = Vector2(260, 150)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(tr)
-	var txt := VBoxContainer.new()
-	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.add_theme_constant_override("separation", 6)
-	h.add_child(txt)
-	txt.add_child(UI.label(Texte.t(c.name), 18, Color(0.97, 0.95, 0.9)))
-	var price_txt := Texte.t("shop.kaufpreis") % _fmt(int(c.price))
-	txt.add_child(UI.label(price_txt, 15, Color(0.92, 0.85, 0.6)))
-	if status != "":
-		# Der Statustext beginnt mit einem Trennzeichen; das braucht die Zeile hier nicht
-		var status_zeile := status.strip_edges().trim_prefix("·").strip_edges()
-		txt.add_child(UI.label(status_zeile, 13, Color(1, 0.6, 0.45) if car_locked else Color(0.6, 0.85, 0.6), true))
-	txt.add_child(UI.label(Texte.t(str(c.info)), 12, Color(0.75, 0.8, 0.88), true))
-	txt.add_child(UI.label(Game.auffaelligkeit_anzeige(cid), 12, Color(0.8, 0.85, 0.7)))
-	var knoepfe := HBoxContainer.new()
-	knoepfe.add_theme_constant_override("separation", 10)
-	txt.add_child(knoepfe)
-	if owned:
-		var b := UI.button(Texte.t("shop.nehmen") if not chosen else Texte.t("shop.gewaehlt"), func() -> void: choose_car(cid), 0)
-		b.disabled = chosen
-		b.custom_minimum_size = Vector2(170, 36)
-		knoepfe.add_child(b)
-		var bv := UI.button(Texte.t("shop.verkaufen") % _fmt(int(c.price) / 2), func() -> void: sell_car(cid), 0)
-		bv.custom_minimum_size = Vector2(170, 36)
-		knoepfe.add_child(bv)
+## Autoverleih: Leihwagen mieten oder den Mietvertrag kündigen. Gemietet wird nur, nichts verkauft.
+func _leihwagen(waren: Array, besitz: Array) -> void:
+	var leih: Dictionary = GameData.CARS.limo
+	var info := "%s\n%s\n%s" % [Texte.t("shop.verleih_kopf"), Texte.t(str(leih.info)), Game.auffaelligkeit_anzeige("limo")]
+	if Game.car_id != "" and Game.car_id != "limo":
+		info += "\n" + Texte.t("shop.verleih_anderes") % Texte.t(GameData.CARS[Game.car_id].name)
+	var ware := {"id": "limo", "name": Texte.t(leih.name), "zeile": Texte.t("shop.miete") % _fmt(int(leih.rent)), "bild": str(leih.bild), "info": info}
+	if Game.car_id == "limo":
+		ware.aktionen = [{"text": Texte.t("shop.verleih_kuendigen"), "tun": verleih_kuendigen}]
+		besitz.append(ware)
 	else:
-		var b2 := UI.button(Texte.t("shop.kaufen") % _fmt(int(c.price)), func() -> void: buy_car(cid), 0)
-		b2.disabled = car_locked or Game.money < int(c.price)
-		b2.custom_minimum_size = Vector2(170, 36)
-		knoepfe.add_child(b2)
-	return karte
+		ware.aktionen = [{"text": Texte.t("shop.verleih_mieten"), "tun": verleih_mieten}]
+		waren.append(ware)
 
 
-## Werkzeug kaufen; nochmal klicken gibt es zurück (voller Preis).
+# ---------------------------------------------------------------- Handel
+
+## Kauft ein Stück, wenn es frei und bezahlbar ist. Liefert true, wenn das Geld geflossen ist.
+func _bezahle(name_key: String, preis: int, stufe: int) -> bool:
+	if stufe > Game.stage():
+		_handel.melde(_nicht_zu_haben(name_key, stufe))
+		return false
+	if Game.money < preis:
+		_handel.melde(Texte.t("shop.zu_wenig") % Texte.t(name_key))
+		return false
+	Game.money -= preis
+	_handel.melde(Texte.t("handel.gekauft") % [Texte.t(name_key), _fmt(preis), _fmt(Game.money)])
+	return true
+
+
+func _erhalte(name_key: String, betrag: int) -> void:
+	Game.money += betrag
+	_handel.melde(Texte.t("handel.verkauft") % [Texte.t(name_key), _fmt(betrag), _fmt(Game.money)])
+
+
+func buy_tool(tid: String) -> void:
+	var t: Dictionary = GameData.TOOLS[tid]
+	if not Game.tools_owned.has(tid) and _bezahle(t.name, int(t.price), int(t.get("stufe", 0))):
+		Game.tools_owned[tid] = true
+	_build()
+
+
+func sell_tool(tid: String) -> void:
+	if Game.tools_owned.erase(tid):
+		_erhalte(GameData.TOOLS[tid].name, GameData.rueckkauf(int(GameData.TOOLS[tid].price)))
+	_build()
+
+
+func buy_gear(gid: String) -> void:
+	var g: Dictionary = GameData.GEAR[gid]
+	if not Game.gear_owned.has(gid) and _bezahle(g.name, int(g.price), 0):
+		Game.gear_owned[gid] = true
+	_build()
+
+
+func sell_gear(gid: String) -> void:
+	if Game.gear_owned.erase(gid):
+		_erhalte(GameData.GEAR[gid].name, GameData.rueckkauf(int(GameData.GEAR[gid].price)))
+	_build()
+
+
+## Fahrzeug kaufen; danach ist es der gewählte Wagen.
+func buy_car(cid: String) -> void:
+	var c: Dictionary = GameData.CARS[cid]
+	if not Game.cars_owned.has(cid) and _bezahle(c.name, int(c.price), int(c.get("stufe", 0))):
+		Game.cars_owned[cid] = true
+		Game.car_id = cid
+	_build()
+
+
+## Gekauften Wagen verkaufen. Ist er gewählt, ist danach kein Wagen gewählt.
+func sell_car(cid: String) -> void:
+	if cid == "limo" or not Game.cars_owned.has(cid):
+		return
+	var betrag := Game.rueckkaufwert(cid)
+	Game.cars_owned.erase(cid)
+	if Game.car_id == cid:
+		Game.car_id = ""
+	_erhalte(GameData.CARS[cid].name, betrag)
+	_build()
+
+
+## Fahrzeug wählen: ein gekaufter Wagen (der Leihwagen wird im Autoverleih gemietet).
+func choose_car(cid: String) -> void:
+	if cid != "limo" and not Game.cars_owned.has(cid):
+		_handel.melde(Texte.t("shop.nicht_dein"))
+		return
+	Game.car_id = cid
+	_handel.melde(Texte.t("shop.car_gewaehlt") % Texte.t(GameData.CARS[cid].name))
+	_build()
+
+
+func verleih_mieten() -> void:
+	Game.car_id = "limo"
+	_handel.melde(Texte.t("shop.verleih_gemietet_msg"))
+	_build()
+
+
+func verleih_kuendigen() -> void:
+	Game.car_id = ""
+	_handel.melde(Texte.t("shop.verleih_gekuendigt"))
+	_build()
+
+
+# ---------------------------------------------------------------- Texte
+
 ## Sperrtext eines Werkzeugs oder Wagens. Ohne Hinweis (kein auswählbares Gebäude für die Stufe) nur „gesperrt“.
 func _sperr_text(stufe: int) -> String:
 	var hinweis := GameData.stufe_hint(stufe)
@@ -274,117 +244,6 @@ func _nicht_zu_haben(name_key: String, stufe: int) -> String:
 	if hinweis == "":
 		return Texte.t("shop.nicht_zu_haben") % Texte.t(name_key)
 	return Texte.t("shop.nicht_zu_haben_hinweis") % [Texte.t(name_key), hinweis]
-
-
-func buy_tool(tid: String) -> void:
-	var t: Dictionary = GameData.TOOLS[tid]
-	if not Game.tools_owned.has(tid) and int(t.get("stufe", 0)) > Game.stage():
-		_msg.text = _nicht_zu_haben(t.name, int(t.get("stufe", 0)))
-		return
-	if Game.tools_owned.has(tid):
-		Game.tools_owned.erase(tid)
-		Game.money += int(t.price)
-		_msg.text = Texte.t("shop.zurueckgegeben") % [Texte.t(t.name), _fmt(Game.money)]
-	else:
-		if Game.money < int(t.price):
-			_msg.text = Texte.t("shop.zu_wenig") % Texte.t(t.name)
-			return
-		Game.money -= int(t.price)
-		Game.tools_owned[tid] = true
-		_msg.text = "%s gekauft." % Texte.t(t.name)
-	_build()
-
-
-## Kleidung kaufen oder zurückgeben.
-func buy_gear(gid: String) -> void:
-	var g: Dictionary = GameData.GEAR[gid]
-	if Game.gear_owned.has(gid):
-		Game.gear_owned.erase(gid)
-		Game.money += int(g.price)
-		_msg.text = Texte.t("shop.zurueckgegeben") % [Texte.t(g.name), _fmt(Game.money)]
-	else:
-		if Game.money < int(g.price):
-			_msg.text = Texte.t("shop.zu_wenig") % Texte.t(g.name)
-			return
-		Game.money -= int(g.price)
-		Game.gear_owned[gid] = true
-		_msg.text = "%s gekauft." % Texte.t(g.name)
-	_build()
-
-
-## Fahrzeug kaufen; danach ist es der gewählte Wagen.
-func buy_car(cid: String) -> void:
-	var c: Dictionary = GameData.CARS[cid]
-	if not Game.cars_owned.has(cid) and int(c.get("stufe", 0)) > Game.stage():
-		_msg.text = _nicht_zu_haben(c.name, int(c.get("stufe", 0)))
-		return
-	if Game.cars_owned.has(cid):
-		choose_car(cid)
-		return
-	if Game.money < int(c.price):
-		_msg.text = Texte.t("shop.zu_wenig") % Texte.t(c.name)
-		return
-	Game.money -= int(c.price)
-	Game.cars_owned[cid] = true
-	Game.car_id = cid
-	_msg.text = Texte.t("shop.car_gekauft") % Texte.t(c.name)
-	_build()
-
-
-## Gekauften Wagen verkaufen: Rückkaufwert die Hälfte des Kaufpreises. Ist er gewählt, fährt man danach die Limousine.
-func sell_car(cid: String) -> void:
-	if cid == "limo" or not Game.cars_owned.has(cid):
-		return
-	var c: Dictionary = GameData.CARS[cid]
-	var erloes := Game.rueckkaufwert(cid)
-	Game.cars_owned.erase(cid)
-	Game.money += erloes
-	if Game.car_id == cid:
-		Game.car_id = ""
-	_msg.text = Texte.t("shop.car_verkauft") % [Texte.t(c.name), _fmt(erloes)]
-	_build()
-
-
-## Fahrzeug wählen: ein gekaufter Wagen (der Leihwagen wird im Autoverleih gemietet).
-func choose_car(cid: String) -> void:
-	if cid != "limo" and not Game.cars_owned.has(cid):
-		_msg.text = Texte.t("shop.nicht_dein")
-		return
-	Game.car_id = cid
-	_msg.text = Texte.t("shop.car_gewaehlt") % Texte.t(GameData.CARS[cid].name)
-	_build()
-
-
-## Autoverleih: Leihwagen mieten oder den Mietvertrag kündigen.
-func _build_verleih() -> void:
-	_body.add_child(UI.label(Texte.t("shop.verleih_kopf"), 15, Color(0.89, 0.71, 0.35)))
-	var leih: Dictionary = GameData.CARS.limo
-	_body.add_child(UI.label("%s  ·  %s" % [Texte.t(leih.name), Texte.t("shop.miete") % _fmt(int(leih.rent))], 14, Color(0.92, 0.9, 0.85)))
-	_body.add_child(UI.label(Texte.t(str(leih.info)), 12, Color(0.75, 0.8, 0.88), true))
-	_body.add_child(UI.label(Game.auffaelligkeit_anzeige("limo"), 12, Color(0.8, 0.85, 0.7)))
-	if Game.car_id == "limo":
-		_body.add_child(UI.label(Texte.t("shop.verleih_gemietet"), 13, Color(0.6, 0.85, 0.6)))
-		var k := UI.button(Texte.t("shop.verleih_kuendigen"), func() -> void: verleih_kuendigen(), 0)
-		k.custom_minimum_size = Vector2(0, 34)
-		_body.add_child(k)
-	else:
-		if Game.car_id != "":
-			_body.add_child(UI.label(Texte.t("shop.verleih_anderes") % Texte.t(GameData.CARS[Game.car_id].name), 13, Color(0.75, 0.8, 0.88)))
-		var m := UI.button(Texte.t("shop.verleih_mieten"), func() -> void: verleih_mieten(), 0)
-		m.custom_minimum_size = Vector2(0, 34)
-		_body.add_child(m)
-
-
-func verleih_mieten() -> void:
-	Game.car_id = "limo"
-	_msg.text = Texte.t("shop.verleih_gemietet_msg")
-	_build()
-
-
-func verleih_kuendigen() -> void:
-	Game.car_id = ""
-	_msg.text = Texte.t("shop.verleih_gekuendigt")
-	_build()
 
 
 func _use_text(t: Dictionary) -> String:
