@@ -17,6 +17,8 @@ func _ready() -> void:
 		_setze_person(Game.team[0].id)
 	_on_preview()
 	_zeige_notiz("")
+	if not Game.auswahl_uebernommen():
+		UI.hinweis(self, Texte.t("hint.achtung"), Texte.t("plan.team_offen"))
 	get_tree().process_frame.connect(_zeige_startetage, CONNECT_ONE_SHOT)  # erst dann kennt der Grundriss seine Größe
 
 # Neutraler Hintergrund und Büro-Bild über die ganze Fläche, nur schwach sichtbar: Menüs stehen davor

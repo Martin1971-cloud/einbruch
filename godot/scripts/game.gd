@@ -230,6 +230,26 @@ func _apply_save(parsed: Dictionary) -> void:
 		game_over_reason = ""
 
 
+## Entspricht das Team der Auswahl in der Organisation? Erst „Team bestätigen“ übernimmt sie.
+func auswahl_uebernommen() -> bool:
+	var fahrer := []
+	var einbrecher := []
+	var kleidung := {}
+	for c in GameData.CREW:
+		if not org_selected.get(c.id, false) or in_haft(c.id):
+			continue
+		kleidung[c.id] = org_gear_pick.get(c.id, [])
+		if c.get("driver", false):
+			fahrer.append(c.id)
+		if not c.get("driver", false) or org_burgle.get(c.id, false):
+			einbrecher.append(c.id)
+	if kleidung.is_empty():
+		return true
+	if team.map(func(c): return c.id) != einbrecher or not fahrer.has(driver.get("id", "")):
+		return false
+	return (team + [driver]).all(func(c): return c.get("gear", []) == kleidung[c.id])
+
+
 ## Ist die Person gerade in Haft?
 func in_haft(id: String) -> bool:
 	return int(haft.get(id, 0)) > day
