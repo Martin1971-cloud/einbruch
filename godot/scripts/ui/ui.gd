@@ -261,34 +261,6 @@ static func dropdown(items: Array, selected: int, cb: Callable) -> OptionButton:
 	return ob
 
 
-## Mehrfachauswahl als Menü mit Häkchen. items: [[Anzeige, Id], ...]. cb(id, an_oder_aus).
-## Mehrfachauswahl als Knopf. Ohne Auswahl steht title dort, mit Auswahl steht auswahl dort (die Namen zeigt der Aufrufer daneben).
-static func multi_menu(title: String, items: Array, selected: Array, cb: Callable, auswahl: String) -> MenuButton:
-	var mb := MenuButton.new()
-	mb.flat = false
-	var pm := mb.get_popup()
-	pm.hide_on_checkable_item_selection = false
-	for i in range(items.size()):
-		pm.add_check_item(str(items[i][0]), i)
-		pm.set_item_checked(i, selected.has(items[i][1]))
-	mb.clip_text = true
-	mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var refresh := func():
-		var names: Array = []
-		for i in range(items.size()):
-			if pm.is_item_checked(i):
-				names.append(str(items[i][0]))
-		# Kurze Anzeige, die Namen stehen im Hinweis
-		mb.text = title if names.is_empty() else auswahl
-		mb.tooltip_text = ", ".join(names) if not names.is_empty() else title
-	refresh.call()
-	pm.id_pressed.connect(func(i: int):
-		var on := not pm.is_item_checked(i)
-		pm.set_item_checked(i, on)
-		cb.call(items[i][1], on)
-		refresh.call())
-	return mb
-
 ## Warnung, die man wegklicken muss: wenn etwas die nächste Aktion blockiert.
 static func hinweis(host: Node, titel: String, text: String) -> void:
 	var dlg := AcceptDialog.new()

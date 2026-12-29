@@ -25,13 +25,12 @@ static func szene_starten(wurzel: Node, bildschirm: String) -> Node:
 static func team_einstellen(org: Node, G: Node) -> void:
 	for c in GameData.CREW:
 		org._selected[c.id] = c.id in ["teo", "otto"]
-		org._gear_pick[c.id] = ["gloves", "sneakers"] if c.id == "teo" else []
+		root.get_node("/root/Game").kleidung[c.id] = ["gloves", "sneakers"] if c.id == "teo" else []
 	G.tools_owned["lockpick"] = true
 	G.gear_owned["gloves"] = true
 	G.gear_owned["sneakers"] = true
 	org._burgle["otto"] = true
 	org._build_people()
-	org._build_shop()
 	org._refresh_summary()
 
 

@@ -44,10 +44,9 @@ func _organisation() -> void:
 	var org = _main.current
 	for c in GameData.CREW:
 		org._selected[c.id] = c.id == "otto"
-		org._gear_pick[c.id] = []
+		root.get_node("/root/Game").kleidung[c.id] = []
 	org._burgle["otto"] = true
 	org._build_people()
-	org._build_shop()
 	org._refresh_summary()
 	_snap("03_organisation")
 	org._on_confirm()

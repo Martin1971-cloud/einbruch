@@ -523,6 +523,7 @@ func _on_preview() -> void:
 	var cfg := _config()
 	var res := Sim.preview(cfg.target, cfg.team, cfg.plans, cfg.car, cfg.karte)
 	_refresh_timeline(res)
+	_ausruestung.zeige(res.get("states", {}))
 	var fracht := _zuladung_luecke()
 	var koennte := _koennte_zuladung()
 	var luecke := _traglast_luecke()

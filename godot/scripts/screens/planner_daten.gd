@@ -27,6 +27,7 @@ var _preview: RichTextLabel
 var _options := {}
 
 var _checklist: VBoxContainer
+var _ausruestung: Ausruestung
 
 
 var _intel_label: Label

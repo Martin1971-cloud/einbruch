@@ -26,7 +26,7 @@ var car_id := ""         # gewähltes Fahrzeug für den nächsten Einbruch (leer
 # Auswahl in der Organisation (Team, Einbrechen, Kleidung). Bleibt erhalten, wenn man zwischendurch die Stadt oder den Laden besucht.
 var org_selected := {}
 var org_burgle := {}
-var org_gear_pick := {}
+var kleidung := {}  # Person -> gewählte Stücke, bleibt über Teamwechsel erhalten
 var team: Array = []     # [{id, name, skills, start, gear}]
 var driver: Dictionary = {}  # gewählter Fahrer (Pflicht)
 var roster := {}          # id -> aktuelle Fähigkeiten (wachsen mit Erfolgen)
@@ -211,6 +211,7 @@ func _apply_save(parsed: Dictionary) -> void:
 	cars_owned = parsed.get("cars_owned", {})
 	car_id = str(parsed.get("car_id", ""))
 	team = parsed.get("team", [])
+	kleidung = {}
 	driver = parsed.get("driver", {})
 	roster = parsed.get("roster", roster)
 	stufe = parsed.get("stufe", {"kiosk": 0})
@@ -234,20 +235,24 @@ func _apply_save(parsed: Dictionary) -> void:
 func auswahl_uebernommen() -> bool:
 	var fahrer := []
 	var einbrecher := []
-	var kleidung := {}
+	var gewaehlt := 0
 	for c in GameData.CREW:
 		if not org_selected.get(c.id, false) or in_haft(c.id):
 			continue
-		kleidung[c.id] = org_gear_pick.get(c.id, [])
+		gewaehlt += 1
 		if c.get("driver", false):
 			fahrer.append(c.id)
 		if not c.get("driver", false) or org_burgle.get(c.id, false):
 			einbrecher.append(c.id)
-	if kleidung.is_empty():
-		return true
-	if team.map(func(c): return c.id) != einbrecher or not fahrer.has(driver.get("id", "")):
-		return false
-	return (team + [driver]).all(func(c): return c.get("gear", []) == kleidung[c.id])
+	return gewaehlt == 0 or (team.map(func(c): return c.id) == einbrecher and fahrer.has(driver.get("id", "")))
+
+
+## Die Kleidung einer Person: die letzte Wahl, sonst die aus dem geladenen Team.
+func kleidung_von(id: String) -> Array:
+	if not kleidung.has(id):
+		var alt := team.filter(func(c): return c.id == id)
+		kleidung[id] = alt[0].get("gear", []).duplicate() if not alt.is_empty() else []
+	return kleidung[id]
 
 
 ## Ist die Person gerade in Haft?
@@ -274,7 +279,7 @@ func reset() -> void:
 	car_id = ""
 	org_selected = {}
 	org_burgle = {}
-	org_gear_pick = {}
+	kleidung = {}
 	team = []
 	driver = {}
 	roster = {}

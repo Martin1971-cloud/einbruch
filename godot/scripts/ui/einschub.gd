@@ -12,23 +12,22 @@ var _id := ""
 var _rand_immer := false  # die Randleiste bleibt auch bei offenem Bereich stehen
 var _sonst_offen := true
 var _randknoepfe := {}
+var _gemerkt := ""  # die zuletzt gewählte Karte, gelesen bevor die erste neue sie überschreibt
 
 
 func _init(id: String, sonst_offen: bool, rand_immer: bool) -> void:
 	_id = id
 	_sonst_offen = sonst_offen
 	_rand_immer = rand_immer
+	_gemerkt = str(UI.klapp_stand.get(id + ".karte", ""))
 	add_theme_stylebox_override("panel", UI.card_style(Color(0.07, 0.1, 0.16, 0.96)))
 	add_child(register)
 	register.gewaehlt.connect(func(karte: String) -> void: UI.klapp_stand[_id + ".karte"] = karte)
 	rand.add_theme_constant_override("separation", 8)
 
 
-func add(karte: String, titel: String, seite: Control) -> void:
-	var vorn := str(UI.klapp_stand.get(_id + ".karte", ""))  # vor add: die erste Karte überschreibt den Stand
-	register.add(karte, titel, seite)
-	if vorn != "":
-		UI.klapp_stand[_id + ".karte"] = vorn
+func add(karte: String, titel: String, seite: Control, hinten := false) -> void:
+	register.add(karte, titel, seite, hinten)
 	var knopf := Randknopf.new()
 	knopf.pressed.connect(zeige.bind(karte))
 	rand.add_child(knopf)
@@ -36,15 +35,16 @@ func add(karte: String, titel: String, seite: Control) -> void:
 	setze_titel(karte, titel)
 
 
-## Nach der letzten Karte aufrufen: Schließknopf anhängen und den gemerkten Stand herstellen.
-func fertig() -> void:
+## Nach der letzten Karte aufrufen: Schließknopf anhängen und den gemerkten Stand herstellen, sonst die Vorgabe.
+func fertig(vorgabe := "") -> void:
 	# Der Pfeil zeigt, wohin der Bereich klappt: links nach links, der rechte Einschub nach rechts
 	zu_knopf = UI.button("", func() -> void: klappe(false), 34)
 	zu_knopf.icon = UI.pfeil("rechts" if _rand_immer else "links")
 	zu_knopf.flat = true
 	zu_knopf.tooltip_text = Texte.t("ui.klick_aufklappen")
+	zu_knopf.size_flags_vertical = Control.SIZE_SHRINK_END
 	register.kopf.add_child(zu_knopf)
-	var karte := str(UI.klapp_stand.get(_id + ".karte", ""))
+	var karte := _gemerkt if _gemerkt != "" else vorgabe
 	if register.karten.has(karte):
 		register.waehle(karte)
 	klappe(ist_offen())

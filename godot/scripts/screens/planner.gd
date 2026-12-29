@@ -140,19 +140,20 @@ func _header() -> PanelContainer:
 	wrap.add_child(col)
 	return wrap
 
-## Die Karten zum Vorbereiten: Notizwand, Vorhaben, Vorbereitung. Ohne jedes Wissen liegt die Notizwand vorn.
+## Die Karten zum Vorbereiten im Karteikasten: hinten Notizwand und Vorhaben, vorn Vorbereitung und Ausrüstung.
+## Ohne jedes Wissen ist die Notizwand gewählt.
 func _linke_karten() -> Einschub:
 	_links = Einschub.new("plan.links", true, false)
 	_links.custom_minimum_size = Vector2(LEFT_W, 0)
+	_links.register.zweireihig()
 	_notizwand = Notizwand.new(target)
 	_notizwand.gewaehlt.connect(_zeige_notiz)
 	_notizwand.gefragt.connect(_ermittle)
-	var karten := {"notiz": ["", _notizwand], "vorhaben": [Texte.t("plan.vorhaben"), _vorhaben_seite()],
-		"vorbereitung": [Texte.t("plan.vorbereitung"), _vorbereitung_seite()]}
-	var folge := ["notiz", "vorhaben", "vorbereitung"] if Game.intel_level(target.id) == 0 else ["vorhaben", "notiz", "vorbereitung"]
-	for id in folge:
-		_links.add(id, karten[id][0], _rollbar(karten[id][1]))
-	_links.fertig()
+	_links.add("notiz", "", _rollbar(_notizwand), true)
+	_links.add("vorhaben", Texte.t("plan.vorhaben"), _rollbar(_vorhaben_seite()), true)
+	_links.add("vorbereitung", Texte.t("plan.vorbereitung"), _rollbar(_vorbereitung_seite()))
+	_links.add("ausruestung", Texte.t("plan.ausruestung"), _rollbar(_ausruestung_seite()))
+	_links.fertig("notiz" if Game.intel_level(target.id) == 0 else "vorhaben")
 	_links.register.gewaehlt.connect(func(_id: String) -> void: _zeige_notiz(""))
 	_links.umgeschaltet.connect(_zeige_notiz.bind(""))
 	return _links
@@ -192,19 +193,26 @@ func _vorhaben_seite() -> Control:
 	info.add_child(_wissen_box)
 	return info
 
-## Was vor dem Einbruch stehen muss, mit der Wahl des Fluchtwagens.
+## Was vor dem Einbruch stehen muss.
 func _vorbereitung_seite() -> Control:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
 	_checklist = VBoxContainer.new()
 	_checklist.add_theme_constant_override("separation", 4)
-	col.add_child(_checklist)
+	return _checklist
+
+## Womit es losgeht: Fluchtwagen, Kleidung und Werkzeug.
+func _ausruestung_seite() -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
 	_car_opt = OptionButton.new()
 	_car_opt.add_theme_font_size_override("font_size", 14)
 	_car_opt.tooltip_text = Texte.t("plan.wagen_tip")
 	_car_opt.item_selected.connect(_on_car_selected)
+	col.add_child(UI.label(Texte.t("plan.fluchtwagen"), 13, Color(0.97, 0.85, 0.55)))
 	col.add_child(_car_opt)
 	_refresh_car_list()
+	_ausruestung = Ausruestung.new(target)
+	_ausruestung.geaendert.connect(_on_preview)
+	col.add_child(_ausruestung)
 	return col
 
 ## Rechts, über dem Grundriss: Schritte, Hinweise und die gewählte Person. Zu, bis der erste Schritt geplant ist.

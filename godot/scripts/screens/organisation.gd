@@ -1,6 +1,6 @@
 extends Control
 ## Organisation: Team zusammenstellen. Links die Personen (nur diese Liste scrollt),
-## rechts der Bedarf des Ziels mit Abdeckung durch das Team, darunter der Einkauf.
+## rechts der Bedarf des Ziels mit Abdeckung durch das Team. Ausgerüstet wird in der Planung.
 ## Weiter nur mit mindestens einem Einbrecher und einem Fahrer.
 
 const MAX_TEAM := 4
@@ -13,13 +13,8 @@ var args: Dictionary = {}
 
 var _selected := {}
 var _burgle := {}  # Fahrer, die zusätzlich einbrechen (Rolle „Einbrecher“)
-var _gear_pick := {}
 var _people_box: VBoxContainer
-var _besitz_box: VBoxContainer
-var _besitz_block: Control  # der Rahmen um den Besitz
 var _mitte: Control
-var _mitte_bereiche := {}  # Titel -> Kopfzeile der Klappbereiche in der Mitte
-var _shop_hint: Label
 var _cover_box: VBoxContainer
 var _cost_label: Label
 var _summary: Label
@@ -54,7 +49,6 @@ func _ready() -> void:
 	_baue_fuss(root)
 
 	_build_people()
-	_build_shop()
 	_refresh_summary()
 
 func _baue_hintergrund() -> void:
@@ -74,10 +68,8 @@ func _lade_auswahl() -> void:
 		for c in GameData.CREW:
 			Game.org_selected[c.id] = false
 			Game.org_burgle[c.id] = false
-			Game.org_gear_pick[c.id] = []
 	_selected = Game.org_selected
 	_burgle = Game.org_burgle
-	_gear_pick = Game.org_gear_pick
 
 # Navigation, Titel, Textgröße, Ziel- und Kostenzeile oben.
 func _baue_kopf(root: VBoxContainer) -> void:
@@ -125,7 +117,7 @@ func _baue_personen_spalte(cols: HBoxContainer) -> void:
 	cols.add_child(personen)
 	UI.weicht(personen, personen, true)
 
-# Mitte: drei Blöcke untereinander, gleich hoch verteilt. Feste Breite, scrollt nicht.
+# Mitte: Bedarf und Abdeckung.
 func _baue_mitte(cols: HBoxContainer) -> void:
 	var mid := VBoxContainer.new()
 	mid.custom_minimum_size = Vector2(440, 0)
@@ -144,23 +136,9 @@ func _baue_mitte(cols: HBoxContainer) -> void:
 	var bedarf_block := _block(_scroll_col(bedarf))
 	mid.add_child(bedarf_block)
 	UI.weicht(bedarf, bedarf_block)
-	# Einkauf-Hinweis: wo die Ausrüstung herkommt, zwischen Bedarf und Besitz
-	_shop_hint = _l("", 12, Color(0.85, 0.88, 0.94))
-	_shop_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var ausruestung := _shop_fold(Texte.t("org.ausruestung"), _shop_hint)
-	var ausruestung_block := _block(_card(ausruestung))
-	mid.add_child(ausruestung_block)
-	UI.weicht(ausruestung, ausruestung_block)
-	# Besitz: was das Team schon hat
-	_besitz_box = VBoxContainer.new()
-	_besitz_box.add_theme_constant_override("separation", 3)
-	_besitz_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_besitz_block = _block(_card(_besitz_box))
-	mid.add_child(_besitz_block)
 	cols.add_child(mid)
 	_mitte = mid
-	_folgt_breite("bedarf", bedarf)
-	_folgt_breite("ausruestung", ausruestung)
+	_folgt_breite(bedarf)
 
 # Unterste Leiste: Beispiel (nur mit Testhilfen) und Bestätigen.
 func _baue_fuss(root: VBoxContainer) -> void:
@@ -213,7 +191,6 @@ func _person_card(c: Dictionary, is_driver: bool) -> PanelContainer:
 	row.add_child(_name_spalte(c, is_driver))
 	_fuege_portrait_hinzu(row, c.id)
 	row.add_child(_faehigkeiten_spalte(c))
-	_kleidung_zeile(row, c)
 	# Restbreite rechts bleibt frei
 	var rest := Control.new()
 	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -265,28 +242,6 @@ func _faehigkeiten_spalte(c: Dictionary) -> VBoxContainer:
 		sr.tooltip_text = Texte.t(GameData.SKILL_INFO.get(k, ""))
 		skills.add_child(sr)
 	return skills
-
-# Kleidung direkt rechts neben den Fähigkeiten: Auswahlknopf, daneben dauerhaft die gewählten Stücke
-func _kleidung_zeile(row: HBoxContainer, c: Dictionary) -> void:
-	var items: Array = []
-	for gid in GameData.GEAR:
-		if gid != "none" and Game.gear_owned.has(gid):
-			items.append([Texte.t(GameData.GEAR[gid].name), gid])
-	if items.is_empty():
-		row.add_child(_l(Texte.t("org.kleidung_keine"), 12, Color(0.55, 0.6, 0.66)))
-		return
-	# Knopf „Kleidung:“ mit der Auswahl daneben, untereinander, eines pro Zeile
-	var liste := VBoxContainer.new()
-	liste.add_theme_constant_override("separation", 2)
-	var menu := UI.multi_menu(Texte.t("org.kleidung_waehlen"), items, _gear_pick[c.id], func(gid: String, on: bool) -> void:
-		_on_gear_toggle(on, c.id, gid)
-		_zeige_gewaehlt(liste, c.id), Texte.t("org.kleidung_aktiv"))
-	menu.size_flags_horizontal = Control.SIZE_FILL
-	menu.custom_minimum_size = Vector2(170, 0)
-	row.add_child(menu)
-	row.add_child(liste)
-	_zeige_gewaehlt(liste, c.id)
-
 
 func _skill_row(label: String, value: int) -> HBoxContainer:
 	var h := HBoxContainer.new()
@@ -347,58 +302,6 @@ func _refresh_cover() -> void:
 			grid.add_child(_l("✗ −%d %%" % (need - have), 14, Color(1, 0.5, 0.45)))
 		grid.get_child(grid.get_child_count() - 1).tooltip_text = Texte.t(bedarf[skill].grund)
 	_cover_box.add_child(grid)
-
-
-# ---------------------------------------------------------------- Einkauf
-
-var _shop_open := {}  # Titel -> zuletzt gewählter Zustand, bleibt beim Neuaufbau erhalten
-
-
-func _shop_fold(title: String, content: Control) -> PanelContainer:
-	var is_open: bool = _shop_open.get(title, true)   # Besitz ist standardmäßig ausgeklappt
-	var f := UI.fold(title, content, is_open)
-	var head: Button = f.get_child(0).get_child(0)
-	_fett_knopf(head)
-	head.toggled.connect(func(on: bool): _shop_open[title] = on)
-	return f
-
-
-func _build_shop() -> void:
-	for c in _besitz_box.get_children():
-		c.queue_free()
-	_shop_hint.text = Texte.t("org.shop_hint")
-	var owned := VBoxContainer.new()
-	owned.add_theme_constant_override("separation", 3)
-	var tnames: Array = []
-	for tid in GameData.TOOLS:
-		if Game.tools_owned.has(tid):
-			tnames.append(Texte.t(GameData.TOOLS[tid].name))
-	owned.add_child(_w(Texte.t("org.werkzeug_zeile") % (", ".join(tnames) if not tnames.is_empty() else Texte.t("keines")), 14))
-	var gnames: Array = []
-	for gid in GameData.GEAR:
-		if gid != "none" and Game.gear_owned.has(gid):
-			gnames.append(Texte.t(GameData.GEAR[gid].name))
-	owned.add_child(_w(Texte.t("org.kleidung_liste") % (", ".join(gnames) if not gnames.is_empty() else Texte.t("journal.beute_keine")), 14))
-	if Game.car_id == "":
-		owned.add_child(_w(Texte.t("org.fluchtwagen_keiner"), 14))
-	else:
-		var car := GameData.car_now(Game.car_id, 85.0)
-		var how := Texte.t("org.gemietet") % _fmt(int(car.rent)) if Game.car_id == "limo" else Texte.t("org.gekauft")
-		owned.add_child(_w(Texte.t("org.fluchtwagen_info") % [Texte.t(car.name), how], 14))
-	var besitz := _shop_fold(Texte.t("org.besitz"), owned)
-	besitz.size_flags_vertical = Control.SIZE_EXPAND_FILL  # füllt den Kasten bis unten aus
-	_besitz_box.add_child(besitz)
-	UI.weicht(besitz, besitz)
-	_besitz_block.size_flags_vertical = Control.SIZE_EXPAND_FILL  # Ausgangswert vor dem Zuklappen
-	UI.weicht(besitz, _besitz_block)
-	_folgt_breite("besitz", besitz)
-
-
-## Wer das Werkzeug benutzen kann (wie im Original: Fähigkeit und Mindeststufe).
-func _use_text(t: Dictionary) -> String:
-	if str(t.get("ability", "")) == "":
-		return Texte.t("org.jeder_kann")
-	return "%s ab %d %%" % [Texte.t(str(t.ability)), int(t.min)]
 
 
 # ---------------------------------------------------------------- Auswahl
@@ -470,14 +373,6 @@ func _fett_knopf(b: Button) -> void:
 	b.add_theme_font_size_override("font_size", b.get_theme_font_size("font_size") + KOPF_PLUS)
 
 
-## Die gewählte Kleidung einer Person, je Stück eine Zeile
-func _zeige_gewaehlt(liste: VBoxContainer, id: String) -> void:
-	for k in liste.get_children():
-		k.queue_free()
-	for gid in _gear_pick[id]:
-		liste.add_child(_l(Texte.t(GameData.GEAR[gid].name), 12, Color(0.85, 0.9, 0.95)))
-
-
 ## Regler für die Schriftgröße (wie im Planer): Schrift, A−, Wert, A+
 func _schrift_zeile() -> HBoxContainer:
 	var zeile := HBoxContainer.new()
@@ -524,7 +419,6 @@ func _refresh_summary() -> void:
 	var geld := Game.geldhinweis(kosten)
 	_cost_label.text = Texte.t("org.kosten") % _fmt(kosten) + ("\n" + geld if geld != "" else "")
 	_refresh_cover()
-	_build_shop()
 	_skaliere(self)
 
 
@@ -561,16 +455,6 @@ func _on_burgle_toggle(pressed: bool, id: String) -> void:
 	_msg.text = ""
 	_build_people()
 	_refresh_summary()
-
-
-## Das Kleidungsmenü ruft (Kleidungs-ID, angehakt) auf; hier wird die Person ergänzt.
-func _on_gear_toggle(pressed: bool, id: String, gid: String) -> void:
-	var lst: Array = _gear_pick[id]
-	if pressed and not lst.has(gid):
-		lst.append(gid)
-	if not pressed:
-		lst.erase(gid)
-	_gear_pick[id] = lst
 
 
 func _crew_by_id(id: String) -> Dictionary:
@@ -622,11 +506,11 @@ func _on_confirm() -> void:
 		if int(_crew_by_id(id).skills.get("FAHREN", 0)) > int(_crew_by_id(best).skills.get("FAHREN", 0)):
 			best = id
 	Game.driver = _crew_by_id(best).duplicate(true)
-	Game.driver["gear"] = _gear_pick[best]
+	Game.driver["gear"] = Game.kleidung_von(best)
 	Game.team = []
 	for id in burglars:
 		var c: Dictionary = _crew_by_id(id).duplicate(true)
-		c["gear"] = _gear_pick[id]
+		c["gear"] = Game.kleidung_von(id)
 		Game.team.append(c)
 	main.go("planner")
 
@@ -635,14 +519,13 @@ func _on_confirm() -> void:
 func _on_example() -> void:
 	for c in GameData.CREW:
 		_selected[c.id] = c.id in ["teo", "ilja", "rosa", "greta"]
-		_gear_pick[c.id] = ["gloves", "sneakers"] if c.id == "teo" else []
+		Game.kleidung[c.id] = ["gloves", "sneakers"] if c.id == "teo" else []
 	for t in ["lockpick", "crowbar", "bypass"]:
 		Game.tools_owned[t] = true
 	for g in ["gloves", "sneakers"]:
 		Game.gear_owned[g] = true
 	_msg.text = Texte.t("org.msg_beispiel")
 	_build_people()
-	_build_shop()
 	_refresh_summary()
 
 
@@ -657,18 +540,14 @@ func _scroll_col(content: Control) -> ScrollContainer:
 	return sc
 
 
-## Ist in der Mitte alles zugeklappt, gibt sie auch Breite an die Personen ab.
-func _folgt_breite(id: String, bereich: PanelContainer) -> void:
+## Ist der Bedarf zugeklappt, gibt die Mitte auch Breite an die Personen ab.
+func _folgt_breite(bereich: PanelContainer) -> void:
 	var kopf: Button = bereich.get_child(0).get_child(0)
-	_mitte_bereiche[id] = kopf
-	kopf.toggled.connect(func(_an: bool) -> void: _breite_mitte())
-	_breite_mitte()
+	kopf.toggled.connect(_breite_mitte)
+	_breite_mitte(kopf.button_pressed)
 
 
-func _breite_mitte() -> void:
-	if _mitte == null:
-		return
-	var offen := _mitte_bereiche.values().any(func(k) -> bool: return is_instance_valid(k) and k.button_pressed)
+func _breite_mitte(offen: bool) -> void:
 	_mitte.custom_minimum_size.x = 440 if offen else 300
 	_mitte.size_flags_horizontal = Control.SIZE_EXPAND_FILL if offen else Control.SIZE_FILL
 
@@ -691,10 +570,6 @@ func _l(t: String, size := 14, col := Color(0.92, 0.9, 0.85)) -> Label:
 	var lbl := UI.label(t, size, col)
 	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return lbl
-
-
-func _w(t: String, size := 14, col := Color(0.92, 0.9, 0.85)) -> Label:
-	return UI.label(t, size, col, true)
 
 
 func _fmt(n: int) -> String:
