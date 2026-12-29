@@ -77,6 +77,9 @@ func _pruefe_plan() -> void:
 func _pruefe_einschub(p) -> void:
 	_check(p._einschub.visible and p._einschub.register.aktiv == "schritte", "Ein gewählter Schritt zeigt die Schritte")
 	_check(not p._einschub.rand.visible, "Offen stehen die Namen nicht doppelt am Rand")
+	p._grid._layout()
+	var rand_rechts: float = p._grid._origin.x + p._grid._bounds().end.x * p._grid._cw
+	_check(rand_rechts <= p._grid.size.x - p.EINSCHUB_W + 1.0, "Der offene Einschub verdeckt nichts vom Grundriss")
 	p._einschub.zu_knopf.pressed.emit()
 	_check(not p._einschub.visible and p._einschub.rand.visible, "Weggeschoben bleibt die Randleiste")
 	p._einschub.rand.get_child(2).pressed.emit()

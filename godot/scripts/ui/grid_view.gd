@@ -18,9 +18,14 @@ func _init() -> void:
 	zoom_box.add_child(UI.button(Texte.t("grid.alles"), func() -> void: _reset_view(), 40))
 	add_child(zoom_box)
 
-## Rückt die Zoomknöpfe um so viel nach links, wie rechts verdeckt ist.
-func ruecke_zoom(verdeckt: float) -> void:
-	zoom_box.offset_right = -8.0 - verdeckt
+## Rechts liegt etwas so breit über der Fläche: Gebäude und Zoomknöpfe rücken in den freien Teil.
+func verdecke_rechts(breite: float) -> void:
+	verdeckt_rechts = breite
+	if not target.is_empty():
+		_clamp_pan()
+		_layout()
+		queue_redraw()
+	zoom_box.offset_right = -8.0 - breite
 	zoom_box.offset_left = zoom_box.offset_right - zoom_box.get_combined_minimum_size().x
 
 func _gui_input(event: InputEvent) -> void:
@@ -130,7 +135,7 @@ func focus_on(cell: Vector2, zoom := -1.0, animate := true) -> void:
 		return
 	var z1: float = _zoom if zoom <= 0.0 else clampf(zoom, 1.0, 8.0)
 	var sc := _fit_scale() * z1
-	var want := size * 0.5 - Vector2(cell.x + 0.5, cell.y + 0.5) * sc
+	var want := _frei() * 0.5 - Vector2(cell.x + 0.5, cell.y + 0.5) * sc
 	# Fokus zentriert die Person auch am Rand des Gebäudes (nur manuelles Verschieben wird begrenzt)
 	var z0 := _zoom
 	var p0 := _pan
@@ -158,7 +163,7 @@ func focus_on(cell: Vector2, zoom := -1.0, animate := true) -> void:
 func _zoom_center(factor: float) -> void:
 	if target.is_empty():
 		return
-	_zoom_at(size * 0.5, factor)
+	_zoom_at(_frei() * 0.5, factor)
 
 ## Schritt gewählt (Zeitleiste oder Marke): liegt er außerhalb der Ansicht, gleitet die Ansicht dorthin.
 ## Ohne Zoom passt das ganze Gebäude ohnehin in die Fläche, dann bleibt die Ansicht stehen.
@@ -166,7 +171,7 @@ func zeige_schritt(crew_id: String, idx: int) -> void:
 	_layout()
 	for w in _waypoints:
 		if str(w.id) == crew_id and int(w.i) == idx:
-			var ansicht := Rect2(Vector2.ZERO, size).grow(-_cw)
+			var ansicht := Rect2(Vector2.ZERO, _frei()).grow(-_cw)
 			if _zoom > 1.0 and not ansicht.has_point(w.pos):
 				focus_on((w.pos - _origin) / _cw, _zoom, true)
 			return

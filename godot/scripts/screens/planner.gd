@@ -228,12 +228,12 @@ func _baue_einschub() -> void:
 	_grid.add_child(_einschub)
 	_einschub.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	_einschub.offset_left = -EINSCHUB_W
-	_einschub.umgeschaltet.connect(_ruecke_zoom)
-	_ruecke_zoom()
+	_einschub.umgeschaltet.connect(_weiche_einschub)
+	_weiche_einschub()
 
-## Die Zoomknöpfe bleiben neben dem offenen Einschub bedienbar.
-func _ruecke_zoom() -> void:
-	_grid.ruecke_zoom(EINSCHUB_W if _einschub.ist_offen() else 0.0)
+## Der Grundriss rückt neben den offenen Einschub, damit nichts verdeckt ist.
+func _weiche_einschub() -> void:
+	_grid.verdecke_rechts(EINSCHUB_W if _einschub.ist_offen() else 0.0)
 
 func _zeige_startetage() -> void:
 	var etagen := _floor_list()

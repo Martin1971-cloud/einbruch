@@ -89,6 +89,7 @@ var _origin := Vector2.ZERO
 var _zoom := 1.0             # Zoomfaktor (1 = eingepasst)
 
 var _pan := Vector2.ZERO      # Verschiebung in Bildschirmpunkten
+var verdeckt_rechts := 0.0  # so viel der Fläche liegt rechts unter einem Einschub
 
 var _pressing := false
 
@@ -143,12 +144,13 @@ func _clamp_pan() -> void:
 	var sc := _fit_scale() * _zoom
 	var b := _bounds()
 	var bw := float(b.size.x) * sc
+	var frei := _frei()
 	var bh := float(b.size.y) * sc
 	var min_vis := 160.0
-	var x_off := (size.x - bw) * 0.5  # linker Rand des Gebäudes ohne Verschiebung
+	var x_off := (frei.x - bw) * 0.5  # linker Rand des Gebäudes ohne Verschiebung
 	var y_off := (size.y - bh) * 0.5  # oberer Rand ohne Verschiebung
 	var lo_x := min_vis - bw - x_off
-	var hi_x := size.x - min_vis - x_off
+	var hi_x := frei.x - min_vis - x_off
 	var lo_y := min_vis - bh - y_off
 	var hi_y := size.y - min_vis - y_off
 	_pan.x = clampf(_pan.x, minf(lo_x, hi_x), maxf(lo_x, hi_x))
@@ -163,15 +165,20 @@ func _layout() -> void:
 	_cell = sc * 0.72
 	_origin = _base_origin(sc) + _pan
 
+## Die sichtbare Fläche: ohne das, was rechts darüber liegt.
+func _frei() -> Vector2:
+	return Vector2(maxf(size.x - verdeckt_rechts, 1.0), size.y)
+
 ## Maßstab, bei dem das Gebäude ganz in die Fläche passt.
 func _fit_scale() -> float:
 	var b := _bounds()
-	return minf(size.x / float(b.size.x), size.y / float(b.size.y))
+	var frei := _frei()
+	return minf(frei.x / float(b.size.x), frei.y / float(b.size.y))
 
 ## Ursprung ohne Verschiebung: das Gebäude steht mittig in der Fläche.
 func _base_origin(sc: float) -> Vector2:
 	var b := _bounds()
-	return (size - Vector2(b.size) * sc) * 0.5 - Vector2(b.position) * sc
+	return (_frei() - Vector2(b.size) * sc) * 0.5 - Vector2(b.position) * sc
 
 ## Rechteck (in Feldern) um das Gebäude: alle belegten Felder außer Freiflächen, dazu Wagen und Beute, mit Rand von 2 Feldern.
 ## Mit gewählter Etage zählt nur deren Zeilenbereich. Feingrundrisse (Unterfelder) werden über ihre Zeichen gelesen.
