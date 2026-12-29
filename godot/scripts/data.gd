@@ -107,7 +107,7 @@ const EINFUEHRUNG := ["person", "feld", "menue", "zeitleiste", "einsteigen"]
 ## Zusätzliche Erklärungen bei der Hilfe-Stufe Ausführlich. Sie werden mit „Weiter“ bestätigt, nicht durch eine Handlung.
 const EINFUEHRUNG_AUSF := ["werkzeug", "wache", "beute", "auto", "lexikon"]
 ## Erste Schritte in der Stadt, in dieser Reihenfolge; jeder Schritt erscheint einmal.
-const STADT_EINFUEHRUNG := ["karte", "planung"]
+const STADT_EINFUEHRUNG := ["karte", "auswahl", "planung"]
 
 ## Ermittlung: je Weg eine Frage auf der Notizwand, so wird nichts doppelt gefragt. Die Reihenfolge ist die der Zettel.
 const ERKENNTNISSE := ["tag", "nacht", "informant"]

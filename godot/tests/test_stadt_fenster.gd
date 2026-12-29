@@ -34,6 +34,9 @@ func _process(_d: float) -> bool:
 	if rollen == null:
 		quit(1)
 		return true
+	if _schritt == 0:
+		var leiste: Control = stadt._schritt_box
+		_check(leiste.visible and rollen.get_rect().end.y <= leiste.position.y, "Der Hinweis „Erste Schritte“ verdeckt nichts")
 	var zeiten := [Vector2i(1024, 640), Vector2i(1600, 900)]
 	var z: Vector2i = zeiten[_schritt]
 	DisplayServer.window_set_size(z)

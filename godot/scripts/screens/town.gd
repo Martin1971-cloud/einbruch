@@ -18,6 +18,8 @@ var _text_size := 13
 var _text_lbl: Label
 var _schritt_box: PanelContainer
 var _schritt_lbl: Label
+var _schritt_titel: Label
+const SCHRITT_SCHRIFT_MIN := 17  # der Hinweis soll größer sein als der übrige Text
 
 
 func _ready() -> void:
@@ -33,14 +35,7 @@ func _ready() -> void:
 	rollen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rollen.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(rollen)
-	# Erste Schritte liegen über der Stadtansicht, damit sie die Höhe der Seite nicht vergrößern
-	var schritt := _schritt_leiste()
-	schritt.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	schritt.offset_top = -78
-	schritt.offset_bottom = -12
-	schritt.offset_left = 12
-	schritt.offset_right = -12
-	add_child(schritt)
+	_haenge_schritt_an(rollen)
 	var rand := UI.margin(root, 12)
 	rand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rand.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -257,6 +252,8 @@ func _zeige_stadtkopf() -> void:
 	_schritt_box.visible = schritt != ""
 	if schritt != "":
 		_schritt_lbl.text = Texte.t("stadt.schritt." + schritt)
+		for l in [_schritt_titel, _schritt_lbl]:
+			l.add_theme_font_size_override("font_size", maxi(_text_size + 4, SCHRITT_SCHRIFT_MIN))
 	_clock.text = Texte.t("stadt.tag") % [Game.day, Game.clock_text()]
 	_stats.text = Texte.t("stadt.geld") % _fmt(Game.money)
 	_heat_bar.value = Game.heat
@@ -349,17 +346,36 @@ func _select(id: String) -> void:
 	_refresh()
 
 
+## Erste Schritte stehen unter der Stadtansicht: die Ansicht endet darüber, damit der Hinweis nichts verdeckt.
+func _haenge_schritt_an(rollen: ScrollContainer) -> void:
+	var leiste := _schritt_leiste()
+	leiste.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	leiste.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	leiste.offset_left = 12
+	leiste.offset_right = -12
+	leiste.offset_top = -12
+	leiste.offset_bottom = -12
+	add_child(leiste)
+	var platz := func() -> void: rollen.offset_bottom = -(leiste.size.y + 16.0) if leiste.visible else 0.0
+	leiste.resized.connect(platz)
+	leiste.visibility_changed.connect(platz)
+
+
 ## Erste Schritte in der Stadt: ein Hinweis nach dem anderen, mit Weiter und Ausblenden.
 func _schritt_leiste() -> PanelContainer:
 	_schritt_box = PanelContainer.new()
-	_schritt_box.add_theme_stylebox_override("panel", UI.card_style())
+	var stil := UI.card_style(Color(0.2, 0.15, 0.05, 0.98))  # warmer Grund und Goldrand: fällt auf
+	stil.border_color = Color(0.97, 0.82, 0.42)
+	stil.set_border_width_all(2)
+	_schritt_box.add_theme_stylebox_override("panel", stil)
 	var zeile := HBoxContainer.new()
 	zeile.add_theme_constant_override("separation", 10)
-	zeile.add_child(UI.label(Texte.t("stadt.schritt.titel") + ":", _text_size, Color(0.89, 0.71, 0.35)))
-	_schritt_lbl = UI.label("", _text_size, Color(0.92, 0.92, 0.95), true)
+	_schritt_titel = UI.label(Texte.t("stadt.schritt.titel") + ":", 0, Color(0.97, 0.82, 0.42))
+	zeile.add_child(_schritt_titel)
+	_schritt_lbl = UI.label("", 0, Color(1.0, 0.97, 0.9), true)
 	_schritt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	zeile.add_child(_schritt_lbl)
-	zeile.add_child(UI.button(Texte.t("stadt.schritt.weiter"), _schritt_weiter, 110))
+	zeile.add_child(UI.primary(Texte.t("stadt.schritt.weiter"), _schritt_weiter, 110))
 	zeile.add_child(UI.button(Texte.t("stadt.schritt.ausblenden"), _schritt_ausblenden, 120))
 	_schritt_box.add_child(zeile)
 	return _schritt_box

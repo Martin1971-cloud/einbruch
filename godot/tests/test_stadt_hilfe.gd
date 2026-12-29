@@ -30,7 +30,9 @@ func _process(_d: float) -> bool:
 	G.hints_seen = {}
 	_check(G.stadt_schritt() == "karte", "der erste Schritt ist die Karte")
 	G.hints_seen["stadt_karte"] = true
-	_check(G.stadt_schritt() == "planung", "nach der Karte kommt der Hinweis zur Planung")
+	_check(G.stadt_schritt() == "auswahl", "nach der Karte kommt, was man in der Stadt wählen kann")
+	G.hints_seen["stadt_auswahl"] = true
+	_check(G.stadt_schritt() == "planung", "danach kommt der Hinweis zur Planung")
 	G.hints_seen["stadt_planung"] = true
 	_check(G.stadt_schritt() == "", "sind alle Schritte gesehen, erscheint nichts mehr")
 	G.hints_seen = {}
