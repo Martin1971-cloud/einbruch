@@ -38,7 +38,9 @@ func add(karte: String, titel: String, seite: Control) -> void:
 
 ## Nach der letzten Karte aufrufen: Schließknopf anhängen und den gemerkten Stand herstellen.
 func fertig() -> void:
-	zu_knopf = UI.button("✕", func() -> void: klappe(false), 34)
+	# Der Pfeil zeigt, wohin der Bereich klappt: links nach links, der rechte Einschub nach rechts
+	zu_knopf = UI.button("", func() -> void: klappe(false), 34)
+	zu_knopf.icon = UI.pfeil("rechts" if _rand_immer else "links")
 	zu_knopf.flat = true
 	zu_knopf.tooltip_text = Texte.t("ui.klick_aufklappen")
 	register.kopf.add_child(zu_knopf)

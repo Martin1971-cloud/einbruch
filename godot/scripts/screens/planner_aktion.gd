@@ -175,7 +175,7 @@ func _zeige_notiz(id: String) -> void:
 	_grid.queue_redraw()
 
 
-## Ein grauer Zettel wurde angeklickt: beobachten oder den Informanten bezahlen, ohne die Planung zu verlassen.
+## Ein offener Zettel wurde angeklickt: beobachten oder den Informanten bezahlen, ohne die Planung zu verlassen.
 func _ermittle(erkenntnis: String) -> void:
 	var informant := erkenntnis == "informant"
 	if informant and Game.money < int(target.price_intel):

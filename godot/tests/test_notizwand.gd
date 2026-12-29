@@ -99,6 +99,8 @@ func _pruefe_wand(G) -> void:
 	_check(p._notizwand.zettel.size() == GameData.ERKENNTNISSE.size(), "Je Erkenntnis ein Zettel")
 	_check(p._notizwand.zettel.informant.find_children("*", "Label", true, false)[1].text == Texte.t("notiz.frage.informant"), "Unbekanntes steht als Frage da")
 	_check(not p._grid.notizen.is_empty() and p._grid.notizen.all(func(n): return G.kennt("kiosk", n.id)), "Im Grundriss stehen nur bekannte Nummern")
+	for id in GameData.ERKENNTNISSE:
+		_check(_zeichen(p, id) == ("✓" if G.kennt("kiosk", id) else "?"), "%s: Haken wenn geklärt, Fragezeichen wenn offen" % id)
 	p._notizwand.zettel.tag.pressed.emit()
 	_check(p._grid.notizen.any(func(n): return n.id == "tag" and n.gewaehlt), "Ein Klick auf den Zettel hebt die Stelle hervor")
 	p._links.zeige("vorhaben")
@@ -118,6 +120,11 @@ func _pruefe_wand(G) -> void:
 	main.go("planner")
 	await process_frame
 	_check(main.current._notizwand.is_visible_in_tree(), "Ohne jedes Wissen beginnt die Planung mit der Notizwand")
+
+
+## Das Zeichen oben rechts auf dem Zettel.
+func _zeichen(p, id: String) -> String:
+	return p._notizwand.zettel[id].get_children().back().text
 
 
 ## Weggeschoben bleibt links nur die Randleiste; ihr Knopf holt die Karte zurück, der Grundriss gewinnt Breite.

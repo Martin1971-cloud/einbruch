@@ -1,20 +1,19 @@
 class_name Notizwand
 extends PanelContainer
-## Die Notizwand der Planung: je Erkenntnis ein Zettel, gelb wenn bekannt, grau als offene Frage. Ein gelber Zettel
-## hebt seine Stelle im Grundriss hervor, ein grauer beschafft die Antwort: beobachten oder den Informanten bezahlen.
+## Die Notizwand der Planung: je Erkenntnis ein Zettel. Gelb mit Fragezeichen ist noch offen, ein Klick beschafft die
+## Antwort: beobachten oder den Informanten bezahlen. Grün mit Haken ist geklärt, ein Klick zeigt die Stelle im Plan.
 
 signal gewaehlt(id: String)
 signal gefragt(id: String)
 
 const KORK := Color(0.29, 0.2, 0.14)
 const RAHMEN := Color(0.18, 0.125, 0.085)
-const PAPIER := Color(0.953, 0.902, 0.753)
-const PAPIER_OFFEN := Color(0.545, 0.56, 0.596)
-const RAND_OFFEN := Color(0.894, 0.902, 0.918)
+const PAPIER_OFFEN := Color(0.98, 0.87, 0.45)
+const PAPIER_GEKLAERT := GridZeichnung.NOTIZ_GRUEN
 const TINTE := Color(0.1, 0.07, 0.024)
 const UEBERSCHRIFT := Color(1.0, 0.886, 0.627)
-const ZETTEL_HOEHE := 150.0  # fast quadratisch, wie ein Notizzettel
-const NADEL := 24.0  # Höhe, die die Stecknadel oben braucht
+const ZETTEL_HOEHE := 112.0  # kompakt: alle Zettel sollen ohne Rollen zu sehen sein
+const NADEL := 18.0  # Höhe, die die Stecknadel oben braucht
 const KOPF_MITTE := 12.0  # der Einstich sitzt links der Mitte, so hängt die Nadel mittig
 const NEIGUNG := 0.8  # Grad, abwechselnd nach links und rechts
 
@@ -69,15 +68,16 @@ func zeige(id: String) -> void:
 func _haenge_auf(id: String, nr: int, markiert: bool) -> void:
 	var da := Game.kennt(_ziel.id, id)
 	var zeilen := [
-		["%s · %s" % [str(nr) if da else Texte.t("notiz.offen"), Texte.t("notiz.quelle." + id)], 11],
-		[Texte.t(("notiz.%s" if da else "notiz.frage.%s") % id), 15],
-		[inhalt(_ziel, id) if da else angebot(_ziel, id), 13]]
+		["%s · %s" % [str(nr) if da else Texte.t("notiz.offen"), Texte.t("notiz.quelle." + id)], 10],
+		[Texte.t(("notiz.%s" if da else "notiz.frage.%s") % id), 13],
+		[inhalt(_ziel, id) if da else angebot(_ziel, id), 11]]
 	var knopf := _knopf(da, markiert)
 	knopf.pressed.connect(_gedrueckt.bind(id))
 	var text := VBoxContainer.new()
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
-	text.offset_top = NADEL + 6.0  # unter der Stecknadel
+	text.add_theme_constant_override("separation", 1)
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	text.offset_top = NADEL + 4.0  # unter der Stecknadel
 	for z in zeilen:
 		var l := UI.label(z[0], z[1], TINTE, true)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -90,16 +90,26 @@ func _haenge_auf(id: String, nr: int, markiert: bool) -> void:
 	nadel.offset_right = -KOPF_MITTE
 	nadel.offset_top = NADEL + 2.0  # hier sitzt die Spitze
 	knopf.add_child(nadel)
+	knopf.add_child(_zeichen(da))
 	var halter := Control.new()
 	halter.custom_minimum_size = Vector2(0, ZETTEL_HOEHE)
 	halter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.minimum_size_changed.connect(func() -> void: halter.custom_minimum_size.y = maxf(ZETTEL_HOEHE, text.get_combined_minimum_size().y + NADEL + 24.0))
+	text.minimum_size_changed.connect(func() -> void: halter.custom_minimum_size.y = maxf(ZETTEL_HOEHE, text.get_combined_minimum_size().y + NADEL + 16.0))
 	knopf.set_anchors_preset(Control.PRESET_FULL_RECT)
 	knopf.resized.connect(func() -> void: knopf.pivot_offset = knopf.size / 2.0)
 	knopf.rotation_degrees = NEIGUNG if nr % 2 == 0 else -NEIGUNG
 	halter.add_child(knopf)
 	_liste.add_child(halter)
 	zettel[id] = knopf
+
+
+## Oben rechts auf dem Zettel: Fragezeichen solange offen, Haken wenn geklärt.
+func _zeichen(da: bool) -> Label:
+	var l := UI.label("✓" if da else "?", 18, TINTE)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 6)
+	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	return l
 
 
 ## Eine seitlich eingesteckte Stecknadel: dünner Schaft, kleiner Glaskopf, die Spitze sitzt im Papier.
@@ -131,8 +141,8 @@ func _gedrueckt(id: String) -> void:
 func _knopf(da: bool, markiert: bool) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	var papier := PAPIER if da else PAPIER_OFFEN
-	var rand := GridZeichnung.NOTIZ_ROT if markiert else (PAPIER if da else RAND_OFFEN)
+	var papier := PAPIER_GEKLAERT if da else PAPIER_OFFEN
+	var rand := GridZeichnung.NOTIZ_ROT if markiert else papier
 	for zustand in ["normal", "hover", "pressed"]:
 		var stil := _stil(papier.lightened(0.12) if zustand == "hover" else papier, rand, 3, 4, 0)
 		stil.shadow_color = Color(0, 0, 0, 0.45)
@@ -152,7 +162,7 @@ static func _stil(farbe: Color, rand: Color, breite: int, ecke: int, innen: int)
 	return stil
 
 
-## Was ein grauer Zettel anbietet, mit Dauer, Preis und Risiko.
+## Was ein offener Zettel anbietet, mit Dauer, Preis und Risiko.
 static func angebot(ziel: Dictionary, id: String) -> String:
 	if id == "informant":
 		return Texte.t("notiz.tun.informant") % [int(ziel.price_intel), int(GameData.INFORMANT_STUNDEN)]

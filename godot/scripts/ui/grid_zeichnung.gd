@@ -3,7 +3,7 @@ extends GridKern
 
 const BODEN_KACHEL_FELDER := 4.0  # Felder, über die sich ein Bodenbild wiederholt
 const WALL_KORPER := Color(0.2, 0.23, 0.31)  # dunkler Körper eines Wandfelds im Grundriss
-const NOTIZ_GELB := Color(0.95, 0.9, 0.75)  # Zettel und Nummern der Notizwand
+const NOTIZ_GRUEN := Color(0.47, 0.8, 0.36)  # geklärte Nummern, wie die Zettel der Notizwand
 const NOTIZ_ROT := Color(0.85, 0.2, 0.17)
 const NOTIZ_SCHRIFT := Color(0.1, 0.07, 0.03)
 ## Rasteransicht, Zeichnung: Grundriss, Etagen, Wände, Alarm, Figuren, Kegel.
@@ -652,7 +652,7 @@ func _zeichne_notizen() -> void:
 		var p := _c([n.feld.x, n.feld.y])
 		var r := _cell * (0.55 if n.gewaehlt else 0.36)
 		draw_circle(p, r + 2.0, Color(0.14, 0.1, 0.05))
-		draw_circle(p, r, NOTIZ_ROT if n.gewaehlt else NOTIZ_GELB)
+		draw_circle(p, r, NOTIZ_ROT if n.gewaehlt else NOTIZ_GRUEN)
 		var fs := maxi(10, int(r * 1.3))
 		draw_string(font, p + Vector2(-r, fs * 0.36), str(n.nr), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color.WHITE if n.gewaehlt else NOTIZ_SCHRIFT)
 
