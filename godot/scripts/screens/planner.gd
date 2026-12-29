@@ -215,14 +215,15 @@ func _ausruestung_seite() -> Control:
 	col.add_child(_ausruestung)
 	return col
 
-## Rechts, über dem Grundriss: Schritte, Hinweise und die gewählte Person. Zu, bis der erste Schritt geplant ist.
+## Rechts, über dem Grundriss, im Karteikasten wie links: Schritte, Hinweise und die gewählte Person. Zu, bis der erste Schritt geplant ist.
 func _baue_einschub() -> void:
 	_einschub = Einschub.new("plan.schritte", false, true)
+	_einschub.register.zweireihig()
 	_einschub.add("schritte", Texte.t("plan.schritte"), _schritt_seite())
 	_einschub.add("hinweise", Texte.t("plan.hinweise"), _hinweis_seite())
 	_person_lbl = _w("", 14)
 	_person_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_einschub.add("person", Texte.t("plan.person"), _rollbar(_person_lbl))
+	_einschub.add("person", Texte.t("plan.person"), _rollbar(_person_lbl), true)
 	_einschub.fertig()
 	_grid.add_child(_einschub)
 	_einschub.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)

@@ -1,6 +1,6 @@
 class_name EditorBefunde
 extends PanelContainer
-## Die Liste aller Prüfergebnisse rechts im Gebäude-Editor. Fehler stehen vor Hinweisen; ein Hinweis darf so bleiben,
+## Die Liste aller Prüfergebnisse, eine Karte rechts im Gebäude-Editor. Fehler stehen vor Hinweisen; ein Hinweis darf so bleiben,
 ## wenn es gewollt ist. Ein Klick auf einen Eintrag mit Ort meldet sein Feld.
 
 signal feld_gewaehlt(feld: Vector2i)
@@ -15,19 +15,10 @@ var _zeilen: VBoxContainer
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(BREITE, 0)
-	visible = false
 	var spalte := VBoxContainer.new()
 	add_child(spalte)
-	var kopf := HBoxContainer.new()
-	spalte.add_child(kopf)
-	var zu := UI.button("", hide, 30)
-	zu.icon = UI.pfeil("rechts")
-	zu.flat = true
-	zu.tooltip_text = Texte.t("editor.befunde_zu")
-	kopf.add_child(zu)
-	_titel = Label.new()
-	kopf.add_child(_titel)
+	_titel = Label.new()  # nur wenn alles eingehalten ist; die Anzahl steht am Reiter
+	spalte.add_child(_titel)
 	var rollen := ScrollContainer.new()
 	rollen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rollen.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -43,7 +34,8 @@ func zeige(befunde: Array, etagen: Array) -> void:
 		_zeilen.remove_child(b)
 		b.queue_free()
 	eintraege = []
-	_titel.text = Texte.t("editor.befunde_titel") % befunde.size() if not befunde.is_empty() else Texte.t("regel.ok")
+	_titel.text = Texte.t("regel.ok")
+	_titel.visible = befunde.is_empty()
 	var fehler := befunde.filter(func(b): return b.art == Regeln.HART)
 	for b in fehler + befunde.filter(func(b): return b.art != Regeln.HART):
 		var knopf := _eintrag(b, etagen)

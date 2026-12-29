@@ -10,7 +10,7 @@ func _init() -> void:
 	await process_frame
 	editor._lade("testhaus")
 	var liste: EditorBefunde = editor._befunde
-	_pruefe("Ohne „Prüfen“ ist die Liste zu", not liste.visible)
+	_pruefe("Anfangs liegen die Eigenschaften vorn, die Befunde dahinter", not liste.visible and editor._eigenschaften.visible)
 
 	# Eine Tür in der oberen linken Ecke des Obergeschosses ist ein sicherer Fehler (A01)
 	var ecke := _ecke(editor, int(editor._daten.floors[1].rows[0]))
@@ -18,6 +18,7 @@ func _init() -> void:
 	editor._pruefen()
 	var erwartet := Regeln.pruefe("testhaus", editor._daten)
 	_pruefe("Die Liste zeigt jeden Hinweis", liste.visible and liste.eintraege.size() == erwartet.size())
+	_pruefe("Der Reiter nennt die Anzahl", editor._rechts.register.karten.befunde.text == Texte.t("editor.befunde_titel") % erwartet.size())
 	_pruefe("Fehler stehen oben", liste.eintraege[0].text.begins_with(Texte.t("editor.befund_fehler")))
 	var treffer: Button = null
 	for b in liste.eintraege:

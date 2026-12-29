@@ -76,6 +76,7 @@ func _pruefe_plan() -> void:
 ## Der Einschub lässt sich wegschieben; am Rand bleiben die Namen der Karten, ein Schritt holt ihn zurück.
 func _pruefe_einschub(p) -> void:
 	_check(p._einschub.visible and p._einschub.register.aktiv == "schritte", "Ein gewählter Schritt zeigt die Schritte")
+	_check(not p._einschub.rand.visible, "Offen stehen die Namen nicht doppelt am Rand")
 	p._einschub.zu_knopf.pressed.emit()
 	_check(not p._einschub.visible and p._einschub.rand.visible, "Weggeschoben bleibt die Randleiste")
 	p._einschub.rand.get_child(2).pressed.emit()

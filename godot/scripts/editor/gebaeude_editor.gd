@@ -34,6 +34,7 @@ var _grund_dialog: AcceptDialog
 var _flaechen: Dictionary = {}  # Rolle -> ButtonGroup der Kachel-Galerie
 var _legende: HFlowContainer
 var _befunde: EditorBefunde
+var _rechts: Einschub  # Eigenschaften und Befunde als zwei Karten
 var _palette: EditorPalette
 var _pinsel := {}  # gewählte Kachel der Leiste, leer beim Arbeiten mit den Werkzeugen
 var _modus: EditorModus
@@ -199,18 +200,29 @@ func _baue_mitte(spalte: VBoxContainer) -> void:
 	_ansicht.beschreibe = _beschreibe_feld
 	_ansicht.focus_mode = Control.FOCUS_CLICK  # ein Klick beendet die Eingabe im Wertfeld, bevor das Feld wechselt
 	zentrum.add_child(_ansicht)
+	_baue_rechts(mitte)
+	_baue_statuszeile(spalte)
+	_baue_legende()
+
+## Rechts neben dem Grundriss: Eigenschaften und Prüfergebnisse in einer Spalte. Wer die Befunde wählt, prüft neu.
+func _baue_rechts(mitte: HBoxContainer) -> void:
 	_eigenschaften = EditorEigenschaften.new()
 	_eigenschaften.aktion_gewaehlt.connect(_aktion_gewaehlt)
 	_eigenschaften.wert_geaendert.connect(_wert_geaendert)
-	var rechts := UI.klappbar("editor.eigenschaften", Texte.t("editor.eigenschaften"), _eigenschaften)
-	_eigenschaften.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mitte.add_child(rechts)
-	UI.weicht(rechts, rechts, true)
 	_befunde = EditorBefunde.new()
 	_befunde.feld_gewaehlt.connect(_springe_zu)
-	mitte.add_child(_befunde)
-	_baue_statuszeile(spalte)
-	_baue_legende()
+	_rechts = Einschub.new("editor.rechts", true, true)
+	_rechts.custom_minimum_size = Vector2(EditorBefunde.BREITE, 0)
+	_rechts.add("eigenschaften", Texte.t("editor.eigenschaften"), _eigenschaften)
+	_rechts.add("befunde", Texte.t("editor.befunde"), _befunde)
+	_rechts.fertig("eigenschaften")
+	_rechts.register.waehle("eigenschaften")  # der Editor beginnt immer mit den Eigenschaften
+	_rechts.register.gewaehlt.connect(func(karte: String) -> void:
+		if karte == "befunde" and not _daten.is_empty():
+			_aktualisiere_befunde())
+	mitte.add_child(_rechts)
+	mitte.add_child(_rechts.rand)
+
 
 ## Alle Gebäudedateien. Fehlt der Ordner neben der EXE, gelten die mitgelieferten Dateien.
 ## Die Auswahl beginnt mit einer Überschrift, die nicht gewählt werden kann. So zeigt sie nichts vor.
@@ -467,6 +479,8 @@ func _klick(feld: Vector2i) -> void:
 		_setze_pinsel(feld)
 		if _daten != vorher:
 			_beende_nach_setzen()
+	elif _werkzeuge.aktiv == AUSWAHL:
+		_rechts.register.waehle("eigenschaften")  # wer ein Feld anklickt, will seine Eigenschaften sehen
 	_waehle(feld)
 
 
@@ -1131,7 +1145,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Regeln prüfen: alle Hinweise stehen als Liste rechts, die Meldung nennt nur die Anzahl.
 func _pruefen() -> void:
-	_befunde.visible = true
+	_rechts.zeige("befunde")
 	var befunde := _aktualisiere_befunde()
 	var fehler := Regeln.harte(befunde).size()
 	_meldung.text = Texte.t("regel.ok") if befunde.is_empty() else Texte.t("regel.anzahl") % [fehler, befunde.size() - fehler]
@@ -1141,6 +1155,7 @@ func _aktualisiere_befunde() -> Array:
 	_befunde_veraltet = false
 	var befunde := Regeln.pruefe(_zid, _daten)
 	_befunde.zeige(befunde, _daten.get("floors", []))
+	_rechts.setze_titel("befunde", Texte.t("editor.befunde_titel") % befunde.size())
 	return befunde
 
 

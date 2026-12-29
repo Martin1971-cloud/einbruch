@@ -6,19 +6,19 @@ extends PanelContainer
 signal umgeschaltet
 
 var register := Register.new()
-var rand := VBoxContainer.new()  # die Randleiste; der Aufrufer setzt sie neben den Bereich
+var rand := VBoxContainer.new()  # die Randleiste, nur bei zugeklapptem Bereich; der Aufrufer setzt sie neben ihn
 var zu_knopf: Button
 var _id := ""
-var _rand_immer := false  # die Randleiste bleibt auch bei offenem Bereich stehen
+var _liegt_rechts := false  # dann zeigt der Klapppfeil nach rechts
 var _sonst_offen := true
 var _randknoepfe := {}
 var _gemerkt := ""  # die zuletzt gewählte Karte, gelesen bevor die erste neue sie überschreibt
 
 
-func _init(id: String, sonst_offen: bool, rand_immer: bool) -> void:
+func _init(id: String, sonst_offen: bool, liegt_rechts: bool) -> void:
 	_id = id
 	_sonst_offen = sonst_offen
-	_rand_immer = rand_immer
+	_liegt_rechts = liegt_rechts
 	_gemerkt = str(UI.klapp_stand.get(id + ".karte", ""))
 	add_theme_stylebox_override("panel", UI.card_style(Color(0.07, 0.1, 0.16, 0.96)))
 	add_child(register)
@@ -37,9 +37,10 @@ func add(karte: String, titel: String, seite: Control, hinten := false) -> void:
 
 ## Nach der letzten Karte aufrufen: Schließknopf anhängen und den gemerkten Stand herstellen, sonst die Vorgabe.
 func fertig(vorgabe := "") -> void:
+	register.ausgleichen()
 	# Der Pfeil zeigt, wohin der Bereich klappt: links nach links, der rechte Einschub nach rechts
 	zu_knopf = UI.button("", func() -> void: klappe(false), 34)
-	zu_knopf.icon = UI.pfeil("rechts" if _rand_immer else "links")
+	zu_knopf.icon = UI.pfeil("rechts" if _liegt_rechts else "links")
 	zu_knopf.flat = true
 	zu_knopf.tooltip_text = Texte.t("ui.klick_aufklappen")
 	zu_knopf.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -62,7 +63,7 @@ func zeige(karte: String) -> void:
 func klappe(auf: bool) -> void:
 	UI.klapp_stand[_id] = auf
 	visible = auf
-	rand.visible = _rand_immer or not auf
+	rand.visible = not auf
 	umgeschaltet.emit()
 
 

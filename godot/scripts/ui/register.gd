@@ -40,6 +40,16 @@ func zweireihig() -> void:
 	_reihen.move_child(versatz, 0)  # zuerst gezeichnet, also hinter der vorderen Reihe
 
 
+## Nach der letzten Karte: eine kürzere hintere Reihe füllt nur so viele Plätze wie ihre Reiter, nicht die ganze Breite.
+func ausgleichen() -> void:
+	if _hinten == null:
+		return
+	for i in range(_vorn.get_child_count() - _hinten.get_child_count()):
+		var luecke := Control.new()
+		luecke.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_hinten.add_child(luecke)
+
+
 ## Neue Karte anstellen. Die erste ist zunächst gewählt. hinten: in die zweite Reihe des Karteikastens.
 func add(id: String, titel: String, seite: Control, hinten := false) -> void:
 	var b := _reiter(titel, hinten)
