@@ -493,7 +493,9 @@ func _draw_floors() -> void:
 		var y: float = _origin.y + float(fl.rows[0]) * _ch
 		if i > 0:
 			draw_line(Vector2(_origin.x, y), Vector2(_origin.x + w, y), Color(0.97, 0.85, 0.55, 0.75), 2.0)
-		draw_string(font, Vector2(_origin.x + 6, y + 18), Texte.t(str(fl.name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.97, 0.85, 0.55, 0.9))
+		# Ist nur eine Etage zu sehen, nennt sie schon der gedrückte Knopf oben links
+		if alle_etagen or _active_floor_idx() < 0:
+			draw_string(font, Vector2(_origin.x + 6, y + 18), Texte.t(str(fl.name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.97, 0.85, 0.55, 0.9))
 
 func _draw() -> void:
 	if target.is_empty():

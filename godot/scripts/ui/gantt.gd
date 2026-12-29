@@ -56,12 +56,7 @@ const COL := {
 }
 const ALARM := Color(1.0, 0.35, 0.3)
 const SYMBOL_W := 14.0  # Platz für das Symbol links im Balken
-const LEGENDE_H := 46.0  # Platz unter den Personenzeilen: Legende, unterhalb der Abspielmarke
-const SYMBOL_ORDER := ["pfeil", "tuer", "schluessel", "beute", "wagen", "uhr", "posten", "flagge"]
-const SYMBOL_TEXT := {
-	"pfeil": "gantt.sym.gehen", "tuer": "gantt.sym.oeffnen", "schluessel": "gantt.sym.schloss", "beute": "gantt.sym.beute",
-	"wagen": "gantt.sym.wagen", "uhr": "gantt.sym.warten", "posten": "gantt.sym.posten", "flagge": "gantt.sym.flagge",
-}
+const FUSS_H := 18.0  # Platz unter den Personenzeilen für die Zeit an der Abspielmarke
 
 var segments: Dictionary = {}   # crew id -> Array of {i, t, start, end}
 var hervor := {}                 # {"id": Person, "i": Schritt}: der Balken, der über der Marke im Grundriss liegt
@@ -77,7 +72,7 @@ var person_tip := Callable()   # Tooltip am Namen: (crew id) -> String
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH + PAD + LEGENDE_H)
+	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH + PAD + FUSS_H)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
@@ -98,12 +93,12 @@ func set_status(p_status: Dictionary) -> void:
 
 
 func _mindesthoehe() -> void:
-	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH * maxi(crew.size(), 1) + PAD + LEGENDE_H)
+	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH * maxi(crew.size(), 1) + PAD + FUSS_H)
 
 
 ## Zeilenhöhe: füllt die verfügbare Höhe, mindestens ROW_H.
 func _rh() -> float:
-	return clampf((size.y - _top() - PAD - LEGENDE_H) / float(maxi(crew.size(), 1)), ROW_H, 44.0)
+	return clampf((size.y - _top() - PAD - FUSS_H) / float(maxi(crew.size(), 1)), ROW_H, 44.0)
 
 
 func _row_y(i: int) -> float:
@@ -268,7 +263,6 @@ func _draw() -> void:
 	_draw_alarmmarke(top, bottom, font)
 	_draw_abspielmarke(bottom, font)
 	_draw_milestones(lage)  # nach der Abspielmarke, damit die Linie keine Beschriftung durchstreicht
-	_draw_legende(bottom, font)
 
 # Hintergrund der Spur, dahinter die Polizei-Phase nach dem Alarm (schraffiert)
 func _draw_spur(top: float, bottom: float) -> void:
@@ -367,23 +361,6 @@ func _draw_name(c: Dictionary, y: float, font: Font) -> void:
 	var st: Dictionary = status.get(c.id, {})
 	if not st.is_empty():
 		draw_string(font, Vector2(size.x - _status_w(), mitte + 4), st.text, HORIZONTAL_ALIGNMENT_LEFT, _status_w(), _schrift(), st.color)
-
-## Legende unter der Zeitleiste: nur die Symbole, die im Plan vorkommen, in fester Reihenfolge
-func _draw_legende(bottom: float, font: Font) -> void:
-	var vorhanden := {}
-	for segs in segments.values():
-		for s in segs:
-			vorhanden[symbol_fuer(str(s.t))] = true
-	var x := PAD
-	var y := bottom + LEGENDE_H - 10.0
-	var farbe := Color(0.8, 0.78, 0.74)
-	for name in SYMBOL_ORDER:
-		if not vorhanden.has(name):
-			continue
-		_zeichne_symbol(name, Vector2(x + 6.0, y - 4.0), farbe)
-		var text := Texte.t(SYMBOL_TEXT[name])
-		draw_string(font, Vector2(x + 16.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), farbe)
-		x += 16.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x + 14.0
 
 ## Symbol je Aktionsart: einfache Formen statt Bilddateien. Unbekannte Arten bekommen keins.
 static func symbol_fuer(t: String) -> String:

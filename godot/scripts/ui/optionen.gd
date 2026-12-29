@@ -168,4 +168,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func close() -> void:
+	var fenster: Node = get_parent().get("current")
+	if fenster != null and fenster.has_method("uebernimm_einstellungen"):
+		fenster.uebernimm_einstellungen()
 	queue_free()

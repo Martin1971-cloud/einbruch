@@ -60,6 +60,7 @@ const LOUD_HINT_DB := 5.5  # ab diesem Lärm erklärt der Hinweis „Lärm“ (�
 
 const LEFT_W := 400  # schmal: der Grundriss ist der wichtigste Bereich
 const EINSCHUB_W := 390.0
+const MELDUNG_W := 250.0  # Meldungen oben links auf dem Plan
 
 
 const TEXT_MIN := 10  # kleinste Schriftgröße in Zeitleiste und Vorschau
@@ -67,8 +68,6 @@ const TEXT_MIN := 10  # kleinste Schriftgröße in Zeitleiste und Vorschau
 const TEXT_MAX := 18
 
 var _text_size := 13
-
-var _text_lbl: Label
 
 var _timeline_col: Control
 var _detail_btn: Button          # öffnet den Bearbeitungsdialog des ausgewählten Schritts
@@ -208,6 +207,8 @@ var _schrittzahl := 0  # alle geplanten Schritte: beim ersten geht der Einschub 
 var _ablage: PopupPanel  # Speichern und Laden
 var _wissen_box: VBoxContainer  # die Zeilen der Ortskarte, die vom Wissen abhängen
 var _zeit_lbl: Label
+var _vorhaben_lbl: Label
+var _stand_lbl: Label  # offen, planbar oder ausführbar
 
 ## Letzte Aktion zurücknehmen. Die Zeit springt an den Anfang dieser Aktion zurück.
 func _has_call_car(id: String) -> bool:

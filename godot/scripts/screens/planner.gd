@@ -85,12 +85,19 @@ var _nav: Control  # Navigationsleiste oben; wird nach jeder Planänderung neu a
 func _aktualisiere_nav() -> void:
 	if _nav == null:
 		return   # Plan vor dem Aufbau der Leiste
-	var neu := Navigation.leiste(main, "planung")
+	var neu := _leiste()
 	var box := _nav.get_parent()
 	box.add_child(neu)
 	box.move_child(neu, _nav.get_index())
 	_nav.queue_free()
 	_nav = neu
+	var stand := Navigation.vorhaben_status()
+	_stand_lbl.text = Texte.t(stand.text)
+	_stand_lbl.add_theme_color_override("font_color", stand.farbe)
+
+## Die Navigation ohne eigene Vorhaben-Zeile: die steht hier zusammen mit den Kennzahlen.
+func _leiste() -> PanelContainer:
+	return Navigation.leiste(main, "planung", [], -1, "", false)
 
 ## Knopf für eine Ansicht der Planung. Eingedrückt ist der Knopf der gerade sichtbaren Ansicht.
 func _sicht_knopf(text: String, phasen: bool, gruppe: ButtonGroup) -> Button:
@@ -108,20 +115,23 @@ func _sicht_knopf(text: String, phasen: bool, gruppe: ButtonGroup) -> Button:
 func _header() -> PanelContainer:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
-	_nav = Navigation.leiste(main, "planung")
+	_nav = _leiste()
 	col.add_child(_nav)
-	# Planungswerkzeuge in einer zweiten Zeile, die Navigation bleibt oben gleich
+	# Eine Zeile darunter: Vorhaben, Uhrzeit, Kennzahlen des Plans
 	var werkzeuge := HBoxContainer.new()
-	werkzeuge.add_theme_constant_override("separation", 12)
-	werkzeuge.add_child(_l(Texte.t("plan.titel"), 15, Color(0.62, 0.7, 0.8)))
-	_zeit_lbl = _l("", 15, Color(0.85, 0.88, 0.94))
+	werkzeuge.add_theme_constant_override("separation", 16)
+	_vorhaben_lbl = _l("", 13, Color(0.8, 0.84, 0.9))
+	_zeige_vorhaben()
+	werkzeuge.add_child(_vorhaben_lbl)
+	_zeit_lbl = _l("", 14, Color(0.85, 0.88, 0.94))
 	werkzeuge.add_child(_zeit_lbl)
 	_status = Statuszeile.new()
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	werkzeuge.add_child(_status)
+	_stand_lbl = _l("", 13)
+	werkzeuge.add_child(_stand_lbl)
 	if GameData.TESTHILFEN:
 		werkzeuge.add_child(UI.button(Texte.t("plan.beispiel"), _on_example, 170))
-	werkzeuge.add_child(_schrift_zeile())
 	col.add_child(werkzeuge)
 	var wrap := PanelContainer.new()
 	wrap.add_theme_stylebox_override("panel", UI.card_style(Color(0.05, 0.07, 0.12, 0.7)))
@@ -226,26 +236,6 @@ func _center_column() -> Control:
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 6)
 	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var head := HBoxContainer.new()
-	head.add_child(_l(Texte.t("plan.grundriss") if _floor_list().is_empty() else Texte.t("plan.grundriss_etagen"), 13, Color(0.97, 0.85, 0.55)))
-	# Etagen-Reiter: Klick zentriert die Etage (groß)
-	_etagen_knoepfe = []
-	_etage_markiert = -1
-	for fl in _floor_list():
-		_etagen_knoepfe.append(UI.button(Texte.t(str(fl.name)), _on_floor.bind(fl), 64))
-	if not _floor_list().is_empty():
-		_etagen_knoepfe.append(UI.button(Texte.t("plan.alle_etagen"), _on_alle_etagen, 64))
-	for b in _etagen_knoepfe:
-		head.add_child(b)
-	_meldung = _l("", 13, Color(0.97, 0.9, 0.7))  # kurze Rückmeldung, auch wenn die Hinweise zu sind
-	_meldung.clip_text = true
-	_meldung.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(_meldung)
-	_intel_label = _l("", 12, Color(0.6, 0.85, 1.0))
-	_intel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_intel_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(_intel_label)
-	inner.add_child(head)
 	_grid = GridView.new()
 	_grid.backdrop = load("res://assets/art/bg_schreibtisch.webp")
 	_grid.backdrop_alpha = 0.2   # im Grundriss tritt das Bild zurück, das Gebäude steht vorn
@@ -259,14 +249,41 @@ func _center_column() -> Control:
 	inner.add_child(_grid)
 	var legend := _baue_legende()
 	inner.add_child(legend)
-	head.add_child(_legenden_knopf(legend))
-	var help_btn := UI.button("?", func(): pass, 36)
-	help_btn.tooltip_text = Texte.t("plan.hilfe_gesamt")
-	head.add_child(help_btn)
+	_grid.add_child(_plan_knoepfe(legend))
 	var mid_card := _card(inner)
 	mid_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(mid_card)
 	return col
+
+## Etagen, Legende, Hilfe und kurze Meldungen liegen oben links auf dem Plan: dort steht kein Gebäude.
+func _plan_knoepfe(legend: Control) -> Control:
+	var ecke := VBoxContainer.new()
+	ecke.position = Vector2(8, 8)
+	ecke.add_theme_constant_override("separation", 6)
+	var etagen := HBoxContainer.new()
+	# Etagen-Reiter: Klick zentriert die Etage (groß)
+	_etagen_knoepfe = []
+	_etage_markiert = -1
+	for fl in _floor_list():
+		_etagen_knoepfe.append(UI.button(Texte.t(str(fl.name)), _on_floor.bind(fl), 64))
+	if not _floor_list().is_empty():
+		_etagen_knoepfe.append(UI.button(Texte.t("plan.alle_etagen"), _on_alle_etagen, 64))
+	for b in _etagen_knoepfe:
+		etagen.add_child(b)
+	ecke.add_child(etagen)
+	var zeile := HBoxContainer.new()
+	zeile.add_child(_legenden_knopf(legend))
+	var help_btn := UI.button("?", func(): pass, 36)
+	help_btn.tooltip_text = Texte.t("plan.hilfe_gesamt")
+	zeile.add_child(help_btn)
+	ecke.add_child(zeile)
+	_intel_label = _l("", 12, Color(0.6, 0.85, 1.0))
+	ecke.add_child(_intel_label)
+	_meldung = _w("", 13, Color(0.97, 0.9, 0.7))  # auch wenn die Hinweise zu sind
+	_meldung.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_meldung.custom_minimum_size = Vector2(MELDUNG_W, 0)
+	ecke.add_child(_meldung)
+	return ecke
 
 ## Die Farben und Zeichen des Grundrisses, zu Beginn zugeklappt.
 func _baue_legende() -> Control:
@@ -307,16 +324,9 @@ func _hinweis_seite() -> Control:
 	_preview.add_theme_font_size_override("normal_font_size", _text_size)
 	return _preview
 
-## Schriftgröße: A− und A+ in der Werkzeugzeile, Mindestwert TEXT_MIN
-func _schrift_zeile() -> Control:
-	var size_row := HBoxContainer.new()
-	size_row.add_theme_constant_override("separation", 6)
-	size_row.add_child(_l(Texte.t("plan.schrift"), 12, Color(0.85, 0.85, 0.9)))
-	size_row.add_child(UI.button("A−", func() -> void: _set_text_size(_text_size - 1), 36))
-	_text_lbl = _l(str(_text_size), 12, Color(0.85, 0.85, 0.9))
-	size_row.add_child(_text_lbl)
-	size_row.add_child(UI.button("A+", func() -> void: _set_text_size(_text_size + 1), 36))
-	return size_row
+## Aus den Optionen geändert: die Schriftgröße gilt sofort.
+func uebernimm_einstellungen() -> void:
+	_set_text_size(int(Game.settings.text_size))
 
 func _timeline_card() -> Control:
 	var col := VBoxContainer.new()
@@ -327,10 +337,8 @@ func _timeline_card() -> Control:
 	# Eine Zeile: Überschrift zum Zuklappen, Abspielen, Ansicht, Ablage und Ausführen
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
-	_zeit_kopf = UI.kopf_knopf(Texte.t("plan.zeitplan"), flaeche, UI.klapp_stand.get("plan.zeitplan", true))
-	_zeit_kopf.toggled.connect(func(an: bool) -> void:
-		UI.klapp_stand["plan.zeitplan"] = an
-		_zeige_phasen(_kanban.visible))
+	_zeit_kopf = UI.kopf_knopf(Texte.t("plan.zeitplan"), flaeche, false)  # geht mit dem ersten Schritt auf
+	_zeit_kopf.toggled.connect(func(_an: bool) -> void: _zeige_phasen(_kanban.visible))
 	bar.add_child(_zeit_kopf)
 	_baue_abspiel_leiste(bar)
 	_baue_ablage(bar)

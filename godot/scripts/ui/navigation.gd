@@ -6,7 +6,8 @@ extends RefCounted
 
 ## Die Leiste mit einer feinen Trennlinie darunter: trennt sie von jedem Fensterinhalt, überall gleich.
 ## team_zahl: Anzahl für die Kopfzeile. -1 nimmt das bestätigte Team (Game.team); der Organisationsbildschirm gibt die Live-Auswahl mit.
-static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = [], team_zahl: int = -1, ziel_id: String = "") -> PanelContainer:
+## mit_vorhaben: aus, wenn das Fenster Ziel, Team und Wagen in seiner eigenen Zeile nennt.
+static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = [], team_zahl: int = -1, ziel_id: String = "", mit_vorhaben := true) -> PanelContainer:
 	var panel := PanelContainer.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0, 0, 0, 0)
@@ -17,7 +18,7 @@ static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = [], tea
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	box.add_child(_zeile(main, aktiv, ausfuehrung_extra))
-	if Game.target_id != "":
+	if mit_vorhaben and Game.target_id != "":
 		box.add_child(_vorhaben_zeile(team_zahl, ziel_id))
 	panel.add_child(box)
 	return panel

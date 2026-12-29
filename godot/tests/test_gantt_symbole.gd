@@ -18,8 +18,6 @@ func _init() -> void:
 	_check(Gantt.symbol_fuer("WARTE_AUF") == Gantt.symbol_fuer("WAIT"), "Warten-Arten teilen das Symbol")
 	_check(Gantt.symbol_fuer("OPEN") != "" and Gantt.symbol_fuer("OPEN") != Gantt.symbol_fuer("TOOL"), "Öffnen hat eigenes Symbol")
 	_check(Gantt.symbol_fuer("GIBTS_NICHT") == "", "Unbekannte Art hat kein Symbol")
-	for name in Gantt.SYMBOL_ORDER:
-		_check(Texte.t(Gantt.SYMBOL_TEXT[name]) != Gantt.SYMBOL_TEXT[name], "Legende hat einen Text für %s" % name)
 	_check(Gantt.schrift_fuer(11, 1.0) == 11, "Bei 1920 Breite bleibt die Schrift bei der Grundgröße")
 	_check(Gantt.schrift_fuer(11, 0.711) >= 14, "Bei 1366 Breite wird die Schrift so groß, dass sie 10 px auf dem Bildschirm hat")
 	_check(Gantt.schrift_fuer(18, 0.711) == 18, "Eine größere Grundschrift bleibt erhalten")

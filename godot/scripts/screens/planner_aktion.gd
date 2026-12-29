@@ -20,8 +20,6 @@ func _on_alle_etagen() -> void:
 
 func _set_text_size(v: int) -> void:
 	_text_size = clampi(v, TEXT_MIN, TEXT_MAX)
-	if _text_lbl != null:
-		_text_lbl.text = str(_text_size)
 	if _preview != null:
 		_preview.add_theme_font_size_override("normal_font_size", _text_size)
 	if _gantt != null:
@@ -343,8 +341,13 @@ func _refresh_car_list() -> void:
 			_car_opt.add_item(Texte.t(GameData.CARS[cid].name))
 	_car_opt.select(maxi(0, _car_ids.find(Game.car_id)))
 
+func _zeige_vorhaben() -> void:
+	var wagen := Texte.t(GameData.CARS[Game.car_id].name) if Game.car_id != "" else Texte.t("vorhaben.kein_wagen")
+	_vorhaben_lbl.text = Texte.t("vorhaben.kurz") % [Texte.t(target.name), Game.team.size(), wagen]
+
 func _on_car_selected(idx: int) -> void:
 	Game.car_id = str(_car_ids[idx])
+	_zeige_vorhaben()
 	_on_preview()
 
 ## Planung speichern: Name aus dem Feld (sonst „Planung N“). Gleicher Name überschreibt.
@@ -812,6 +815,7 @@ func _zeige_personen(schritte: Array) -> void:
 	_schrittzahl = plans.values().reduce(func(summe: int, plan: Array) -> int: return summe + plan.size(), 0)
 	if vorher == 0 and _schrittzahl > 0:
 		_einschub.zeige("schritte")
+		_zeit_kopf.button_pressed = true
 
 func _on_play() -> void:
 	_einf_ereignis("zeitleiste")

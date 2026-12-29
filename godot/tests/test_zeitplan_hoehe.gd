@@ -25,9 +25,14 @@ func _process(_d: float) -> bool:
 		_main = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_main)
 		_plane_mit(1)
+	elif _frames == 5:
+		_check(not _main.current._gantt.is_visible_in_tree(), "Ohne Schritt ist der Zeitplan zu")
+		_main.current._zeit_kopf.button_pressed = true
 	elif _frames == 8:
 		_eine = Vector2(_main.current._gantt.size.y, _main.current._grid.size.y)
 		_plane_mit(4)
+	elif _frames == 11:
+		_main.current._zeit_kopf.button_pressed = true
 	elif _frames == 14:
 		var p = _main.current
 		_check(p._gantt.size.y > _eine.x + 60.0, "Mit vier Personen ist der Zeitplan höher (%d statt %d)" % [p._gantt.size.y, _eine.x])
