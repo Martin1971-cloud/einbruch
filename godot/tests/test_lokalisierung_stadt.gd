@@ -38,7 +38,7 @@ func _process(_d: float) -> bool:
 		_main.go("town")
 	elif _frames == 8:
 		var de := _labels(_main.current, []).map(func(n): return str(n.text))
-		_check(de.has("Stadt") and de.has("Organisation") and de.has("Fahndung"), "Stadt zeigt die deutschen Texte")
+		_check(de.has("Stadt") and de.has("Team") and de.has("Fahndung"), "Stadt zeigt die deutschen Texte")
 		var fehlend := []
 		for k in Texte.TABELLE["de"]:
 			if k.begins_with("nav.") or k.begins_with("stadt.") or k.begins_with("app.") or k.begins_with("menue.") or k.begins_with("ort."):

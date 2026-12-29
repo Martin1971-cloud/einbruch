@@ -103,6 +103,12 @@ func _pruefe_wand(G) -> void:
 		_check(_zeichen(p, id) == ("✓" if G.kennt("kiosk", id) else "?"), "%s: Haken wenn geklärt, Fragezeichen wenn offen" % id)
 	p._notizwand.zettel.tag.pressed.emit()
 	_check(p._grid.notizen.any(func(n): return n.id == "tag" and n.gewaehlt), "Ein Klick auf den Zettel hebt die Stelle hervor")
+	var marke: Dictionary = p._grid.notizen.filter(func(n): return n.id == "tag")[0]
+	p._menu_entries = []
+	p._on_map_click(marke.feld)
+	_check(not p._menu_entries.is_empty(), "Eine Nummer fängt keinen Klick ab: das Feld bietet seine Aktionen an")
+	for menue in p.find_children("*", "PopupMenu", true, false):
+		menue.hide()
 	p._links.zeige("vorhaben")
 	_check(not p._notizwand.is_visible_in_tree() and p._grid.notizen.is_empty(), "Hinter einer anderen Karte verschwinden die Nummern")
 	await _pruefe_wegschieben(p)

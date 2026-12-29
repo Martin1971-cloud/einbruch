@@ -341,14 +341,10 @@ func _refresh_car_list() -> void:
 			_car_opt.add_item(Texte.t(GameData.CARS[cid].name))
 	_car_opt.select(maxi(0, _car_ids.find(Game.car_id)))
 
-func _zeige_vorhaben() -> void:
-	var wagen := Texte.t(GameData.CARS[Game.car_id].name) if Game.car_id != "" else Texte.t("vorhaben.kein_wagen")
-	_vorhaben_lbl.text = Texte.t("vorhaben.kurz") % [Texte.t(target.name), Game.team.size(), wagen]
-
 func _on_car_selected(idx: int) -> void:
 	Game.car_id = str(_car_ids[idx])
-	_zeige_vorhaben()
 	_on_preview()
+	_aktualisiere_nav()
 
 ## Planung speichern: Name aus dem Feld (sonst „Planung N“). Gleicher Name überschreibt.
 func _save_plan() -> void:
@@ -1042,10 +1038,6 @@ func _feld_eintraege(cell: Vector2i) -> Array:
 	return eintraege
 
 func _on_map_click(cell: Vector2i) -> void:
-	for n in _grid.notizen:  # ein Klick auf eine Nummer wählt ihren Zettel und plant nichts
-		if n.feld == cell:
-			_zeige_notiz(n.id)
-			return
 	_einf_ereignis("feld")
 	if _active == "" and not Game.team.is_empty():
 		_setze_person(Game.team[0].id)

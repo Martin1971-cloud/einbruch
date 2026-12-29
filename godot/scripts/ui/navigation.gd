@@ -6,8 +6,7 @@ extends RefCounted
 
 ## Die Leiste mit einer feinen Trennlinie darunter: trennt sie von jedem Fensterinhalt, überall gleich.
 ## team_zahl: Anzahl für die Kopfzeile. -1 nimmt das bestätigte Team (Game.team); der Organisationsbildschirm gibt die Live-Auswahl mit.
-## mit_vorhaben: aus, wenn das Fenster Ziel, Team und Wagen in seiner eigenen Zeile nennt.
-static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = [], team_zahl: int = -1, ziel_id: String = "", mit_vorhaben := true) -> PanelContainer:
+static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = [], team_zahl: int = -1, ziel_id: String = "") -> PanelContainer:
 	var panel := PanelContainer.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0, 0, 0, 0)
@@ -18,21 +17,32 @@ static func leiste(main: Node, aktiv: String, ausfuehrung_extra: Array = [], tea
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	box.add_child(_zeile(main, aktiv, ausfuehrung_extra))
-	if mit_vorhaben and Game.target_id != "":
+	if Game.target_id != "":
 		box.add_child(_vorhaben_zeile(team_zahl, ziel_id))
 	panel.add_child(box)
 	return panel
 
 
-## Kopfzeile „Vorhaben“: Ziel, Team, Wagen und Status. Sie zeigt den Stand der Vorbereitung auf jedem Fenster.
+## Eine Leiste am selben Platz durch eine neue ersetzen (Ziel, Team oder Plan haben sich geändert).
+static func ersetze(alt: Control, neu: Control) -> Control:
+	var box := alt.get_parent()
+	box.add_child(neu)
+	box.move_child(neu, alt.get_index())
+	box.remove_child(alt)
+	alt.queue_free()
+	return neu
+
+
+## Kopfzeile „Vorhaben“: das Ziel als goldenes Schild, daneben Team, Wagen und Stand der Vorbereitung.
 static func _vorhaben_zeile(team_zahl: int, ziel_id: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	# Die Ausführung nennt ihr eigenes Gebäude; sonst gilt die Zielwahl.
 	var ziel: String = Texte.t(GameData.TARGETS[ziel_id if ziel_id != "" else Game.target_id].name)
 	var wagen := Texte.t(GameData.CARS[Game.car_id].name) if Game.car_id != "" else Texte.t("vorhaben.kein_wagen")
 	var anzahl := Game.team.size() if team_zahl < 0 else team_zahl
-	row.add_child(UI.label(Texte.t("vorhaben.zeile") % [ziel, anzahl, wagen], 12, Color(0.8, 0.84, 0.9)))
+	row.add_child(_ziel_schild(ziel))
+	row.add_child(UI.label(Texte.t("vorhaben.zeile") % [anzahl, wagen], 13, Color(0.8, 0.84, 0.9)))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
@@ -54,6 +64,21 @@ static func vorhaben_status() -> Dictionary:
 		if alle:
 			return {"text": "vorhaben.bereit", "farbe": Color(0.55, 0.9, 0.55)}
 	return {"text": "vorhaben.planbar", "farbe": Color(0.97, 0.82, 0.42)}
+
+
+static func _ziel_schild(ziel: String) -> PanelContainer:
+	var schild := PanelContainer.new()
+	schild.name = "Zielschild"
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.89, 0.71, 0.35)
+	st.set_corner_radius_all(6)
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	schild.add_theme_stylebox_override("panel", st)
+	var l := UI.label(Texte.t("vorhaben.ziel") % ziel, 16, Color(0.1, 0.08, 0.05))
+	l.name = "Zieltext"
+	schild.add_child(l)
+	return schild
 
 
 static func _zeile(main: Node, aktiv: String, ausfuehrung_extra: Array) -> HBoxContainer:

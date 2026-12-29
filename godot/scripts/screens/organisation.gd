@@ -340,12 +340,7 @@ func _cost() -> int:
 func _baue_kopfzeile(team_zahl: int) -> void:
 	if _nav == null:
 		return
-	var neu := Navigation.leiste(main, "organisation", [], team_zahl)
-	var eltern := _nav.get_parent()
-	eltern.add_child(neu)
-	eltern.move_child(neu, _nav.get_index())
-	_nav.queue_free()
-	_nav = neu
+	_nav = Navigation.ersetze(_nav, Navigation.leiste(main, "organisation", [], team_zahl))
 
 
 ## Überschriften: fett und zwei Stufen größer als die Schrift der Zeilen

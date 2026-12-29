@@ -645,12 +645,12 @@ func _zeichne_sensoren() -> void:
 		draw_rect(Rect2(pp - Vector2(_cell * 0.3, _cell * 0.3), Vector2(_cell * 0.6, _cell * 0.6)), CYAN, false, 2.0)
 
 
-## Die Nummern der Notizwand an ihren Stellen; die gewählte ist größer und rot.
+## Die Nummern der Notizwand an der Ecke ihrer Felder; die gewählte ist größer und rot. Sie zeigen nur an und fangen keinen Klick ab.
 func _zeichne_notizen() -> void:
 	var font := get_theme_default_font()
 	for n in notizen:
-		var p := _c([n.feld.x, n.feld.y])
-		var r := _cell * (0.55 if n.gewaehlt else 0.36)
+		var p := _c([n.feld.x, n.feld.y]) - Vector2(_cw, _ch) * 0.42
+		var r := _cell * (0.36 if n.gewaehlt else 0.28)
 		draw_circle(p, r + 2.0, Color(0.14, 0.1, 0.05))
 		draw_circle(p, r, NOTIZ_ROT if n.gewaehlt else NOTIZ_GRUEN)
 		var fs := maxi(10, int(r * 1.3))

@@ -208,8 +208,6 @@ var _schrittzahl := 0  # alle geplanten Schritte: beim ersten geht der Einschub 
 var _ablage: PopupPanel  # Speichern und Laden
 var _wissen_box: VBoxContainer  # die Zeilen der Ortskarte, die vom Wissen abhängen
 var _zeit_lbl: Label
-var _vorhaben_lbl: Label
-var _stand_lbl: Label  # offen, planbar oder ausführbar
 
 ## Letzte Aktion zurücknehmen. Die Zeit springt an den Anfang dieser Aktion zurück.
 func _has_call_car(id: String) -> bool:

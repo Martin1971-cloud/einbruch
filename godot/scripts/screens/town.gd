@@ -19,6 +19,7 @@ var _text_lbl: Label
 var _schritt_box: PanelContainer
 var _schritt_lbl: Label
 var _schritt_titel: Label
+var _nav: Control  # Navigationsleiste mit dem Zielschild
 const SCHRITT_SCHRIFT_MIN := 17  # der Hinweis soll größer sein als der übrige Text
 
 
@@ -70,8 +71,8 @@ func _ready() -> void:
 # ---------------------------------------------------------------- Oberfläche
 
 func _title_bar() -> Control:
-	var row := Navigation.leiste(main, "stadt")
-	var kopf := _panel(row)
+	_nav = Navigation.leiste(main, "stadt")
+	var kopf := _panel(_nav)
 	if OS.is_debug_build():
 		# Entwicklerzeile unter der Kopfzeile (nur in Debug-Versionen)
 		var dev := HFlowContainer.new()
@@ -343,6 +344,7 @@ func _select(id: String) -> void:
 		return
 	_selected = id
 	Game.target_id = id
+	_nav = Navigation.ersetze(_nav, Navigation.leiste(main, "stadt"))  # das Zielschild zeigt sofort das neue Ziel
 	_refresh()
 
 

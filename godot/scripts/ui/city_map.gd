@@ -114,13 +114,15 @@ func _draw() -> void:
 		if done:
 			col = Color(0.55, 0.92, 0.55)
 		var label := _pin_label(p)
-		if is_sel:
-			draw_circle(c, PIN_R + 6, Color(1, 0.9, 0.5, 0.35))
+		if is_sel:  # das Ziel: Schein, Ring und größere Marke
+			draw_circle(c, PIN_R + 16, Color(1, 0.85, 0.3, 0.55))
+			draw_circle(c, PIN_R + 16, Color(0.1, 0.08, 0.05), false, 7.0, true)
+			draw_circle(c, PIN_R + 16, Color(1, 0.95, 0.65), false, 4.0, true)
 		draw_circle(c, PIN_R, col)
 		draw_circle(c, PIN_R, Color(0.1, 0.08, 0.05), false, 1.5)
 		var box := _name_rect(p, c)
-		draw_rect(box, Color(0.05, 0.06, 0.09, 0.85))
-		draw_string(font, box.position + Vector2(4, 13), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+		draw_rect(box, Color(0.89, 0.71, 0.35) if is_sel else Color(0.05, 0.06, 0.09, 0.85))
+		draw_string(font, box.position + Vector2(4, 13), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.1, 0.08, 0.05) if is_sel else col)
 	# Hinweis beim Darüberfahren: Name, und ob der Ort auswählbar ist
 	for p in pins:
 		if p.id != _hover:

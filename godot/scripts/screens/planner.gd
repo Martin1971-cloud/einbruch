@@ -87,19 +87,10 @@ var _nav: Control  # Navigationsleiste oben; wird nach jeder Planänderung neu a
 func _aktualisiere_nav() -> void:
 	if _nav == null:
 		return   # Plan vor dem Aufbau der Leiste
-	var neu := _leiste()
-	var box := _nav.get_parent()
-	box.add_child(neu)
-	box.move_child(neu, _nav.get_index())
-	_nav.queue_free()
-	_nav = neu
-	var stand := Navigation.vorhaben_status()
-	_stand_lbl.text = Texte.t(stand.text)
-	_stand_lbl.add_theme_color_override("font_color", stand.farbe)
+	_nav = Navigation.ersetze(_nav, _leiste())
 
-## Die Navigation ohne eigene Vorhaben-Zeile: die steht hier zusammen mit den Kennzahlen.
 func _leiste() -> PanelContainer:
-	return Navigation.leiste(main, "planung", [], -1, "", false)
+	return Navigation.leiste(main, "planung")
 
 ## Knopf für eine Ansicht der Planung. Eingedrückt ist der Knopf der gerade sichtbaren Ansicht.
 func _sicht_knopf(text: String, phasen: bool, gruppe: ButtonGroup) -> Button:
@@ -119,19 +110,14 @@ func _header() -> PanelContainer:
 	col.add_theme_constant_override("separation", 6)
 	_nav = _leiste()
 	col.add_child(_nav)
-	# Eine Zeile darunter: Vorhaben, Uhrzeit, Kennzahlen des Plans
+	# Eine Zeile darunter: Uhrzeit und Kennzahlen des Plans
 	var werkzeuge := HBoxContainer.new()
 	werkzeuge.add_theme_constant_override("separation", 16)
-	_vorhaben_lbl = _l("", 13, Color(0.8, 0.84, 0.9))
-	_zeige_vorhaben()
-	werkzeuge.add_child(_vorhaben_lbl)
 	_zeit_lbl = _l("", 14, Color(0.85, 0.88, 0.94))
 	werkzeuge.add_child(_zeit_lbl)
 	_status = Statuszeile.new()
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	werkzeuge.add_child(_status)
-	_stand_lbl = _l("", 13)
-	werkzeuge.add_child(_stand_lbl)
 	if GameData.TESTHILFEN:
 		werkzeuge.add_child(UI.button(Texte.t("plan.beispiel"), _on_example, 170))
 	col.add_child(werkzeuge)
