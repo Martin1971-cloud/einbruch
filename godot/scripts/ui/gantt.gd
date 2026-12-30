@@ -57,6 +57,8 @@ const COL := {
 const ALARM := Color(1.0, 0.35, 0.3)
 const SYMBOL_W := 14.0  # Platz für das Symbol links im Balken
 const FUSS_H := 18.0  # Platz unter den Personenzeilen für die Zeit an der Abspielmarke
+const ROLL_H := 12.0  # Rollbalken darunter, nur bei vergrößerter Zeit
+const ZOOM_SCHRITT := 1.25
 
 var segments: Dictionary = {}   # crew id -> Array of {i, t, start, end}
 var hervor := {}                 # {"id": Person, "i": Schritt}: der Balken, der über der Marke im Grundriss liegt
@@ -69,11 +71,95 @@ var playhead := 0.0
 var gewaehlt := ""             # gewählte Person: ihre Zeile ist in der Personenfarbe hinterlegt
 var status: Dictionary = {}    # crew id -> {text, color}
 var person_tip := Callable()   # Tooltip am Namen: (crew id) -> String
+var zoom := 1.0                # 1: der ganze Plan in der Breite
+var ab := 0.0                  # Zeit am linken Rand
+var rollbalken: HScrollBar
+var alles_knopf: Button
 
 
 func _init() -> void:
 	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH + PAD + FUSS_H)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_baue_zoom_knoepfe()
+	_baue_rollbalken()
+
+
+## −, + und „Alles“ in der freien Ecke über den Namen.
+func _baue_zoom_knoepfe() -> void:
+	var leiste := HBoxContainer.new()
+	leiste.add_theme_constant_override("separation", 2)
+	add_child(leiste)
+	for eintrag in [["−", func() -> void: _zoome(1.0 / ZOOM_SCHRITT, _mitte())], ["+", func() -> void: _zoome(ZOOM_SCHRITT, _mitte())], [Texte.t("grid.alles"), alles_zeigen]]:
+		var b := Button.new()
+		b.text = eintrag[0]
+		b.tooltip_text = Texte.t("gantt.zoom_tip")
+		b.custom_minimum_size = Vector2(24, RULER_H)
+		b.add_theme_font_size_override("font_size", 11)
+		for zustand in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var box := StyleBoxFlat.new()
+			box.bg_color = Color(1, 1, 1, 0.16 if zustand == "hover" else 0.07)
+			box.content_margin_left = 6
+			box.content_margin_right = 6
+			b.add_theme_stylebox_override(zustand, box)
+		b.pressed.connect(eintrag[1])
+		leiste.add_child(b)
+		alles_knopf = b
+
+
+func _baue_rollbalken() -> void:
+	rollbalken = HScrollBar.new()
+	rollbalken.visible = false
+	rollbalken.value_changed.connect(func(v: float) -> void:
+		ab = v
+		queue_redraw())
+	add_child(rollbalken)
+	resized.connect(_stelle_rollbalken)
+
+
+func _spanne() -> float:
+	return max_time / zoom
+
+
+func _mitte() -> float:
+	return ab + _spanne() * 0.5
+
+
+func _sichtbar(von: float, bis: float) -> bool:
+	return bis >= ab and von <= ab + _spanne()
+
+
+## Vergrößert oder verkleinert die Zeit; der Zeitpunkt fest bleibt an seiner Stelle. Kleinster Ausschnitt: MIN_SPANNE_S.
+func _zoome(faktor: float, fest: float) -> void:
+	var anteil := (fest - ab) / _spanne()
+	zoom = clampf(zoom * faktor, 1.0, maxf(max_time / MIN_SPANNE_S, 1.0))
+	_setze_ab(fest - anteil * _spanne())
+
+
+func alles_zeigen() -> void:
+	zoom = 1.0
+	_setze_ab(0.0)
+
+
+func _setze_ab(t: float) -> void:
+	ab = clampf(t, 0.0, max_time - _spanne())
+	var rollt := zoom > 1.001
+	if rollbalken.visible != rollt:
+		rollbalken.visible = rollt
+		_mindesthoehe()
+	rollbalken.max_value = max_time
+	rollbalken.page = _spanne()
+	rollbalken.set_value_no_signal(ab)
+	_stelle_rollbalken()
+	queue_redraw()
+
+
+func _stelle_rollbalken() -> void:
+	rollbalken.position = Vector2(_label_w(), size.y - ROLL_H)
+	rollbalken.size = Vector2(_track_w(), ROLL_H)
+
+
+func _fuss() -> float:
+	return FUSS_H + (ROLL_H if rollbalken != null and rollbalken.visible else 0.0)
 
 
 func set_data(p_segments: Dictionary, p_labels: Dictionary, p_crew: Array, p_max: float, p_alarm: float, p_voll: Dictionary = {}) -> void:
@@ -84,7 +170,7 @@ func set_data(p_segments: Dictionary, p_labels: Dictionary, p_crew: Array, p_max
 	max_time = maxf(p_max, MIN_SPANNE_S)  # kurze Pläne nutzen die Breite, sonst sind die Balken winzig
 	alarm_time = p_alarm
 	_mindesthoehe()
-	queue_redraw()
+	_zoome(1.0, ab)  # der Ausschnitt bleibt, solange er in den neuen Plan passt
 
 
 func set_status(p_status: Dictionary) -> void:
@@ -93,12 +179,12 @@ func set_status(p_status: Dictionary) -> void:
 
 
 func _mindesthoehe() -> void:
-	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH * maxi(crew.size(), 1) + PAD + FUSS_H)
+	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH * maxi(crew.size(), 1) + PAD + _fuss())
 
 
 ## Zeilenhöhe: füllt die verfügbare Höhe, mindestens ROW_H.
 func _rh() -> float:
-	return clampf((size.y - _top() - PAD - FUSS_H) / float(maxi(crew.size(), 1)), ROW_H, 44.0)
+	return clampf((size.y - _top() - PAD - _fuss()) / float(maxi(crew.size(), 1)), ROW_H, 44.0)
 
 
 func _row_y(i: int) -> float:
@@ -140,6 +226,8 @@ func _ms_lage() -> Array:
 	var font := ThemeDB.fallback_font
 	var lage: Array = []
 	for m in milestones:
+		if not _sichtbar(float(m.t), float(m.t)):
+			continue
 		var x := _x(float(m.t))
 		var txt := "%s %s" % [Sim.clock(float(m.t)), m.text]
 		var breite := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x
@@ -176,6 +264,9 @@ func _ms_reihen_setzen(lage: Array) -> void:
 
 func set_playhead(t: float) -> void:
 	playhead = clampf(t, 0.0, max_time)
+	# Vergrößert wandert der Ausschnitt mit, sobald die Marke ihn verlässt
+	if zoom > 1.001 and (playhead < ab or playhead > ab + _spanne() * 0.95):
+		_setze_ab(playhead - _spanne() * 0.1)
 	queue_redraw()
 
 
@@ -188,7 +279,11 @@ func _track_w() -> float:
 
 
 func _x(t: float) -> float:
-	return _label_w() + clampf(t / max_time, 0.0, 1.0) * _track_w()
+	return _label_w() + clampf((t - ab) / _spanne(), 0.0, 1.0) * _track_w()
+
+
+func _zeit_bei(x: float) -> float:
+	return clampf(ab + (x - _label_w()) / _track_w() * _spanne(), 0.0, max_time)
 
 
 ## Zeile, in der der Punkt liegt (-1: keine).
@@ -206,6 +301,8 @@ func _schritte_bei(p: Vector2) -> Array:
 		return []
 	var treffer: Array = []
 	for sg in segments.get(crew[i].id, []):
+		if not _sichtbar(float(sg.start), float(sg.end)):
+			continue
 		var x1 := _x(float(sg.start))
 		var x2 := maxf(_x(float(sg.end)), x1 + 3.0)
 		var zugabe := maxf(KLICK_PX - (x2 - x1), 0.0) * 0.5
@@ -227,7 +324,26 @@ func _schritt_bei(p: Vector2) -> int:
 	return int(alle[0].i)
 
 
+## Mausrad: Zeit vergrößern um den Mauszeiger; mit Umschalttaste (oder seitlichem Rad) verschieben. true: verbraucht.
+func _rad(mb: InputEventMouseButton) -> bool:
+	var richtung := 0
+	if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT]:
+		richtung = -1
+	elif mb.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT]:
+		richtung = 1
+	if richtung == 0 or not mb.pressed:
+		return false
+	if mb.shift_pressed or mb.button_index in [MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+		_setze_ab(ab + richtung * _spanne() * 0.15)
+	else:
+		_zoome(ZOOM_SCHRITT if richtung < 0 else 1.0 / ZOOM_SCHRITT, _zeit_bei(mb.position.x))
+	accept_event()
+	return true
+
+
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and _rad(event):
+		return
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
 	var i := _row_at(event.position)
@@ -238,7 +354,7 @@ func _gui_input(event: InputEvent) -> void:
 		if i >= 0:
 			person_clicked.emit(crew[i].id)
 	else:
-		seek.emit(clampf((event.position.x - _label_w()) / _track_w() * max_time, 0.0, max_time))
+		seek.emit(_zeit_bei(event.position.x))
 
 
 func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
@@ -278,14 +394,17 @@ func _draw_spur(top: float, bottom: float) -> void:
 
 ## Abstand der beschrifteten Striche: bei kurzen Plänen Sekunden, sonst zwei Minuten.
 func _hauptstrich_s() -> int:
-	if max_time > KURZ_S:
+	if _spanne() > KURZ_S:
 		return 120
-	return 5 if max_time <= KURZ_S * 0.5 else 15
+	return 5 if _spanne() <= KURZ_S * 0.5 else 15
 
 # Zeitlineal: Sekundenstriche, Minutenbeschriftung
 func _draw_zeitlineal(top: float, bottom: float, font: Font) -> void:
 	var t: float = 0.0
 	while t <= max_time + 0.1:
+		if not _sichtbar(t, t):
+			t += _hauptstrich_s() if _spanne() <= KURZ_S else 30.0
+			continue
 		var x2 := _x(t)
 		var major := int(t) % _hauptstrich_s() == 0
 		var h := 8.0 if major else 4.0
@@ -293,7 +412,7 @@ func _draw_zeitlineal(top: float, bottom: float, font: Font) -> void:
 		if major:
 			draw_line(Vector2(x2, top), Vector2(x2, bottom), Color(1, 1, 1, 0.06), 1.0)
 			draw_string(font, Vector2(x2 + 3, RULER_H - 9), Sim.clock(t), HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift(), Color(0.7, 0.75, 0.84))
-		t += _hauptstrich_s() if max_time <= KURZ_S else 30.0
+		t += _hauptstrich_s() if _spanne() <= KURZ_S else 30.0
 
 # Eine Zeile je Person: Name, Farbpunkt und die Schritte als Balken
 func _draw_zeilen(top: float, font: Font) -> void:
@@ -310,6 +429,8 @@ func _draw_zeilen(top: float, font: Font) -> void:
 
 # Ein Schritt als Balken mit Lautstärke-Schild, Abhängigkeitskante und Beschriftung
 func _draw_schritt(s: Dictionary, c: Dictionary, y: float, labs: Array, font: Font) -> void:
+	if not _sichtbar(float(s.start), float(s.end)):
+		return
 	var x1 := _x(float(s.start))
 	var x2b := _x(float(s.end))
 	var w := maxf(x2b - x1, 3.0)
@@ -414,7 +535,7 @@ func _zeichne_symbol(name: String, m: Vector2, col: Color) -> void:
 
 # Alarmmarke: rote Linie und Uhrzeit am unteren Rand
 func _draw_alarmmarke(top: float, bottom: float, font: Font) -> void:
-	if alarm_time < 0.0:
+	if alarm_time < 0.0 or not _sichtbar(alarm_time, alarm_time):
 		return
 	var ax := _x(alarm_time)
 	draw_line(Vector2(ax, top - 2), Vector2(ax, bottom + 2), ALARM, 1.5)
@@ -423,6 +544,8 @@ func _draw_alarmmarke(top: float, bottom: float, font: Font) -> void:
 
 # Abspielmarke: weiße Linie mit Zeitschild unter der Leiste
 func _draw_abspielmarke(bottom: float, font: Font) -> void:
+	if not _sichtbar(playhead, playhead):
+		return
 	var px := _x(playhead)
 	draw_line(Vector2(px, 2), Vector2(px, bottom + 2), Color(1, 1, 1, 0.9), 1.5)
 	draw_colored_polygon(PackedVector2Array([Vector2(px - 6, 0), Vector2(px + 6, 0), Vector2(px, 8)]), Color(1, 1, 1, 0.95))
