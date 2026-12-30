@@ -20,6 +20,7 @@ func _init() -> void:
 	await process_frame
 	var daten = load("res://scripts/data.gd")
 	var texte = load("res://scripts/texte.gd")
+	_check(ResourceLoader.exists("res://audio/intro.ogg"), "Das Intro hat seine eigene Musik")
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 	await process_frame

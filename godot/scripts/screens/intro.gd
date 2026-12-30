@@ -5,6 +5,7 @@ extends Control
 const ZOOM := 1.08      # so weit fährt die Kamera während eines Bildes heran
 const ZOOM_S := 14.0
 const BLENDE_S := 0.7
+const SCHRIFT := 38     # der Text ist das Wichtigste neben dem Bild und auch vom Sofa aus lesbar
 
 var main: Node
 var args: Dictionary = {}
@@ -32,10 +33,10 @@ func _ready() -> void:
 	_buehne.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_buehne.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spalte.add_child(_buehne)
-	_text = UI.label("", 24, Color(0.95, 0.91, 0.82))
+	_text = UI.label("", SCHRIFT, Color(0.95, 0.91, 0.82))
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size = Vector2(0, 72)
+	_text.custom_minimum_size = Vector2(0, SCHRIFT * 3)
 	spalte.add_child(_text)
 	spalte.add_child(_knopfzeile())
 	grund.gui_input.connect(_klick)

@@ -140,7 +140,7 @@ func go(screen: String, args: Dictionary = {}) -> void:
 			Game.play_music("town")
 		"intro":
 			node = preload("res://scripts/screens/intro.gd").new()
-			Game.play_music("planning")
+			Game.play_music("intro")
 		"town":
 			node = preload("res://scripts/screens/town.gd").new()
 			Game.play_music("town")
