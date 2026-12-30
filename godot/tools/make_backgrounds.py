@@ -1,4 +1,4 @@
-"""Erzeugt die Stimmungsbilder: nächtlicher Hintergrund für alle Oberflächen und das Bild des Kiosks (eigene Zeichnung).
+"""Erzeugt die Stimmungsbilder: nächtlicher Hintergrund für alle Oberflächen (eigene Zeichnung).
 Aufruf:  python3 tools/make_backgrounds.py
 """
 import math
@@ -87,47 +87,10 @@ def background(path, w=1600, h=1000):
     img.convert("RGB").save(path, quality=90)
 
 
-def kiosk(path, w=960, h=600):
-    rnd = random.Random(5)
-    img = sky(w, h, (14, 20, 40), (34, 60, 84), (70, 66, 60)).convert("RGBA")
-    moon(img, int(w * 0.8), int(h * 0.2), 30)
-    d = ImageDraw.Draw(img)
-    # Hafenbecken mit Spiegelung
-    water_top = int(h * 0.72)
-    for y in range(water_top, h):
-        t = (y - water_top) / (h - water_top)
-        d.line([(0, y), (w, y)], fill=(int(18 + 10 * t), int(38 + 16 * t), int(60 + 14 * t), 255))
-    for _ in range(120):
-        x, y = rnd.randint(0, w), rnd.randint(water_top, h)
-        d.line([(x, y), (x + rnd.randint(10, 30), y)], fill=(120, 150, 170, 60), width=1)
-    # Kai und Kiosk
-    d.rectangle([0, water_top - 20, w, water_top], fill=(44, 40, 44))
-    kx, ky = int(w * 0.36), int(h * 0.36)
-    kw, kh = int(w * 0.28), int(h * 0.36)
-    d.rectangle([kx, ky, kx + kw, ky + kh], fill=(92, 60, 40))
-    for x in range(kx, kx + kw, 14):
-        d.line([(x, ky), (x, ky + kh)], fill=(74, 46, 30), width=1)
-    # Markise rot-weiß
-    for i in range(10):
-        c = (176, 40, 40) if i % 2 == 0 else (236, 230, 220)
-        x0 = kx - 18 + i * (kw + 36) // 10
-        d.polygon([(x0, ky - 4), (x0 + (kw + 36) // 10, ky - 4), (x0 + (kw + 36) // 10 + 2, ky + 22), (x0 + 2, ky + 22)], fill=c)
-    # Schaufenster mit warmem Licht
-    d.rectangle([kx + 22, ky + 50, kx + kw - 22, ky + kh - 60], fill=(255, 190, 96))
-    for i in range(4):
-        d.rectangle([kx + 40 + i * 52, ky + 110, kx + 70 + i * 52, ky + 132], fill=(180, 60, 40))
-    # Tür und Lampe
-    d.rectangle([kx + kw - 60, ky + 130, kx + kw - 30, ky + kh], fill=(40, 26, 20))
-    d.ellipse([kx - 40, ky + 60, kx - 26, ky + 74], fill=(255, 220, 140))
-    img = img.filter(ImageFilter.GaussianBlur(0.6))
-    img.convert("RGB").save(path, quality=90)
-
-
 def main() -> None:
     os.makedirs(os.path.join(ROOT, "art"), exist_ok=True)
     background(os.path.join(ROOT, "art", "bg_default.jpg"))
-    kiosk(os.path.join(ROOT, "art", "location_kiosk.jpg"))
-    print("Hintergrund und Kiosk-Bild erzeugt")
+    print("Hintergrund erzeugt")
 
 
 

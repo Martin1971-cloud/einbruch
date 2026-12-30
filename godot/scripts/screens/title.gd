@@ -65,7 +65,7 @@ func _baue_titel(box: VBoxContainer) -> void:
 	spacer.custom_minimum_size = Vector2(0, 40)
 	box.add_child(spacer)
 
-# Hauptmenü: Neu, Fortsetzen (nur mit Spielstand), Spielstände, Beenden
+# Hauptmenü: Neu, Fortsetzen (nur mit Spielstand), Spielstände, Intro, Beenden
 func _baue_menue(box: VBoxContainer) -> void:
 	var btns := VBoxContainer.new()
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -77,6 +77,7 @@ func _baue_menue(box: VBoxContainer) -> void:
 	_b.disabled = not Game.has_save(Game.last_slot())
 	btns.add_child(_b)
 	btns.add_child(UI.button(Texte.t("menue.staende"), func(): main.go("slots", {"mode": "alle"}), 300))
+	btns.add_child(UI.button(Texte.t("menue.intro"), func(): main.go("intro", {"danach": "title"}), 300))
 	btns.add_child(UI.button(Texte.t("menue.beenden"), func(): get_tree().quit(), 300))
 
 # Hinweis unten: die Geschichte ist fiktiv

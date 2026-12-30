@@ -138,6 +138,9 @@ func go(screen: String, args: Dictionary = {}) -> void:
 		"title":
 			node = preload("res://scripts/screens/title.gd").new()
 			Game.play_music("town")
+		"intro":
+			node = preload("res://scripts/screens/intro.gd").new()
+			Game.play_music("planning")
 		"town":
 			node = preload("res://scripts/screens/town.gd").new()
 			Game.play_music("town")

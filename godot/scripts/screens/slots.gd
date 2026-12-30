@@ -126,7 +126,7 @@ func _hinweis_aktion(aktion: String, n: int) -> void:
 
 func _beginne(n: int, hinweise: bool, ausfuehrlich: bool) -> void:
 	Game.new_game_in_slot(n, hinweise, ausfuehrlich)
-	main.go("town")
+	main.go("intro", {"danach": "town"})
 
 
 ## Aus dem Spiel heraus: auf einen leeren Platz direkt, auf einen belegten nach Bestätigung.

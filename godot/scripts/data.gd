@@ -168,6 +168,15 @@ const CARS := {
 }
 
 ## Polizeifahrzeuge: die Szene wählt pro Einbruch zufällig eines.
+## Intro beim neuen Spiel: Bilder mit Text in dieser Reihenfolge.
+## "ganz": das Bild wird vollständig gezeigt statt die Fläche auszufüllen (Stadtplan oder Motive, die bis an den Rand reichen).
+const INTRO := [
+	{"bild": "res://assets/intro/tor.webp", "text": "intro.tor", "ganz": true},
+	{"bild": "res://assets/intro/umschlag.webp", "text": "intro.umschlag", "ganz": true},
+	{"bild": "res://assets/intro/karl.webp", "text": "intro.karl", "ganz": true},
+	{"bild": "res://assets/art/location_kiosk.jpg", "text": "intro.wandel", "ganz": true},
+	{"bild": "res://assets/map/koenigsbrueck.webp", "text": "intro.los", "ganz": true},
+]
 const POLIZEI_SEITE := ["res://assets/art/seite_polizeiauto.webp", "res://assets/art/seite_polizeivan.webp"]
 
 ## Hinweis, wie eine Stufe zu erreichen ist. Ohne auswählbares Gebäude für die Stufe (das zweite
