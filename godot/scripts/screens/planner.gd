@@ -39,7 +39,6 @@ func _lade_planung() -> void:
 		var c: Dictionary = Game.team[i]
 		plans[c.id] = []
 		c["start"] = felder[i]
-	_build_options()
 
 # Außenrahmen mit Scroll-Behälter: vertikal scrollbar, damit die Planung auch auf kleinen Bildschirmen ins Fenster passt
 func _baue_rahmen() -> VBoxContainer:
@@ -402,10 +401,10 @@ func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_gantt.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_gantt.seek.connect(_seek)
 	_gantt.dropped.connect(_on_dropped)
-	_gantt.bar_clicked.connect(_select_step)
+	_gantt.bar_clicked.connect(_klick_schritt)
 	_gantt.person_clicked.connect(_on_name)
 	_gantt.person_tip = _person_tip
-	_grid.step_clicked.connect(_select_step)
+	_grid.step_clicked.connect(_klick_schritt)
 	_grid.step_hovered.connect(_hervorheben)
 	col.add_child(_gantt)
 	# Kanban: dieselben Schritte als Spalten nach Phase. Umschalter in der Leiste, die Zeitleiste bleibt die Hauptansicht.
@@ -416,13 +415,14 @@ func _baue_zeitleiste(col: VBoxContainer) -> void:
 	col.add_child(_kanban)
 	_gantt.tooltip_text = Texte.t("plan.gantt_tip")  # ohne Tooltip-Text fragt Godot _get_tooltip nicht ab
 
-## Schritte der gewählten Person; „Bearbeiten“ öffnet den gewählten Schritt.
+## Schritte der gewählten Person; unter der Liste steht, was mit dem gewählten Schritt geht.
 func _schritt_seite() -> Control:
 	var seite := VBoxContainer.new()
 	_liste = Schrittliste.new()
 	_liste.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_liste.schritt_geklickt.connect(func(i: int) -> void: _select_step(_active, i))
-	_liste.bearbeiten_gedrueckt.connect(func() -> void: _open_editor(str(_sel.get("id", "")), int(_sel.get("i", -1))))
+	_liste.schritt_geklickt.connect(func(i: int) -> void: _klick_schritt(_active, i))
+	_liste.ab_hier_loeschen.connect(_loesche_ab_hier)
+	_liste.dauer_geaendert.connect(_setze_wartezeit)
 	_detail_btn = _liste.knopf
 	seite.add_child(_liste)
 	return seite

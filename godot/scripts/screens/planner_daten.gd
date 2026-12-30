@@ -24,7 +24,6 @@ var _phasen_btn: Button
 var _preview: RichTextLabel
 
 
-var _options := {}
 
 var _checklist: VBoxContainer
 var _ausruestung: Ausruestung
@@ -71,7 +70,7 @@ const TEXT_MAX := 18
 var _text_size := 13
 
 var _timeline_col: Control
-var _detail_btn: Button          # öffnet den Bearbeitungsdialog des ausgewählten Schritts
+var _detail_btn: Button          # „Ab hier löschen“ des ausgewählten Schritts
 var _etagen_knoepfe: Array = []  # je Etage ein Knopf, der letzte zeigt alle
 var _etage_markiert := -1
 var _liste: Schrittliste         # Schritte der gewählten Person neben dem Grundriss
@@ -154,33 +153,6 @@ func _w(t: String, size := 14, col := Color(0.92, 0.9, 0.85)) -> Label:
 	return UI.label(t, size, col)
 
 # ---------------------------------------------------------------- Daten
-func _build_options() -> void:
-	var points: Array = []
-	for id in target.points:
-		points.append([GameData.name_von(id), id])
-	points.sort_custom(func(x, y): return x[0] < y[0])
-	var tools: Array = []
-	for tid in GameData.TOOLS:
-		if Game.tools_owned.has(tid):
-			tools.append([Texte.t(GameData.TOOLS[tid].name), tid])
-	var doors: Array = []
-	for d in target.doors:
-		doors.append([Texte.t(d.name), d.id])
-	if target.has("panel"):
-		doors.append([Texte.t(target.panel.name), target.panel.id])
-	for l in target.loot:
-		doors.append([Texte.t(l.name), l.id])
-	var loot: Array = []
-	for l in target.loot:
-		loot.append([Texte.t(l.name), l.id])
-	var flags: Array = []
-	for f in GameData.FLAGS:
-		flags.append([GameData.FLAG_NAMES[f], f])
-	var guards: Array = []
-	for g in target.guards:
-		guards.append([Texte.t(g.name), g.id])
-	_options = {"points": points, "tools": tools, "doors": doors, "loot": loot, "flags": flags, "guards": guards}
-
 ## Ist die Anlage im Plan abgeschaltet (Elektroset auf das Panel)?
 func _alarm_aus_im_plan() -> bool:
 	for pid in plans:

@@ -64,7 +64,7 @@ func _pruefe_plan() -> void:
 	print("Auswahl")
 	var erster = schritte[0]
 	p._select_step(erster.id, int(res.segments[erster.id][0].i))
-	_check(p._detail_btn.visible, "Bearbeiten ist nach der Auswahl sichtbar")
+	_check(p._detail_btn.visible, "„Ab hier löschen“ ist nach der Auswahl sichtbar")
 	_pruefe_liste(p, schritte, res)
 	_pruefe_kanban(p, schritte)
 	_pruefe_vorbedingungen(schritte)

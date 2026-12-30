@@ -259,20 +259,6 @@ const SKILL_INFO := {
 const FLAGS := ["tuer", "alarm"]
 const FLAG_NAMES := {"tuer": "signal.tuer", "alarm": "signal.alarm"}
 
-const ACTION_NAMES := {
-	"MOVE": "aktion.MOVE",
-	"TOOL": "aktion.TOOL",
-	"OPEN": "aktion.OPEN",
-	"CLOSE": "aktion.CLOSE",
-	"TAKE": "aktion.TAKE",
-	"WAIT": "aktion.WAIT",
-	"POSTEN": "aktion.POSTEN",
-	"CALL_CAR": "aktion.CALL_CAR",
-	"FLAG_SET": "aktion.FLAG_SET",
-	"FLAG_WAIT": "aktion.FLAG_WAIT",
-	"NEUTRALIZE": "aktion.NEUTRALIZE",
-}
-
 ## Grundriss-Codes: o = Außen, . = Boden, W = Wand, F = Fenster (blockiert Bewegung und Sicht wie eine Wand), D = verschlossene Tür.
 ## Porträts (2D, Krimi-Stil) je Figur, nach Geschlecht und Rolle (weiblich: Mira, Ilja, Rosa, Greta). Dateien in assets/portraits/.
 ## Sprecherinnen und Sprecher der Stadtansicht: jede Anzeige wechselt zwischen weiblich und männlich.

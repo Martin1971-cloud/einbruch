@@ -30,7 +30,6 @@ func _set_text_size(v: int) -> void:
 	if _timeline_col != null:
 		_shrink_text(_timeline_col, _text_size)
 
-## Pulldown zum Bearbeiten einer Aktion (öffnet sich beim Klick auf den Balken).
 ## Meilensteine aus der Simulation: Haupttür offen, Alarm aus, alle im Auto. Nur erreichte Ereignisse, ohne Fehler.
 ## Wartezeit bis zu einem Meilenstein: Abstand zwischen dem Ende des Plans der Person und dem Eintreffen in der Vorschau.
 ## Ist der Meilenstein in der Vorschau nicht erreicht, bleibt die Dauer offen.
@@ -123,11 +122,54 @@ func _baue_kanban(schritte: Array) -> void:
 			if s.fehler != "":
 				karte.text += "  ✗"
 			karte.add_theme_color_override("font_color", CREW_COL.get(s.id, Color.WHITE))
-			karte.pressed.connect(_select_step.bind(s.id, int(s.i)))
+			karte.pressed.connect(_klick_schritt.bind(s.id, int(s.i)))
 			karten.add_child(karte)
 		_kanban.add_child(spalte)
 
-## Klick auf einen Balken: den Schritt auswählen und seine Details zeigen (Bearbeiten über die Detailzeile).
+## Klick auf einen Balken: den Schritt auswählen; Löschen und Wartezeit stehen unter der Liste.
+## Klick auf Zeile, Balken, Karte oder Nummer: wählen; ein zweiter Klick auf denselben Schritt hebt die Wahl auf.
+func _klick_schritt(crew_id: String, idx: int) -> void:
+	if _sel.get("id", "") == crew_id and int(_sel.get("i", -1)) == idx:
+		_waehle_ab()
+	else:
+		_select_step(crew_id, idx)
+
+func _waehle_ab() -> void:
+	_sel = {}
+	_grid.marked_step = {}
+	_grid.queue_redraw()
+	_gantt.hervor = {}
+	_gantt.queue_redraw()
+	_zeige_liste()
+
+## Der gewählte Schritt und alle danach fallen weg; mitten im Plan wird nichts herausgenommen.
+func _loesche_ab_hier() -> void:
+	var id := str(_sel.get("id", ""))
+	var idx := int(_sel.get("i", -1))
+	if idx < 0 or idx >= plans.get(id, []).size():
+		return
+	var anzahl: int = plans[id].size() - idx
+	plans[id].resize(idx)
+	for n in range(anzahl):
+		var stelle := _history.rfind(id)
+		if stelle >= 0:
+			_history.remove_at(stelle)
+	_waehle_ab()
+	_on_changed()
+	_melde(Texte.t("plan.ab_hier_geloescht") % anzahl)
+
+func _setze_wartezeit(sekunden: float) -> void:
+	var aktion := _gewaehlte_aktion()
+	if aktion.get("t", "") == "WAIT":
+		aktion.sec = sekunden
+		_on_changed()
+
+## Die Aktion des gewählten Schritts der aktiven Person, sonst leer.
+func _gewaehlte_aktion() -> Dictionary:
+	var plan: Array = plans.get(_active, [])
+	var idx := int(_sel.get("i", -1)) if _sel.get("id", "") == _active else -1
+	return plan[idx] if idx >= 0 and idx < plan.size() else {}
+
 func _select_step(crew_id: String, idx: int) -> void:
 	_sel = {"id": crew_id, "i": idx}
 	if _active != crew_id:  # die Liste daneben zeigt die Person des Schritts
@@ -138,32 +180,12 @@ func _select_step(crew_id: String, idx: int) -> void:
 	_grid.queue_redraw()
 	_gantt.hervor = {"id": crew_id, "i": idx}
 	_markiere_person()
-	_einschub.zeige("schritte")  # dort steht „Bearbeiten“
+	_einschub.zeige("schritte")  # dort stehen Löschen und Wartezeit
 
 ## Hover über einer Marke im Grundriss: der Balken in der Zeitleiste wird größer. Leer = zurücknehmen.
 func _hervorheben(crew_id: String, idx: int) -> void:
 	_gantt.hervor = {"id": crew_id, "i": idx}
 	_gantt.queue_redraw()
-
-func _open_editor(crew_id: String, idx: int) -> void:
-	var plan: Array = plans.get(crew_id, [])
-	if idx < 0 or idx >= plan.size():
-		return
-	var pop := PopupPanel.new()
-	pop.add_theme_stylebox_override("panel", UI.card_style())
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	v.custom_minimum_size = Vector2(440, 0)
-	pop.add_child(v)
-	v.add_child(_l(Texte.t("plan.aktion_bearbeiten"), 11, Color(0.89, 0.71, 0.35)))
-	var ed := Lane.new(crew_id)
-	ed.setup(plan, _options)
-	ed.changed.connect(_on_changed)
-	ed.changed.connect(func(): pop.queue_free())
-	v.add_child(ed._row(idx))
-	v.add_child(UI.button(Texte.t("plan.schliessen"), func(): pop.queue_free(), 120))
-	add_child(pop)
-	pop.popup_centered(Vector2i(460, 150))
 
 ## Die Nummern der Notizzettel stehen im Grundriss, solange die Notizwand vorn liegt.
 func _zeige_notiz(id: String) -> void:
@@ -306,10 +328,15 @@ func _zeige_liste() -> void:
 		return
 	var gewaehlt := int(_sel.get("i", -1)) if _sel.get("id", "") == _active else -1
 	_liste.zeige(_crew_name(_active), zeilen, gewaehlt, _text_size)
+	var aktion := _gewaehlte_aktion()
+	var anzahl: int = 0 if aktion.is_empty() else plans[_active].size() - gewaehlt
+	_liste.zeige_fuss(anzahl, float(aktion.sec) if aktion.get("t", "") == "WAIT" else -1.0)
+	_liste.setze_zeit(_playhead)
 
 func _add(id: String, action: Dictionary) -> void:
 	plans[id].append(action)
 	_history.append(id)
+	_waehle_ab()  # ein neuer Schritt beendet die Auswahl; die Liste rollt zu ihm
 
 ## Tab: nächste (Shift+Tab: vorige) Person im Team wählen.
 func _cycle_pick(d: int) -> void:
@@ -419,7 +446,11 @@ func _undo() -> void:
 	_melde(Texte.t("plan.zurueckgenommen") % _crew_name(id))
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ESCAPE or (event.keycode == KEY_Z and event.ctrl_pressed)):
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and not _sel.is_empty():
+		_waehle_ab()  # Esc löscht nichts
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_Z and event.ctrl_pressed:
 		_undo()
 		return
 	# Tastenkürzel: Leertaste spielt ab, Tab wechselt die Person, Entf nimmt die letzte Aktion zurück
@@ -786,7 +817,7 @@ func _merke_problem(s: Dictionary) -> void:
 	if not _problem_orte.has(text):
 		_problem_orte[text] = [s.id, int(s.i), float(s.start)]
 
-## Klick auf einen Fehler in den Hinweisen: Person wählen, Zeitpunkt und Schritt zeigen (Bearbeiten steht dann bereit).
+## Klick auf einen Fehler in den Hinweisen: Person wählen, Zeitpunkt und Schritt zeigen (Löschen steht dann bereit).
 func _zeige_problem(meta: Variant) -> void:
 	var nr := int(str(meta))
 	if nr < 0 or nr >= _problem_orte.size():
@@ -809,7 +840,7 @@ func _zeige_personen(schritte: Array) -> void:
 				continue
 			ende = maxf(ende, float(s.end))
 			var nachsatz := "  ✗" if s.fehler != "" else ("  → %s" % s.ergebnis if s.ergebnis != "" else "")
-			zeilen.append({"i": int(s.i), "fehler": s.fehler != "", "text": "%s–%s  %s%s" % [Sim.clock(s.start), Sim.clock(s.end), s.text, nachsatz]})
+			zeilen.append({"i": int(s.i), "von": float(s.start), "bis": float(s.end), "fehler": s.fehler != "", "aenderbar": str(plans[c.id][int(s.i)].t) == "WAIT", "text": "%s–%s  %s%s" % [Sim.clock(s.start), Sim.clock(s.end), s.text, nachsatz]})
 		listen[c.id] = zeilen
 		if _endet_am_wagen(plans[c.id]):
 			status[c.id] = {"text": Texte.t("plan.person_im_auto") % Sim.clock(ende), "color": Color(0.55, 0.9, 0.55)}
@@ -888,6 +919,7 @@ func _show_at(t: float) -> void:
 	_grid.set_frame(fr, _res.get("noise", []))
 	_folge_etage(fr)
 	_gantt.set_playhead(t)
+	_liste.setze_zeit(t)
 	_time_lbl.text = Sim.clock(t)   # keine Gesamtzeit: die Dauer richtet sich nach den Personen, nur die Polizei setzt eine Grenze
 
 ## Der Bildausschnitt folgt der gewählten Person: Steigt sie die Treppe, wechselt die Ansicht auf ihre neue Etage.

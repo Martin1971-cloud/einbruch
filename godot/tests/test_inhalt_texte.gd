@@ -30,7 +30,6 @@ func _initialize() -> void:
 	for k in GameData.HINTS: werte.append(GameData.HINTS[k].title); werte.append(GameData.HINTS[k].text)
 	for k in GameData.SKILL_INFO: werte.append(GameData.SKILL_INFO[k])
 	for k in GameData.FLAG_NAMES: werte.append(GameData.FLAG_NAMES[k])
-	for k in GameData.ACTION_NAMES: werte.append(GameData.ACTION_NAMES[k])
 	for k in GameData.NAMEN: werte.append(GameData.NAMEN[k])
 	for k in GameData.FAKTEN: werte.append(GameData.FAKTEN[k])
 	for o in GameData.OTHER_PLACES: werte.append(o.name); werte.append(o.get("info", ""))
