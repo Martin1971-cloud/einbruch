@@ -11,7 +11,7 @@ func _check(cond: bool, label: String) -> void:
 
 
 func _init() -> void:
-	for t in Gantt.COL.keys():
+	for t in Gantt.THEMA.keys():
 		_check(Gantt.symbol_fuer(t) != "", "Aktionsart %s hat ein Symbol" % t)
 	_check(Gantt.symbol_fuer("TOOL") != Gantt.symbol_fuer("TAKE"), "Schloss und Beute sehen verschieden aus")
 	_check(Gantt.symbol_fuer("MOVE") != Gantt.symbol_fuer("CALL_CAR"), "Gehen und Wagen sehen verschieden aus")

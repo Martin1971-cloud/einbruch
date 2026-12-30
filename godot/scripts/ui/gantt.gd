@@ -46,15 +46,20 @@ const MS_LUFT := 8.0  # Mindestabstand zwischen zwei Beschriftungen in derselben
 const PAD := 8.0
 const KLICK_PX := 12.0  # so breit ist auch der kürzeste Balken für die Maus
 const STATUS_W_BASE := 130.0  # rechte Spalte: im Auto ab wann
+## Farbe nach dem Zweck: Kräftig heißt „hier passiert etwas“, gedeckt heißt „nur unterwegs“ oder „nichts“. Die Töne sind
+## auch bei Farbschwäche verschieden hell; Symbol und Wort stehen immer dabei. Kräftiges Rot bleibt dem Alarm vorbehalten.
 const COL := {
-	"MOVE": Color(0.96, 0.78, 0.38),
-	"TOOL": Color(0.4, 0.68, 1.0),
-	"TAKE": Color(1.0, 0.62, 0.32),
-	"WAIT": Color(0.6, 0.66, 0.78),
-	"POSTEN": Color(0.5, 0.85, 0.8),
-	"CALL_CAR": Color(0.74, 0.56, 1.0),
-	"FLAG_SET": Color(0.36, 0.9, 0.56),
-	"FLAG_WAIT": Color(0.36, 0.9, 0.56),
+	"gehen": Color("a9b8cc"),
+	"zugang": Color("56b4e9"),
+	"beute": Color("f0c33c"),
+	"flucht": Color("c060a0"),
+	"warten": Color("8a8578"),
+	"wache": Color("d55e00"),
+}
+const THEMA := {
+	"MOVE": "gehen", "TREPPE": "gehen", "TOOL": "zugang", "OPEN": "zugang", "CLOSE": "zugang", "TAKE": "beute",
+	"CALL_CAR": "flucht", "WAIT": "warten", "WARTE_AUF": "warten", "POSTEN": "warten", "FLAG_SET": "warten",
+	"FLAG_WAIT": "warten", "NEUTRALIZE": "wache",
 }
 const ALARM := Color(1.0, 0.35, 0.3)
 const SYMBOL_W := 14.0  # Platz für das Symbol links im Balken
@@ -437,7 +442,10 @@ func _draw_schritt(s: Dictionary, c: Dictionary, y: float, labs: Array, font: Fo
 	var x1 := _x(float(s.start))
 	var x2b := _x(float(s.end))
 	var w := maxf(x2b - x1, 3.0)
-	var col: Color = COL.get(s.t, Color.GRAY)
+	var paare: Array = zwei.get(c.id, [])
+	var paar: Array = paare[int(s.i)] if int(s.i) < paare.size() else ["", ""]
+	var flucht: bool = paar.size() > 2  # der Weg zum Fluchtwagen gehört zur Flucht, nicht zum Gehen
+	var col: Color = COL[thema(str(s.t), flucht)]
 	var r := Rect2(x1 + 0.5, y + 5, w - 1.0, _rh() - 10)
 	var hoch: bool = c.id == hervor.get("id", "") and int(s.i) == int(hervor.get("i", -1))
 	if hoch:
@@ -457,25 +465,27 @@ func _draw_schritt(s: Dictionary, c: Dictionary, y: float, labs: Array, font: Fo
 	if label.contains(Texte.t("plan.braucht_kurz")):
 		draw_rect(Rect2(x1, y + 3, 3.0, _rh() - 6), Color(1.0, 0.65, 0.2))
 	# Das Symbol zeigt die Aktionsart auch dann, wenn der Text keinen Platz mehr hat
-	var sym := symbol_fuer(str(s.t))
+	var sym := "wagen" if flucht else symbol_fuer(str(s.t))
 	var sym_w := SYMBOL_W if sym != "" and w >= SYMBOL_W + 8.0 else 0.0
 	var dunkel := Color(0.08, 0.07, 0.1)
 	if sym_w > 0.0:
 		_zeichne_symbol(sym, Vector2(x1 + 4.0 + SYMBOL_W * 0.5, y + _rh() * 0.5), dunkel)
 	var maxw := w - 12.0 - sym_w
 	var links := x1 + 6.0 + sym_w
-	var paare: Array = zwei.get(c.id, [])
-	var paar: Array = paare[int(s.i)] if int(s.i) < paare.size() else ["", ""]
 	if paar[1] != "" and _rh() >= ZWEIZEILIG_AB:
 		_balkentext(paar[0], links, y + _rh() * 0.5 - 1, maxw, sym_w > 0.0, font)
 		_balkentext(paar[1], links, y + _rh() * 0.5 + 12, maxw, sym_w > 0.0, font)
 		return
 	# Der Pfeil steht schon im Symbol, der Text braucht ihn nicht noch einmal
-	var txt := label.trim_prefix("→ ") if sym == "pfeil" else label
+	var txt := label.trim_prefix("→ ") if sym == "pfeil" or flucht else label
 	# Passt das Ziel nicht in den Balken, steht dort wenigstens die Tätigkeit
 	if paar[0] != "" and not text_zeigen(maxw, font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x, sym_w > 0.0):
 		txt = paar[0]
 	_balkentext(txt, links, y + _rh() * 0.5 + 4, maxw, sym_w > 0.0, font)
+
+
+static func thema(t: String, flucht := false) -> String:
+	return "flucht" if flucht else str(THEMA.get(t, "warten"))
 
 
 ## Eine Zeile im Balken, gekürzt mit „…“; passt fast nichts, bleibt sie weg.
@@ -505,9 +515,9 @@ func _draw_name(c: Dictionary, y: float, font: Font) -> void:
 ## Symbol je Aktionsart: einfache Formen statt Bilddateien. Unbekannte Arten bekommen keins.
 static func symbol_fuer(t: String) -> String:
 	match t:
-		"MOVE":
+		"MOVE", "TREPPE":
 			return "pfeil"
-		"OPEN":
+		"OPEN", "CLOSE":
 			return "tuer"
 		"TOOL":
 			return "schluessel"
@@ -517,7 +527,7 @@ static func symbol_fuer(t: String) -> String:
 			return "wagen"
 		"WAIT", "WARTE_AUF":
 			return "uhr"
-		"POSTEN":
+		"POSTEN", "NEUTRALIZE":
 			return "posten"
 		"FLAG_SET", "FLAG_WAIT":
 			return "flagge"

@@ -644,7 +644,9 @@ func _zweizeilig(a: Dictionary) -> Array:
 		"MOVE":
 			var wagen: bool = a.get("board", false) or a.get("to", "") == "fluchtwagen"
 			var feld := Sim._v2i(target.points[a.to]) if a.has("to") else _zielfeld(a)
-			return [Texte.t("kurz.gehen"), Texte.t("kurz.wagen") if wagen else _lage(feld)]
+			if wagen:
+				return [Texte.t("kurz.gehen"), Texte.t("kurz.wagen"), "flucht"]
+			return [Texte.t("kurz.gehen"), _lage(feld)]
 		"TOOL", "OPEN", "CLOSE":
 			return [_kurz(a), Texte.t(GameData.name_von(a.on))]
 		"TAKE":
