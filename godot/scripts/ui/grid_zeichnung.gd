@@ -448,7 +448,7 @@ func _draw_treppen_hinweis() -> void:
 		etagen.append(_active_floor_idx())
 	for h in _treppen_der_etagen(etagen):
 		var cp := _pos_of(h.cell.x, h.cell.y)
-		_text_center(cp + Vector2(0, -_cell * 0.9), h.text, Color(0.6, 0.85, 1.0), _cell * 0.32)
+		_text_center(cp + Vector2(0, _cell * h.lage), h.text, Color(0.6, 0.85, 1.0), _cell * 0.32)
 
 ## Die Treppenhinweise mehrerer Etagen zusammen.
 func _treppen_der_etagen(etagen: Array) -> Array:
@@ -457,22 +457,40 @@ func _treppen_der_etagen(etagen: Array) -> Array:
 		out.append_array(GridZeichnung.treppen_hinweise(target, e))
 	return out
 
-## Die Treppenfelder einer Etage mit dem Ziel: [{cell, text}]. Ohne Etagen oder Treppen leer.
+## Beschriftung der Treppen einer Etage: [{cell, text, lage}]. Die Treppe steigt im Bild nach oben, darum steht am unteren
+## Ende das untere und am oberen Ende das obere Stockwerk. lage verschiebt beide in einer Treppe aus nur einem Feld.
 static func treppen_hinweise(ziel: Dictionary, etage: int) -> Array:
 	var out: Array = []
 	if not ziel.has("floors") or not ziel.has("treppen"):
 		return out
+	var gesehen := {}
 	for paar in ziel.treppen:
 		var a := Vector2i(int(paar[0]), int(paar[1]))
 		var b := Vector2i(int(paar[2]), int(paar[3]))
 		for paarteil in [[a, b], [b, a]]:
 			if _etage_zeile(ziel, paarteil[0].y) != etage:
 				continue
-			var ziel_etage: int = _etage_zeile(ziel, paarteil[1].y)
-			if ziel_etage < 0:
+			var andere: int = _etage_zeile(ziel, paarteil[1].y)
+			if andere < 0:
 				continue
-			out.append({"cell": paarteil[0], "text": Texte.t("grid.treppe_nach") % str(ziel.floors[ziel_etage].name)})
+			var enden := _treppen_enden(ziel, paarteil[0])
+			if gesehen.has(enden[0]):
+				continue
+			gesehen[enden[0]] = true
+			var einzeln: bool = enden[0] == enden[1]
+			out.append({"cell": enden[0], "text": Texte.t(str(ziel.floors[maxi(etage, andere)].name)), "lage": -0.25 if einzeln else 0.0})
+			out.append({"cell": enden[1], "text": Texte.t(str(ziel.floors[mini(etage, andere)].name)), "lage": 0.25 if einzeln else 0.0})
 	return out
+
+## Oberstes und unterstes Feld der Treppe, zu der das Feld gehört.
+static func _treppen_enden(ziel: Dictionary, feld: Vector2i) -> Array:
+	var oben := feld
+	while oben.y > 0 and String(ziel.map[oben.y - 1])[oben.x] == "T":
+		oben.y -= 1
+	var unten := feld
+	while unten.y + 1 < ziel.map.size() and String(ziel.map[unten.y + 1])[unten.x] == "T":
+		unten.y += 1
+	return [oben, unten]
 
 ## Index der Etage zu einer Kartenzeile (-1, wenn keine passt).
 static func _etage_zeile(ziel: Dictionary, zeile: int) -> int:
