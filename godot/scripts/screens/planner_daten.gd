@@ -76,7 +76,8 @@ var _etage_markiert := -1
 var _liste: Schrittliste         # Schritte der gewählten Person neben dem Grundriss
 var _zeilen_je_person: Dictionary = {}  # crew id -> Array aus {i, text, fehler}
 var _labels_voll := {}           # volle Texte der Schritte, für den Tooltip der Zeitleiste
-var _sel := {}                   # ausgewählter Schritt: {"id": Person, "i": Index im Plan}
+var _sel := {}                   # markierter Schritt: {"id": Person, "i": Index im Plan}
+var _sel_zeile := -1             # seine Zeile in der Schrittliste
 
 ## Etagen des Ziels (leer = eine Etage).
 func _floor_list() -> Array:

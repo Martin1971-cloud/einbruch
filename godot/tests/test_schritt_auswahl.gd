@@ -1,6 +1,6 @@
 extends SceneTree
-## Prüft die Auswahl in der Schrittliste: an- und abwählen, Esc löscht nichts, Wartezeit mitten im Plan,
-## Löschen nur vom gewählten Schritt bis zum Ende, Strich am laufenden Schritt.
+## Prüft die Markierung in der Schrittliste: sie steht an der Stelle der Zeitleiste, ein Klick springt dorthin, Esc löscht
+## nichts, Wartezeit mitten im Plan, Löschen nur vom markierten Schritt bis zum Ende.
 ## Aufruf: godot --headless --path . --script res://tests/test_schritt_auswahl.gd
 
 var _fehler := 0
@@ -55,9 +55,15 @@ func _init() -> void:
 	p._liste.dauer.value = 30
 	_check(p.plans[id][1].sec == 30.0 and p.plans[id].size() == 3 and int(p._sel.i) == 1, "Wartezeit mitten im Plan geändert")
 	p._seek(2.0)
-	_check(p._liste.laufende_zeile() == 0, "Der laufende Schritt ist der erste (%d)" % p._liste.laufende_zeile())
+	_check(p._liste.markierte_zeile() == 0, "Der Pfeil folgt der Zeitleiste (%d)" % p._liste.markierte_zeile())
 	p._seek(20.0)
-	_check(p._liste.laufende_zeile() == 1, "Später läuft der zweite (%d)" % p._liste.laufende_zeile())
+	_check(p._liste.markierte_zeile() == 1 and p._liste.eintraege[1].button_pressed, "Später steht er beim zweiten Schritt")
+	p._on_play()
+	_check(not p._detail_btn.is_visible_in_tree(), "Beim Abspielen gibt es keine Knöpfe")
+	p._on_play()
+	_check(p._detail_btn.is_visible_in_tree(), "Angehalten sind sie wieder da")
+	p._liste.eintraege[1].pressed.emit()
+	_check(is_equal_approx(p._playhead, float(p._zeilen_je_person[id][1].von)), "Klick auf eine Zeile springt an ihren Anfang (%.1f)" % p._playhead)
 	p._detail_btn.pressed.emit()
 	_check(p.plans[id].size() == 1 and p._history.size() == 1 and p._sel.is_empty(), "Ab hier gelöscht: nur der erste bleibt")
 	print("Ergebnis: %d Fehler" % _fehler)

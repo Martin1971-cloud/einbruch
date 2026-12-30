@@ -127,20 +127,64 @@ func _baue_kanban(schritte: Array) -> void:
 		_kanban.add_child(spalte)
 
 ## Klick auf einen Balken: den Schritt auswählen; Löschen und Wartezeit stehen unter der Liste.
-## Klick auf Zeile, Balken, Karte oder Nummer: wählen; ein zweiter Klick auf denselben Schritt hebt die Wahl auf.
+## Markiert ist immer der Schritt, an dem die Zeitleiste steht. Klick auf Zeile, Balken, Karte oder Nummer springt an
+## seinen Anfang; ein zweiter Klick auf denselben Schritt springt ans Planende, dort ist nichts markiert.
 func _klick_schritt(crew_id: String, idx: int) -> void:
-	if _sel.get("id", "") == crew_id and int(_sel.get("i", -1)) == idx:
+	if _playing:
+		_on_play()
+	var zeilen: Array = _zeilen_je_person.get(crew_id, [])
+	var n := _zeile_von(zeilen, idx)
+	if _sel.get("id", "") == crew_id and int(_sel.get("i", -1)) == idx and n >= 0 and is_equal_approx(_playhead, float(zeilen[n].von)):
 		_waehle_ab()
 	else:
 		_select_step(crew_id, idx)
 
 func _waehle_ab() -> void:
+	_vergiss_marke()
+	_seek(float(_slider.max_value))
+	_zeige_marke()
+
+func _vergiss_marke() -> void:
 	_sel = {}
-	_grid.marked_step = {}
-	_grid.queue_redraw()
-	_gantt.hervor = {}
-	_gantt.queue_redraw()
-	_zeige_liste()
+	_sel_zeile = -1
+
+## Erste Listenzeile zum Schritt idx des Plans, sonst -1.
+func _zeile_von(zeilen: Array, idx: int) -> int:
+	for n in range(zeilen.size()):
+		if int(zeilen[n].i) == idx:
+			return n
+	return -1
+
+## Die Zeile zur Zeit t: die schon markierte, solange t in ihr liegt, sonst die erste laufende. Ein angeklickter Schritt
+## ohne Dauer (Wagen rufen) bleibt markiert, solange die Zeitleiste an seinem Anfang steht.
+func _zeile_bei(zeilen: Array, t: float) -> int:
+	if _sel.get("id", "") == _active and _sel_zeile >= 0 and _sel_zeile < zeilen.size():
+		var z: Dictionary = zeilen[_sel_zeile]
+		if int(z.i) == int(_sel.i) and (is_equal_approx(t, float(z.von)) or (t > float(z.von) and t < float(z.bis))):
+			return _sel_zeile
+	for n in range(zeilen.size()):
+		if t >= float(zeilen[n].von) and t < float(zeilen[n].bis):
+			return n
+	return -1
+
+func _folge_zeit(t: float) -> void:
+	var zeilen: Array = _zeilen_je_person.get(_active, [])
+	var n := _zeile_bei(zeilen, t)
+	_sel_zeile = n
+	_sel = {} if n < 0 else {"id": _active, "i": int(zeilen[n].i)}
+	_zeige_marke()
+
+## Pfeil in der Liste, Marke im Grundriss, Balken in der Zeitleiste und die Fußzeile (nur wenn nichts abläuft).
+func _zeige_marke() -> void:
+	if _grid.marked_step != _sel:
+		_grid.marked_step = _sel.duplicate()
+		_grid.queue_redraw()
+		_gantt.hervor = _sel.duplicate()
+		_gantt.queue_redraw()
+	_liste.markiere(_sel_zeile if _sel.get("id", "") == _active else -1)
+	var aktion := {} if _playing else _gewaehlte_aktion()
+	var anzahl: int = 0 if aktion.is_empty() else plans[_active].size() - int(_sel.i)
+	_liste.zeige_fuss(anzahl, float(aktion.sec) if aktion.get("t", "") == "WAIT" else -1.0)
 
 ## Der gewählte Schritt und alle danach fallen weg; mitten im Plan wird nichts herausgenommen.
 func _loesche_ab_hier() -> void:
@@ -154,15 +198,17 @@ func _loesche_ab_hier() -> void:
 		var stelle := _history.rfind(id)
 		if stelle >= 0:
 			_history.remove_at(stelle)
-	_waehle_ab()
+	_vergiss_marke()
 	_on_changed()
 	_melde(Texte.t("plan.ab_hier_geloescht") % anzahl)
 
 func _setze_wartezeit(sekunden: float) -> void:
 	var aktion := _gewaehlte_aktion()
 	if aktion.get("t", "") == "WAIT":
+		var idx := int(_sel.i)
 		aktion.sec = sekunden
 		_on_changed()
+		_select_step(_active, idx)  # die Vorschau steht nach der Änderung am Ende: zurück zum Schritt
 
 ## Die Aktion des gewählten Schritts der aktiven Person, sonst leer.
 func _gewaehlte_aktion() -> Dictionary:
@@ -171,14 +217,15 @@ func _gewaehlte_aktion() -> Dictionary:
 	return plan[idx] if idx >= 0 and idx < plan.size() else {}
 
 func _select_step(crew_id: String, idx: int) -> void:
-	_sel = {"id": crew_id, "i": idx}
 	if _active != crew_id:  # die Liste daneben zeigt die Person des Schritts
 		_active = crew_id
 		_grid.selected_id = crew_id
-	_grid.marked_step = {"id": crew_id, "i": idx}
+	var zeilen: Array = _zeilen_je_person.get(crew_id, [])
+	_sel = {"id": crew_id, "i": idx}
+	_sel_zeile = _zeile_von(zeilen, idx)
+	if _sel_zeile >= 0:
+		_seek(float(zeilen[_sel_zeile].von))
 	_grid.zeige_schritt(crew_id, idx)
-	_grid.queue_redraw()
-	_gantt.hervor = {"id": crew_id, "i": idx}
 	_markiere_person()
 	_einschub.zeige("schritte")  # dort stehen Löschen und Wartezeit
 
@@ -326,17 +373,13 @@ func _zeige_liste() -> void:
 	_einschub.setze_titel("schritte", "%s %d" % [Texte.t("plan.schritte"), zeilen.size()] if _liste.visible else Texte.t("plan.schritte"))
 	if not _liste.visible:
 		return
-	var gewaehlt := int(_sel.get("i", -1)) if _sel.get("id", "") == _active else -1
-	_liste.zeige(_crew_name(_active), zeilen, gewaehlt, _text_size)
-	var aktion := _gewaehlte_aktion()
-	var anzahl: int = 0 if aktion.is_empty() else plans[_active].size() - gewaehlt
-	_liste.zeige_fuss(anzahl, float(aktion.sec) if aktion.get("t", "") == "WAIT" else -1.0)
-	_liste.setze_zeit(_playhead)
+	_liste.zeige(_crew_name(_active), zeilen, _text_size)
+	_folge_zeit(_playhead)
 
 func _add(id: String, action: Dictionary) -> void:
 	plans[id].append(action)
 	_history.append(id)
-	_waehle_ab()  # ein neuer Schritt beendet die Auswahl; die Liste rollt zu ihm
+	_vergiss_marke()  # die Liste rollt zum neuen Schritt
 
 ## Tab: nächste (Shift+Tab: vorige) Person im Team wählen.
 func _cycle_pick(d: int) -> void:
@@ -447,7 +490,7 @@ func _undo() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and not _sel.is_empty():
-		_waehle_ab()  # Esc löscht nichts
+		_waehle_ab()  # Esc hebt nur die Markierung auf
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_Z and event.ctrl_pressed:
@@ -864,6 +907,7 @@ func _on_play() -> void:
 	_playing = not _playing
 	_play_until = -1.0
 	_play_btn.text = Texte.t("plan.pause") if _playing else Texte.t("plan.abspielen")
+	_zeige_marke()
 
 func _on_speed_pick(i: int) -> void:
 	_speed = [1.0, 2.0, 4.0, 8.0][i]
@@ -919,7 +963,7 @@ func _show_at(t: float) -> void:
 	_grid.set_frame(fr, _res.get("noise", []))
 	_folge_etage(fr)
 	_gantt.set_playhead(t)
-	_liste.setze_zeit(t)
+	_folge_zeit(t)
 	_time_lbl.text = Sim.clock(t)   # keine Gesamtzeit: die Dauer richtet sich nach den Personen, nur die Polizei setzt eine Grenze
 
 ## Der Bildausschnitt folgt der gewählten Person: Steigt sie die Treppe, wechselt die Ansicht auf ihre neue Etage.

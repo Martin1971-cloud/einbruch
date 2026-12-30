@@ -14,8 +14,8 @@ var knopf: Button  # „Ab hier löschen“: sichtbar, sobald ein Schritt gewäh
 var dauer: SpinBox  # Sekunden eines gewählten Warte-Schritts; er darf auch mitten im Plan geändert werden
 var _fuss: HBoxContainer
 var _dauer_zeile: HBoxContainer
-var _zeiten: Array = []  # je Zeile [von, bis] in Sekunden
-var _laufend := -1       # Zeile, die an der Stelle der Zeitleiste gerade läuft
+var _marke := -1  # Zeile mit Pfeil und Farbe: der Schritt, an dem die Zeitleiste steht
+static var _leer_bild: ImageTexture  # hält die Zeilen ohne Pfeil bündig
 var eintraege: Array = []  # die Zeilen als Knöpfe, in der Reihenfolge der Schritte
 var _titel: Label
 var _zeilen: VBoxContainer
@@ -70,40 +70,37 @@ func zeige_fuss(anzahl: int, sekunden: float) -> void:
 		dauer.set_value_no_signal(sekunden)
 
 
-## Der Schritt, der zur Zeit t läuft, bekommt einen schmalen Strich. Die Hinterlegung bleibt der Auswahl vorbehalten.
-func setze_zeit(t: float) -> void:
-	var neu := -1
-	for n in range(_zeiten.size()):
-		if t >= _zeiten[n][0] and t < _zeiten[n][1]:
-			neu = n
-			break
-	if neu == _laufend:
+## Die Zeile n bekommt Pfeil und Hinterlegung und wird sichtbar gerollt; -1 nimmt beides weg.
+func markiere(n: int) -> void:
+	if n == _marke:
 		return
-	_strich(_laufend, false)
-	_laufend = neu
-	_strich(_laufend, true)
+	_stelle(_marke, false)
+	_marke = n
+	_stelle(n, true)
+	if n >= 0 and n < eintraege.size():
+		_rolle_zu.call_deferred(eintraege[n])
 
 
-func laufende_zeile() -> int:
-	return _laufend
+func markierte_zeile() -> int:
+	return _marke
 
 
-func _strich(n: int, an: bool) -> void:
+func _stelle(n: int, an: bool) -> void:
 	if n < 0 or n >= eintraege.size():
 		return
-	var box: StyleBox = StyleBoxEmpty.new()
-	if an:
-		var linie := StyleBoxFlat.new()
-		linie.bg_color = Color(0, 0, 0, 0)
-		linie.border_color = Color(0.6, 0.85, 1.0)
-		linie.border_width_left = 2
-		box = linie
-	box.set_content_margin_all(4)
-	eintraege[n].add_theme_stylebox_override("normal", box)
+	eintraege[n].set_pressed_no_signal(an)
+	eintraege[n].icon = UI.pfeil("rechts") if an else _ohne_pfeil()
 
 
-## zeilen: Array aus {i, text, fehler, von, bis, aenderbar}; gewaehlt: Index des gewählten Schritts oder -1.
-func zeige(titel: String, zeilen: Array, gewaehlt: int, schrift: int) -> void:
+static func _ohne_pfeil() -> ImageTexture:
+	if _leer_bild == null:
+		var groesse := UI.pfeil("rechts").get_size()
+		_leer_bild = ImageTexture.create_from_image(Image.create(int(groesse.x), int(groesse.y), false, Image.FORMAT_RGBA8))
+	return _leer_bild
+
+
+## zeilen: Array aus {i, text, fehler, aenderbar}. Die Markierung setzt danach markiere().
+func zeige(titel: String, zeilen: Array, schrift: int) -> void:
 	_titel.text = titel
 	for alt in _zeilen.get_children():
 		_zeilen.remove_child(alt)
@@ -112,16 +109,12 @@ func zeige(titel: String, zeilen: Array, gewaehlt: int, schrift: int) -> void:
 	_stand = "%s/%d" % [titel, zeilen.size()]
 	eintraege = []
 	_fuss.visible = false
-	_zeiten = zeilen.map(func(z: Dictionary) -> Array: return [float(z.von), float(z.bis)])
-	_laufend = -1
+	_marke = -1
 	for z in zeilen:
 		var b := _zeile(z, schrift)
 		_zeilen.add_child(b)
 		eintraege.append(b)
-		if int(z.i) == gewaehlt:
-			b.button_pressed = true
-			_rolle_zu.call_deferred(b)
-	if gewachsen and gewaehlt < 0:
+	if gewachsen:
 		_rolle_zu.call_deferred(eintraege[-1])
 	if zeilen.is_empty():
 		var leer := Label.new()
@@ -140,6 +133,7 @@ func _zeile(z: Dictionary, schrift: int) -> Button:
 	var b := Button.new()
 	b.text = z.text
 	b.toggle_mode = true
+	b.icon = _ohne_pfeil()
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
