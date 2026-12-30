@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prüft die Zeitleiste vergrößert: Mausrad um den Zeiger, Verschieben, Klick trifft die richtige Zeit, „Alles“,
-## und der Ausschnitt wandert mit der Abspielmarke.
+## und der Ausschnitt wandert mit der Abspielmarke. Die Zeilenhöhe richtet sich nach der Teamgröße.
 ## Aufruf: godot --headless --path . --script res://tests/test_zeitleiste_zoom.gd
 
 var _fehler := 0
@@ -44,5 +44,10 @@ func _init() -> void:
 	_check(is_equal_approx(g._spanne(), g.MIN_SPANNE_S), "Kleiner als %d Sekunden wird der Ausschnitt nicht" % int(g.MIN_SPANNE_S))
 	g.alles_knopf.pressed.emit()
 	_check(g.zoom == 1.0 and g.ab == 0.0 and not g.rollbalken.visible, "„Alles“ zeigt den ganzen Plan")
+	for fall in [[1, 56.0], [2, 56.0], [3, 40.0], [4, 30.0], [5, 24.0]]:
+		var team: Array = range(fall[0]).map(func(n: int) -> Dictionary: return {"id": str(n), "name": str(n), "color": Color.WHITE})
+		g.set_data({}, {}, team, 60.0, -1.0)
+		g.size = Vector2(1400, g.custom_minimum_size.y)
+		_check(is_equal_approx(g._rh(), fall[1]), "%d Personen: Zeilenhöhe %d (%.1f)" % [fall[0], int(fall[1]), g._rh()])
 	print("Ergebnis: %d Fehler" % _fehler)
 	quit(1 if _fehler > 0 else 0)

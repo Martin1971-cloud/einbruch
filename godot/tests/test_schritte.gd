@@ -61,6 +61,9 @@ func _pruefe_plan() -> void:
 	var res: Dictionary = p._res
 	var schritte: Array = p._schritte(res)
 	_pruefe_schritte_daten(schritte, res)
+	print("Balken")
+	_check(p._zweizeilig({"t": "WAIT", "sec": 10.0}) == [Texte.t("kurz.warten"), "10 s"], "Der Balken nennt in zwei Zeilen Tätigkeit und Dauer")
+	_check(p._gantt.zwei.teo.size() == p.plans.teo.size() and p._gantt._rh() >= 40.0, "Jede Aktion hat ihre zwei Zeilen, die Zeile ist hoch genug")
 	print("Auswahl")
 	var erster = schritte[0]
 	p._select_step(erster.id, int(res.segments[erster.id][0].i))

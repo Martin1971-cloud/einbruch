@@ -9,8 +9,10 @@ signal dropped(crew_id: String, kind: String)
 signal bar_clicked(crew_id: String, index: int)
 signal person_clicked(crew_id: String)
 
-const ROW_H := 24.0
-const ZEILE_WUNSCH := 26.0  # Höhe je Person, mit der die Zeitleiste ihren Platz anmeldet
+const ROW_H := 24.0  # schmalste Zeile je Person
+const ROW_MAX := 56.0
+const ZEILEN_H := 120.0  # mehr nehmen alle Zeilen zusammen nicht, dem Grundriss zuliebe
+const ZWEIZEILIG_AB := 40.0  # ab dieser Zeilenhöhe nennt der Balken auch, woran gearbeitet wird
 const LOUD_STD := 5.0  # Grundlautstärke einer Person (dB): darüber zeigt der Balken den Lärm
 var text_size := 11  # Schriftgröße der Zeitleiste (vom Planer über A−/A+ gesteuert)
 const MIN_SPANNE_S := 20.0
@@ -64,6 +66,7 @@ var segments: Dictionary = {}   # crew id -> Array of {i, t, start, end}
 var hervor := {}                 # {"id": Person, "i": Schritt}: der Balken, der über der Marke im Grundriss liegt
 var labels: Dictionary
 var labels_voll: Dictionary = {}     # crew id -> Array of Strings (Beschriftung je Aktion)
+var zwei: Dictionary = {}       # crew id -> je Aktion [Tätigkeit, woran]
 var crew: Array = []            # [{id, name, color}]
 var max_time := 900.0
 var alarm_time := -1.0
@@ -78,7 +81,7 @@ var alles_knopf: Button
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH + PAD + FUSS_H)
+	custom_minimum_size = Vector2(560, _top() + ROW_MAX + PAD + FUSS_H)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_baue_zoom_knoepfe()
 	_baue_rollbalken()
@@ -179,12 +182,12 @@ func set_status(p_status: Dictionary) -> void:
 
 
 func _mindesthoehe() -> void:
-	custom_minimum_size = Vector2(560, _top() + ZEILE_WUNSCH * maxi(crew.size(), 1) + PAD + _fuss())
+	custom_minimum_size = Vector2(560, _top() + minf(ZEILEN_H, ROW_MAX * maxi(crew.size(), 1)) + PAD + _fuss())
 
 
-## Zeilenhöhe: füllt die verfügbare Höhe, mindestens ROW_H.
+## Zeilenhöhe: wenige Personen bekommen hohe Zeilen, viele teilen sich ZEILEN_H.
 func _rh() -> float:
-	return clampf((size.y - _top() - PAD - _fuss()) / float(maxi(crew.size(), 1)), ROW_H, 44.0)
+	return clampf((size.y - _top() - PAD - _fuss()) / float(maxi(crew.size(), 1)), ROW_H, ROW_MAX)
 
 
 func _row_y(i: int) -> float:
@@ -460,13 +463,29 @@ func _draw_schritt(s: Dictionary, c: Dictionary, y: float, labs: Array, font: Fo
 	if sym_w > 0.0:
 		_zeichne_symbol(sym, Vector2(x1 + 4.0 + SYMBOL_W * 0.5, y + _rh() * 0.5), dunkel)
 	var maxw := w - 12.0 - sym_w
+	var links := x1 + 6.0 + sym_w
+	var paare: Array = zwei.get(c.id, [])
+	var paar: Array = paare[int(s.i)] if int(s.i) < paare.size() else ["", ""]
+	if paar[1] != "" and _rh() >= ZWEIZEILIG_AB:
+		_balkentext(paar[0], links, y + _rh() * 0.5 - 1, maxw, sym_w > 0.0, font)
+		_balkentext(paar[1], links, y + _rh() * 0.5 + 12, maxw, sym_w > 0.0, font)
+		return
 	# Der Pfeil steht schon im Symbol, der Text braucht ihn nicht noch einmal
 	var txt := label.trim_prefix("→ ") if sym == "pfeil" else label
+	# Passt das Ziel nicht in den Balken, steht dort wenigstens die Tätigkeit
+	if paar[0] != "" and not text_zeigen(maxw, font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x, sym_w > 0.0):
+		txt = paar[0]
+	_balkentext(txt, links, y + _rh() * 0.5 + 4, maxw, sym_w > 0.0, font)
+
+
+## Eine Zeile im Balken, gekürzt mit „…“; passt fast nichts, bleibt sie weg.
+func _balkentext(txt: String, x: float, grundlinie: float, maxw: float, hat_symbol: bool, font: Font) -> void:
 	var breite := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x
-	if txt != "" and text_zeigen(maxw, breite, sym_w > 0.0):
-		while txt.length() > 3 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x > maxw:
-			txt = txt.substr(0, txt.length() - 2) + "…"
-		draw_string(font, Vector2(x1 + 6.0 + sym_w, y + _rh() * 0.5 + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, _schrift(), dunkel)
+	if txt == "" or not text_zeigen(maxw, breite, hat_symbol):
+		return
+	while txt.length() > 3 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, _schrift()).x > maxw:
+		txt = txt.substr(0, txt.length() - 2) + "…"
+	draw_string(font, Vector2(x, grundlinie), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, _schrift(), Color(0.08, 0.07, 0.1))
 
 # Zeilenkopf: Farbpunkt, Name; rechts, ob die Person im Auto ankommt
 func _draw_name(c: Dictionary, y: float, font: Font) -> void:

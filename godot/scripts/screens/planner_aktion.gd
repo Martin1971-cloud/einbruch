@@ -828,6 +828,7 @@ func _refresh_timeline(res: Dictionary) -> void:
 			voll.append(_describe(a) + marke)
 		_labels[c.id] = labs
 		_labels_voll[c.id] = voll
+		_gantt.zwei[c.id] = plans[c.id].map(_zweizeilig)
 	var mx := float(res.time)   # Zeitleiste endet beim Plan; ohne Schritte steht sie auf 00:00
 	_gantt.set_data(res.get("segments", {}), _labels, crew_info, mx, float(res.get("alarm_time", -1.0)), _labels_voll)
 	_gantt.set_milestones(_meilensteine(res))

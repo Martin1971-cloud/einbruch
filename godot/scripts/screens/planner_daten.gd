@@ -638,6 +638,25 @@ func _tuer_im_weg(ziel: Vector2i) -> String:
 	return ""
 
 ## Name eines benannten Ortes an einer Zelle, sonst die Koordinaten.
+## Im Balken stehen zwei Zeilen: was getan wird und woran.
+func _zweizeilig(a: Dictionary) -> Array:
+	match str(a.get("t", "")):
+		"MOVE":
+			var wagen: bool = a.get("board", false) or a.get("to", "") == "fluchtwagen"
+			var feld := Sim._v2i(target.points[a.to]) if a.has("to") else _zielfeld(a)
+			return [Texte.t("kurz.gehen"), Texte.t("kurz.wagen") if wagen else _lage(feld)]
+		"TOOL", "OPEN", "CLOSE":
+			return [_kurz(a), Texte.t(GameData.name_von(a.on))]
+		"TAKE":
+			return [_kurz(a), Texte.t(GameData.name_von(a.loot))]
+		"WAIT":
+			return [_kurz(a), "%d s" % int(a.sec)]
+		"WARTE_AUF":
+			return [_kurz(a), Texte.t("ms." + str(a.ms))]
+		"CALL_CAR":
+			return [_kurz(a), Texte.t("kurz.rufen")]
+	return [_kurz(a), ""]
+
 ## Kurzer Text für den Balken in der Zeitleiste. Der volle Text steht im Tooltip.
 func _kurz(a: Dictionary) -> String:
 	match str(a.get("t", "")):
