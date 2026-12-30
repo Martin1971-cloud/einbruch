@@ -545,7 +545,10 @@ func _melde(text: String) -> void:
 
 func _zeige_status(res: Dictionary, fahrzeug_problem: bool) -> void:
 	var farbe: Color = {"ENTKOMMEN": Statuszeile.GUT, "ENTKOMMEN_HEISS": Statuszeile.WARNUNG}.get(res.status, Statuszeile.SCHLECHT)
-	_status.setze("urteil", "%s – %s" % [_status_text(res.status), res.reason], farbe)
+	if _nichts_geplant() and not _sitze_zu_klein():
+		_status.setze("urteil", Texte.t("plan.keine_aktionen"), Statuszeile.NEUTRAL)  # nichts geplant ist kein Fehler
+	else:
+		_status.setze("urteil", "%s – %s" % [_status_text(res.status), res.reason], farbe)
 	_status_dauer(res)
 	_status_gewinn(res)
 	_status_beute(res, fahrzeug_problem)
@@ -634,11 +637,15 @@ func _zuladung() -> int:
 func _sitze() -> int:
 	return int(GameData.CARS[Game.car_id].sitze)
 
+func _nichts_geplant() -> bool:
+	return plans.values().all(func(plan: Array) -> bool: return plan.is_empty())
+
 # Auffällige Fehler und Fahrzeugprobleme im Planungsfenster: ein Hinweis, den man wegklicken muss (nur bei Änderung)
 func _zeige_fahrzeug_hinweis(fracht: float, koennte: bool, luecke: float) -> void:
 	var sitze := _sitze_zu_klein()
 	var sig := "%s||%s||%s||%s||%s" % [str(fracht), str(koennte), str(luecke), str(sitze), "|".join(_problems)]
-	if sig != _gezeigt and (fracht > 0.0 or koennte or luecke > 0.0 or sitze or not _problems.is_empty()):
+	var fracht_faellig := not _nichts_geplant() and (fracht > 0.0 or koennte or luecke > 0.0)  # vorher nur in den Hinweisen
+	if sig != _gezeigt and (fracht_faellig or sitze or not _problems.is_empty()):
 		_zeige_popup(fracht, koennte, luecke, sitze)
 	_gezeigt = sig
 

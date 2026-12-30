@@ -56,6 +56,7 @@ func _richte_team_ein() -> void:
 ## Alle Prüfungen am Beispielplan. Die Reihenfolge bestimmt die Ausgabe.
 func _pruefe_plan() -> void:
 	var p = _main.current
+	_check(p._status.felder.urteil.text == Texte.t("plan.keine_aktionen"), "Ohne Schritt meldet die Kopfzeile keinen Abbruch (%s)" % p._status.felder.urteil.text)
 	p._on_example()
 	var res: Dictionary = p._res
 	var schritte: Array = p._schritte(res)
