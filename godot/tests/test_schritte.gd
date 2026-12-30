@@ -81,6 +81,8 @@ func _pruefe_einschub(p) -> void:
 	p._grid._layout()
 	var rand_rechts: float = p._grid._origin.x + p._grid._bounds().end.x * p._grid._cw
 	_check(rand_rechts <= p._grid.size.x - p.EINSCHUB_W + 1.0, "Der offene Einschub verdeckt nichts vom Grundriss")
+	p._melde(Texte.t("plan.gespeichert") % "A")
+	_check(p._meldung.get_parsed_text().contains("A") and not p._meldung.get_parsed_text().contains("["), "Die Meldung zeigt Farbe statt Farbbefehlen")
 	p._einschub.zu_knopf.pressed.emit()
 	_check(not p._einschub.visible and p._einschub.rand.visible, "Weggeschoben bleibt die Randleiste")
 	p._einschub.rand.get_child(2).pressed.emit()

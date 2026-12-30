@@ -202,10 +202,10 @@ var _notizwand: Notizwand
 var _zeit_kopf: Button  # Kopfzeile des Zeitplans
 var _links: Einschub  # Karten zum Vorbereiten
 var _einschub: Einschub  # Schritte, Hinweise, Person
-var _meldung: Label  # kurze Rückmeldung über dem Grundriss
+var _meldung: RichTextLabel  # kurze Rückmeldung über dem Grundriss
 var _person_lbl: Label
 var _schrittzahl := 0  # alle geplanten Schritte: beim ersten geht der Einschub auf
-var _ablage: PopupPanel  # Speichern und Laden
+var _ablage: Speicherfenster
 var _wissen_box: VBoxContainer  # die Zeilen der Ortskarte, die vom Wissen abhängen
 var _zeit_lbl: Label
 
@@ -217,8 +217,8 @@ func _has_call_car(id: String) -> bool:
 	return false
 
 var _plan_name: LineEdit
+var _letzter_name := ""  # zuletzt gespeicherte oder geladene Planung
 
-var _saved_opt: OptionButton
 var _car_opt: OptionButton
 var _car_ids: Array = []  # Wagen-IDs in der Reihenfolge von _car_opt; "" = kein Wagen
 

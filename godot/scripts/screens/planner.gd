@@ -276,8 +276,12 @@ func _plan_knoepfe(legend: Control) -> Control:
 	ecke.add_child(zeile)
 	_intel_label = _l("", 12, Color(0.6, 0.85, 1.0))
 	ecke.add_child(_intel_label)
-	_meldung = _w("", 13, Color(0.97, 0.9, 0.7))  # auch wenn die Hinweise zu sind
-	_meldung.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_meldung = RichTextLabel.new()  # auch wenn die Hinweise zu sind; die Meldungen bringen ihre Farbe mit
+	_meldung.bbcode_enabled = true
+	_meldung.fit_content = true
+	_meldung.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_meldung.add_theme_font_size_override("normal_font_size", 13)
+	_meldung.add_theme_color_override("default_color", Color(0.97, 0.9, 0.7))
 	_meldung.custom_minimum_size = Vector2(MELDUNG_W, 0)
 	ecke.add_child(_meldung)
 	return ecke
@@ -380,30 +384,13 @@ func _baue_abspiel_leiste(bar: HBoxContainer) -> void:
 
 # Speichern und Laden stecken hinter einem Knopf, daneben das Ausführen
 func _baue_ablage(bar: HBoxContainer) -> void:
-	_ablage = PopupPanel.new()
-	_ablage.add_theme_stylebox_override("panel", UI.card_style(Color(0.07, 0.1, 0.16)))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	v.custom_minimum_size = Vector2(320, 0)
-	_ablage.add_child(v)
-	_plan_name = LineEdit.new()
-	_plan_name.placeholder_text = Texte.t("plan.name")
-	v.add_child(_plan_name)
-	var save_btn := UI.button(Texte.t("plan.speichern"), func() -> void:
-		_ablage.hide()  # die Warnung beim Speichern braucht das Fenster für sich
-		_save_plan())
-	save_btn.tooltip_text = Texte.t("plan.save_tip")
-	v.add_child(save_btn)
-	_saved_opt = OptionButton.new()
-	v.add_child(_saved_opt)
-	var load_btn := UI.button(Texte.t("plan.laden"), func() -> void:
-		_ablage.hide()
-		_load_plan())
-	load_btn.tooltip_text = Texte.t("plan.load_tip")
-	v.add_child(load_btn)
+	_ablage = Speicherfenster.new()
+	_plan_name = _ablage.feld
+	_ablage.speichern_gewuenscht.connect(_save_plan)
+	_ablage.laden_gewuenscht.connect(_load_plan)
 	add_child(_ablage)
 	_refresh_saved_list()
-	bar.add_child(UI.button(Texte.t("plan.ablage"), func() -> void: _ablage.popup_centered(), 190))
+	bar.add_child(UI.button(Texte.t("plan.ablage"), func() -> void: _ablage.oeffne(_namensvorschlag()), 190))
 	var run_btn := UI.primary(Texte.t("plan.ausfuehren"), ausfuehren, 150)
 	run_btn.tooltip_text = Texte.t("plan.ausfuehren_tip")
 	bar.add_child(run_btn)

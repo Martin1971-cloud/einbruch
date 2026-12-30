@@ -321,11 +321,14 @@ func _cycle_pick(d: int) -> void:
 	_on_pick(Game.team[posmod(idx + d, n)].id)
 
 func _refresh_saved_list() -> void:
-	if _saved_opt == null:
-		return
-	_saved_opt.clear()
-	for e in _saved_for_target():
-		_saved_opt.add_item(str(e.name))
+	if _ablage != null:
+		_ablage.fuelle(_saved_for_target().map(func(e: Dictionary) -> String: return str(e.name)))
+
+## Im Speicherfenster steht der zuletzt benutzte Name, sonst der nächste freie.
+func _namensvorschlag() -> String:
+	if _letzter_name != "":
+		return _letzter_name
+	return Texte.t("plan.planung_nr") % (_saved_for_target().size() + 1)
 
 ## Fluchtwagen im Planer: kein Wagen, die gekauften Wagen und der Leihwagen, solange er gemietet ist.
 ## Die Wahl ist dieselbe wie im Autohaus (Game.car_id).
@@ -365,6 +368,7 @@ func _save_plan() -> void:
 		list.append(entry)
 	Game.saved_plans[target.id] = list
 	Game.save_game()
+	_letzter_name = nm
 	_refresh_saved_list()
 	_on_preview()
 	_melde(Texte.t("plan.gespeichert") % nm)
@@ -386,14 +390,14 @@ func _speicher_warnung() -> String:
 	return "\n\n".join(zeilen)
 
 ## Gespeicherte Planung laden. Nur Personen, die im Team sind, bekommen ihren Plan.
-func _load_plan() -> void:
-	var idx := _saved_opt.selected
+func _load_plan(idx: int) -> void:
 	var list := _saved_for_target()
 	if idx < 0 or idx >= list.size():
 		return
 	var entry: Dictionary = list[idx]
 	for c in Game.team:
 		plans[c.id] = entry.plans.get(c.id, []).duplicate(true) if entry.plans.has(c.id) else []
+	_letzter_name = str(entry.name)
 	_on_changed()
 	_melde(Texte.t("plan.geladen") % entry.name)
 
@@ -633,12 +637,12 @@ func _status_laerm(res: Dictionary) -> void:
 func _zuladung() -> int:
 	return int(GameData.CARS[Game.car_id].zuladung)
 
+func _nichts_geplant() -> bool:
+	return plans.values().all(func(plan: Array) -> bool: return plan.is_empty())
+
 ## Sitzzahl des gewählten Fluchtwagens
 func _sitze() -> int:
 	return int(GameData.CARS[Game.car_id].sitze)
-
-func _nichts_geplant() -> bool:
-	return plans.values().all(func(plan: Array) -> bool: return plan.is_empty())
 
 # Auffällige Fehler und Fahrzeugprobleme im Planungsfenster: ein Hinweis, den man wegklicken muss (nur bei Änderung)
 func _zeige_fahrzeug_hinweis(fracht: float, koennte: bool, luecke: float) -> void:
