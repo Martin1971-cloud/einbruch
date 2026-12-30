@@ -117,6 +117,9 @@ var _status: Label
 var _clock: Label
 
 var _log: RichTextLabel
+var _protokoll: PanelContainer  # zugeklappt, bis nach dem Beginn die erste Meldung kommt
+var _funk_gemeldet := false     # danach bestimmt allein der Spieler, ob es offen ist
+const PROTOKOLL_GROESSE := Vector2(560, 72)  # drei Zeilen, der Schauplatz hat Vorrang
 
 var _result_btn: Button
 

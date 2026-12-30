@@ -526,6 +526,11 @@ func _refresh_ui() -> void:
 	if naechster != "":
 		parts.append(naechster)
 	_status.text = " · ".join(parts)
+	var lines: Array = sim.log_lines.slice(max(0, sim.log_lines.size() - 40))
+	_log.text = "\n".join(lines)
+	if not _funk_gemeldet and lines.size() > 1:  # die erste Zeile ist nur der Beginn
+		_funk_gemeldet = true
+		UI.kopf_von(_protokoll).button_pressed = true
 
 ## Vordere Wand (zur Straße): wird durchlässig, sobald eine Figur im Gebäude ist und ein Zugang offen ist.
 ## Bei geschlossener Tür bleibt sie fest. Die hintere Wand bleibt immer voll.
@@ -580,5 +585,3 @@ func _naechster_meilenstein() -> String:
 	if im < sim.crew.size():
 		return Texte.t("ausf.naechster") % ("%s (%d/%d)" % [Texte.t("ms.alle_im_auto"), im, sim.crew.size()])
 	return ""
-	var lines: Array = sim.log_lines.slice(max(0, sim.log_lines.size() - 40))
-	_log.text = "\n".join(lines)

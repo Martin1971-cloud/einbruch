@@ -59,16 +59,17 @@ func _build_ui() -> void:
 	bottom.add_theme_constant_override("separation", 12)
 	root.add_child(bottom)
 	_log = RichTextLabel.new()
-	_log.custom_minimum_size = Vector2(0, 170)
-	_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_log.custom_minimum_size = PROTOKOLL_GROESSE
 	_log.scroll_following = true
 	_log.add_theme_color_override("default_color", Color(0.9, 0.9, 0.85))
-	var protokoll := UI.klappbar("ausf.protokoll", Texte.t("ausf.protokoll"), _log)
-	protokoll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bottom.add_child(protokoll)
-	UI.weicht(protokoll, protokoll, true)
+	_protokoll = UI.fold(Texte.t("ausf.protokoll"), _log, false)
+	_protokoll.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_protokoll.size_flags_vertical = Control.SIZE_SHRINK_END
+	bottom.add_child(_protokoll)
 	_result_btn = UI.button(Texte.t("ausf.auswertung"), _on_result, 200)
 	_result_btn.visible = false
+	_result_btn.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	_result_btn.size_flags_vertical = Control.SIZE_SHRINK_END
 	bottom.add_child(_result_btn)
 
 func _on_abort() -> void:
