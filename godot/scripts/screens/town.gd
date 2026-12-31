@@ -6,6 +6,8 @@ var main: Node
 var args: Dictionary = {}
 
 var _selected := "kiosk"
+var _ort := ""  # angesehener Ort ohne Planung; leer: das Ziel
+var _gespraech: Control
 var _stats: Label
 var _clock: Label
 var _map: CityMap
@@ -134,7 +136,11 @@ func _map_card() -> PanelContainer:
 	pins.append({"id": "autoverleih", "name": Texte.t("ort.autoverleih"), "pos": Vector2(0.60, 0.92), "active": true, "info": Texte.t("ort.autoverleih_info")})
 	pins.append({"id": "revier", "name": Texte.t("ort.revier"), "pos": Vector2(0.33, 0.21), "active": false, "info": Texte.t("ort.revier_info")})
 	for o in GameData.OTHER_PLACES:
-		pins.append({"id": o.id, "name": Texte.t(o.name), "pos": Vector2(o.pos[0], o.pos[1]), "active": false, "info": Texte.t(o.get("info", ""))})
+		var ansicht: bool = o.get("ansicht", false)
+		var info := Texte.t(o.get("info", ""))
+		if ansicht:
+			info = Texte.t("stadt.keine_planung") + "\n" + info
+		pins.append({"id": o.id, "name": Texte.t(o.name), "pos": Vector2(o.pos[0], o.pos[1]), "active": ansicht, "nur_ansicht": ansicht, "info": info})
 	# Hehler: Verkaufsorte für die Beute in der Tasche
 	for h in GameData.HEHLER_ORDER:
 		pins.append({"id": "hehler_" + h, "name": Texte.t("hehler." + h), "pos": Vector2(GameData.HEHLER[h].karte[0], GameData.HEHLER[h].karte[1]), "active": true, "info": Texte.t("hehler.hinweis") + " " + Texte.t("hehler.%s.info" % h)})
@@ -181,6 +187,7 @@ func _image_card() -> PanelContainer:
 	_dialog = UI.label("", 14, Color(0.92, 0.92, 0.95), true)
 	dv.add_child(_dialog)
 	col.add_child(dlg)
+	_gespraech = dlg
 	var c := UI.klappbar("stadt.vor_ort", Texte.t("stadt.vor_ort"), col)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Mindestbreite: sonst bricht der Dialogtext so schmal um, dass die Stadtansicht unten abgeschnitten wird
@@ -229,11 +236,15 @@ func _panel(content: Control) -> PanelContainer:
 
 func _refresh() -> void:
 	_zeige_stadtkopf()
-	var t: Dictionary = GameData.target_now(Game.stufe_of(_selected), _selected)
-	_dialog.text = "„%s“" % Texte.t(t.dialog)
-	_map.set_pins(_map.pins, _selected)
+	_gespraech.visible = _ort == ""
+	_map.set_pins(_map.pins, _ort if _ort != "" else _selected)
 	for c in _loc_box.get_children():
 		c.queue_free()
+	if _ort != "":
+		_zeige_ort(_ort_daten(_ort))
+		return
+	var t: Dictionary = GameData.target_now(Game.stufe_of(_selected), _selected)
+	_dialog.text = "„%s“" % Texte.t(t.dialog)
 	var erfolgreich := Game.stufe_of(_selected) > 0
 	_baue_ortskopf(t, erfolgreich)
 	var lvl := Game.intel_level(_selected)
@@ -245,7 +256,22 @@ func _refresh() -> void:
 		_loc_box.add_child(UI.label(Texte.t("plan.beutewert") % GameData.loot_text(t, 2), _text_size, Color(0.97, 0.85, 0.55)))
 	if erfolgreich:
 		_loc_box.add_child(UI.label(Texte.t("stadt.erfolgreich"), _text_size + 2, Color(0.55, 0.92, 0.55)))
-	_refresh_image()
+	_refresh_image(_selected)
+
+
+## Ein Ort ohne Grundriss: Name, Beschreibung, Bild und der Hinweis, dass hier noch nichts geplant wird.
+func _zeige_ort(o: Dictionary) -> void:
+	_loc_box.add_child(UI.label(Texte.t(o.name), _text_size + 6, Color(0.97, 0.85, 0.55), true))
+	_loc_box.add_child(UI.label(Texte.t(o.info), _text_size, Color(0.92, 0.92, 0.95), true))
+	_loc_box.add_child(UI.label(Texte.t("stadt.keine_planung"), _text_size + 2, Color(1.0, 0.65, 0.5), true))
+	_refresh_image(o.id)
+
+
+func _ort_daten(id: String) -> Dictionary:
+	for o in GameData.OTHER_PLACES:
+		if o.id == id and o.get("ansicht", false):
+			return o
+	return {}
 
 # Kopf der Stadt: Schritt, Uhrzeit, Geld und Fahndung
 func _zeige_stadtkopf() -> void:
@@ -305,13 +331,13 @@ func _baue_bedarf(t: Dictionary, lvl: int) -> void:
 	_loc_box.add_child(UI.klappbar("stadt.braucht", Texte.t("stadt.braucht"), req))
 
 
-func _refresh_image() -> void:
+func _refresh_image(id: String) -> void:
 	for c in _image_box.get_children():
 		c.queue_free()
 	# Ortsbild: Foto, falls vorhanden. Sonst die gezeichnete Fassade aus dem Grundriss.
-	var photo_path := "res://assets/art/location_%s.png" % _selected
+	var photo_path := "res://assets/art/location_%s.png" % id
 	if not ResourceLoader.exists(photo_path):
-		photo_path = "res://assets/art/location_%s.jpg" % _selected
+		photo_path = "res://assets/art/location_%s.jpg" % id
 	if ResourceLoader.exists(photo_path):
 		var pic := TextureRect.new()
 		pic.texture = load(photo_path)
@@ -322,7 +348,7 @@ func _refresh_image() -> void:
 		_image_box.add_child(pic)
 		return
 	var art := BuildingArt.new()
-	art.map = GameData.TARGETS[_selected].map
+	art.map = GameData.TARGETS[id].map
 	art.custom_minimum_size = Vector2(0, 240)
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_image_box.add_child(art)
@@ -340,8 +366,13 @@ func _select(id: String) -> void:
 	if id == "autoverleih":
 		main.go("shop", {"kind": "verleih"})
 		return
+	if not _ort_daten(id).is_empty():
+		_ort = id
+		_refresh()
+		return
 	if not GameData.TARGETS.has(id) or not Game.unlocked.get(id, false):
 		return
+	_ort = ""
 	_selected = id
 	Game.target_id = id
 	_nav = Navigation.ersetze(_nav, Navigation.leiste(main, "stadt"))  # das Zielschild zeigt sofort das neue Ziel

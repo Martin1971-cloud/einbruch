@@ -111,6 +111,8 @@ func _draw() -> void:
 		# Erfolgreich abgeschlossene Orte: grüne Marke, Euro-Zeichen vor dem Namen
 		var done: bool = p.get("done", false)
 		var col := Color(0.97, 0.8, 0.35) if p.active else Color(0.6, 0.6, 0.65)
+		if p.get("nur_ansicht", false):
+			col = Color(0.62, 0.8, 1.0)
 		if done:
 			col = Color(0.55, 0.92, 0.55)
 		var label := _pin_label(p)
@@ -128,7 +130,12 @@ func _draw() -> void:
 		if p.id != _hover:
 			continue
 		var c := _px(p.pos)
-		var lines: Array = [p.name, "" if p.active else Texte.t("stadt.nicht_waehlbar")]
+		var zusatz := ""
+		if p.get("nur_ansicht", false):
+			zusatz = Texte.t("stadt.keine_planung")
+		elif not p.active:
+			zusatz = Texte.t("stadt.nicht_waehlbar")
+		var lines: Array = [p.name, zusatz]
 		var fs := 13
 		var w := 0.0
 		for ln in lines:
@@ -139,8 +146,8 @@ func _draw() -> void:
 		draw_rect(box, Color(0.05, 0.06, 0.09, 0.93))
 		draw_rect(box, Color(0.89, 0.71, 0.35), false, 1.0)
 		draw_string(font, box.position + Vector2(8, 18), p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.85, 0.55))
-		if not p.active:
-			draw_string(font, box.position + Vector2(8, 36), Texte.t("stadt.nicht_waehlbar"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.85, 0.6, 0.5))
+		if zusatz != "":
+			draw_string(font, box.position + Vector2(8, 36), zusatz, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.85, 0.6, 0.5))
 		break
 
 

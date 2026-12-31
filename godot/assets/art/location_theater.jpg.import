@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bltc0p05j0o4e"
-path="res://.godot/imported/location_buero_zweistoeckig.jpg-98397a3c788fe71d06b57c1f2504b4a9.ctex"
+uid="uid://csi6ha3u31xt1"
+path="res://.godot/imported/location_theater.jpg-e36308709354dc3a4d6a45f823e34f3c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/archiv/bilder/orte/location_buero_zweistoeckig.jpg"
-dest_files=["res://.godot/imported/location_buero_zweistoeckig.jpg-98397a3c788fe71d06b57c1f2504b4a9.ctex"]
+source_file="res://assets/art/location_theater.jpg"
+dest_files=["res://.godot/imported/location_theater.jpg-e36308709354dc3a4d6a45f823e34f3c.ctex"]
 
 [params]
 
