@@ -16,11 +16,11 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-from figur_greta import *
+from figur import *
 from pfade import ARBEIT, BILD, VORLAGE
 
 D = bpy.utils.extension_path_user("bl_ext.user_default.mpfb") + "/data/"
-for schritt in ("koerper", "kopfform", "gesicht", "kragen", "frisur", "straehnen", "aufnahme", "stand", "pruefung"):
+for schritt in SCHRITTE:
     pfad = os.path.join(HIER, "schritt_%s.py" % schritt)
     exec(compile(open(pfad).read(), pfad, "exec"))
 bpy.ops.wm.save_as_mainfile(filepath=ARBEIT + "figur.blend")

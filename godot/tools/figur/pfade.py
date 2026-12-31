@@ -6,3 +6,6 @@ ARBEIT = os.path.abspath(os.environ["FIGUR_ARBEIT"]) + "/"
 VORLAGE, BILD, LAUF = ARBEIT + "vorlage/", ARBEIT + "bild/", ARBEIT + "lauf/"
 for ordner in (VORLAGE, BILD, LAUF):
     os.makedirs(ordner, exist_ok=True)
+
+# Bildausschnitt der Laufvorschau (m), hoch genug für die größte Figur
+AUSSCHNITT_MITTE, AUSSCHNITT_HOEHE = 0.92, 1.96

@@ -1,5 +1,25 @@
-"""Alles, was nur für Greta gilt: Umrisse, Gesichtspunkte, Farben, Maße. Für eine neue Figur diese Datei neu anlegen."""
+"""Alles, was nur für Greta gilt: Bauschritte, Umrisse, Gesichtspunkte, Farben, Maße."""
 NAME = "greta"
+SCHRITTE = ("grund", "pulli_hose", "haut", "kopfform", "gesicht", "kragen", "frisur", "straehnen", "aufnahme", "stand", "pruefung")
+
+# Grundkörper (MPFB)
+KOERPERBAU = dict(gender=0.0, age=0.5, height=0.55, weight=0.34, muscle=0.42, cupsize=0.42, proportions=0.8)
+HAUTTEXTUR = "young_caucasian_female"
+SCHUHMODELL = "shoes01"
+ZM = 1.54                  # Höhe der Gesichtsmitte (m), darauf beziehen sich die Punkte der Frontansicht
+KAMERA_DREHUNG = 28        # Startwert für die Blickrichtung des Porträts (Grad)
+HAUT_ZEILEN = (150, 566)   # nur dazwischen liefert das Porträt Haut
+BRAUEN_AUGEN = (slice(245, 345), slice(265, 525))  # bleibt im Hautbild erhalten
+KOPF_BREITE = 60           # Breite des Kopfausschnitts der Ansichten (Bildpunkte)
+HAAR_UEBER = 0.016         # Haar über dem Scheitel (m)
+GESICHT_FREI = (0.022, 0.032, 0.044)  # bis so weit über den Augen liegt vorn kein Haar (außen, Mitte breit, Mitte)
+FARBABGLEICH = True        # Haarfarbe der Ansichten auf die des Porträts bringen
+HAAR_KOERNUNG = (520, 520, 45)   # feine Streifen längs der Haare
+HAAR_UNTERGRUND, HAAR_GLAETTEN = 0.8, 0   # unter den Strähnen etwas dunkler
+HAAR_KURZ = False          # das Haar fällt weit ab, keine angelegte Schicht
+ARM_WINKEL, BEIN_WINKEL = 10.5, 5.2   # Stehen wie in der Vorlage (Grad)
+ARM_ABSTAND = 0.0          # beim Gehen und Stehen: Arme weiter vom Körper (weite Jacke)
+STOFFPROBE = True          # prüfen, ob beim Gehen Körper durch den Stoff scheint
 
 # Umriss der Haare im Porträt (grob, GrabCut bestimmt die Kante)
 PORTRAIT = [(300,72),(370,32),(440,18),(500,24),(548,62),(600,90),(640,135),(665,195),(680,250),(700,290),(722,340),(730,395),(728,436),(710,475),(672,498),(622,504),

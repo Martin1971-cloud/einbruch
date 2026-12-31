@@ -1,7 +1,7 @@
 """Breite der Figur gegen die Vorlage auf mehreren Höhen, von vorn und von der Seite. Aufruf: python3 breiten.py"""
 from PIL import Image
 
-from figur_greta import NAME
+from figur import NAME
 from pfade import ASSETS, BILD
 
 def breiten(p, f):

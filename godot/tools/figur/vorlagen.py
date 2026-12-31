@@ -3,11 +3,10 @@ Aufruf: python3 vorlagen.py   (braucht numpy und opencv, Ausgabe in $FIGUR_ARBEI
 import cv2
 import numpy as np
 
-from figur_greta import ANSICHT, AUSSCHNITT_X, GESICHTSMITTE, NAME, PORTRAIT, STRICK_PROBE, STRICK_UMRISS
+from figur import *
 from pfade import ASSETS, VORLAGE
 
 PORTRAITBILD = ASSETS + "crew/portraits/%s.png" % NAME
-BRAUEN_AUGEN = (slice(245, 345), slice(265, 525))  # bleibt im Hautbild erhalten
 
 
 def kern(n):
@@ -58,7 +57,7 @@ def kopfausschnitt(i):
     """Kopf der Ansicht i zehnfach vergrößert: Farbe und Körpermaske ohne den Magenta-Rand vom Freistellen."""
     a = cv2.imread(ASSETS + "crew/figur3d/%s_stehen_%d.png" % (NAME, i), cv2.IMREAD_UNCHANGED)
     x0 = AUSSCHNITT_X[i]
-    a = cv2.copyMakeBorder(a, 0, 0, 2, 2, cv2.BORDER_CONSTANT)[:62, x0 + 2:x0 + 62]
+    a = cv2.copyMakeBorder(a, 0, 0, 2, 2, cv2.BORDER_CONSTANT)[:62, x0 + 2:x0 + 2 + KOPF_BREITE]
     b, g, r, al = [a[:, :, k].astype(int) for k in range(4)]
     saum = (r > 150) & (b > 110) & (g < 110) & (b > g + 50)
     koerper = ((al > 128) & ~saum).astype(np.uint8)
@@ -99,9 +98,9 @@ def hautbild(bild, haar):
     """Haar, Hintergrund und Pullover durch benachbarten Hautton ersetzen, damit die Projektion nur Haut liefert."""
     hsv = cv2.cvtColor(bild, cv2.COLOR_BGR2HSV)
     keine = (cv2.dilate(haar * 255, np.ones((19, 19))) > 0) | (hsv[:, :, 2] < 45)
-    keine[566:, :] = True
+    keine[HAUT_ZEILEN[1]:, :] = True
     keine[BRAUEN_AUGEN] = False
-    keine[:150, :] = True
+    keine[:HAUT_ZEILEN[0], :] = True
     klein = cv2.resize(bild, None, fx=0.25, fy=0.25)
     maske = cv2.resize(keine.astype(np.uint8), None, fx=0.25, fy=0.25, interpolation=cv2.INTER_NEAREST)
     voll = cv2.resize(cv2.inpaint(klein, maske * 255, 5, cv2.INPAINT_TELEA), (887, 887), interpolation=cv2.INTER_CUBIC)
@@ -123,10 +122,25 @@ def strickbild(bild):
     cv2.imwrite(VORLAGE + "strick_portrait.png", (bild * m + kachel * (1 - m)).astype(np.uint8))
 
 
-bild = cv2.imread(PORTRAITBILD)
+def ganzbild(i):
+    """Ganze Ansicht für die Projektion auf die Kleidung: Farbe ohne Saum, über den Rand hinaus fortgesetzt."""
+    a = cv2.imread(ASSETS + "crew/figur3d/%s_stehen_%d.png" % (NAME, i), cv2.IMREAD_UNCHANGED)
+    b, g, r, al = [a[:, :, k].astype(int) for k in range(4)]
+    saum = (r > 110) & (b > 80) & (g < r * 0.6) & (b > g + 25)
+    haut_hemd = ((r > 172) & (r + g + b > 390)).astype(np.uint8)  # Gesicht, Hände und Hemd gehören nicht auf den Stoff
+    maske = cv2.erode(((al > 128) & ~saum & (cv2.dilate(haut_hemd, kern(7)) == 0)).astype(np.uint8), kern(3))
+    farbe = cv2.inpaint(a[:, :, :3], ((maske == 0) * 255).astype(np.uint8), 4, cv2.INPAINT_TELEA)
+    np.savez(VORLAGE + "ganz%d.npz" % i, farbe=farbe[:, :, ::-1], maske=maske)
+
+
+bild = cv2.resize(cv2.imread(PORTRAITBILD), (887, 887), interpolation=cv2.INTER_CUBIC)
 haar = portrait_haare(bild)
 cv2.imwrite(VORLAGE + "kontrolle_ansichten.png", np.hstack([ansicht_haare(i) for i in ANSICHT]))
 personmaske(bild, haar)
 hautbild(bild, haar)
-strickbild(bild)
+if STRICK_UMRISS:
+    strickbild(bild)
+if "projektion" in SCHRITTE:
+    for i in range(1, 5):
+        ganzbild(i)
 print("VORLAGEN fertig: Kontrollbilder in", VORLAGE)

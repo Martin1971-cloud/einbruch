@@ -1,7 +1,7 @@
 """Ein Bild zum Ansehen: Vorlage neben Figur (Porträt, Kopfwinkel, ganze Figur). Aufruf: python3 vergleichsbild.py"""
 from PIL import Image, ImageDraw, ImageFont
 
-from figur_greta import NAME
+from figur import NAME
 from pfade import ARBEIT, ASSETS, BILD
 
 blatt = Image.new("RGB", (2500, 1500), (150, 142, 132))

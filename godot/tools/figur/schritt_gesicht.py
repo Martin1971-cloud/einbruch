@@ -1,6 +1,6 @@
 # Gesicht nach dem Porträt: Kamera bestimmen, Kopf an die gemessenen Punkte ziehen, Porträt aufbringen.
 M_ = 0.00025
-vorn = lambda u, v: ((u - 520) * M_, 1.54 - (v - 520) * M_)
+vorn = lambda u, v: ((u - 520) * M_, ZM - (v - 520) * M_)
 def baum(o):
     return BVHTree.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices], [list(f.vertices) for f in o.data.polygons])
 
@@ -19,7 +19,7 @@ for n, (bild, ziel, g) in PAARE.items():
     x, z = vorn(*bild)
     namen.append(n); P.append((x, tiefe(x, z), z)); q.append(ziel); gew.append(g)
 for n, ((x, u, v), ziel) in OHR.items():
-    namen.append(n); P.append((x, (u - 520) * M_, 1.54 - (v - 520) * M_)); q.append(ziel); gew.append(.3)
+    namen.append(n); P.append((x, (u - 520) * M_, ZM - (v - 520) * M_)); q.append(ziel); gew.append(.3)
 P, q, gew = np.array(P), np.array(q, float), np.array(gew)
 
 
@@ -33,7 +33,7 @@ def bild(param, punkte):
     return np.stack((cx + s * (punkte @ R[:, 0]), cy - s * (punkte @ R[:, 1])), 1)
 
 
-param = np.array((math.radians(28), 0.0, 0.0, 1800.0, 400.0, 3100.0))
+param = np.array((math.radians(KAMERA_DREHUNG), 0.0, 0.0, 1800.0, 400.0, 3100.0))
 for schritt in range(60):
     r = ((bild(param, P) - q) * gew[:, None]).ravel()
     J = np.empty((len(r), 6))
@@ -62,22 +62,24 @@ for i, n in enumerate(namen):
         if n.startswith("ohr"):
             alle_p.append(P[i] * spiegel); alle_d.append(d * spiegel)
 ym = knochen["head"][0].y
-for fest in ((0, ym, H), (0, ym + .10, 1.56), (.07, ym + .05, 1.60), (-.07, ym + .05, 1.60), (0, ym + .06, 1.47),
-             (.05, ym, 1.43), (-.05, ym, 1.43), (0, ym - .05, 1.42), (.06, ym - .05, 1.62), (-.06, ym - .05, 1.62), (0, ym - .08, 1.63)):
-    alle_p.append(np.array(fest)); alle_d.append(np.zeros(3))
+# Festpunkte (x, y ab Kopfachse, z ab Gesichtsmitte), damit Schädel und Hals stehen bleiben
+for x, y, z in ((0, .10, .02), (.07, .05, .06), (-.07, .05, .06), (0, .06, -.07), (.05, 0, -.11), (-.05, 0, -.11),
+                (0, -.05, -.12), (.06, -.05, .08), (-.06, -.05, .08), (0, -.08, .09)):
+    alle_p.append(np.array((x, ym + y, ZM + z))); alle_d.append(np.zeros(3))
+alle_p.append(np.array((0, ym, H))); alle_d.append(np.zeros(3))
 alle_p, alle_d = np.array(alle_p), np.array(alle_d)
 K = np.linalg.norm(alle_p[:, None] - alle_p[None], axis=2)
 gewichte = np.linalg.solve(K + 0.004 * np.eye(len(K)), alle_d)
 
 
 def verformen(punkte):
-    w_ = np.clip((punkte[:, 2] - 1.425) / 0.035, 0, 1)[:, None]
+    w_ = np.clip((punkte[:, 2] - (ZM - 0.115)) / 0.035, 0, 1)[:, None]
     return punkte + w_ * (np.linalg.norm(punkte[:, None] - alle_p[None], axis=2) @ gewichte)
 
 
-for me_ in {o.data for o in bpy.context.scene.objects if o.type == "MESH" and o.name not in ("pulli", "hose")} | {netz}:
+for me_ in {o.data for o in bpy.context.scene.objects if o.type == "MESH" and o not in KLEIDUNG} | {netz}:
     co = np.array([v.co for v in me_.vertices])
-    if len(co) and co[:, 2].max() > 1.45:
+    if len(co) and co[:, 2].max() > ZM - 0.09:
         for v, neu in zip(me_.vertices, verformen(co)):
             v.co = neu
 rest = np.linalg.norm(bild(param, verformen(P)) - q, axis=1)
@@ -138,7 +140,7 @@ def aufbringen(o):
     if haende:
         me.materials.append(alt)
     for f in me.polygons:
-        f.material_index = 1 if haende and f.center.z < 1.30 else 0
+        f.material_index = 1 if haende and f.center.z < ZM - 0.24 else 0
 
 
 toenen(haut, HAUT)

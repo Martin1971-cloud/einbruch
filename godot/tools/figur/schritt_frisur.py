@@ -1,5 +1,5 @@
 # Frisur direkt aus den vier Vorlagen: Raum, den alle Ansichten als Haar zulassen, mit den Farben der Vorlage.
-H_haar = H + 0.016
+H_haar = H + HAAR_UEBER
 PX = H_haar / 392          # Meter je Bildpunkt der Vorlage
 yc = knochen["head"][0].y
 V = [dict(np.load(VORLAGE + "ansicht%d.npz" % i)) for i in (1, 2, 3, 4)]
@@ -13,7 +13,7 @@ def bildpunkt(p, i):
     off = vz * (p[:, achse] - (yc if achse == 1 else 0.0))
     u = ((off / PX + V[i]["mitte"] - V[i]["x0"]) * 10).astype(int)
     v = ((392 - p[:, 2] / PX) * 10).astype(int)
-    return np.clip(u, 0, 599), np.clip(v, 0, 619)
+    return np.clip(u, 0, KOPF_BREITE * 10 - 1), np.clip(v, 0, 619)
 
 
 for v_ in V:
@@ -24,7 +24,7 @@ for v_ in V:
     v_["rand"] = gross
 
 D_V = 0.002
-xs = np.arange(-0.16, 0.16, D_V); ys = np.arange(yc - 0.17, yc + 0.17, D_V); zs = np.arange(H_haar - 0.27, H_haar + 0.004, D_V)
+xs = np.arange(-0.16, 0.16, D_V); ys = np.arange(yc - 0.21, yc + 0.17, D_V); zs = np.arange(H_haar - 0.27, H_haar + 0.004, D_V)
 G = np.stack(np.meshgrid(xs, ys, zs, indexing="ij"), -1).reshape(-1, 3)
 voll = np.ones(len(G), bool)
 for i in range(4):
@@ -94,6 +94,7 @@ for i in np.nonzero(nahbei)[0]:
         if foto:
             kamera = bool(foto_haar[i])
         kamera = kamera and hoehe < 0.0075
+        kappe[i] |= HAAR_KURZ and kamera  # kurzes Haar ist nur diese Schicht, das Glätten darf sie nicht abtragen
         if (kamera or scheitel) and not voll[i]:
             voll[i] = True; schicht += 1
 print("HUELLE Deckschicht Voxel:", schicht)
@@ -116,7 +117,8 @@ feld = np.pad(feld, 1)
 # Das Gesicht bleibt frei, aus jedem Winkel: unterhalb der Brauen liegt vorn kein Haar
 AUGE_Z = max(v.co.z for v in augen.data.vertices) - 0.016
 X_, Y_, Z_ = np.meshgrid(xs, ys, zs, indexing="ij")
-gesichtsraum = ((Y_ < yc - 0.040) & (Z_ < AUGE_Z + 0.022) & (np.abs(X_) < 0.085)) | ((Y_ < yc - 0.055) & (Z_ < AUGE_Z + 0.032)) | ((Y_ < yc - 0.055) & (Z_ < AUGE_Z + 0.044) & (np.abs(X_) < 0.045))
+f0, f1, f2 = GESICHT_FREI
+gesichtsraum = ((Y_ < yc - 0.040) & (Z_ < AUGE_Z + f0) & (np.abs(X_) < 0.085)) | ((Y_ < yc - 0.055) & (Z_ < AUGE_Z + f1)) | ((Y_ < yc - 0.055) & (Z_ < AUGE_Z + f2) & (np.abs(X_) < 0.045))
 feld[1:-1, 1:-1, 1:-1] &= ~gesichtsraum
 # Hinten nicht weiter abstehen als in den beiden Seitenvorlagen
 tiefe = np.full(len(zs), -1.0)
@@ -181,7 +183,29 @@ for f in flaechen:
     bm.faces.new([bv[j] for j in f])
 for _ in range(26):
     bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.55, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+
+
+def nackenhaar(bm):
+    """Kurzes Haar am Hinterkopf: die Kopffläche, auf der die Rückansicht Haar zeigt, liegt knapp über der Haut."""
+    kopf = bmesh.new(); kopf.from_mesh(netz)
+    bmesh.ops.subdivide_edges(kopf, edges=[e for e in kopf.edges if e.verts[0].co.z > H - 0.25], cuts=3, use_grid_fill=True)
+    kopf.normal_update(); kopf.verts.ensure_lookup_table(); kopf.verts.index_update()
+    co = np.array([v.co for v in kopf.verts])
+    u, v = bildpunkt(co, 2)
+    # nur hinter der Kopfachse und zwischen den Ohren: sonst träfen auch Mundraum und Ohren
+    hat = (V[2]["haar"][v, u] > 0) & (co[:, 2] > H - 0.25) & (co[:, 1] > yc + 0.012) & (np.abs(co[:, 0]) < 0.068)
+    neu = {}
+    for f in kopf.faces:
+        if f.normal.y > 0.2 and all(hat[p.index] for p in f.verts):
+            ecken_ = [neu.get(p.index) or neu.setdefault(p.index, bm.verts.new(p.co + p.normal * 0.0035)) for p in f.verts]
+            bm.faces.new(ecken_)
+    kopf.free()
+
+
+if HAAR_KURZ:
+    nackenhaar(bm)
 bm.normal_update()
+bm.verts.index_update()
 
 # Farbe je Punkt aus den Ansichten, gewichtet nach Blickrichtung
 def farbe_aus_vorlage(P, N):
@@ -193,20 +217,31 @@ def farbe_aus_vorlage(P, N):
         summe += V[i]["farbe"][v, u] * w[:, None]; gewicht += w
     f4 = summe / gewicht[:, None]
     hell = lambda c: c @ (0.3, 0.6, 0.1)
+    u, v = fotopunkt(P)
+    w = np.clip((N @ ZUR_KAMERA - 0.15) / 0.4, 0, 1) * FOTO["haar"][v, u]
+    if not FARBABGLEICH:  # mehrfarbig (Mütze und Haar): Farben der Ansichten behalten
+        f = f4 * (1 - w[:, None]) + FOTO["farbe"][v, u] * w[:, None]
+        oben = np.clip((N[:, 2] - 0.25) / 0.4, 0, 1)[:, None]  # von oben sieht keine Ansicht: eine ruhige Farbe
+        f = f * (1 - oben) + np.median(f[oben[:, 0] == 0][P[oben[:, 0] == 0, 2] > H - 0.02], axis=0) * oben
+        return (np.clip(f * HAAR_HELL, 0, 255) / 255.0) ** 2.2
     ziel = FOTO["farbe"][FOTO["haar"]].astype(float)
     ziel = ziel[np.argsort(hell(ziel))]
     stufen = np.array([t.mean(0) for t in np.array_split(ziel, 64)])
     quelle = np.sort(hell(np.concatenate([v_["farbe"][v_["haar"] > 0] for v_ in V]).astype(float)))
     rang = np.searchsorted(quelle, hell(f4)) / len(quelle)
     f4 = stufen[np.clip((0.15 + 0.7 * rang) * 64, 0, 63).astype(int)]
-    u, v = fotopunkt(P)
-    w = np.clip((N @ ZUR_KAMERA - 0.15) / 0.4, 0, 1) * FOTO["haar"][v, u]
     f = f4 * (1 - w[:, None]) + FOTO["farbe"][v, u] * w[:, None]
     return (np.clip(f * HAAR_HELL, 0, 255) / 255.0) ** 2.2
 
 
 P = np.array([v.co for v in bm.verts])
-farben = farbe_aus_vorlage(P, np.array([v.normal for v in bm.verts])) * 0.8  # Untergrund etwas dunkler
+farben = farbe_aus_vorlage(P, np.array([v.normal for v in bm.verts])) * HAAR_UNTERGRUND
+kanten = np.array([[v.index for v in e.verts] for e in bm.edges]) if HAAR_GLAETTEN else None
+for _ in range(HAAR_GLAETTEN):  # ohne Strähnen: Farbflecken zwischen den Ansichten verlaufen lassen
+    summe, zahl = farben.copy(), np.ones(len(P))
+    for a_, b_ in ((0, 1), (1, 0)):
+        np.add.at(summe, kanten[:, a_], farben[kanten[:, b_]]); np.add.at(zahl, kanten[:, a_], 1)
+    farben = summe / zahl[:, None]
 me = bpy.data.meshes.new("frisur"); bm.to_mesh(me); bm.free()
 attr = me.color_attributes.new("vorlage", "FLOAT_COLOR", "POINT")
 attr.data.foreach_set("color", np.c_[farben, np.ones(len(P))].astype(np.float32).ravel())
@@ -217,7 +252,7 @@ nt = m.node_tree; bsdf = nt.nodes["Principled BSDF"]
 bsdf.inputs["Roughness"].default_value = 0.5; bsdf.inputs["Specular IOR Level"].default_value = 0.2
 a = nt.nodes.new("ShaderNodeAttribute"); a.attribute_name = "vorlage"
 ko = nt.nodes.new("ShaderNodeTexCoord"); ab = nt.nodes.new("ShaderNodeMapping"); ra = nt.nodes.new("ShaderNodeTexNoise")
-ab.inputs["Scale"].default_value = (520, 520, 45); ra.inputs["Scale"].default_value = 1.0
+ab.inputs["Scale"].default_value = HAAR_KOERNUNG; ra.inputs["Scale"].default_value = 1.0
 nt.links.new(ko.outputs["Object"], ab.inputs["Vector"]); nt.links.new(ab.outputs[0], ra.inputs["Vector"])
 hub = nt.nodes.new("ShaderNodeMapRange")
 hub.inputs["From Min"].default_value = 0.35; hub.inputs["From Max"].default_value = 0.65
@@ -232,3 +267,4 @@ nt.links.new(mal.outputs[0], bsdf.inputs["Emission Color"]); bsdf.inputs["Emissi
 me.materials.append(m)
 frisur = bpy.data.objects.new("frisur", me); bpy.context.scene.collection.objects.link(frisur)
 print("HUELLE Voxel %d, Flächen %d" % (int(voll.sum()), len(me.polygons)))
+HAARTEILE = [frisur]

@@ -3,14 +3,14 @@ def vergleich_ansichten():
     """Haarfläche des Modells (mit Verdeckung durch den Kopf) gegen die der vier Vorlagen."""
     for i, gier in enumerate((0, -90, 180, 90)):
         achse, vz = ACHSE[i]
-        off = (V[i]["x0"] + 30 - V[i]["mitte"]) * PX * vz
+        off = (V[i]["x0"] + KOPF_BREITE / 2 - V[i]["mitte"]) * PX * vz
         ziel = [0, 0, H_haar - 31 * PX]; ziel[achse] = off + (yc if achse == 1 else 0)
         if achse == 0:
             ziel[1] = 0
-        merk = maske_farbe((frisur, straehnen)); sc.cycles.samples = 1
-        aufnahme(BILD + "maske.png", gier, ziel, 62 * PX, 600, 620)
+        merk = maske_farbe(HAARTEILE); sc.cycles.samples = 1
+        aufnahme(BILD + "maske.png", gier, ziel, max(62, KOPF_BREITE) * PX, KOPF_BREITE * 10, 620)
         zuruecksetzen(merk)
-        ist = weisse_pixel(BILD + "maske.png", 600, 620)
+        ist = weisse_pixel(BILD + "maske.png", KOPF_BREITE * 10, 620)
         soll = V[i]["haar"] > 0
         print("PIXEL Ansicht %d: Deckung %.0f %%, fehlt %.0f %%, zu viel %.0f %%" % (i + 1, 100 * (ist & soll).sum() / (ist | soll).sum(), 100 * (soll & ~ist).sum() / soll.sum(), 100 * (ist & ~soll).sum() / soll.sum()))
 
@@ -19,7 +19,7 @@ def vergleich_portrait():
     sc.cycles.samples = 64
     portraitkamera()
     sc.render.filepath = BILD + "portrait.png"; bpy.ops.render.render(write_still=True)
-    merk = maske_farbe((frisur, straehnen)); sc.cycles.samples = 1
+    merk = maske_farbe(HAARTEILE); sc.cycles.samples = 1
     sc.render.filepath = BILD + "maske.png"; bpy.ops.render.render(write_still=True)
     zuruecksetzen(merk)
     ist, soll = weisse_pixel(BILD + "maske.png", 887, 887), FOTO["haar"]
@@ -55,11 +55,13 @@ def gesicht_frei():
         werte = []
         for haar_da in (False, True):
             merk = maske_farbe((zone,))
-            for o in (haut, augen, frisur, straehnen, kragen, pulli_o):
+            verdecker = [haut, augen] + HAARTEILE + KLEIDUNG
+            for o in verdecker:
                 o.hide_render = True
-            frisur.hide_render = straehnen.hide_render = not haar_da
+            for o in HAARTEILE:
+                o.hide_render = not haar_da
             aufnahme(BILD + "maske.png", gier, (0, 0, H - 0.11), 0.34, 500, 500)
-            for o in (haut, augen, frisur, straehnen, kragen, pulli_o):
+            for o in verdecker:
                 o.hide_render = False
             zuruecksetzen(merk)
             b = bpy.data.images.load(BILD + "maske.png", check_existing=False)

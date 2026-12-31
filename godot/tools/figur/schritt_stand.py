@@ -3,24 +3,16 @@
 
 def schmaler(c):
     if abs(c.x) < 0.24:  # am Rumpf nur oben, die Hüfte bleibt
-        hoch = max(0.0, min(1.0, (c.z - 1.12) / 0.14))
+        hoch = max(0.0, min(1.0, (c.z - 0.66 * H) / 0.14))
     else:
         hoch = 1.0
     aussen = max(0.0, min(1.0, (abs(c.x) - 0.04) / 0.11))
     return c.x - math.copysign(SCHULTER * hoch * aussen * aussen * (3 - 2 * aussen), c.x)
 
 
-# Strick liegt über der Brust glatt: Vorderseite glätten, dann wieder etwas nach außen
-bm_ = bmesh.new(); bm_.from_mesh(pulli_o.data)
-brust_ = [v for v in bm_.verts if 1.10 < v.co.z < 1.30 and v.co.y < -0.055 and abs(v.co.x) < 0.17 and not v.is_boundary]
-for _ in range(45):
-    bmesh.ops.smooth_vert(bm_, verts=brust_, factor=0.6, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-bm_.normal_update()
-for v in brust_:
-    v.co += v.normal * 0.004
-bm_.to_mesh(pulli_o.data); bm_.free()
-
-for o_ in (pulli_o, haut):
+for o_ in KLEIDUNG + [haut]:
+    if o_.name == "kragen":
+        continue  # sitzt am Hals und bleibt, wie er gebaut ist
     for v in o_.data.vertices:
         v.co.x = schmaler(v.co)
 bpy.context.view_layer.objects.active = rig; rig.hide_set(False); rig.hide_viewport = False
@@ -35,7 +27,7 @@ bpy.ops.object.mode_set(mode="OBJECT")
 for b in rig.data.bones:
     knochen[b.name] = (rig.matrix_world @ b.head_local, rig.matrix_world @ b.tail_local)
 
-for o_, knochen_ in ((frisur, "head"), (straehnen, "head"), (kragen, "neck_01")):  # für die Animation am Knochen befestigen
+for o_, knochen_ in [(o, "head") for o in HAARTEILE] + [(o, "neck_01") for o in KLEIDUNG if o.name == "kragen"]:  # für die Animation am Knochen befestigen
     g_ = o_.vertex_groups.new(name=knochen_); g_.add(range(len(o_.data.vertices)), 1.0, "REPLACE")
     o_.modifiers.new("Skelett", "ARMATURE").object = rig
 
@@ -58,9 +50,9 @@ def haltung():
     for s, vz in (("l", 1), ("r", -1)):
         a, b = knochen["upperarm_" + s]
         winkel = math.degrees(math.atan2(abs(knochen["hand_" + s][0].x - a.x), a.z - knochen["hand_" + s][0].z))
-        drehe("upperarm_" + s, "Y", vz * (winkel - 10.5))
-        drehe("thigh_" + s, "Y", vz * 5.2)
-        drehe("foot_" + s, "Y", -vz * 5.2)
+        drehe("upperarm_" + s, "Y", vz * (winkel - ARM_WINKEL))
+        drehe("thigh_" + s, "Y", vz * BEIN_WINKEL)
+        drehe("foot_" + s, "Y", -vz * BEIN_WINKEL)
 
 
 def pruefkoerper():
@@ -90,8 +82,9 @@ def pruefkoerper():
     return obj, soll
 
 
-pk_, _soll = pruefkoerper()  # alles, was unter Stoff liegen muss, für die Prüfung beim Laufen
-for v in pk_.data.vertices:
-    v.co.x = schmaler(v.co)
-pk_.hide_render = True
+if STOFFPROBE:
+    pk_, _soll = pruefkoerper()  # alles, was unter Stoff liegen muss, für die Prüfung beim Laufen
+    for v in pk_.data.vertices:
+        v.co.x = schmaler(v.co)
+    pk_.hide_render = True
 haltung()

@@ -1,5 +1,5 @@
 # Rollkragen wie im Porträt: glatter Ring um den Hals, umgeschlagen und gerippt.
-KINN = min(v.co.z for v in netz.vertices if abs(v.co.x) < 0.012 and v.co.y < knochen["head"][0].y - 0.075 and v.co.z > 1.42)
+KINN = min(v.co.z for v in netz.vertices if abs(v.co.x) < 0.012 and v.co.y < knochen["head"][0].y - 0.075 and v.co.z > ZM - 0.12)
 Rk = drehung(*KAMERA[:3])
 
 
@@ -65,3 +65,15 @@ weg = [v for v in bp.verts if (v.co.z > OBEN - 0.030 and innen(v.co) < 0.098) or
 bmesh.ops.delete(bp, geom=weg, context="VERTS")
 bp.to_mesh(pulli_o.data); bp.free()
 print("KRAGEN Kinn %.3f, Oberkante %.3f, Halsradius %.0f bis %.0f mm" % (KINN, OBEN, min(radien) * 1000, max(radien) * 1000))
+
+
+# Strick liegt über der Brust glatt: Vorderseite glätten, dann wieder etwas nach außen
+bm_ = bmesh.new(); bm_.from_mesh(pulli_o.data)
+brust_ = [v for v in bm_.verts if 1.10 < v.co.z < 1.30 and v.co.y < -0.055 and abs(v.co.x) < 0.17 and not v.is_boundary]
+for _ in range(45):
+    bmesh.ops.smooth_vert(bm_, verts=brust_, factor=0.6, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+bm_.normal_update()
+for v in brust_:
+    v.co += v.normal * 0.004
+bm_.to_mesh(pulli_o.data); bm_.free()
+KLEIDUNG.append(kragen)

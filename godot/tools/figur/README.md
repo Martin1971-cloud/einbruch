@@ -1,6 +1,6 @@
 # 3D-Figur nach Vorlage und Laufanimation
 
-Baut eine Figur aus ihrem Porträt und den vier Ansichten, prüft sie gegen die Vorlagen und rendert einen Gehzyklus. Stand: Greta. Das Ergebnis ist noch nicht ins Spiel eingebaut.
+Baut eine Figur aus ihrem Porträt und den vier Ansichten, prüft sie gegen die Vorlagen und legt die Spielbilder nach `assets/sprites/` (8 Richtungen: stehen, 24 Gehbilder, arbeiten; 128 × 192). Stand: Greta und Otto.
 
 ## Voraussetzungen
 | Werkzeug | Wofür |
@@ -15,35 +15,38 @@ MPFB und das Paket gibt es unter static.makehumancommunity.org. Beides in einem 
 ## Aufruf
 
 ```bash
-FIGUR_ARBEIT=/pfad/arbeit BLENDER_USER_RESOURCES=/pfad/blender-mpfb tools/figur/baue_alles.sh
+FIGUR=greta FIGUR_ARBEIT=/pfad/arbeit BLENDER_USER_RESOURCES=/pfad/blender-mpfb tools/figur/baue_alles.sh
 ```
 
-Dauer etwa 10 Minuten auf der CPU. Im Arbeitsordner entstehen `greta_laeuft.gif`, `vergleich.png`, `lauf_streifen.png`, `figur.blend` und die Einzelbilder. Vor dem Beurteilen `vorlage/kontrolle_*.png` ansehen.
+`FIGUR` ist `greta` oder `otto`. Dauer je Figur etwa 10 bis 15 Minuten auf der CPU. Danach einmal `godot --headless --path . --import`; in den neuen `.import`-Dateien `mipmaps/generate=true` setzen. Im Arbeitsordner entstehen `<name>_laeuft.gif`, `vergleich.png`, `lauf_streifen.png`, `figur.blend` und die Einzelbilder. Vor dem Beurteilen `vorlage/kontrolle_*.png` ansehen.
 
 ## Ablauf
-| Datei | Schritt |
-|---|---|
-| `vorlagen.py` | Haare und Person freistellen (GrabCut), Haarrichtung, Haut- und Strickbild |
-| `baue.py` | ruft in Blender die `schritt_*.py` der Reihe nach auf |
-| `schritt_koerper.py` | Körper, Kleidung, Skelett |
-| `schritt_kopfform.py` | Kopf oben schmaler |
-| `schritt_gesicht.py` | Porträtkamera anpassen, Kopf auf die Gesichtspunkte ziehen, Porträt aufbringen |
-| `schritt_kragen.py` | Rollkragen |
-| `schritt_frisur.py` | Haarkörper aus den Ansichten: Gesicht frei, hinten und seitlich auf die Vorlage begrenzt |
-| `schritt_straehnen.py` | Strähnen entlang der gemessenen Haarrichtung |
-| `schritt_aufnahme.py` | Kamera und Licht |
-| `schritt_stand.py` | Schultern auf Vorlagenbreite, Haare ans Skelett, Prüfkörper |
-| `schritt_pruefung.py` | Pixelvergleich, Gesicht frei, Ansichtsbilder |
-| `lauf.py` | Gehzyklus: `pruefen` oder `bilder` |
-| `film.py`, `vergleichsbild.py` | GIF, Bildstreifen, Vergleich mit der Vorlage |
-| `breiten.py`, `erkennen.py` | Breite gegen Vorlage, Wiedererkennung |
+Welche Schritte eine Figur braucht, steht in ihrer Datei `figur_<name>.py` (`SCHRITTE`).
+
+| Datei | Schritt | Figur |
+|---|---|---|
+| `vorlagen.py` | Haare und Person freistellen (GrabCut), Haarrichtung, Haut- und Strickbild, Ansichten für die Projektion | alle |
+| `baue.py` | ruft in Blender die `schritt_*.py` der Reihe nach auf | alle |
+| `schritt_grund.py`, `schritt_haut.py`, `schritt_kopfform.py` | Körper und Skelett, sichtbare Haut, Kopfbreite | alle |
+| `schritt_pulli_hose.py`, `schritt_kragen.py` | Kleidung aus der Körperfläche, Rollkragen | Greta |
+| `schritt_anzug.py` | Anzug aus `makehuman_system_assets`, Schultern wie in der Vorlage, Hemd und Krawatte erkennen | Otto |
+| `schritt_gesicht.py` | Porträtkamera anpassen, Kopf auf die Gesichtspunkte ziehen, Porträt aufbringen | alle |
+| `schritt_frisur.py` | Haar oder Mütze mit Haar aus den Ansichten, Gesicht frei | alle |
+| `schritt_straehnen.py` | Strähnen entlang der gemessenen Haarrichtung | Greta |
+| `schritt_aufnahme.py`, `schritt_stand.py` | Kamera und Licht, Standhaltung | alle |
+| `schritt_projektion.py` | Kleidung und Schuhe bekommen die Farben der vier Ansichten | Otto |
+| `schritt_pruefung.py` | Pixelvergleich, Gesicht frei, Ansichtsbilder | alle |
+| `posen.py`, `lauf.py` | Haltungen; `lauf.py` mit `pruefen`, `bilder` oder `spiel` | alle |
+| `sprites.py` | Spielbilder mit Kontur nach `assets/sprites/` | alle |
+| `film.py`, `vergleichsbild.py`, `breiten.py`, `erkennen.py` | GIF, Vergleich, Breiten, Wiedererkennung | alle |
 
 ## Gehzyklus
 - Ein Zyklus = 1,4 m (zwei Schritte, wie `SCHRITT_M = 0.7` im Spiel), Standanteil 60 %
+- Die Gelenkwinkel folgen den Messwerten einer Ganganalyse (`KNIE`, `HUEFTE` in `posen.py`), als glatte Wellen so angepasst, dass der Standfuß am Boden bleibt
 - Füße vom Boden her geführt (Ferse, flach, Ballen), Beine per Zwei-Knochen-Lösung
 - Becken wippt und pendelt, Rumpf dreht gegen, Arme gegengleich, Finger locker gekrümmt
 - Sohlenhöhe aus dem sichtbaren Schuh, nicht aus dem Fußknochen
-- 24 Bilder je Zyklus und Blickwinkel
+- 24 Bilder je Zyklus für die Vorschau, ebenso im Spiel (das Spiel zählt die Dateien)
 
 ## Prüfungen
 | Prüfung | Ziel | Greta |
@@ -51,8 +54,8 @@ Dauer etwa 10 Minuten auf der CPU. Im Arbeitsordner entstehen `greta_laeuft.gif`
 | Wiedererkennung | Figur an erster Stelle, über 0,36 | 0,54 bis 0,69 |
 | Gesicht frei von Haaren, 5 Winkel | 100 % | 100 % |
 | Breite gegen Vorlage, Schultern bis Taille | höchstens 3 % Abweichung | erfüllt |
-| Fußrutschen je Bild | unter 2 mm | im Mittel 0,4 mm |
-| Sohle zum Boden | höchstens 5 mm | 5 mm |
+| Fußrutschen je Bild | unter 2 mm | im Mittel 1,5 mm |
+| Sohle zum Boden | höchstens 5 mm | 3 mm darunter, bis 12 mm darüber |
 
 ## Gelernt
 - Erst messen, dann zeigen.
@@ -62,7 +65,7 @@ Dauer etwa 10 Minuten auf der CPU. Im Arbeitsordner entstehen `greta_laeuft.gif`
 - Arme aus der Grundhaltung nur zu drehen ergibt steife Hände: jedem Armteil eine Richtung geben.
 
 ## Neue Figur
-`figur_greta.py` enthält alles, was nur Greta betrifft (Umrisse, Gesichtspunkte, Farben, Maße). Für die nächste Figur braucht es eine eigene Datei dieser Art. Frisur- und Kleidungsschritte sind auf Gretas Bob, Rollkragenpullover und Hose zugeschnitten und müssen für andere Figuren angepasst werden.
+Eine Datei `figur_<name>.py` anlegen: Schritte, Grundkörper, Umrisse von Haar oder Hut in Porträt und Ansichten, Gesichtspunkte, Maße. `figur_otto.py` ist die Vorlage für Figuren mit fertigem Kleidungsstück (Farben kommen aus den Ansichten), `figur_greta.py` für eigene Kleidung und Strähnen. Gesichtspunkte an einem Frontbild des Modells und am Porträt (auf 887 × 887 gebracht) ablesen.
 
 ## Bekannte Mängel
 Wellige Hosenbeine an Knie und Wade, gezackter Haaransatz, Pullover ohne feine Strickstruktur. Für Echtzeit-3D ist das Modell zu schwer, gedacht ist es für vorab gerenderte Bilder.

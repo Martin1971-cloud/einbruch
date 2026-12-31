@@ -85,3 +85,4 @@ me2.color_attributes.new("vorlage", "FLOAT_COLOR", "POINT").data.foreach_set("co
 me2.materials.append(m)
 straehnen = bpy.data.objects.new("straehnen", me2); bpy.context.scene.collection.objects.link(straehnen)
 print("STRAEHNEN %d, Dreiecke %d" % (s_ + 1, 2 * len(streifen)))
+HAARTEILE.append(straehnen)

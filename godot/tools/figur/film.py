@@ -1,12 +1,12 @@
 """GIF und Bildstreifen aus den Laufbildern. Aufruf: python3 film.py"""
 from PIL import Image, ImageDraw
 
-from figur_greta import NAME
-from pfade import ARBEIT, LAUF
+from figur import NAME
+from pfade import ARBEIT, AUSSCHNITT_HOEHE, AUSSCHNITT_MITTE, LAUF
 
-N, W, H, ZYKLUS, ORTHO = 24, 420, 640, 1.4, 1.78
-px_m = H / ORTHO
-boden = int(H / 2 + 0.83 * px_m)
+N, W, H, ZYKLUS = 24, 420, 640, 1.4
+px_m = H / AUSSCHNITT_HOEHE
+boden = int(H / 2 + AUSSCHNITT_MITTE * px_m)
 bilder = []
 for i in range(N):
     c = Image.new('RGB', (W * 3, H), (150, 142, 132))
