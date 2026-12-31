@@ -10,6 +10,8 @@ const GOLD := Color(0.89, 0.71, 0.35)
 const ROT := Color(1.0, 0.5, 0.4)
 
 var knoepfe := {}  # Person -> {Kleidung -> Knopf}
+var person_tip := Callable()  # Angaben beim Zeigen auf Bild und Name: (crew id) -> String
+var namen := {}  # Person -> Zeile mit Bild und Name
 var werkzeug := HFlowContainer.new()
 var hinweis := Label.new()  # erklärt die roten Werkzeuge, nur wenn welche fehlen
 var _ziel: Dictionary
@@ -43,6 +45,9 @@ func zeige(states: Dictionary) -> void:
 	for tid: String in luecken:
 		werkzeug.add_child(_marke(tid, true))
 	hinweis.visible = not luecken.is_empty()
+	# Etage und Wartebefehle ändern sich mit dem Plan
+	for id: String in namen:
+		namen[id].tooltip_text = person_tip.call(id) if person_tip.is_valid() else ""
 
 
 ## Je Hindernis ohne passendes Werkzeug das billigste, das helfen würde. Die Alarmanlage zählt erst, wenn sie bekannt ist.
@@ -108,7 +113,8 @@ func _karte(person: Dictionary, stuecke: Array) -> PanelContainer:
 	karte.add_theme_stylebox_override("panel", _rahmen(Color(0.3, 0.33, 0.4), 3))
 	var zeile := HBoxContainer.new()
 	zeile.add_theme_constant_override("separation", 6)
-	zeile.add_child(_wer(person))
+	namen[person.id] = _wer(person)
+	zeile.add_child(namen[person.id])
 	knoepfe[person.id] = {}
 	for gid: String in stuecke:
 		var knopf := _platz(person, gid)

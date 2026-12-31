@@ -47,6 +47,7 @@ func _richte_team_ein() -> void:
 			var d: Dictionary = c.duplicate(true)
 			d["gear"] = []
 			_G.team.append(d)
+	_G.gear_owned["gloves"] = true  # ohne Kleidung gibt es keine Zeile je Person
 	_G.car_id = "limo"
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
@@ -88,9 +89,9 @@ func _pruefe_einschub(p) -> void:
 	_check(p._meldung.get_parsed_text().contains("A") and not p._meldung.get_parsed_text().contains("["), "Die Meldung zeigt Farbe statt Farbbefehlen")
 	p._einschub.zu_knopf.pressed.emit()
 	_check(not p._einschub.visible and p._einschub.rand.visible, "Weggeschoben bleibt die Randleiste")
-	p._einschub.rand.get_child(2).pressed.emit()
-	_check(p._einschub.visible and p._person_lbl.text.contains("Teodor"), "Die Karte „Person“ zeigt die gewählte Person")
-	_check(p._einschub.get_combined_minimum_size().x <= p.EINSCHUB_W, "Die Karte „Person“ bricht um, der Einschub bleibt schmal (%d)" % p._einschub.get_combined_minimum_size().x)
+	p._einschub.rand.get_child(0).pressed.emit()
+	_check(p._einschub.visible and p._einschub.register.aktiv == "schritte", "Ein Klick am Rand holt die Schritte zurück")
+	_check(p._ausruestung.namen.teo.tooltip_text.contains("Teodor") and p._ausruestung.namen.teo.tooltip_text.contains("%"), "Die Angaben zur Person stehen beim Zeigen auf den Namen")
 	p._einschub.zeige("schritte")
 
 

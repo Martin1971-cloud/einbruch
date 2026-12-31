@@ -53,7 +53,7 @@ func _organisation() -> void:
 
 
 func _planung() -> void:
-	# Wie der Spieler: Aktion auf die Zeitleiste ziehen, dann Ziel und Werkzeug wählen
+	# Jede Aktion mit ihrem Ziel und Werkzeug in den Plan, wie nach der Wahl im Menü
 	var pl = _main.current
 	var schritte := [
 		["MOVE", {"to": "aussen_eingang"}],
@@ -66,10 +66,9 @@ func _planung() -> void:
 		["MOVE", {"to": "fluchtwagen", "board": true}],
 	]
 	for st in schritte:
-		pl._on_dropped("otto", st[0])
-		var a: Dictionary = pl.plans["otto"][-1]
-		for k in st[1]:
-			a[k] = st[1][k]
+		var a: Dictionary = st[1].duplicate()
+		a["t"] = st[0]
+		pl._add("otto", a)
 	pl._on_changed()
 	print("Aktionen: %d" % pl.plans["otto"].size())
 

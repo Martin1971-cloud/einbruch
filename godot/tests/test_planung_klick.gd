@@ -29,15 +29,11 @@ func _process(_delta: float) -> bool:
 		_main.go("planner")
 	elif _frames == 5:
 		var p = _main.current
-		print("Ohne Person:")
 		p._active = ""
-		p._on_palette("WAIT")
-		_check(p.plans["teo"].is_empty(), "Aktion ohne Auswahl wird nicht gesetzt")
-		print("Mit Person:")
 		p._gantt.person_clicked.emit("teo")
 		_check(p._active == "teo", "Teodor ist ausgewählt")
-		p._on_palette("WAIT")
-		p._on_palette("CALL_CAR")
+		p._add(p._active, {"t": "WAIT", "sec": 5.0})
+		p._add(p._active, {"t": "CALL_CAR"})
 		_check(p.plans["teo"].size() == 2 and p.plans["teo"][1].t == "CALL_CAR", "Warten und Fluchtwagen rufen stehen bei Teodor")
 		_check(p.plans["ilja"].is_empty(), "Ilja bekommt nichts")
 		print("Ergebnis: %d Fehler" % _fails)

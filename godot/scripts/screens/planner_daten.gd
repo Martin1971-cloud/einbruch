@@ -176,7 +176,7 @@ var _zeit_kopf: Button  # Kopfzeile des Zeitplans
 var _links: Einschub  # Karten zum Vorbereiten
 var _einschub: Einschub  # Schritte, Hinweise, Person
 var _meldung: RichTextLabel  # kurze Rückmeldung über dem Grundriss
-var _person_lbl: Label
+var _keine_person: Label
 var _schrittzahl := 0  # alle geplanten Schritte: beim ersten geht der Einschub auf
 var _ablage: Speicherfenster
 var _wissen_box: VBoxContainer  # die Zeilen der Ortskarte, die vom Wissen abhängen
@@ -307,49 +307,6 @@ func _describe(a: Dictionary) -> String:
 			return Texte.t("plan.warte_signal")
 
 # ---------------------------------------------------------------- Aktionen
-func _default_action(kind: String) -> Dictionary:
-	match kind:
-		"MOVE":
-			return {"t": "MOVE", "to": _ort_vorschlag()}
-		"TOOL":
-			return {"t": "TOOL", "tool": _first_tool(), "on": _tuer_vorschlag()}
-		"TAKE":
-			return {"t": "TAKE", "loot": target.loot[0].id if not target.loot.is_empty() else ""}
-		"OPEN":
-			return {"t": "OPEN", "on": _tuer_vorschlag()}
-		"WAIT":
-			return {"t": "WAIT", "sec": 5.0}
-		"POSTEN":
-			return {"t": "POSTEN", "sec": GameData.POSTEN_DAUER_S}
-		"NEUTRALIZE":
-			return {"t": "NEUTRALIZE", "guard": target.guards[0].id if not target.guards.is_empty() else ""}
-		"CALL_CAR":
-			return {"t": "CALL_CAR"}
-		"FLAG_SET":
-			return {"t": "FLAG_SET", "flag": "tuer"}
-		_:
-			return {"t": "FLAG_WAIT", "flag": "tuer"}
-
-## Vorschläge passen zum gewählten Ziel: erster Ort (außer dem Wagen), erste Tür.
-func _ort_vorschlag() -> String:
-	if target.points.has("aussen_eingang"):
-		return "aussen_eingang"
-	for k in target.points:
-		if k != "fluchtwagen":
-			return k
-	return ""
-
-
-func _tuer_vorschlag() -> String:
-	return target.doors[0].id if not target.doors.is_empty() else ""
-
-
-func _first_tool() -> String:
-	for tid in GameData.TOOLS:
-		if Game.tools_owned.has(tid):
-			return tid
-	return "lockpick"
-
 func _config() -> Dictionary:
 	var team: Array = []
 	for c in Game.team:

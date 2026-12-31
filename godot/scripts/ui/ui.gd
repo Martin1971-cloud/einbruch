@@ -173,6 +173,13 @@ static func karte_mitte(fenster: Control, breite: float, hoehe: float, abstand: 
 	return box
 
 
+## Die Angaben beim Zeigen liegen oft über Schrift: ihr Kasten deckt, anders als der voreingestellte.
+static func tooltip_theme() -> Theme:
+	var theme := Theme.new()
+	theme.set_stylebox("panel", "TooltipPanel", card_style(Color(0.05, 0.07, 0.12)))
+	return theme
+
+
 static func card_style(color := Color(0.07, 0.1, 0.16, 0.72)) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color

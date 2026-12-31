@@ -35,6 +35,8 @@ Die Texttabelle prüft `python3 godot/tools/texte_pruefen.py`: fehlende englisch
 - `godot/scripts/data.gd` – Spieldaten (Gebäude, Crew, Werkzeuge, Fahrzeuge, Lexikon)
 - `godot/scripts/sim.gd` – Simulation (Wege, Lärm, Sicht, Alarm, Flucht, Ereignisse)
 - `godot/scripts/game.gd` – Spielstand, Speicherplätze, Lernen der Fähigkeiten, Fahndung
+- `godot/scripts/editor/` – Gebäude-Editor
+- `godot/scripts/regeln/` – Regeln für Gebäude, die Editor und Tests gemeinsam nutzen
 - `godot/scripts/texte.gd` – alle Texte, Deutsch und Englisch (Schlüssel und Übersetzung)
 - `godot/scripts/screens/` – Titel, Stadt, Laden, Autohaus, Organisation, Planung, Ausführung (3D), Auswertung, Spielende
 - `godot/scripts/ui/` – Grundriss, Zeitplan, Lexikon, Journal, Optionen, Stadtkarte
@@ -45,6 +47,15 @@ Die Texttabelle prüft `python3 godot/tools/texte_pruefen.py`: fehlende englisch
 
 - Drei Speicherplätze mit Sicherung (`.bak`). Eine ältere oder beschädigte Datei wird wiederhergestellt, wenn möglich.
 - Optionen: Musik, Textgröße, Hinweise, Vollbild, einfache Darstellung. Telemetrie nur in Entwicklungsbuilds.
+
+## Planung bedienen
+
+- Person anklicken (oder Ziffer 1 bis 9), dann Felder und Gegenstände im Grundriss anklicken.
+- Zeitplan: eine Zeile je Person, Farbe nach Zweck, vergrößern mit −, +, „Alles“ oder dem Mausrad.
+- Schritte: Löschen nur vom Ende her („Ab hier löschen“), Wartezeiten sind änderbar. Strg+Z nimmt die letzte Aktion zurück.
+- Planungen werden unter einem Namen gespeichert und geladen.
+
+Alle Begriffe und Tasten erklärt das Lexikon im Spiel (Taste L).
 
 ## Bekannte Grenzen
 

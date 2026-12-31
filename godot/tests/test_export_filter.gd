@@ -12,6 +12,7 @@ func _check(cond: bool, label: String) -> void:
 
 
 func _init() -> void:
+	await process_frame  # erst dann kennt main.gd die Autoloads
 	var cfg := ConfigFile.new()
 	_check(cfg.load("res://export_presets.cfg") == OK, "Exportvorlagen lesbar")
 	for abschnitt in cfg.get_sections():
@@ -19,9 +20,9 @@ func _init() -> void:
 			continue
 		var aus := str(cfg.get_value(abschnitt, "exclude_filter", "")).split(",")
 		_check("assets/archiv/*" in aus, "%s schließt das Archiv aus" % cfg.get_value(abschnitt, "name", abschnitt))
-	var main := FileAccess.get_file_as_string("res://scripts/main.gd")
+	var gespielt: Array = load("res://scripts/main.gd").BILDSCHIRME.values().map(func(b: Array) -> String: return b[1])
 	for datei in DirAccess.get_files_at("res://audio"):
 		if datei.ends_with(".ogg"):
-			_check('play_music("%s")' % datei.get_basename() in main, "%s wird im Spiel abgespielt" % datei)
+			_check(datei.get_basename() in gespielt, "%s wird im Spiel abgespielt" % datei)
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)

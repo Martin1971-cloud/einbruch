@@ -9,6 +9,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	theme = UI.tooltip_theme()
 	_fit_viewport()
 	get_viewport().size_changed.connect(_fit_viewport)
 	go("title")
@@ -115,6 +116,21 @@ func _fit_viewport() -> void:
 	position = Vector2.ZERO
 
 
+## Jeder Bildschirm mit seiner Musik.
+const BILDSCHIRME := {
+	"title": [preload("res://scripts/screens/title.gd"), "town"],
+	"intro": [preload("res://scripts/screens/intro.gd"), "intro"],
+	"town": [preload("res://scripts/screens/town.gd"), "town"],
+	"organisation": [preload("res://scripts/screens/organisation.gd"), "town"],
+	"shop": [preload("res://scripts/screens/shop.gd"), "town"],
+	"planner": [preload("res://scripts/screens/planner.gd"), "planning"],
+	"execution": [preload("res://scripts/screens/execution.gd"), "heist"],
+	"slots": [preload("res://scripts/screens/slots.gd"), "town"],
+	"gameover": [preload("res://scripts/screens/gameover.gd"), "town"],
+	"result": [preload("res://scripts/screens/result.gd"), "town"],
+	"hehler": [preload("res://scripts/screens/hehler.gd"), "town"],
+}
+
 func go(screen: String, args: Dictionary = {}) -> void:
 	# Spielende: Fahndung oder Pleite führen zuerst auf den Bildschirm „Spielende“
 	if screen == "town":
@@ -133,44 +149,11 @@ func go(screen: String, args: Dictionary = {}) -> void:
 	if current:
 		current.queue_free()
 		current = null
-	var node = null
-	match screen:
-		"title":
-			node = preload("res://scripts/screens/title.gd").new()
-			Game.play_music("town")
-		"intro":
-			node = preload("res://scripts/screens/intro.gd").new()
-			Game.play_music("intro")
-		"town":
-			node = preload("res://scripts/screens/town.gd").new()
-			Game.play_music("town")
-		"organisation":
-			node = preload("res://scripts/screens/organisation.gd").new()
-			Game.play_music("town")
-		"shop":
-			node = preload("res://scripts/screens/shop.gd").new()
-			Game.play_music("town")
-		"planner":
-			node = preload("res://scripts/screens/planner.gd").new()
-			Game.play_music("planning")
-		"execution":
-			node = preload("res://scripts/screens/execution.gd").new()
-			Game.play_music("heist")
-		"slots":
-			node = preload("res://scripts/screens/slots.gd").new()
-			Game.play_music("town")
-		"gameover":
-			node = preload("res://scripts/screens/gameover.gd").new()
-			Game.play_music("town")
-		"result":
-			node = preload("res://scripts/screens/result.gd").new()
-			Game.play_music("town")
-		"hehler":
-			node = preload("res://scripts/screens/hehler.gd").new()
-			Game.play_music("town")
-		_:
-			push_error("Unbekannter Bildschirm: %s" % screen)
-			return
+	if not BILDSCHIRME.has(screen):
+		push_error("Unbekannter Bildschirm: %s" % screen)
+		return
+	var node = BILDSCHIRME[screen][0].new()
+	Game.play_music(BILDSCHIRME[screen][1])
 	node.main = self
 	node.args = args
 	add_child(node)

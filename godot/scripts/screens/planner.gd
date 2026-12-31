@@ -1,6 +1,6 @@
 extends PlannerAktion
 ## Planungsphase: großer Grundriss in der Mitte, links Karten zum Vorbereiten, rechts als Einschub
-## Schritte, Hinweise und Person, Zeitplan unten.
+## Schritte und Hinweise, Zeitplan unten.
 ## Der Aufbau der Oberfläche. Die Regeln stehen in planner_daten.gd und planner_aktion.gd.
 
 func _ready() -> void:
@@ -197,18 +197,16 @@ func _ausruestung_seite() -> Control:
 	_refresh_car_list()
 	_ausruestung = Ausruestung.new(target)
 	_ausruestung.geaendert.connect(_on_preview)
+	_ausruestung.person_tip = _person_angaben
 	col.add_child(_ausruestung)
 	return col
 
-## Rechts, über dem Grundriss, im Karteikasten wie links: Schritte, Hinweise und die gewählte Person. Zu, bis der erste Schritt geplant ist.
+## Rechts, über dem Grundriss, im Karteikasten wie links: Schritte und Hinweise. Zu, bis der erste Schritt geplant ist.
 func _baue_einschub() -> void:
 	_einschub = Einschub.new("plan.schritte", false, true)
 	_einschub.register.zweireihig()
 	_einschub.add("schritte", Texte.t("plan.schritte"), _schritt_seite())
 	_einschub.add("hinweise", Texte.t("plan.hinweise"), _hinweis_seite())
-	_person_lbl = _w("", 14)
-	_person_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_einschub.add("person", Texte.t("plan.person"), _rollbar(_person_lbl), true)
 	_einschub.fertig()
 	_grid.add_child(_einschub)
 	_einschub.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
@@ -400,7 +398,6 @@ func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_gantt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gantt.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_gantt.seek.connect(_seek)
-	_gantt.dropped.connect(_on_dropped)
 	_gantt.bar_clicked.connect(_klick_schritt)
 	_gantt.person_clicked.connect(_on_name)
 	_gantt.person_tip = _person_tip
@@ -413,11 +410,14 @@ func _baue_zeitleiste(col: VBoxContainer) -> void:
 	_kanban.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_kanban.visible = false
 	col.add_child(_kanban)
-	_gantt.tooltip_text = Texte.t("plan.gantt_tip")  # ohne Tooltip-Text fragt Godot _get_tooltip nicht ab
+	_gantt.tooltip_text = " "  # ohne Tooltip-Text fragt Godot _get_tooltip nicht ab
 
 ## Schritte der gewählten Person; unter der Liste steht, was mit dem gewählten Schritt geht.
 func _schritt_seite() -> Control:
 	var seite := VBoxContainer.new()
+	_keine_person = _w(Texte.t("plan.keine_person"), 14)
+	_keine_person.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	seite.add_child(_keine_person)
 	_liste = Schrittliste.new()
 	_liste.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_liste.schritt_geklickt.connect(func(i: int) -> void: _klick_schritt(_active, i))

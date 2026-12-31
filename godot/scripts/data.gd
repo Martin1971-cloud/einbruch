@@ -93,6 +93,9 @@ const LEXIKON := [
 	{"term": "lex.28.term", "text": "lex.28.text"},
 	{"term": "lex.29.term", "text": "lex.29.text"},
 	{"term": "lex.30.term", "text": "lex.30.text"},
+	{"term": "lex.31.term", "text": "lex.31.text"},
+	{"term": "lex.32.term", "text": "lex.32.text"},
+	{"term": "lex.33.term", "text": "lex.33.text"},
 ]
 
 ## Hinweise beim ersten Auftreten einer Mechanik (Text als Daten, nicht im Code).
@@ -256,7 +259,6 @@ const SKILL_INFO := {
 	"FAHREN": "faehigkeit.FAHREN.info",
 }
 
-const FLAGS := ["tuer", "alarm"]
 const FLAG_NAMES := {"tuer": "signal.tuer", "alarm": "signal.alarm"}
 
 ## Grundriss-Codes: o = Außen, . = Boden, W = Wand, F = Fenster (blockiert Bewegung und Sicht wie eine Wand), D = verschlossene Tür.

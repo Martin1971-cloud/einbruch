@@ -5,7 +5,6 @@ extends Control
 ## Zeigt Abspielmarke, Alarmzeitpunkt und die Polizei-Phase. Klick setzt die Zeit.
 
 signal seek(t: float)
-signal dropped(crew_id: String, kind: String)
 signal bar_clicked(crew_id: String, index: int)
 signal person_clicked(crew_id: String)
 
@@ -363,16 +362,6 @@ func _gui_input(event: InputEvent) -> void:
 			person_clicked.emit(crew[i].id)
 	else:
 		seek.emit(_zeit_bei(event.position.x))
-
-
-func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
-	return data is Dictionary and data.get("type", "") == "aktion" and _row_at(at_position) >= 0
-
-
-func _drop_data(at_position: Vector2, data: Variant) -> void:
-	var i := _row_at(at_position)
-	if i >= 0:
-		dropped.emit(crew[i].id, data.kind)
 
 
 func _draw() -> void:

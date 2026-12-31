@@ -365,10 +365,10 @@ func _markiere_person() -> void:
 	_gantt.queue_redraw()
 	_zeige_liste()
 
-## Einschub: Schritte und Angaben der gewählten Person; ohne Person nur der Hinweis, eine zu wählen.
+## Einschub: Schritte der gewählten Person; ohne Person nur der Hinweis, eine zu wählen.
 func _zeige_liste() -> void:
 	_liste.visible = _zeilen_je_person.has(_active)
-	_person_lbl.text = _person_angaben(_active) if _liste.visible else Texte.t("plan.keine_person")
+	_keine_person.visible = not _liste.visible
 	var zeilen: Array = _zeilen_je_person.get(_active, [])
 	_einschub.setze_titel("schritte", "%s %d" % [Texte.t("plan.schritte"), zeilen.size()] if _liste.visible else Texte.t("plan.schritte"))
 	if not _liste.visible:
@@ -515,12 +515,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if n >= 1 and n <= Game.team.size():
 			_on_pick(Game.team[n - 1].id)
 
-func _on_palette(kind: String) -> void:
-	if _active == "":
-		_melde(Texte.t("plan.zuerst_person"))
-		return
-	_on_dropped(_active, kind)
-
 func _refresh_checklist() -> void:
 	for c in _checklist.get_children():
 		c.queue_free()
@@ -537,14 +531,6 @@ func _refresh_checklist() -> void:
 		h.add_child(lbl)
 		h.add_child(_l("✓" if it[1] else "○", 15, Color(0.4, 0.9, 0.5) if it[1] else Color(0.5, 0.55, 0.62)))
 		_checklist.add_child(h)
-
-func _on_dropped(crew_id: String, kind: String) -> void:
-	var action := _default_action(kind)
-	if action.t == "TOOL" and not Game.tools_owned.has(action.tool):
-		_melde(Texte.t("plan.kein_werkzeug"))
-		return
-	_add(crew_id, action)
-	_on_changed()
 
 func _on_changed() -> void:
 	_refresh_grid()
