@@ -6,7 +6,7 @@ var _fails := 0
 
 
 func _init() -> void:
-	var basis: Dictionary = JSON.parse_string(JSON.stringify(GebaeudeDatei.lade("res://gebaeude/kuriositaet2.json")))
+	var basis: Dictionary = JSON.parse_string(JSON.stringify(GebaeudeDatei.lade("res://gebaeude/kuriositaet.json")))
 	basis.loot = []
 	var frei := _feld_mit(basis, ".")
 	_pruefe("Es gibt ein freies Feld", frei.x >= 0)
@@ -25,7 +25,7 @@ func _init() -> void:
 
 	var alle_ok := true
 	var anzahl := 0
-	for datei in ["kiosk", "kuriositaet", "kuriositaet2", "testhaus"]:
+	for datei in ["kiosk", "kuriositaet", "testhaus"]:
 		var d: Dictionary = GebaeudeDatei.lade("res://gebaeude/%s.json" % datei)
 		for l in d.get("loot", []):
 			if l.get("kat", "") != "deko":

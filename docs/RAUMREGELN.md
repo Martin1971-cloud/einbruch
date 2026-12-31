@@ -195,7 +195,6 @@ Entschieden (ohne Regel-ID):
 
 ## 8. Offene Punkte
 
-- Der Kuriositätenladen 2.0 (`kuriositaet2`) ist aus allen Tests herausgenommen. Das Design wird im Editor überarbeitet. Die Lagertür lag an einer Wandecke (A01); die Nische ist dafür geöffnet (Wandfeld (9,3) ist Boden).
 - Testhaus (`testhaus`): Das Wandfeld (5,10) ist jetzt Wand. Der Durchgang war nur in der Rasterkarte als Tür eingetragen. Die Eingangstür (6,10) bleibt bestehen.
 
 - Die Höhenstufen gelten zunächst nur für Verdeckung. Sie bestimmen nicht, wie hoch ein Objekt im Bild erscheint.

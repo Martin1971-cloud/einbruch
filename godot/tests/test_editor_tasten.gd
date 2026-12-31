@@ -20,9 +20,9 @@ func _init() -> void:
 	editor._input(esc)
 	_pruefe("Escape hebt die Feldauswahl auf", editor._markiert == editor.OHNE_FELD)
 
-	editor._lade("kuriositaet2")
+	editor._lade("kuriositaet")
 	var feld := 32.0
-	_pruefe("Der Tooltip eines Feldes nennt die Bedeutung", editor._ansicht._get_tooltip(Vector2(5 * feld + 2, (2 - editor._ansicht.von) * feld + 2)).contains(Texte.t("code.h")))
+	_pruefe("Der Tooltip eines Feldes nennt die Bedeutung", editor._ansicht._get_tooltip(Vector2(12 * feld + 2, (8 - editor._ansicht.von) * feld + 2)).contains(Texte.t("code.h")))
 	_pruefe("Außerhalb der Karte gibt es keinen Tooltip", editor._ansicht._get_tooltip(Vector2(-10, -10)) == "")
 	editor.queue_free()
 	print("Ergebnis: %d Fehler" % _fails)

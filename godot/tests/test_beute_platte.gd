@@ -17,7 +17,7 @@ func _init() -> void:
 	_pruefe("Der Editor merkt sich die Platte", daten.get("bild_unter", {}).get("kassette", "") == typ)
 	_pruefe("Auf dem Boden braucht es keine Platte", GebaeudeBeute.setze(daten, Vector2i(1, 1), ".", "uhren", 800) == "" and not daten.get("bild_unter", {}).has("uhren"))
 
-	var ziel: Dictionary = GameData.TARGETS["kuriositaet2"].duplicate(true)
+	var ziel: Dictionary = GameData.TARGETS["kuriositaet"].duplicate(true)
 	var kachel := _platte_im_grundriss(ziel)
 	ziel.loot = [{"id": "kassette", "name": GameData.ITEMS["kassette"].name, "kat": "bargeld", "pos": [kachel.x, kachel.y], "value": 1000, "weight": 5, "size": "mittel"}]
 	ziel["bild_unter"] = {"kassette": "tisch"}
@@ -35,20 +35,18 @@ func _init() -> void:
 	var teile = modell.find_children("*", "MeshInstance3D", true, false) if modell else []
 	_pruefe("Das Modell ist ein 3D-Objekt aus der Bibliothek", teile.size() > 0 and not (teile[0] as MeshInstance3D).mesh is QuadMesh)
 	if modell:
-		var hoehe := modell.position.y
+		var hoehe: float = modell.position.y - welt._lift_for_floor(welt._etagen_versatz.get(modell, 0)).y  # über dem Boden der eigenen Etage
 		_pruefe("Das Modell steht auf einer Platte in Tischhöhe und nicht auf dem Boden", hoehe > 0.3 and hoehe < 1.2)
 
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
 
 
-## Erste Kachel mit einem Tisch (Code L) im Grundriss.
+## Lage der Beute, die im Gebäude schon auf einem Tisch liegt.
 func _platte_im_grundriss(ziel: Dictionary) -> Vector2i:
-	for y in ziel.map.size():
-		var zeile := String(ziel.map[y])
-		for x in zeile.length():
-			if zeile.substr(x, 1) == "L":
-				return Vector2i(x, y)
+	for l in ziel.loot:
+		if ziel.bild_unter.get(l.id, "") == "tisch":
+			return Vector2i(int(l.pos[0]), int(l.pos[1]))
 	return Vector2i(-1, -1)
 
 

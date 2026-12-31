@@ -9,7 +9,7 @@ func _init() -> void:
 	get_root().add_child(editor)
 	await process_frame
 	var ohne := {}
-	for zid in ["kiosk", "kuriositaet", "kuriositaet2", "testhaus"]:
+	for zid in ["kiosk", "kuriositaet", "testhaus"]:
 		editor._lade(zid)
 		var mit: Dictionary = editor._ansicht._felder_mit_bild()
 		var karte: Array = editor._daten.map

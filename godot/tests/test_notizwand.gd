@@ -60,7 +60,7 @@ func _pruefe_werte(G) -> void:
 	G.beobachte("kiosk", "tag")
 	_check(G.wert_stufe("kiosk") == 1 and GameData.loot_text(GameData.TARGETS.kiosk, 1) != "0 €", "Danach gibt es eine Spanne")
 	_check(GameData.wert_text(400, 1) == "300 – 500 €", "Kleine Beträge werden nicht zu 0 € gerundet (%s)" % GameData.wert_text(400, 1))
-	for id in ["kiosk", "kuriositaet", "kuriositaet2"]:
+	for id in ["kiosk", "kuriositaet"]:
 		for art in ["desc", "dialog"]:
 			var text: String = Texte.t("ziel.%s.%s" % [id, art])
 			_check(not (text.contains("Wache") or text.contains("Alarm")), "%s %s verrät nichts über Wache oder Alarm" % [id, art])

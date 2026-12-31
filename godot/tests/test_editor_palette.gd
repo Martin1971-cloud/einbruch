@@ -9,7 +9,7 @@ func _init() -> void:
 	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
 	get_root().add_child(editor)
 	await process_frame
-	editor._lade("kuriositaet2")
+	editor._lade("kuriositaet")
 	var leiste: EditorPalette = editor._palette
 	_pruefe("Beim Öffnen ist alles zugeklappt", leiste.offen == "" and EditorPalette.KATEGORIEN.all(func(k): return not leiste.inhalte[k].is_visible_in_tree()))
 	leiste.kategorie_knoepfe.moebel.pressed.emit()

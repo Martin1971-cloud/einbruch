@@ -55,6 +55,11 @@ func _run() -> void:
 	# Neuere Version
 	_write(G.slot_path(3), JSON.stringify({"version": 99, "money": 1}))
 	_check(not G.load_game(3) and G.last_error.contains("neueren Version"), "Neuere Version wird abgelehnt mit Hinweis")
+	# Gespeichertes Ziel, das es nicht mehr gibt
+	G.new_game_in_slot(3)
+	G.target_id = "gibt_es_nicht"
+	G.save_game()
+	_check(G.load_game(3) and G.target_id == "kiosk", "Ein entferntes Ziel fällt auf den Kiosk zurück")
 	G.delete_slot(3)
 	DirAccess.remove_absolute(G.slot_path(3) + ".bak")
 	G.slot = 1

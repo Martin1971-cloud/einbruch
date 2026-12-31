@@ -112,5 +112,4 @@ Die Relationen sagen: Der Wertschrank und die Kasse lassen sich mit dem Brecheis
 
 - **Kiosk (`kiosk`):** Werte aus dem Original, TCBUILD.DAT Nr. 10: Polizeizeit 600 s, Lautstärkegrenze 200, keine Wache. `guard_rate` entspricht dem Original GRate, `escape_km` der Fluchtstrecke EscapeRouteLength. Der Grundriss kommt aus TOBAETA0.DAT und TCBUILD.DAT und wird mit `tools/make_kiosk_grundriss.py` erzeugt. Ein Pixel des Originals ist ein Unterfeld (16 Unterfelder je Feld).
 - **Kuriositätenladen (`kuriositaet`):** Eigener Entwurf des Projekts nach der Raumidee in `docs/KURIOSITAETENLADEN_RAUMIDEE.md` und dem Raumschema in `docs/RAUMREGELN.md`. Erdgeschoss oben, Obergeschoss ab Zeile 12. Alte Möbelcodes zeigen auf realistische Möbelbilder (Poly Haven, Cycles).
-- **Kuriositätenladen 2.0 (`kuriositaet2`):** Testgebäude, Parallelfassung zum Kuriositätenladen. Freie Stelle links neben dem Theater.
 - **Testhaus (`testhaus`):** Prüfstand, nicht auf der Stadtkarte. Stahltür, Alarmpanel und Ausstellungskästen, um Animationen und Abläufe zu prüfen. Im Spiel nicht erreichbar.

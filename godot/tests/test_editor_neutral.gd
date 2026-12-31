@@ -9,7 +9,7 @@ func _init() -> void:
 	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
 	get_root().add_child(editor)
 	await process_frame
-	editor._lade("kuriositaet2")
+	editor._lade("kuriositaet")
 	_pruefe_einmal(editor)
 	_pruefe_zustand(editor)
 	_pruefe_ziehen(editor)

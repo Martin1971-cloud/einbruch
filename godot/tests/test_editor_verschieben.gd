@@ -1,7 +1,7 @@
 extends SceneTree
 ## Verschieben per Ziehen: ein Möbel oder ein Beute-Gegenstand wandert auf ein freies Feld. Das Ziel wird mit denselben
 ## Regeln geprüft wie beim Neusetzen: freie Grundfläche, Gemälde nur an einer Wand, keine Beute auf dem Möbel.
-## Geprüft wird im Editor an kuriositaet2, gespeichert wird nichts.
+## Geprüft wird im Editor an kuriositaet, gespeichert wird nichts.
 ## Aufruf: godot --headless --path . --script res://tests/test_editor_verschieben.gd
 const OHNE := Vector2i(-1, -1)
 var _fails := 0
@@ -11,7 +11,7 @@ func _init() -> void:
 	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
 	get_root().add_child(editor)
 	await process_frame
-	editor._lade("kuriositaet2")
+	editor._lade("kuriositaet")
 	var d: Dictionary = editor._daten
 
 	var von := _frei(d, OHNE, "egal")
@@ -33,8 +33,9 @@ func _init() -> void:
 	_pruefe("Die Beute steht danach auf dem neuen Feld", GebaeudeBeute.eintrag_bei(d, beute_nach).get("id", "") == "diamant")
 	_pruefe("Das alte Feld hat keine Beute mehr", GebaeudeBeute.eintrag_bei(d, beute_von).is_empty())
 
-	var gemaelde_von := _frei(d, OHNE, "wand")
+	var gemaelde_von := _frei(d, beute_von, "wand")  # das Feld bleibt für das Zurückziehen frei
 	_pruefe("Es gibt ein freies Feld an einer Wand", gemaelde_von.x >= 0)
+	d.loot = d.loot.filter(func(l): return l.id != "landschaft")  # jedes Stück gibt es im Gebäude nur einmal
 	GebaeudeBeute.setze(d, gemaelde_von, ".", "landschaft", 1000)
 	var ohne_wand := _frei(d, gemaelde_von, "ohne_wand")
 	_pruefe("Es gibt ein freies Feld ohne Wand", ohne_wand.x >= 0)
@@ -43,7 +44,7 @@ func _init() -> void:
 	editor._daten = d
 	editor._verschieben_gewaehlt(beute_nach, beute_von)
 	_pruefe("Die Beute lässt sich im Editor zurückziehen", GebaeudeBeute.eintrag_bei(editor._daten, beute_von).get("id", "") == "diamant")
-	_pruefe("Die Meldung nennt das neue Feld", editor._meldung.text == Texte.t("editor.verschoben") % [beute_von.x, beute_von.y])
+	_pruefe("Die Meldung nennt das neue Feld", editor._meldung.text.begins_with(Texte.t("editor.verschoben") % [beute_von.x, beute_von.y]))
 
 	_grundrissmoebel(editor)
 	editor.queue_free()

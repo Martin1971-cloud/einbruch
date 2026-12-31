@@ -110,61 +110,6 @@
     "sprecher": "paul_renner",
     "vorplatz_ab": 160
   },
-  "kuriositaet2": {
-    "bedarf": {
-      "FAHREN": {
-        "grund": "ziel.kuriositaet2.grund.FAHREN",
-        "wert": 20
-      },
-      "FORCE": {
-        "grund": "ziel.kuriositaet2.grund.FORCE",
-        "wert": 25
-      },
-      "TECH": {
-        "grund": "ziel.kuriositaet2.grund.TECH",
-        "wert": 35
-      }
-    },
-    "boden_helligkeit": 1.3,
-    "desc": "ziel.kuriositaet2.desc",
-    "dialog": "ziel.kuriositaet2.dialog",
-    "escape_km": 10.0,
-    "facts": [
-      [
-        "Lage",
-        "ziel.kuriositaet2.fakt.Lage"
-      ],
-      [
-        "oeffnung",
-        "ziel.kuriositaet2.fakt.oeffnung"
-      ],
-      [
-        "wache",
-        "ziel.kuriositaet2.fakt.wache"
-      ],
-      [
-        "ueberwachung",
-        "ziel.kuriositaet2.fakt.ueberwachung"
-      ],
-      [
-        "besonderheit",
-        "ziel.kuriositaet2.fakt.besonderheit"
-      ]
-    ],
-    "guard_rate": 10.0,
-    "guards": [],
-    "id": "kuriositaet2",
-    "info": "ziel.kuriositaet2.info",
-    "karte": [
-      0.2,
-      0.45
-    ],
-    "max_volume": 200.0,
-    "name": "ziel.kuriositaet2.name",
-    "price_intel": 200,
-    "sprecher": "paul_renner",
-    "vorplatz_ab": 176
-  },
   "testhaus": {
     "bedarf": {
       "ELECTRONICS": {

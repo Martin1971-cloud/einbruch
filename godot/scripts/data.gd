@@ -152,7 +152,7 @@ const BEISPIELPLAENE := {
 	},
 }
 
-const ORDER := ["kiosk", "kuriositaet", "kuriositaet2"]  # auswählbare Gebäude in Reihenfolge; jeder Erfolg schaltet das nächste frei
+const ORDER := ["kiosk", "kuriositaet"]  # auswählbare Gebäude in Reihenfolge; jeder Erfolg schaltet das nächste frei
 ## Gebäude für die Sicherungsstufen: das Testgebäude zählt mit, ist aber nicht auf der Karte wählbar.
 const STUFEN_GEBAEUDE := ["kiosk", "testhaus"]
 

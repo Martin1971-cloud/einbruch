@@ -116,7 +116,6 @@ func _polizei() -> void:
 
 
 ## Alle Gebäude im Spiel müssen die harten Regeln einhalten (docs/RAUMREGELN.md, Abschnitt 7a).
-## Der Kuriositätenladen 2.0 ist nicht Teil dieser Prüfung: Er wird im Editor überarbeitet.
 const BEKANNT := {}
 
 

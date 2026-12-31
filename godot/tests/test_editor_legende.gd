@@ -13,7 +13,7 @@ func _init() -> void:
 		var bedeutung: String = editor._feldart(z)
 		_pruefe("%s hat eine Bedeutung" % z, bedeutung != unbekannt % z and bedeutung != "")
 	var zeichen := {}
-	for name in ["kiosk", "kuriositaet", "kuriositaet2", "testhaus"]:
+	for name in ["kiosk", "kuriositaet", "testhaus"]:
 		for zeile in GebaeudeDatei.lade("res://gebaeude/%s.json" % name).map:
 			for c in String(zeile):
 				zeichen[c] = true

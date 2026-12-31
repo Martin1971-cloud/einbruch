@@ -9,7 +9,7 @@ func _init() -> void:
 	var editor: Control = load("res://scenes/editor/gebaeude_editor.tscn").instantiate()
 	get_root().add_child(editor)
 	await process_frame
-	editor._lade("kuriositaet2")
+	editor._lade("kuriositaet")
 	var wand := _feld_mit(editor, "W")
 
 	editor._palette.kachel("zeichen", "D", "stahl").button_pressed = true

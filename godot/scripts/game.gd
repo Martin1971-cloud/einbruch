@@ -216,6 +216,8 @@ func _apply_save(parsed: Dictionary) -> void:
 	roster = parsed.get("roster", roster)
 	stufe = parsed.get("stufe", {"kiosk": 0})
 	target_id = str(parsed.get("target_id", "kiosk"))
+	if not GameData.TARGETS.has(target_id):  # das gespeicherte Ziel gibt es nicht mehr
+		target_id = "kiosk"
 	unlocked = parsed.get("unlocked", {"kiosk": true})
 	_schalte_naechste_frei()
 	game_over = bool(parsed.get("game_over", false))

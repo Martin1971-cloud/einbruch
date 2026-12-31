@@ -11,7 +11,7 @@ Es soll später wieder in das Spiel integrierbar sein, ohne dass die Daten oder 
   die Doku dazu ist `docs/GEBAEUDE_FORMAT.md`.
 - **Eine Regelbasis:** Die Prüfungen (Feldraster, Wandregeln, Türen, Abstände, Erreichbarkeit) sind dieselben
   Funktionen wie im Spiel. Der Editor implementiert keine eigenen Regeln.
-- **Universell:** Jedes Gebäude, nicht nur Kuriositätenladen 2.0. Keine Sonderfälle über einzelne IDs.
+- **Universell:** Jedes Gebäude, nicht nur ein bestimmtes. Keine Sonderfälle über einzelne IDs.
 - **Integrierbar:** Die Editor-Oberfläche ist eine eigene Szene. Sie hängt nur an der Regelbasis, nicht am
   Spielablauf. Später kann dieselbe Szene aus dem Spiel geöffnet werden.
 
