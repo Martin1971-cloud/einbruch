@@ -1,0 +1,8 @@
+"""Pfade für alle Schritte. Arbeitsordner (Zwischenstände, Bilder): Umgebungsvariable FIGUR_ARBEIT."""
+import os
+
+ASSETS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets")) + "/"
+ARBEIT = os.path.abspath(os.environ["FIGUR_ARBEIT"]) + "/"
+VORLAGE, BILD, LAUF = ARBEIT + "vorlage/", ARBEIT + "bild/", ARBEIT + "lauf/"
+for ordner in (VORLAGE, BILD, LAUF):
+    os.makedirs(ordner, exist_ok=True)

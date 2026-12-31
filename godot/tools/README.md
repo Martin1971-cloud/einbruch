@@ -7,3 +7,4 @@
 - `balance_lauf.gd`, `kiosk_team.gd`, `kiosk_laerm.gd`: Balancing-Läufe mit Ausgabe (keine Pass/Fail-Prüfung).
 - `schema_pruefen.py`: prüft `daten/ziele.json` und `gebaeude/*.json` gegen `daten/schema/*.schema.json`. Außerdem: jedes Ziel hat eine Gebäudedatei mit gleicher ID. Braucht das Python-Paket `jsonschema`.
 - `schema_doku.py`: erzeugt `docs/GEBAEUDE_FORMAT.md` aus den Schemata. Mit `--pruefen` nur prüfen, ob die Datei aktuell ist. Schema ändern, dann `python3 tools/schema_doku.py` ausführen.
+- `figur/`: 3D-Figur nach Porträt und Ansichten bauen, prüfen und als Gehzyklus rendern. Anleitung: `figur/README.md`.
