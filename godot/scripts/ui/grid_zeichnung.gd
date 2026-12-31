@@ -937,7 +937,7 @@ func _draw_sprite(cp: Vector2, key: String, moving: bool, dir: Vector2, alpha :=
 	var pose := "stehen"
 	if moving:
 		var t := float(_frame.get("t", 0.0))
-		pose = FigurRichtung.pose_name("walk%d" % (int(t * 8.0) % 4 + 1))
+		pose = FigurRichtung.pose_name(FigurRichtung.geh_pose(key, richtung, t * GEH_TEMPO_2D))
 	var tex := _sprite(key, pose, richtung)
 	if tex == null:
 		return

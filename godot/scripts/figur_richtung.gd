@@ -16,13 +16,33 @@ static func bild_pfad(key: String, pose: String, dir: Vector2) -> String:
 	var pfad := "res://assets/sprites/%s_%s_%s.png" % [key, name(dir), pose]
 	return pfad if ResourceLoader.exists(pfad) else ""
 
-## Name der Pose in den Bilddateien für acht Richtungen (stehen, gehen_1 bis gehen_4, arbeiten).
+## Name der Pose in den Bilddateien für acht Richtungen (stehen, gehen_1 und folgende, arbeiten).
 static func pose_name(pose: String) -> String:
 	if pose == "idle":
 		return "stehen"
 	if pose == "arbeit":
 		return "arbeiten"
 	return "gehen_" + pose.trim_prefix("walk")
+
+## Gehbilder je Doppelschritt, wenn eine Figur keine acht Richtungen hat (Pixelfiguren).
+const GEHBILDER_EINFACH := 4
+
+static var _gehbilder := {}
+
+## So viele Gehbilder je Doppelschritt hat die Figur in dieser Richtung: gezählt an den Dateien.
+static func gehbilder(key: String, dir: Vector2) -> int:
+	var wer := "%s_%s" % [key, name(dir)]
+	if not _gehbilder.has(wer):
+		var n := 0
+		while bild_pfad(key, pose_name("walk%d" % (n + 1)), dir) != "":
+			n += 1
+		_gehbilder[wer] = n if n > 0 else GEHBILDER_EINFACH
+	return _gehbilder[wer]
+
+## Gehstellung nach der Zahl der gegangenen Doppelschritte (auch Bruchteile): "walk1", "walk2", ...
+static func geh_pose(key: String, dir: Vector2, doppelschritte: float) -> String:
+	var n := gehbilder(key, dir)
+	return "walk%d" % (posmod(int(floor(doppelschritte * n)), n) + 1)
 
 ## Stehende Wache: sechs Sekunden Zyklus, drei Sekunden Normalhaltung, dann drei Sekunden Gürtel-Haltung.
 static func wartepose(t: float) -> String:

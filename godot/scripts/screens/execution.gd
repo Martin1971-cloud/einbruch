@@ -115,6 +115,7 @@ func _process(delta: float) -> void:
 	_alarm_light(delta)
 	var guard := 0
 	while _acc >= Sim.DT and guard < 400:
+		_merke_orte()
 		sim.step(Sim.DT)
 		_acc -= Sim.DT
 		guard += 1

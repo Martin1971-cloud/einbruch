@@ -5,9 +5,15 @@ extends ExecWelt
 ## Aktionen, bei denen die Person an einem Objekt arbeitet und dafür ein Arbeitsbild zeigt.
 const ARBEITS_AKTIONEN := ["TOOL", "OPEN", "CLOSE"]
 
-## Schrittlänge eines Menschen in Metern (1 Feld = 1 m). Die Gehstellung wechselt je halbem Schritt,
+## Schrittlänge eines Menschen in Metern (1 Feld = 1 m). Die Gehstellung folgt der zurückgelegten Strecke,
 ## damit das Beintempo zur Geschwindigkeit der Figur passt (auch bei 4x oder 16x).
 const SCHRITT_M := 0.7
+
+## Auf und ab je Schritt. Nur bei Figuren mit wenigen Gehbildern; feinere Bilder enthalten die Bewegung schon.
+func _wippen(key: String, dir: Vector2, doppelschritte: float) -> float:
+	if FigurRichtung.gehbilder(key, dir) > FigurRichtung.GEHBILDER_EINFACH:
+		return 0.0
+	return 0.05 * absf(sin(doppelschritte * FigurRichtung.GEHBILDER_EINFACH * PI))
 
 ## Schrittanimation: wechselt die Gehstellung, solange sich die Figur bewegt.
 ## Wachen wechseln im Stehen zwischen Normalhaltung und Gürtel-Haltung (wechselt = true).
@@ -26,11 +32,9 @@ func _animate_figure(node: Node3D, moving: bool, act := "", wechselt := false) -
 		pose = FigurRichtung.wartepose(t)
 		spr.position.y = FIG_H * 0.5 + 0.012 * sin(t * 2.0 + float(node.get_instance_id() % 7))
 	elif moving:
-		# Phase aus der zurückgelegten Strecke: jede halbe Schrittlänge eine neue Gehstellung
-		var phase: float = float(node.get_meta("weg", 0.0)) / (SCHRITT_M * 0.5)
-		pose = ["walk1", "walk2", "walk3", "walk4"][int(phase) % 4]
-		# Auf und ab je Schritt, leichtes Atmen im Stehen
-		spr.position.y = FIG_H * 0.5 + 0.05 * absf(sin(phase * PI))
+		var doppelschritte: float = float(node.get_meta("weg", 0.0)) / (SCHRITT_M * 2.0)
+		pose = FigurRichtung.geh_pose(key, dir, doppelschritte)
+		spr.position.y = FIG_H * 0.5 + _wippen(key, dir, doppelschritte)
 	else:
 		spr.position.y = FIG_H * 0.5 + 0.012 * sin(t * 2.0 + float(node.get_instance_id() % 7))
 	var acht := FigurRichtung.bild_pfad(key, FigurRichtung.pose_name(pose), dir)
@@ -215,13 +219,26 @@ func _apply_floor_view() -> void:
 ## Ort einer Person in der 3D-Ansicht. Auf der Treppe geht sie auf dem Grundriss vom unteren zum oberen
 ## Treppenende und steigt dabei von Etage zu Etage. Die Simulation zählt die Felder zwischen den Etagen
 ## nicht als Weg, deshalb wird der Weg hier aus den beiden Enden berechnet.
+## Vor jedem Simulationsschritt: wo alle gerade stehen.
+func _merke_orte() -> void:
+	for wer in sim.crew + sim.guards:
+		_vorher[wer.id] = wer.pos
+
+## Die Simulation rechnet nur zehnmal je Sekunde. Angezeigt wird der Ort zwischen den letzten beiden Schritten,
+## sonst springt die Figur und zeigt in den Bildern dazwischen das Standbild.
+func _zwischen_ort(wer: Dictionary) -> Vector2:
+	var alt: Vector2 = _vorher.get(wer.id, wer.pos)
+	if finished or Sim.cu(alt).distance_to(Sim.cu(wer.pos)) > 1.0:
+		return wer.pos  # versetzt (Treppe, Einsteigen): nicht quer durch den Raum gleiten
+	return alt.lerp(wer.pos, clampf(_acc / Sim.DT, 0.0, 1.0))
+
 func _figur_position(c: Dictionary) -> Vector3:
 	if _current_act(c) == "TREPPE" and c.has("treppe_ziel"):
 		var fortschritt := clampf(1.0 - c.timer / Sim.STAIRS_TIME, 0.0, 1.0)
 		var von := _L(_sim_punkt(c.treppe_von))
 		var nach := _L(_sim_punkt(Sim.center(c.treppe_ziel)))
 		return von.lerp(nach, fortschritt)
-	return _L(_sim_punkt(c.pos))
+	return _L(_sim_punkt(_zwischen_ort(c)))
 
 func _sim_punkt(v: Vector2) -> Vector3:
 	var f := Sim.cu(v)
@@ -270,12 +287,12 @@ func _sync_crew() -> void:
 				break
 			if Sim.cu(other.pos).distance_to(Sim.cu(c.pos)) < 1.2:
 				rank += 1
-		node.get_node("Name").position.y = FIG_H + 0.35 + 0.62 * rank
+		node.get_node("Name").position.y = NAME_HOCH + 0.62 * rank
 
 func _sync_guards() -> void:
 	for g in sim.guards:
 		var node2: Node3D = _guard_nodes[g.id]
-		node2.position = _L(Vector3(Sim.cu(g.pos).x + 0.5, 0, Sim.cu(g.pos).y + 0.5))
+		node2.position = _L(_sim_punkt(_zwischen_ort(g)))
 		node2.visible = g.state != "IDLE" and g.state != "OUT"
 		_animate_figure(node2, _figure_moved(node2), "", true)
 		var s: float = g.suspicion

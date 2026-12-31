@@ -4,6 +4,8 @@ extends GridZeichnung
 ## Die Darstellung steht in grid_kern.gd und grid_zeichnung.gd.
 
 func _init() -> void:
+	# Die Figurenbilder sind größer als ein Feld: verkleinert bleiben sie mit Mipmaps ruhig
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	custom_minimum_size = Vector2(420, 260)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true  # Zeichnung bleibt in der Fläche, überdeckt keine Überschriften

@@ -100,6 +100,7 @@ var _press := Vector2.ZERO
 var _hover_cell := Vector2i(-1, -1)  # Feld unter dem Mauszeiger (für Beutebilder im Planmodus)
 
 const SPRITE_CELLS := 1.0  # Figur im Grundriss: Höhe in Feldern
+const GEH_TEMPO_2D := 2.0  # Doppelschritte je Sekunde im Grundriss
 
 var zoom_box: VBoxContainer
 

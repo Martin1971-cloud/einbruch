@@ -21,6 +21,8 @@ Status: ✔ vorhanden und im Spiel, ◐ vorhanden, aber nicht passend oder nicht
 
 ## 2. Personen (Crew und Wachen)
 
+Spielbilder in der Ausführung (`assets/sprites/`): Greta und Otto aus 3D-Figuren (`tools/figur/`, 8 Richtungen, 24 Gehbilder, 128 × 192); die übrigen noch als Pixelfiguren (4 Gehbilder, 64 × 96).
+
 | Person | Rolle | Porträt | 3D (8 Bilder) | Draufsicht 2D | Bemerkung |
 |---|---|---|---|---|---|
 | Otto Brenner | Fahrer, Einbrecher | ✔ | ✔ | ✔ | im Kiosk-Team |

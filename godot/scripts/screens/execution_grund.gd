@@ -17,6 +17,8 @@ var paused := false
 var finished := false
 
 var _acc := 0.0
+## Ort von Crew und Wachen vor dem letzten Simulationsschritt, für die Bilder dazwischen.
+var _vorher := {}
 
 var _door_nodes := {}
 
@@ -350,6 +352,10 @@ func _ist_wand(c: Vector2i) -> bool:
 var _tex := {}
 
 const FIG_H := 1.8   # 1 Feld = 1 m: Person ca. 1,8 m
+## Der Randumriss wird immer in dieser Bildhöhe berechnet: gleich breit für jede Figur und schnell genug.
+const RAND_ZEILEN := 96
+## Höhe des Namensschilds: frei über dem Kopf, auch aus der schrägen Sicht
+const NAME_HOCH := FIG_H + 0.75
 
 func _tex_for(key: String, pose: String) -> Texture2D:
 	var k := "%s_%s" % [key, pose]
@@ -407,7 +413,7 @@ func _figure(key: String) -> Node3D:
 	var spr := Sprite3D.new()
 	spr.name = "Sprite"
 	spr.texture = _stehend_vorn(key)
-	spr.pixel_size = FIG_H / 96.0
+	spr.pixel_size = FIG_H / float(spr.texture.get_height())
 	spr.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
@@ -416,7 +422,7 @@ func _figure(key: String) -> Node3D:
 	# Umriss: dunkle Kopie des Sprites, etwas größer und ohne Tiefentest, zeigt die Figur hinter einer Wand
 	var umriss := Sprite3D.new()
 	umriss.name = "Umriss"
-	umriss.pixel_size = FIG_H / 96.0 * 1.1
+	umriss.pixel_size = spr.pixel_size * 1.1
 	umriss.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	umriss.no_depth_test = true
 	umriss.modulate = Color(0.05, 0.05, 0.08, 0.9)
@@ -426,7 +432,7 @@ func _figure(key: String) -> Node3D:
 	# Dünner Randumriss in Gold: ein Ring um die Figur, damit sie auf dem Ziegel klar bleibt
 	var rand := Sprite3D.new()
 	rand.name = "Rand"
-	rand.pixel_size = FIG_H / 96.0
+	rand.pixel_size = FIG_H / float(RAND_ZEILEN)
 	rand.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	rand.no_depth_test = true
 	rand.position = spr.position
@@ -444,7 +450,7 @@ func _figure(key: String) -> Node3D:
 	# Dunkler Umriss: der Name bleibt lesbar, wenn er über Möbeln oder dem Tresor steht
 	lbl.outline_size = 10
 	lbl.outline_modulate = Color(0, 0, 0, 0.9)
-	lbl.position = Vector3(0, FIG_H + 0.35, 0)
+	lbl.position = Vector3(0, NAME_HOCH, 0)
 	lbl.text = ""
 	root.add_child(lbl)
 	return root
@@ -470,6 +476,8 @@ func _rand_tex(tex: Texture2D) -> Texture2D:
 		return _rand_cache[schluessel]
 	var quelle := tex.get_image()
 	quelle.convert(Image.FORMAT_RGBA8)
+	if quelle.get_height() != RAND_ZEILEN:
+		quelle.resize(quelle.get_width() * RAND_ZEILEN / quelle.get_height(), RAND_ZEILEN, Image.INTERPOLATE_BILINEAR)
 	var b := quelle.get_width()
 	var h := quelle.get_height()
 	var rand := Image.create_from_data(b, h, false, Image.FORMAT_RGBA8, _umriss_bytes(quelle.get_data(), b, h))
