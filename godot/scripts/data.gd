@@ -758,7 +758,7 @@ static func police_text(target: Dictionary, exakt: bool) -> String:
 		return "%d Min." % maxi(1, roundi(float(p.zeit) / 60.0))
 	var lo := maxi(1, roundi(float(p.lo)))
 	var hi := maxi(lo, roundi(float(p.hi)))
-	return "%d–%d Min." % [lo, hi]
+	return "%d Min." % lo if lo == hi else "%d–%d Min." % [lo, hi]
 
 
 static func _grp(n: int) -> String:
