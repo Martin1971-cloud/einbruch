@@ -10,7 +10,7 @@ var sim: Sim
 
 var cfg: Dictionary
 
-var speed := 1.0
+var speed: float = GameData.AUSFUEHRUNG_TEMPO
 
 var paused := false
 

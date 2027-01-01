@@ -48,7 +48,8 @@ func _build_ui() -> void:
 	var abort_btn := UI.button(Texte.t("ausf.funk"), _on_abort, 250)
 	abort_btn.tooltip_text = Texte.t("ausf.funk_tip")
 	top.add_child(abort_btn)
-	top.add_child(UI.dropdown(["1x", "4x", "16x"], 0, func(i: int): speed = [1.0, 4.0, 16.0][i]))
+	var tempi := GameData.AUSFUEHRUNG_TEMPI
+	top.add_child(UI.dropdown(tempi.map(func(t): return "%dx" % int(t)), tempi.find(speed), func(i: int): _on_speed(tempi[i])))
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -43,6 +43,9 @@ const GEAR := {
 ## Erfolgreiche Einbrüche steigern die genutzten Fähigkeiten (siehe Game.apply_result).
 const BUDGET := 150
 const SKILL_CAP := 100
+## Wählbare Geschwindigkeiten der Ausführung; zum Zuschauen beginnt sie doppelt so schnell.
+const AUSFUEHRUNG_TEMPI := [1.0, 2.0, 4.0, 16.0]
+const AUSFUEHRUNG_TEMPO := 2.0
 ## Tragkraft einer Person in kg: Grundlast ohne Stärke plus Zuschlag je Stärkepunkt.
 const TRAGLAST_GRUND_KG := 5.0
 const TRAGLAST_JE_STAERKE_KG := 0.13

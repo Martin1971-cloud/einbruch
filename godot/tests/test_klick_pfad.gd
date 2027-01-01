@@ -86,6 +86,10 @@ func _stufe_planung() -> void:
 
 func _stufe_ausfuehrung_start() -> void:
 	var ex = _main.current
+	var tempo: Array = ex.find_children("*", "OptionButton", true, false).filter(func(w): return w.item_count == GameData.AUSFUEHRUNG_TEMPI.size())
+	if ex.speed != 2.0 or tempo.size() != 1 or tempo[0].get_item_text(tempo[0].selected) != "2x":
+		push_error("Ausführung beginnt nicht mit 2x")
+		quit(1)
 	ex.speed = 16.0
 	_weiter(5)
 
