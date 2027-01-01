@@ -475,6 +475,14 @@ static func _mit_beute(ziele: Dictionary) -> Dictionary:
 
 ## Gebäude-Layouts (Grundriss, Türen, Beute, Deko usw.) liegen als JSON in gebaeude/<id>.json.
 ## Die Datei fügt sich in den Eintrag des Gebäudes ein. Die Deko-Liste steht nur bei Gebäuden mit Deko.
+## Ob der Schritt die Haupttür öffnet: von Hand nach dem Entriegeln, oder mit einem Werkzeug, das sie aufbricht.
+static func oeffnet_haupttuer(a: Dictionary) -> bool:
+	if str(a.get("on", "")) != "eingangstuer":
+		return false
+	var art := str(a.get("t", ""))
+	return art == "OPEN" or (art == "TOOL" and bool(TOOLS[a.tool].destroys))
+
+
 static func layout_pfad(zid: String) -> String:
 	return "res://gebaeude/%s.json" % zid
 

@@ -579,7 +579,7 @@ func _naechster_meilenstein() -> String:
 	var alarm_geplant := false
 	for c in sim.crew:
 		for a in c.plan:
-			if str(a.get("t", "")) == "OPEN" and str(a.get("on", "")) == "eingangstuer":
+			if GameData.oeffnet_haupttuer(a):
 				tuer_geplant = true
 			if str(a.get("t", "")) == "TOOL" and sim.panel.has("id") and str(a.get("on", "")) == str(sim.panel.id):
 				alarm_geplant = true

@@ -250,7 +250,7 @@ func _vorbedingung(a: Dictionary) -> String:
 func _tuer_wird_geoeffnet() -> bool:
 	for id in plans:
 		for a in plans[id]:
-			if str(a.get("t", "")) == "OPEN" and str(a.get("on", "")) == "eingangstuer":
+			if GameData.oeffnet_haupttuer(a):
 				return true
 	return false
 

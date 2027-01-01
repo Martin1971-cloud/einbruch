@@ -112,7 +112,7 @@ func _review_box(res: Dictionary) -> Control:
 	var tuer := -1.0
 	var alarm := -1.0
 	for ev in res.get("events", []):
-		if str(ev.kind) == "OPEN" and str(ev.get("on", "")) == "eingangstuer" and bool(ev.ok) and tuer < 0.0:
+		if bool(ev.get("oeffnet_haupttuer", false)) and bool(ev.ok) and tuer < 0.0:
 			tuer = float(ev.end)
 		if bool(ev.get("alarm", false)) and alarm < 0.0:
 			alarm = float(ev.t)

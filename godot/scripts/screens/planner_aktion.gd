@@ -59,7 +59,7 @@ func _meilensteine(res: Dictionary) -> Array:
 				continue
 			var act: Dictionary = plan[idx]
 			var ende := float(seg.end)
-			if act.t == "OPEN" and act.get("on", "") == "eingangstuer" and (tuer < 0.0 or ende < tuer):
+			if GameData.oeffnet_haupttuer(act) and (tuer < 0.0 or ende < tuer):
 				tuer = ende
 			if act.t == "TOOL" and target.has("panel") and act.get("on", "") == target.panel.id and (alarm < 0.0 or ende < alarm):
 				alarm = ende
