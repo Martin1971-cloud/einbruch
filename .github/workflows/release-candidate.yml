@@ -1,8 +1,10 @@
 name: Release-Candidate
 
 # Läuft automatisch, wenn die Version im Projekt auf main geändert wird (godot/project.godot).
-# Dann entsteht Tag und Release mit dem Versionsnamen. Ein Tag rc* (von Hand gesetzt) startet ihn ebenfalls.
+# Dann entsteht Tag und Release mit dem Versionsnamen. Ein Tag rc* (von Hand gesetzt) startet ihn ebenfalls,
+# ebenso der Knopf "Run workflow" unter Actions (Versionsname aus dem Projekt).
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
