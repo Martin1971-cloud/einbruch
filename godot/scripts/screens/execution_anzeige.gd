@@ -538,6 +538,7 @@ func _refresh_ui() -> void:
 	if naechster != "":
 		parts.append(naechster)
 	_status.text = " · ".join(parts)
+	_status.tooltip_text = _status.text
 	var lines: Array = sim.log_lines.slice(max(0, sim.log_lines.size() - 40))
 	_log.text = "\n".join(lines)
 	if not _funk_gemeldet and lines.size() > 1:  # die erste Zeile ist nur der Beginn

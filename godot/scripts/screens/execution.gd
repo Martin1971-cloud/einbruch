@@ -34,10 +34,10 @@ func _build_ui() -> void:
 	# Langer Statustext wird abgeschnitten statt die Leiste über die Fensterbreite zu schieben (der Auswertungsknopf läge sonst außerhalb)
 	_status.clip_text = true
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# In schmalen Fenstern zeigen drei Punkte, dass etwas fehlt, und der Tooltip den ganzen Text
+	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_status.mouse_filter = Control.MOUSE_FILTER_PASS
 	top.add_child(_status)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(sp)
 	# Etagen-Schalter (nur bei Zielen mit Etagen)
 	if not cfg.target.get("floors", []).is_empty():
 		top.add_child(UI.button(Texte.t("ausf.folgen"), _on_floor_pick.bind("folgen"), 80))
