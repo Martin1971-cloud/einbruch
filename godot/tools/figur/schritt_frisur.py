@@ -13,7 +13,7 @@ def bildpunkt(p, i):
     off = vz * (p[:, achse] - (yc if achse == 1 else 0.0))
     u = ((off / PX + V[i]["mitte"] - V[i]["x0"]) * 10).astype(int)
     v = ((392 - p[:, 2] / PX) * 10).astype(int)
-    return np.clip(u, 0, KOPF_BREITE * 10 - 1), np.clip(v, 0, 619)
+    return np.clip(u, 0, KOPF_BREITE * 10 - 1), np.clip(v, 0, KOPF_HOCH * 10 - 1)
 
 
 for v_ in V:
@@ -24,7 +24,8 @@ for v_ in V:
     v_["rand"] = gross
 
 D_V = 0.002
-xs = np.arange(-0.16, 0.16, D_V); ys = np.arange(yc - 0.21, yc + 0.17, D_V); zs = np.arange(H_haar - 0.27, H_haar + 0.004, D_V)
+halb_x = max(0.16, KOPF_BREITE * PX / 2 + 0.01)
+xs = np.arange(-halb_x, halb_x, D_V); ys = np.arange(yc - 0.21, yc + 0.17, D_V); zs = np.arange(H_haar - max(0.27, KOPF_HOCH * PX + 0.01), H_haar + 0.004, D_V)
 G = np.stack(np.meshgrid(xs, ys, zs, indexing="ij"), -1).reshape(-1, 3)
 voll = np.ones(len(G), bool)
 for i in range(4):
@@ -236,12 +237,38 @@ def farbe_aus_vorlage(P, N):
 
 P = np.array([v.co for v in bm.verts])
 farben = farbe_aus_vorlage(P, np.array([v.normal for v in bm.verts])) * HAAR_UNTERGRUND
-kanten = np.array([[v.index for v in e.verts] for e in bm.edges]) if HAAR_GLAETTEN else None
+kanten = np.array([[v.index for v in e.verts] for e in bm.edges])
+
+
+def fuellen(gut):
+    """Stellen außerhalb von gut übernehmen die Farbe von den Nachbarn, Ring für Ring."""
+    while not gut.all():
+        summe, zahl = np.zeros_like(farben), np.zeros(len(P))
+        for a_, b_ in ((0, 1), (1, 0)):
+            aus = gut[kanten[:, b_]]
+            np.add.at(summe, kanten[aus, a_], farben[kanten[aus, b_]]); np.add.at(zahl, kanten[aus, a_], 1)
+        neu = ~gut & (zahl > 0)
+        if not neu.any():
+            break
+        farben[neu] = summe[neu] / zahl[neu, None]
+        gut = gut | neu
+
+
+if HAAR_SATT:  # Kopfschmuck ist grauer als das Haar und wird eigens gebaut: seine Stellen aus dem Haar ringsum füllen
+    fuellen(1 - farben.min(1) / np.maximum(1e-6, farben.max(1)) >= HAAR_SATT)
 for _ in range(HAAR_GLAETTEN):  # ohne Strähnen: Farbflecken zwischen den Ansichten verlaufen lassen
     summe, zahl = farben.copy(), np.ones(len(P))
     for a_, b_ in ((0, 1), (1, 0)):
         np.add.at(summe, kanten[:, a_], farben[kanten[:, b_]]); np.add.at(zahl, kanten[:, a_], 1)
     farben = summe / zahl[:, None]
+if KAPPE:  # Mütze einfarbig über ihrer schrägen Unterkante; dunkle Ausläufer darunter gehören nicht ins Haar
+    zeile0, je_x, je_vorn = KAPPE
+    kante = zeile0 + je_x * P[:, 0] / PX - je_vorn * (P[:, 1] - knochen["head"][0].y) / PX
+    zeile = (H_haar - P[:, 2]) / PX
+    muetze = zeile < kante
+    hell_ = farben.sum(1)
+    fuellen(~((zeile >= kante) & (zeile < kante + 14) & (hell_ < 0.55 * np.median(hell_[~muetze]))))
+    farben[muetze] = np.median(farben[muetze], axis=0)
 me = bpy.data.meshes.new("frisur"); bm.to_mesh(me); bm.free()
 attr = me.color_attributes.new("vorlage", "FLOAT_COLOR", "POINT")
 attr.data.foreach_set("color", np.c_[farben, np.ones(len(P))].astype(np.float32).ravel())

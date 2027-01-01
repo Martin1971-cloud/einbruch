@@ -1,6 +1,6 @@
 # 3D-Figur nach Vorlage und Laufanimation
 
-Baut eine Figur aus ihrem Porträt und den vier Ansichten, prüft sie gegen die Vorlagen und legt die Spielbilder nach `assets/sprites/` (8 Richtungen: stehen, 24 Gehbilder, arbeiten; 128 × 192). Stand: Greta und Otto.
+Baut eine Figur aus ihrem Porträt und den vier Ansichten, prüft sie gegen die Vorlagen und legt die Spielbilder nach `assets/sprites/` (8 Richtungen: stehen, 24 Gehbilder, arbeiten; 128 × 192). Stand: die ganze Crew (Greta, Otto, Teo, Mira, Ilja, Rosa).
 
 ## Voraussetzungen
 | Werkzeug | Wofür |
@@ -18,7 +18,7 @@ MPFB und das Paket gibt es unter static.makehumancommunity.org. Beides in einem 
 FIGUR=greta FIGUR_ARBEIT=/pfad/arbeit BLENDER_USER_RESOURCES=/pfad/blender-mpfb tools/figur/baue_alles.sh
 ```
 
-`FIGUR` ist `greta` oder `otto`. Dauer je Figur etwa 10 bis 15 Minuten auf der CPU. Danach einmal `godot --headless --path . --import`; in den neuen `.import`-Dateien `mipmaps/generate=true` setzen. Im Arbeitsordner entstehen `<name>_laeuft.gif`, `vergleich.png`, `lauf_streifen.png`, `figur.blend` und die Einzelbilder. Vor dem Beurteilen `vorlage/kontrolle_*.png` ansehen.
+`FIGUR` ist `greta`, `otto`, `teo`, `mira`, `ilja` oder `rosa`. Dauer je Figur etwa 10 bis 15 Minuten auf der CPU. Danach einmal `godot --headless --path . --import`; in den neuen `.import`-Dateien `mipmaps/generate=true` setzen. Im Arbeitsordner entstehen `<name>_laeuft.gif`, `vergleich.png`, `lauf_streifen.png`, `figur.blend` und die Einzelbilder. Vor dem Beurteilen `vorlage/kontrolle_*.png` ansehen.
 
 ## Ablauf
 Welche Schritte eine Figur braucht, steht in ihrer Datei `figur_<name>.py` (`SCHRITTE`).
@@ -29,12 +29,15 @@ Welche Schritte eine Figur braucht, steht in ihrer Datei `figur_<name>.py` (`SCH
 | `baue.py` | ruft in Blender die `schritt_*.py` der Reihe nach auf | alle |
 | `schritt_grund.py`, `schritt_haut.py`, `schritt_kopfform.py` | Körper und Skelett, sichtbare Haut, Kopfbreite | alle |
 | `schritt_pulli_hose.py`, `schritt_kragen.py` | Kleidung aus der Körperfläche, Rollkragen | Greta |
-| `schritt_anzug.py` | Anzug aus `makehuman_system_assets`, Schultern wie in der Vorlage, Hemd und Krawatte erkennen | Otto |
+| `schritt_anzug.py` | Anzug aus `makehuman_system_assets`, Schultern wie in der Vorlage, Hemd und Krawatte oder Schal erkennen | Otto, Teo, Mira, Ilja, Rosa |
+| `schritt_mantel.py` | Mantelschoß nach den Maßen der Ansichten, geht mit den Beinen mit | Teo, Mira, Ilja, Rosa |
+| `schritt_brille.py` | runde Brille als eigener Körper (im Porträt wird die gemalte entfernt) | Teo, Mira |
+| `schritt_fliegerbrille.py` | Fliegerbrille auf der Stirn als eigener Körper | Ilja |
 | `schritt_gesicht.py` | Porträtkamera anpassen, Kopf auf die Gesichtspunkte ziehen, Porträt aufbringen | alle |
-| `schritt_frisur.py` | Haar oder Mütze mit Haar aus den Ansichten, Gesicht frei | alle |
+| `schritt_frisur.py` | Haar oder Mütze mit Haar aus den Ansichten, Gesicht frei; `HAAR_SATT` nimmt Brillenfarben aus dem Haar, `KAPPE` färbt eine Mütze | alle |
 | `schritt_straehnen.py` | Strähnen entlang der gemessenen Haarrichtung | Greta |
 | `schritt_aufnahme.py`, `schritt_stand.py` | Kamera und Licht, Standhaltung | alle |
-| `schritt_projektion.py` | Kleidung und Schuhe bekommen die Farben der vier Ansichten | Otto |
+| `schritt_projektion.py` | Kleidung und Schuhe bekommen die Farben der vier Ansichten | Otto, Teo, Mira, Ilja, Rosa |
 | `schritt_pruefung.py` | Pixelvergleich, Gesicht frei, Ansichtsbilder | alle |
 | `posen.py`, `lauf.py` | Haltungen; `lauf.py` mit `pruefen`, `bilder` oder `spiel` | alle |
 | `sprites.py` | Spielbilder mit Kontur nach `assets/sprites/` | alle |
@@ -65,7 +68,7 @@ Welche Schritte eine Figur braucht, steht in ihrer Datei `figur_<name>.py` (`SCH
 - Arme aus der Grundhaltung nur zu drehen ergibt steife Hände: jedem Armteil eine Richtung geben.
 
 ## Neue Figur
-Eine Datei `figur_<name>.py` anlegen: Schritte, Grundkörper, Umrisse von Haar oder Hut in Porträt und Ansichten, Gesichtspunkte, Maße. `figur_otto.py` ist die Vorlage für Figuren mit fertigem Kleidungsstück (Farben kommen aus den Ansichten), `figur_greta.py` für eigene Kleidung und Strähnen. Gesichtspunkte an einem Frontbild des Modells und am Porträt (auf 887 × 887 gebracht) ablesen.
+Eine Datei `figur_<name>.py` anlegen: Schritte, Grundkörper, Umrisse von Haar oder Hut in Porträt und Ansichten, Gesichtspunkte, Maße. `figur_otto.py` ist die Vorlage für Figuren mit fertigem Kleidungsstück (Farben kommen aus den Ansichten), `figur_teo.py` zusätzlich für langen Mantel und Brille, `figur_rosa.py` für eine Frau im Mantel mit langem Haar und Mütze, `figur_greta.py` für eigene Kleidung und Strähnen. Frauen mit dem Grundkörper von Greta übernehmen deren Gesichtspunkte am Modell. Gesichtspunkte an einem Frontbild des Modells und am Porträt (auf 887 × 887 gebracht) ablesen.
 
 ## Bekannte Mängel
 Wellige Hosenbeine an Knie und Wade, gezackter Haaransatz, Pullover ohne feine Strickstruktur. Für Echtzeit-3D ist das Modell zu schwer, gedacht ist es für vorab gerenderte Bilder.

@@ -4,6 +4,7 @@ for o in list(bpy.data.objects):
 mac = TargetService.get_default_macro_info_dict()
 mac.update(**KOERPERBAU)
 mac["race"] = {"asian": 0.0, "caucasian": 1.0, "african": 0.0}
+KOPFTEILE = []  # starre Teile am Kopf außer dem Haar (Brille)
 koerper = HumanService.create_human(feet_on_ground=True, scale=0.1, macro_detail_dict=mac)
 rig = HumanService.add_builtin_rig(koerper, "game_engine")
 HumanService.set_character_skin(D + "skins/%s/%s.mhmat" % (HAUTTEXTUR, HAUTTEXTUR), koerper, skin_type="MAKESKIN")
@@ -119,6 +120,25 @@ def stueck(name, behalten, schnitte, teilungen):
         bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=teilungen, use_grid_fill=True, smooth=0.6)
     bm.normal_update()
     return bm
+
+
+def rohr(bm, punkte, dicke, geschlossen=False, ecken=8):
+    """Dünnes Rohr entlang der Punkte."""
+    punkte = [Vector(p) for p in punkte]
+    n = len(punkte)
+    ringe = []
+    for i, p in enumerate(punkte):
+        vor = punkte[(i + 1) % n] if geschlossen or i + 1 < n else p
+        zurueck = punkte[i - 1] if geschlossen or i > 0 else p
+        t = (vor - zurueck).normalized()
+        a = t.orthogonal().normalized(); b = t.cross(a)
+        if ringe:  # ohne Verdrehung an den vorigen Ring anschließen
+            a = (ringe[-1][0].co - punkte[i - 1]); a = (a - t * a.dot(t)).normalized(); b = t.cross(a)
+        ringe.append([bm.verts.new(p + (a * math.cos(w) + b * math.sin(w)) * dicke) for w in (2 * math.pi * k / ecken for k in range(ecken))])
+    for i in range(n if geschlossen else n - 1):
+        r, s = ringe[i], ringe[(i + 1) % n]
+        for k in range(ecken):
+            bm.faces.new((r[k], r[(k + 1) % ecken], s[(k + 1) % ecken], s[k]))
 
 
 def glaetten(bm, runden, faktor=0.5):

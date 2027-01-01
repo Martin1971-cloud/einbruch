@@ -27,7 +27,7 @@ bpy.ops.object.mode_set(mode="OBJECT")
 for b in rig.data.bones:
     knochen[b.name] = (rig.matrix_world @ b.head_local, rig.matrix_world @ b.tail_local)
 
-for o_, knochen_ in [(o, "head") for o in HAARTEILE] + [(o, "neck_01") for o in KLEIDUNG if o.name == "kragen"]:  # für die Animation am Knochen befestigen
+for o_, knochen_ in [(o, "head") for o in HAARTEILE + KOPFTEILE] + [(o, "neck_01") for o in KLEIDUNG if o.name == "kragen"]:  # für die Animation am Knochen befestigen
     g_ = o_.vertex_groups.new(name=knochen_); g_.add(range(len(o_.data.vertices)), 1.0, "REPLACE")
     o_.modifiers.new("Skelett", "ARMATURE").object = rig
 

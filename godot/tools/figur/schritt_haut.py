@@ -7,7 +7,7 @@ for s in "lr":
 
 
 def haut_wahl(c, teile):
-    if c.z > z_kragen - 0.03 and abs(c.x) < 0.2:
+    if c.z > z_kragen - 0.03 and abs(c.x) < 0.09:  # Hals und Kopf, nicht die Schultern
         return True
     return abs(c.x) > schulter_x + 0.05 and arm_lage(c)[0] < 0.035
 

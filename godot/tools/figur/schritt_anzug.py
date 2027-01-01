@@ -39,7 +39,7 @@ def teile_merken(obj):
             klasse[l.vertex_index] = 2
     co = np.array([v.co for v in obj.data.vertices])
     blaue = co[klasse == 2]
-    for i in np.nonzero((klasse == 1) & (np.abs(co[:, 0]) < 0.045))[0]:  # auch die hellen Streifen der Krawatte
+    for i in np.nonzero((klasse != 2) & (np.abs(co[:, 0]) < 0.045) & (co[:, 2] > 0.62 * H))[0]:  # auch die Streifen zwischen dem Blau
         if len(blaue) and np.min(np.linalg.norm(blaue - co[i], axis=1)) < 0.012:
             klasse[i] = 2
     obj.data.attributes.new("teil", "INT", "POINT").data.foreach_set("value", klasse)

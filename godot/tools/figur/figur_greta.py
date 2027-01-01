@@ -10,7 +10,7 @@ ZM = 1.54                  # Höhe der Gesichtsmitte (m), darauf beziehen sich d
 KAMERA_DREHUNG = 28        # Startwert für die Blickrichtung des Porträts (Grad)
 HAUT_ZEILEN = (150, 566)   # nur dazwischen liefert das Porträt Haut
 BRAUEN_AUGEN = (slice(245, 345), slice(265, 525))  # bleibt im Hautbild erhalten
-KOPF_BREITE = 60           # Breite des Kopfausschnitts der Ansichten (Bildpunkte)
+KOPF_BREITE, KOPF_HOCH = 60, 62  # Kopfausschnitt der Ansichten (Bildpunkte)
 HAAR_UEBER = 0.016         # Haar über dem Scheitel (m)
 GESICHT_FREI = (0.022, 0.032, 0.044)  # bis so weit über den Augen liegt vorn kein Haar (außen, Mitte breit, Mitte)
 FARBABGLEICH = True        # Haarfarbe der Ansichten auf die des Porträts bringen
@@ -39,6 +39,7 @@ GESICHTSMITTE = {1: 31.7, 3: 30.7}          # vorn und hinten zählt Gesichts- b
 # Pullover und Kragen im Porträt, dazu eine reine Strickstelle zum Auffüllen
 STRICK_UMRISS = [(330,602),(372,590),(410,603),(480,598),(560,566),(625,556),(645,590),(656,672),(700,690),(790,745),(835,860),(840,886),(92,886),(130,780),(190,722),(300,690),(326,660)]
 STRICK_PROBE = (760, 880, 180, 300)  # Zeilen und Spalten
+BRILLE = None
 
 # Farben aus der Messung der Vorlage (etwas heller, weil die Vorlage schon beschattet ist)
 PULLI = (88, 84, 66); HOSE = (58, 49, 40); GURT = (40, 32, 26)
@@ -47,6 +48,8 @@ BUND, SAUM, KRAGEN = 0.612, 0.038, 0.890
 # Hosenbein laut Vorlage: (Höhe, Breite von vorn, Tiefe von der Seite), alles als Anteil der Körpergröße
 BEIN = ((0.03, 0.064, 0.080), (0.15, 0.066, 0.083), (0.25, 0.071, 0.093), (0.35, 0.080, 0.097), (0.45, 0.096, 0.108), (0.52, 0.110, 0.125))
 
+HAAR_SATT = None
+KAPPE = None
 HAUT = (188, 128, 98)
 SCHUH = (104, 56, 36)
 HAAR_HELL = 0.82   # etwas dunkler als die Vorlage

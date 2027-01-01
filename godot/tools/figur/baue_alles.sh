@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Kompletter Lauf: Vorlagen auswerten, Figur bauen und prüfen, Gehzyklus prüfen und rendern, Spielbilder ablegen.
-# Aufruf: FIGUR=greta|otto FIGUR_ARBEIT=... BLENDER_USER_RESOURCES=... tools/figur/baue_alles.sh
+# Aufruf: FIGUR=greta|otto|teo|mira|ilja|rosa FIGUR_ARBEIT=... BLENDER_USER_RESOURCES=... tools/figur/baue_alles.sh
 # Voraussetzungen und Zielwerte: README.md in diesem Ordner.
 set -euo pipefail
 : "${FIGUR_ARBEIT:?Arbeitsordner angeben}"

@@ -12,7 +12,7 @@ ZM = 1.66                  # Höhe der Gesichtsmitte (m), darauf beziehen sich d
 KAMERA_DREHUNG = 22        # Startwert für die Blickrichtung des Porträts (Grad)
 HAUT_ZEILEN = (200, 562)   # nur dazwischen liefert das Porträt Haut
 BRAUEN_AUGEN = (slice(230, 325), slice(260, 535))  # bleibt im Hautbild erhalten
-KOPF_BREITE = 72           # Breite des Kopfausschnitts der Ansichten (Bildpunkte), die Mütze ist breit
+KOPF_BREITE, KOPF_HOCH = 72, 62  # Kopfausschnitt der Ansichten (Bildpunkte)
 HAAR_UEBER = 0.030         # Mütze über dem Scheitel (m)
 GESICHT_FREI = (0.020, 0.028, 0.034)  # darunter liegt vorn weder Haar noch Schirm
 FARBABGLEICH = False       # Mütze und graues Haar behalten die Farben der Ansichten
@@ -35,11 +35,14 @@ ANSICHT = {
 AUSSCHNITT_X = {1: 27, 2: 4, 3: 27, 4: 3}  # linke Kante des Kopfausschnitts
 GESICHTSMITTE = {1: 35.5, 2: 28.5, 3: 35.3, 4: 45.0}  # Kopfachse in jeder Ansicht
 STRICK_UMRISS, STRICK_PROBE = None, None
+BRILLE = None
 
+HAAR_SATT = None
 SAUM, KRAGEN = 0.038, 0.875   # Höhen als Anteil der Körpergröße
 # Hosenbein laut Vorlage: (Höhe, Breite von vorn, Tiefe von der Seite), alles als Anteil der Körpergröße
 BEIN = ((0.06, 0.074, 0.112), (0.15, 0.076, 0.120), (0.25, 0.080, 0.128), (0.35, 0.090, 0.134), (0.44, 0.103, 0.142))
 SAKKO_TIEFE = 1.14         # das Sakko der Vorlage ist über der Brust tiefer
+KAPPE = None
 HAUT = (188, 132, 100)
 SCHUH = (70, 42, 28)
 HAAR_HELL = 0.86

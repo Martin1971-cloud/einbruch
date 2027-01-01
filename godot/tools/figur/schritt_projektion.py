@@ -115,7 +115,17 @@ for o in zum_faerben:
     farben = auffuellen_netz(farben, bekannt, kanten)
     oben = np.clip((normalen[:, 2] - 0.2) / 0.4, 0, 1)[:, None]  # Schulterdächer sieht keine Ansicht
     if o in KLEIDUNG:
-        farben = farben * (1 - oben) + np.median(farben[(oben[:, 0] == 0) & (punkte[:, 2] > 0.65 * H)], axis=0) * oben
+        farben = farben * (1 - oben) + np.median(farben[(oben[:, 0] == 0) & (punkte[:, 2] > min(0.65 * H, punkte[:, 2].max() - 0.1))], axis=0) * oben
+    if o.get("seiten_ruhig"):  # an den Seiten verdecken in der Vorlage Arm und Hand den Stoff: ruhige Farbe
+        ruhig_ = np.clip((np.abs(normalen[:, 0]) - 0.35) / 0.35, 0, 1)
+        mittel = np.median(farben, axis=0)
+        ruhig_ = np.where(farben.sum(1) < 0.7 * mittel.sum(), 1.0, ruhig_)[:, None]  # dunkler Schlitz: würde mitgezerrt
+        farben = farben * (1 - ruhig_) + mittel * ruhig_
+        for _ in range(8):  # Flecken zwischen den Ansichten verlaufen lassen
+            summe, zahl = farben.copy(), np.ones(len(farben))
+            for a_, b_ in ((0, 1), (1, 0)):
+                np.add.at(summe, kanten[:, a_], farben[kanten[:, b_]]); np.add.at(zahl, kanten[:, a_], 1)
+            farben = summe / zahl[:, None]
     if "teil" in o.data.attributes:
         teil = np.zeros(len(punkte), np.int32)
         o.data.attributes["teil"].data.foreach_get("value", teil)

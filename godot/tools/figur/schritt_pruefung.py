@@ -4,13 +4,13 @@ def vergleich_ansichten():
     for i, gier in enumerate((0, -90, 180, 90)):
         achse, vz = ACHSE[i]
         off = (V[i]["x0"] + KOPF_BREITE / 2 - V[i]["mitte"]) * PX * vz
-        ziel = [0, 0, H_haar - 31 * PX]; ziel[achse] = off + (yc if achse == 1 else 0)
+        ziel = [0, 0, H_haar - KOPF_HOCH / 2 * PX]; ziel[achse] = off + (yc if achse == 1 else 0)
         if achse == 0:
             ziel[1] = 0
         merk = maske_farbe(HAARTEILE); sc.cycles.samples = 1
-        aufnahme(BILD + "maske.png", gier, ziel, max(62, KOPF_BREITE) * PX, KOPF_BREITE * 10, 620)
+        aufnahme(BILD + "maske.png", gier, ziel, max(KOPF_HOCH, KOPF_BREITE) * PX, KOPF_BREITE * 10, KOPF_HOCH * 10)
         zuruecksetzen(merk)
-        ist = weisse_pixel(BILD + "maske.png", KOPF_BREITE * 10, 620)
+        ist = weisse_pixel(BILD + "maske.png", KOPF_BREITE * 10, KOPF_HOCH * 10)
         soll = V[i]["haar"] > 0
         print("PIXEL Ansicht %d: Deckung %.0f %%, fehlt %.0f %%, zu viel %.0f %%" % (i + 1, 100 * (ist & soll).sum() / (ist | soll).sum(), 100 * (soll & ~ist).sum() / soll.sum(), 100 * (ist & ~soll).sum() / soll.sum()))
 

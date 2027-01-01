@@ -57,7 +57,7 @@ def kopfausschnitt(i):
     """Kopf der Ansicht i zehnfach vergrößert: Farbe und Körpermaske ohne den Magenta-Rand vom Freistellen."""
     a = cv2.imread(ASSETS + "crew/figur3d/%s_stehen_%d.png" % (NAME, i), cv2.IMREAD_UNCHANGED)
     x0 = AUSSCHNITT_X[i]
-    a = cv2.copyMakeBorder(a, 0, 0, 2, 2, cv2.BORDER_CONSTANT)[:62, x0 + 2:x0 + 2 + KOPF_BREITE]
+    a = cv2.copyMakeBorder(a, 0, 0, 8, 8, cv2.BORDER_CONSTANT)[:KOPF_HOCH, x0 + 8:x0 + 8 + KOPF_BREITE]
     b, g, r, al = [a[:, :, k].astype(int) for k in range(4)]
     saum = (r > 150) & (b > 110) & (g < 110) & (b > g + 50)
     koerper = ((al > 128) & ~saum).astype(np.uint8)
@@ -94,6 +94,18 @@ def personmaske(bild, haar):
              haar=cv2.dilate(haar, np.ones((5, 5), np.uint8)) > 0)
 
 
+def ohne_brille(bild):
+    """Die aufgemalte Brille aus dem Porträt entfernen, sie wird als eigener Körper nachgebaut."""
+    if not BRILLE:
+        return bild
+    maske = np.zeros(bild.shape[:2], np.uint8)
+    for mitte, achsen in BRILLE["glaeser"]:
+        cv2.ellipse(maske, mitte, achsen, 0, 0, 360, 255, 11)
+    for a, b in BRILLE["linien"]:
+        cv2.line(maske, a, b, 255, 12)
+    return cv2.inpaint(bild, maske, 5, cv2.INPAINT_TELEA)
+
+
 def hautbild(bild, haar):
     """Haar, Hintergrund und Pullover durch benachbarten Hautton ersetzen, damit die Projektion nur Haut liefert."""
     hsv = cv2.cvtColor(bild, cv2.COLOR_BGR2HSV)
@@ -128,7 +140,7 @@ def ganzbild(i):
     b, g, r, al = [a[:, :, k].astype(int) for k in range(4)]
     saum = (r > 110) & (b > 80) & (g < r * 0.6) & (b > g + 25)
     haut_hemd = ((r > 172) & (r + g + b > 390)).astype(np.uint8)  # Gesicht, Hände und Hemd gehören nicht auf den Stoff
-    maske = cv2.erode(((al > 128) & ~saum & (cv2.dilate(haut_hemd, kern(7)) == 0)).astype(np.uint8), kern(3))
+    maske = cv2.erode(((al > 128) & ~saum & (cv2.dilate(haut_hemd, kern(11)) == 0)).astype(np.uint8), kern(3))
     farbe = cv2.inpaint(a[:, :, :3], ((maske == 0) * 255).astype(np.uint8), 4, cv2.INPAINT_TELEA)
     np.savez(VORLAGE + "ganz%d.npz" % i, farbe=farbe[:, :, ::-1], maske=maske)
 
@@ -137,7 +149,7 @@ bild = cv2.resize(cv2.imread(PORTRAITBILD), (887, 887), interpolation=cv2.INTER_
 haar = portrait_haare(bild)
 cv2.imwrite(VORLAGE + "kontrolle_ansichten.png", np.hstack([ansicht_haare(i) for i in ANSICHT]))
 personmaske(bild, haar)
-hautbild(bild, haar)
+hautbild(ohne_brille(bild), haar)
 if STRICK_UMRISS:
     strickbild(bild)
 if "projektion" in SCHRITTE:
