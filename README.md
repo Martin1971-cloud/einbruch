@@ -1,6 +1,6 @@
 # Der Einbruch (Arbeitstitel)
 
-Privates, nicht-kommerzielles Projekt. Eigenständiges Spiel in Godot 4.7.2 (PC).
+Privates, nicht-kommerzielles Projekt. Eigenständiges Spiel in Godot 4.8 (PC).
 Die Originalquellen dienen nur als Referenz für Spielprinzip und Daten.
 Keine Musik, Grafiken, Namen oder Texte aus dem Original werden übernommen.
 
@@ -8,7 +8,7 @@ Das Spiel ist auf Deutsch und Englisch spielbar.
 
 ## Projekt starten
 
-Benötigt: Godot 4.7.2 (Standard-Version, nicht .NET).
+Benötigt: Godot 4.8 (Standard-Version, nicht .NET).
 
     godot --path godot
 
