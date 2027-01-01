@@ -1,5 +1,8 @@
 """Alles, was nur für Otto gilt: Bauschritte, Umrisse, Gesichtspunkte, Maße. Die Kleidung nimmt ihre Farben aus den Ansichten."""
 NAME = "otto"
+SPIELNAMEN = ("crew_otto",)   # unter diesen Namen liegen die Spielbilder
+QUELLE_ANSICHTEN = "crew/figur3d/otto_stehen_%d.png"
+QUELLE_PORTRAIT, PORTRAIT_AUSSCHNITT = "crew/portraits/otto.png", None
 SCHRITTE = ("grund", "anzug", "haut", "kopfform", "gesicht", "frisur", "aufnahme", "stand", "projektion", "pruefung")
 
 # Grundkörper (MPFB)
@@ -35,6 +38,8 @@ ANSICHT = {
 AUSSCHNITT_X = {1: 27, 2: 4, 3: 27, 4: 3}  # linke Kante des Kopfausschnitts
 GESICHTSMITTE = {1: 35.5, 2: 28.5, 3: 35.3, 4: 45.0}  # Kopfachse in jeder Ansicht
 STRICK_UMRISS, STRICK_PROBE = None, None
+HAUT_UMRISS = None
+ABZEICHEN = ()
 BRILLE = None
 
 HAAR_SATT = None

@@ -1,5 +1,8 @@
 """Alles, was nur für Ilja gilt: Bauschritte, Umrisse, Gesichtspunkte, Maße. Die Kleidung nimmt ihre Farben aus den Ansichten."""
 NAME = "ilja"
+SPIELNAMEN = ("crew_ilja",)   # unter diesen Namen liegen die Spielbilder
+QUELLE_ANSICHTEN = "crew/figur3d/ilja_stehen_%d.png"
+QUELLE_PORTRAIT, PORTRAIT_AUSSCHNITT = "crew/portraits/ilja.png", None
 SCHRITTE = ("grund", "anzug", "mantel", "haut", "kopfform", "gesicht", "frisur", "fliegerbrille", "aufnahme", "stand", "projektion", "pruefung")
 
 # Grundkörper (MPFB), derselbe wie bei Greta: so gelten deren Messpunkte auf der Frontansicht
@@ -35,6 +38,8 @@ ANSICHT = {
 AUSSCHNITT_X = {1: 19, 2: -3, 3: 17, 4: 2}  # linke Kante des Kopfausschnitts
 GESICHTSMITTE = {1: 41.0, 2: 39.0, 3: 40.0, 4: 43.0}  # Kopfachse in jeder Ansicht
 STRICK_UMRISS, STRICK_PROBE = None, None
+HAUT_UMRISS = None
+ABZEICHEN = ()
 BRILLE = None
 FLIEGERBRILLE = (12, 37)  # Höhe vorn und hinten (Zeile der Vorlage)
 

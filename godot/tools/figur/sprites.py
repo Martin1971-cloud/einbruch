@@ -5,7 +5,7 @@ import os
 
 from PIL import Image, ImageFilter
 
-from figur import NAME
+from figur import NAME, SPIELNAMEN
 from pfade import ASSETS, LAUF
 
 GROESSE = (128, 192)
@@ -24,5 +24,7 @@ def spielbild(pfad):
 
 bilder = sorted(glob.glob(LAUF + "spiel/*.png"))
 for pfad in bilder:
-    spielbild(pfad).save(ASSETS + "sprites/crew_%s_%s" % (NAME, os.path.basename(pfad)))
+    bild = spielbild(pfad)
+    for name in SPIELNAMEN:
+        bild.save(ASSETS + "sprites/%s_%s" % (name, os.path.basename(pfad)))
 print("SPRITES %d Bilder für %s" % (len(bilder), NAME))

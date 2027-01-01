@@ -1,5 +1,8 @@
 """Alles, was nur für Mira gilt: Bauschritte, Umrisse, Gesichtspunkte, Maße. Die Kleidung nimmt ihre Farben aus den Ansichten."""
 NAME = "mira"
+SPIELNAMEN = ("crew_mira",)   # unter diesen Namen liegen die Spielbilder
+QUELLE_ANSICHTEN = "crew/figur3d/mira_stehen_%d.png"
+QUELLE_PORTRAIT, PORTRAIT_AUSSCHNITT = "crew/portraits/mira.png", None
 SCHRITTE = ("grund", "anzug", "mantel", "haut", "kopfform", "gesicht", "brille", "frisur", "aufnahme", "stand", "projektion", "pruefung")
 
 # Grundkörper (MPFB), derselbe wie bei Greta: so gelten deren Messpunkte auf der Frontansicht
@@ -35,6 +38,8 @@ ANSICHT = {
 AUSSCHNITT_X = {1: 22, 2: -1, 3: 21, 4: 4}  # linke Kante des Kopfausschnitts
 GESICHTSMITTE = {1: 37.0, 2: 37.5, 3: 36.0, 4: 38.0}  # Kopfachse in jeder Ansicht
 STRICK_UMRISS, STRICK_PROBE = None, None
+HAUT_UMRISS = None
+ABZEICHEN = ()
 BRILLE = {"glaeser": (((305, 329), (53, 50)), ((457, 317), (56, 51))),
           "linien": (((360, 297), (400, 296)), ((520, 285), (600, 285)), ((235, 302), (256, 296)))}
 

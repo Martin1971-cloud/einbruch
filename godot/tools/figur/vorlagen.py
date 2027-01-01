@@ -4,9 +4,26 @@ import cv2
 import numpy as np
 
 from figur import *
-from pfade import ASSETS, VORLAGE
+from pfade import ANSICHTBILD, ASSETS, PORTRAITBILD, VORLAGE
 
-PORTRAITBILD = ASSETS + "crew/portraits/%s.png" % NAME
+ANSICHT_HOCH = 392         # Höhe der Ansichten in Bildpunkten, darauf beziehen sich alle Maße
+
+
+def vorlagen_holen():
+    for i in range(1, 5):
+        a = cv2.imread(ASSETS + QUELLE_ANSICHTEN % i, cv2.IMREAD_UNCHANGED)
+        if a.shape[0] != ANSICHT_HOCH:
+            a = cv2.resize(a, (round(a.shape[1] * ANSICHT_HOCH / a.shape[0]), ANSICHT_HOCH), interpolation=cv2.INTER_AREA)
+        cv2.imwrite(ANSICHTBILD % i, a)
+    if PORTRAIT_AUSSCHNITT:  # ohne eigenes Porträt: Kopf der Frontansicht vor dunklem Grund
+        x, y, seite = PORTRAIT_AUSSCHNITT
+        a = cv2.imread(ANSICHTBILD % 1, cv2.IMREAD_UNCHANGED)
+        a = cv2.copyMakeBorder(a, 0, 0, seite, seite, cv2.BORDER_CONSTANT)[y:y + seite, x + seite:x + 2 * seite]
+        al = a[:, :, 3:] / 255.0
+        p = (a[:, :, :3] * al + np.array((26, 22, 18)) * (1 - al)).astype(np.uint8)
+    else:
+        p = cv2.imread(ASSETS + QUELLE_PORTRAIT)
+    cv2.imwrite(PORTRAITBILD, p[:, :, :3])
 
 
 def kern(n):
@@ -55,7 +72,7 @@ def portrait_haare(bild):
 
 def kopfausschnitt(i):
     """Kopf der Ansicht i zehnfach vergrößert: Farbe und Körpermaske ohne den Magenta-Rand vom Freistellen."""
-    a = cv2.imread(ASSETS + "crew/figur3d/%s_stehen_%d.png" % (NAME, i), cv2.IMREAD_UNCHANGED)
+    a = cv2.imread(ANSICHTBILD % i, cv2.IMREAD_UNCHANGED)
     x0 = AUSSCHNITT_X[i]
     a = cv2.copyMakeBorder(a, 0, 0, 8, 8, cv2.BORDER_CONSTANT)[:KOPF_HOCH, x0 + 8:x0 + 8 + KOPF_BREITE]
     b, g, r, al = [a[:, :, k].astype(int) for k in range(4)]
@@ -113,6 +130,9 @@ def hautbild(bild, haar):
     keine[HAUT_ZEILEN[1]:, :] = True
     keine[BRAUEN_AUGEN] = False
     keine[:HAUT_ZEILEN[0], :] = True
+    if HAUT_UMRISS:  # außerhalb liegt Hintergrund, den die Helligkeit nicht erkennt
+        innen = cv2.fillPoly(np.zeros(bild.shape[:2], np.uint8), [np.array(HAUT_UMRISS)], 1)
+        keine |= innen == 0
     klein = cv2.resize(bild, None, fx=0.25, fy=0.25)
     maske = cv2.resize(keine.astype(np.uint8), None, fx=0.25, fy=0.25, interpolation=cv2.INTER_NEAREST)
     voll = cv2.resize(cv2.inpaint(klein, maske * 255, 5, cv2.INPAINT_TELEA), (887, 887), interpolation=cv2.INTER_CUBIC)
@@ -136,15 +156,20 @@ def strickbild(bild):
 
 def ganzbild(i):
     """Ganze Ansicht für die Projektion auf die Kleidung: Farbe ohne Saum, über den Rand hinaus fortgesetzt."""
-    a = cv2.imread(ASSETS + "crew/figur3d/%s_stehen_%d.png" % (NAME, i), cv2.IMREAD_UNCHANGED)
+    a = cv2.imread(ANSICHTBILD % i, cv2.IMREAD_UNCHANGED)
     b, g, r, al = [a[:, :, k].astype(int) for k in range(4)]
     saum = (r > 110) & (b > 80) & (g < r * 0.6) & (b > g + 25)
     haut_hemd = ((r > 172) & (r + g + b > 390)).astype(np.uint8)  # Gesicht, Hände und Hemd gehören nicht auf den Stoff
-    maske = cv2.erode(((al > 128) & ~saum & (cv2.dilate(haut_hemd, kern(11)) == 0)).astype(np.uint8), kern(3))
+    haut_hemd = cv2.dilate(haut_hemd, kern(11))
+    if i == 1:
+        for x, y, radius in ABZEICHEN:  # helle Metallteile gehören doch auf den Stoff
+            cv2.circle(haut_hemd, (x, y), radius, 0, -1)
+    maske = cv2.erode(((al > 128) & ~saum & (haut_hemd == 0)).astype(np.uint8), kern(3))
     farbe = cv2.inpaint(a[:, :, :3], ((maske == 0) * 255).astype(np.uint8), 4, cv2.INPAINT_TELEA)
     np.savez(VORLAGE + "ganz%d.npz" % i, farbe=farbe[:, :, ::-1], maske=maske)
 
 
+vorlagen_holen()
 bild = cv2.resize(cv2.imread(PORTRAITBILD), (887, 887), interpolation=cv2.INTER_CUBIC)
 haar = portrait_haare(bild)
 cv2.imwrite(VORLAGE + "kontrolle_ansichten.png", np.hstack([ansicht_haare(i) for i in ANSICHT]))

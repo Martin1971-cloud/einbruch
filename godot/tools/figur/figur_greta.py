@@ -1,5 +1,8 @@
 """Alles, was nur für Greta gilt: Bauschritte, Umrisse, Gesichtspunkte, Farben, Maße."""
 NAME = "greta"
+SPIELNAMEN = ("crew_greta",)   # unter diesen Namen liegen die Spielbilder
+QUELLE_ANSICHTEN = "crew/figur3d/greta_stehen_%d.png"
+QUELLE_PORTRAIT, PORTRAIT_AUSSCHNITT = "crew/portraits/greta.png", None
 SCHRITTE = ("grund", "pulli_hose", "haut", "kopfform", "gesicht", "kragen", "frisur", "straehnen", "aufnahme", "stand", "pruefung")
 
 # Grundkörper (MPFB)
@@ -39,6 +42,8 @@ GESICHTSMITTE = {1: 31.7, 3: 30.7}          # vorn und hinten zählt Gesichts- b
 # Pullover und Kragen im Porträt, dazu eine reine Strickstelle zum Auffüllen
 STRICK_UMRISS = [(330,602),(372,590),(410,603),(480,598),(560,566),(625,556),(645,590),(656,672),(700,690),(790,745),(835,860),(840,886),(92,886),(130,780),(190,722),(300,690),(326,660)]
 STRICK_PROBE = (760, 880, 180, 300)  # Zeilen und Spalten
+HAUT_UMRISS = None
+ABZEICHEN = ()
 BRILLE = None
 
 # Farben aus der Messung der Vorlage (etwas heller, weil die Vorlage schon beschattet ist)

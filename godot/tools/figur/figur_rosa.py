@@ -1,5 +1,8 @@
 """Alles, was nur für Rosa gilt: Bauschritte, Umrisse, Gesichtspunkte, Maße. Die Kleidung nimmt ihre Farben aus den Ansichten."""
 NAME = "rosa"
+SPIELNAMEN = ("crew_rosa",)   # unter diesen Namen liegen die Spielbilder
+QUELLE_ANSICHTEN = "crew/figur3d/rosa_stehen_%d.png"
+QUELLE_PORTRAIT, PORTRAIT_AUSSCHNITT = "crew/portraits/rosa.png", None
 SCHRITTE = ("grund", "anzug", "mantel", "haut", "kopfform", "gesicht", "frisur", "aufnahme", "stand", "projektion", "pruefung")
 
 # Grundkörper (MPFB), derselbe wie bei Greta: so gelten deren Messpunkte auf der Frontansicht
@@ -35,6 +38,8 @@ ANSICHT = {
 AUSSCHNITT_X = {1: 17, 2: -4, 3: 16, 4: 6}  # linke Kante des Kopfausschnitts
 GESICHTSMITTE = {1: 41.5, 2: 41.0, 3: 40.0, 4: 40.0}  # Kopfachse in jeder Ansicht
 STRICK_UMRISS, STRICK_PROBE = None, None
+HAUT_UMRISS = None
+ABZEICHEN = ()
 BRILLE = None
 
 # Mantelschoß laut Vorlage: (Bildzeile, halbe Breite von vorn, Vorderkante und Rückenkante von der Seite)

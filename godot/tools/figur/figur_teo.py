@@ -1,5 +1,8 @@
 """Alles, was nur für Teo gilt: Bauschritte, Umrisse, Gesichtspunkte, Maße. Die Kleidung nimmt ihre Farben aus den Ansichten."""
 NAME = "teo"
+SPIELNAMEN = ("crew_teo",)   # unter diesen Namen liegen die Spielbilder
+QUELLE_ANSICHTEN = "crew/figur3d/teo_stehen_%d.png"
+QUELLE_PORTRAIT, PORTRAIT_AUSSCHNITT = "crew/portraits/teo.png", None
 SCHRITTE = ("grund", "anzug", "mantel", "haut", "kopfform", "gesicht", "brille", "frisur", "aufnahme", "stand", "projektion", "pruefung")
 
 # Grundkörper (MPFB), derselbe wie bei Otto: so gelten dessen Messpunkte auf der Frontansicht
@@ -36,6 +39,8 @@ AUSSCHNITT_X = {1: 27, 2: 3, 3: 26, 4: 10}  # linke Kante des Kopfausschnitts
 GESICHTSMITTE = {1: 37.0, 2: 32.0, 3: 36.0, 4: 42.5}  # Kopfachse in jeder Ansicht
 STRICK_UMRISS, STRICK_PROBE = None, None
 # Brille im Porträt: Gläser (Mitte, Halbachsen) und Bügel; sie wird aus der Haut entfernt und als Körper nachgebaut
+HAUT_UMRISS = None
+ABZEICHEN = ()
 BRILLE = {"glaeser": (((320, 322), (49, 45)), ((470, 311), (52, 46))),
           "linien": (((370, 292), (418, 291)), ((520, 285), (606, 272)), ((255, 308), (274, 303)))}
 
