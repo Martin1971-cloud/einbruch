@@ -42,12 +42,7 @@ func _animate_figure(node: Node3D, moving: bool, act := "", wechselt := false) -
 		spr.texture = load(acht)
 		spr.flip_h = false
 		return
-	# Arbeitsbild nur für die Seitenansicht, sonst wie im Stehen
-	if pose == "arbeit":
-		if absf(dir.x) >= absf(dir.y) and ResourceLoader.exists("res://assets/sprites/%s_side_arbeit.png" % key):
-			spr.texture = _tex_for(key + "_side", "arbeit")
-			spr.flip_h = dir.x < 0.0
-			return
+	if pose == "arbeit":  # ein Arbeitsbild gibt es nur unter den Richtungsbildern
 		pose = "idle"
 	if absf(dir.x) >= absf(dir.y):
 		spr.texture = _tex_for(key + "_side", pose)

@@ -7,8 +7,8 @@ var _fails := 0
 func _init() -> void:
 	for person in GameData.CREW:
 		_pruefe_bilder("crew_%s" % person.id)
-	_check(FigurRichtung.gehbilder("crew_greta", Vector2(1, 0)) == 24, "Greta: 24 Gehbilder je Doppelschritt")
-	_check(FigurRichtung.gehbilder("crew_otto", Vector2(1, 0)) == 24, "Otto: 24 Gehbilder je Doppelschritt")
+	for person in GameData.CREW:
+		_check(FigurRichtung.gehbilder("crew_%s" % person.id, Vector2(1, 0)) == 24, "%s: 24 Gehbilder je Doppelschritt" % person.id)
 	_check(FigurRichtung.geh_pose("crew_greta", Vector2(1, 0), 0.0) == "walk1", "Start: erstes Gehbild")
 	_check(FigurRichtung.geh_pose("crew_greta", Vector2(1, 0), 0.5) == "walk13", "halber Doppelschritt: dreizehntes von 24")
 	_check(FigurRichtung.geh_pose("crew_greta", Vector2(1, 0), 1.0) == "walk1", "der Zyklus beginnt neu")
