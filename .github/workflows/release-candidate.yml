@@ -71,7 +71,7 @@ jobs:
         if: steps.version.outputs.run == 'ja'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers  # Vulkan: Tests mit demselben Renderer wie das Spiel
           cd godot
           godot --headless --path . --import > /dev/null 2>&1 || true
           GODOT=godot bash tools/pruefe_alles.sh "$RUNNER_TEMP/pruefung"
