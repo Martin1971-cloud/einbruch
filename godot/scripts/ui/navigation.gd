@@ -97,7 +97,7 @@ static func _zeile(main: Node, aktiv: String, ausfuehrung_extra: Array) -> HBoxC
 	row.add_child(_knopf(aktiv, "organisation", Texte.t("nav.organisation"), func(): main.go("organisation"), 130))
 	row.add_child(_knopf(aktiv, "planung", Texte.t("nav.planung"), func(): main.go("planner"), 100))
 	# Ausführung ist hervorgehoben, sobald die Planung gültig ist (sonst wirkt sie wie ein gewöhnlicher Knopf)
-	var bereit: bool = not Game.ausfuehrung_cfg.is_empty()
+	var bereit := Game.ausfuehrung_bereit()
 	var ausf: Button
 	if aktiv == "ausfuehrung" or bereit:
 		ausf = UI.primary(Texte.t("nav.ausfuehrung"), func(): _ausfuehren(main), 110)

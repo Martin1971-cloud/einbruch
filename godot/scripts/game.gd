@@ -210,6 +210,7 @@ func _apply_save(parsed: Dictionary) -> void:
 	gear_owned = parsed.get("gear_owned", {"none": true})
 	cars_owned = parsed.get("cars_owned", {})
 	car_id = str(parsed.get("car_id", ""))
+	ausfuehrung_cfg = {}
 	team = parsed.get("team", [])
 	kleidung = {}
 	driver = parsed.get("driver", {})
@@ -289,6 +290,7 @@ func reset() -> void:
 		roster[c.id] = c.skills.duplicate(true)
 	stufe = {"kiosk": 0}
 	target_id = "kiosk"
+	ausfuehrung_cfg = {}
 	unlocked = {"kiosk": true}
 	hints_seen = {}
 	hints_enabled = true
@@ -554,7 +556,13 @@ func journal_add(res: Dictionary) -> void:
 		"alarm": alarm_src, "fehler": fails.size(), "letzte_aktion": last_act, "spitze_db": int(res.get("peak_loud", 0.0))})
 
 
+## Ausführen geht nur mit einer Planung für das gewählte Ziel.
+func ausfuehrung_bereit() -> bool:
+	return not ausfuehrung_cfg.is_empty() and str(ausfuehrung_cfg.target.id) == target_id
+
+
 func apply_result(res: Dictionary) -> void:
+	ausfuehrung_cfg = {}  # ein Plan gilt für einen Durchgang, sonst liefe derselbe Einbruch mit vollen Schränken noch einmal
 	journal_add(res)
 	last_result = res
 	# Der Durchlauf deckt die Gewichte der Beute dieses Ziels auf
