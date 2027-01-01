@@ -438,7 +438,7 @@ func _draw_dim_floors() -> void:
 		var h: float = float(int(rows[1]) - int(rows[0])) * _ch
 		draw_rect(Rect2(_origin.x, y0, w, h), Color(0.03, 0.05, 0.09, 1.0))
 
-## Treppenhinweis: an jeder Treppe der gezeigten Etage steht, auf welche Etage sie führt.
+## Treppenhinweis: an jeder Treppe der gezeigten Etage steht, wo sie nach oben und wo nach unten führt.
 func _draw_treppen_hinweis() -> void:
 	var etagen: Array = []
 	if alle_etagen:
@@ -457,8 +457,8 @@ func _treppen_der_etagen(etagen: Array) -> Array:
 		out.append_array(GridZeichnung.treppen_hinweise(target, e))
 	return out
 
-## Beschriftung der Treppen einer Etage: [{cell, text, lage}]. Die Treppe steigt im Bild nach oben, darum steht am unteren
-## Ende das untere und am oberen Ende das obere Stockwerk. lage verschiebt beide in einer Treppe aus nur einem Feld.
+## Beschriftung der Treppen einer Etage: [{cell, text, lage}]. Die Treppe steigt im Bild nach oben, darum steht am oberen
+## Ende „oben“ und am unteren „unten“, unabhängig von den Namen der Etagen. lage verschiebt beide in einer Treppe aus nur einem Feld.
 static func treppen_hinweise(ziel: Dictionary, etage: int) -> Array:
 	var out: Array = []
 	if not ziel.has("floors") or not ziel.has("treppen"):
@@ -470,16 +470,15 @@ static func treppen_hinweise(ziel: Dictionary, etage: int) -> Array:
 		for paarteil in [[a, b], [b, a]]:
 			if _etage_zeile(ziel, paarteil[0].y) != etage:
 				continue
-			var andere: int = _etage_zeile(ziel, paarteil[1].y)
-			if andere < 0:
+			if _etage_zeile(ziel, paarteil[1].y) < 0:
 				continue
 			var enden := _treppen_enden(ziel, paarteil[0])
 			if gesehen.has(enden[0]):
 				continue
 			gesehen[enden[0]] = true
 			var einzeln: bool = enden[0] == enden[1]
-			out.append({"cell": enden[0], "text": Texte.t(str(ziel.floors[maxi(etage, andere)].name)), "lage": -0.25 if einzeln else 0.0})
-			out.append({"cell": enden[1], "text": Texte.t(str(ziel.floors[mini(etage, andere)].name)), "lage": 0.25 if einzeln else 0.0})
+			out.append({"cell": enden[0], "text": Texte.t("grid.treppe_oben"), "lage": -0.25 if einzeln else 0.0})
+			out.append({"cell": enden[1], "text": Texte.t("grid.treppe_unten"), "lage": 0.25 if einzeln else 0.0})
 	return out
 
 ## Oberstes und unterstes Feld der Treppe, zu der das Feld gehört.
