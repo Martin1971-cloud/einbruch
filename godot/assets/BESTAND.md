@@ -21,7 +21,7 @@ Status: ✔ vorhanden und im Spiel, ◐ vorhanden, aber nicht passend oder nicht
 
 ## 2. Personen (Crew und Wachen)
 
-Spielbilder in der Ausführung (`assets/sprites/`): Die Crew aus 3D-Figuren (`tools/figur/`, 8 Richtungen, 24 Gehbilder, 128 × 192), Wachen und Polizei noch als Pixelfiguren (4 Gehbilder).
+Spielbilder in der Ausführung (`assets/sprites/`): Crew, Wachen und Polizei aus 3D-Figuren (`tools/figur/`, 8 Richtungen, 24 Gehbilder, 128 × 192). Chefwache und Streifenwache haben keine eigene 3D-Vorlage, sie sind aus der Wache abgeleitet.
 
 | Person | Rolle | Porträt | 3D (8 Bilder) | Draufsicht 2D | Bemerkung |
 |---|---|---|---|---|---|

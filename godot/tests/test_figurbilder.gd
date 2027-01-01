@@ -1,14 +1,15 @@
 extends SceneTree
-## Prüft die Bilder der Crew in acht Richtungen: vollständig, gleich groß, gleich viele Gehbilder je Richtung,
+## Prüft die Bilder von Crew, Wachen und Polizei in acht Richtungen: vollständig, gleich groß, gleich viele Gehbilder je Richtung,
 ## und dass die Gehstellung aus der gegangenen Strecke folgt.
+const WACHEN := ["wache_innen", "wache_chef", "wache_streife", "polizei_streife", "polizist"]
 var _fails := 0
 
 
 func _init() -> void:
-	for person in GameData.CREW:
-		_pruefe_bilder("crew_%s" % person.id)
-	for person in GameData.CREW:
-		_check(FigurRichtung.gehbilder("crew_%s" % person.id, Vector2(1, 0)) == 24, "%s: 24 Gehbilder je Doppelschritt" % person.id)
+	var figuren: Array = GameData.CREW.map(func(person): return "crew_%s" % person.id) + WACHEN
+	for key in figuren:
+		_pruefe_bilder(key)
+		_check(FigurRichtung.gehbilder(key, Vector2(1, 0)) == 24, "%s: 24 Gehbilder je Doppelschritt" % key)
 	_check(FigurRichtung.geh_pose("crew_greta", Vector2(1, 0), 0.0) == "walk1", "Start: erstes Gehbild")
 	_check(FigurRichtung.geh_pose("crew_greta", Vector2(1, 0), 0.5) == "walk13", "halber Doppelschritt: dreizehntes von 24")
 	_check(FigurRichtung.geh_pose("crew_greta", Vector2(1, 0), 1.0) == "walk1", "der Zyklus beginnt neu")
