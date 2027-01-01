@@ -1073,6 +1073,7 @@ func _rueckgaengig() -> void:
 	_zeige_etage(_etage)
 	_zeige_flaechen()
 	_zeige_stand()
+	_waehle(_markiert)  # rechts sollen die Eigenschaften des neuen Stands stehen
 
 
 func _wiederholen() -> void:
@@ -1083,6 +1084,7 @@ func _wiederholen() -> void:
 	_zeige_etage(_etage)
 	_zeige_flaechen()
 	_zeige_stand()
+	_waehle(_markiert)
 
 
 ## Ein Feld eines Strichs: tut, was das Werkzeug dort tun kann. Felder ohne Wirkung bleiben unberührt.

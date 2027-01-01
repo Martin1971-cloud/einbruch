@@ -146,7 +146,8 @@ static func drehe(d: Dictionary, feld: Vector2i) -> String:
 	var blicke: Array = GebaeudeMoebel.BLICKE
 	neu["blick"] = blicke[(blicke.find(blick) + 1) % blicke.size()]
 	neu["rect"] = _quer(e.rect)
-	return _ersetze(d, e, [neu])
+	var fehler := _ersetze(d, e, [neu])
+	return "editor.kein_platz_drehen" if fehler != "" else ""
 
 
 ## Tauscht das Stück gegen die erste Lage, für die Platz ist; sonst bleibt es, wie es war.

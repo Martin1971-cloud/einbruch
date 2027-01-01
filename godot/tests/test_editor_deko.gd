@@ -46,6 +46,12 @@ func _run() -> void:
 	var gedreht := GebaeudeDeko.drehe(editor._daten, feld) == ""
 	var neu := GebaeudeDeko.eintrag_bei(editor._daten, feld)
 	_check(gedreht and neu.blick == "ost" and neu.rect[3] - neu.rect[1] == breite, "Drehen tauscht Breite und Tiefe")
+	editor._waehle(feld)
+	editor._rueckgaengig()
+	editor._wiederholen()
+	editor._fuehre_aus(feld, {"kind": "deko_entfernen", "param": "", "name": ""})
+	editor._rueckgaengig()
+	_check(editor._aktion_liste.any(func(a): return a.kind == "deko_entfernen"), "Nach Rückgängig zeigen die Eigenschaften wieder das Stück")
 	var wand := _feld_mit(editor, "W")
 	var anzahl: int = editor._daten.deko.size()
 	_setze(editor, "standuhr", wand)
