@@ -48,6 +48,15 @@ func _process(_d: float) -> bool:
 		_main.open_lexikon()
 	elif _frames == 9:
 		_check(_main._lexikon == null, "Zweites Öffnen schließt das Lexikon")
+		_main.open_lexikon()
+	elif _frames == 11:
+		_check(_main._lexikon._search.has_focus(), "Das Suchfeld hat die Eingabe")
+		var esc := InputEventKey.new()
+		esc.keycode = KEY_ESCAPE
+		esc.pressed = true
+		root.push_input(esc)
+	elif _frames == 13:
+		_check(_main._lexikon == null or not is_instance_valid(_main._lexikon), "Esc schließt das Lexikon auch aus dem Suchfeld")
 		print("Ergebnis: %d Fehler" % _fails)
 		quit(1 if _fails > 0 else 0)
 	return false

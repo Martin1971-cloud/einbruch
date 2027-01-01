@@ -82,7 +82,8 @@ func _fill() -> void:
 		_list.add_child(UI.label(Texte.t("lexikon.kein_eintrag"), 13, Color(0.7, 0.72, 0.78)))
 
 
-func _unhandled_input(event: InputEvent) -> void:
+## _input statt _unhandled_input: sonst verbraucht das Suchfeld die Esc-Taste.
+func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		close()
 		get_viewport().set_input_as_handled()
