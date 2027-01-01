@@ -355,7 +355,11 @@ func _zeichne_einrichtung(code: String, rect: Rect2) -> void:
 			draw_rect(rect.grow(-rect.size.x * 0.1), Color(0.9, 0.9, 0.95), false, 2.0)
 
 ## Farben der Einrichtung im Grundriss, nach Art des Stücks
-const DEKO_FARBE := {"tisch": Color(0.55, 0.37, 0.2), "stuhl": Color(0.45, 0.27, 0.14),"pflanze": Color(0.2, 0.55, 0.25), "rundtisch": Color(0.55, 0.37, 0.2), "sessel": Color(0.45, 0.12, 0.14), "bild":Color(0.85, 0.7, 0.35), "regal": Color(0.4, 0.28, 0.16)}
+const DEKO_FARBE := {"tisch": Color(0.55, 0.37, 0.2), "stuhl": Color(0.45, 0.27, 0.14),"pflanze": Color(0.2, 0.55, 0.25), "rundtisch": Color(0.55, 0.37, 0.2), "sessel": Color(0.45, 0.12, 0.14), "bild":Color(0.85, 0.7, 0.35), "regal": Color(0.4, 0.28, 0.16),
+	"standuhr": Color(0.45, 0.27, 0.14), "teppich": Color(0.45, 0.1, 0.1, 0.45),
+	"teppich_laeufer": Color(0.15, 0.3, 0.35, 0.45), "regal_keramik": Color(0.4, 0.28, 0.16), "regal_messing": Color(0.4, 0.28, 0.16), "regal_buecher": Color(0.4, 0.28, 0.16),
+	"buestensockel": Color(0.8, 0.78, 0.72), "pferdesockel": Color(0.6, 0.45, 0.25), "spiegel": Color(0.7, 0.8, 0.85), "fass": Color(0.5, 0.33, 0.18),
+	"koffer": Color(0.5, 0.33, 0.18), "schachtisch": Color(0.55, 0.37, 0.2), "schiffstisch": Color(0.55, 0.37, 0.2)}
 
 ## Einrichtung ohne Beute (DEKO-Liste): nur zur Ansicht, im Grundriss als Symbol in ihrem Feld.
 ## Runde Stücke (Tisch, Pflanze) als Kreis, die übrigen als Rechteck.

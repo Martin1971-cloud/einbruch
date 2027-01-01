@@ -93,7 +93,7 @@ func _initialize() -> void:
 			if String(e.kind) == "bild":
 				if not _an_wand(e.rect, waende):
 					bilder_ohne_wand += 1
-			else:
+			elif not GameData.MOEBEL_MODELL.get(str(e.kind), {}).get("flach", false):  # auf Teppichen darf etwas stehen
 				belegt.append(e.rect + [String(e.kind)])
 		_check(bilder_ohne_wand == 0, "%s: Wandbilder liegen an einer Wand (%d ohne Wand)" % [tid, bilder_ohne_wand])
 		var paare := 0

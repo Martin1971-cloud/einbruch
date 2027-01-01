@@ -3,6 +3,9 @@ extends ExecGrund
 ## Ausführung, Gebäude: Wände, Türen, Fenster, Deko und Etagen aus den Gebäudedaten.
 ## Die Bausteine stehen in execution_grund.gd.
 
+## Wie oft eine Möbelart schon aufgestellt wurde, für die Wahl unter mehreren Modellen.
+var _modell_zaehler := {}
+
 ## Deko: Möbel und Bilder, rein zur Ansicht. Sie gehören nicht zur Beute und blockieren nichts.
 func _build_deko(liste: Array) -> void:
 	var sb := float(Sim.SUB)
@@ -18,12 +21,10 @@ func _build_deko(liste: Array) -> void:
 		var dp := y1 - y0
 		var cx := (x0 + x1) * 0.5
 		var cz := (y0 + y1) * 0.5
-		var v := versatz(r)
+		var v := deko_versatz(d)
 		# Möbel der Dekoliste: nur zur Ansicht, ohne Kollision. Stuhl und Sessel zeigen zu dem, woran sie stehen.
 		var platz := AABB(Vector3(x0 + v.x, 0, y0 + v.y), Vector3(w, 0, dp))
 		match String(d.kind):
-			"tisch", "pflanze":
-				_stelle_modell(str(d.kind), platz, "sued")
 			"stuhl", "sessel":
 				_stelle_modell(str(d.kind), platz, str(d.get("blick", "west")))
 			"rundtisch":
@@ -39,6 +40,8 @@ func _build_deko(liste: Array) -> void:
 				_deko_wandbild(d, cx, cz, w, dp)
 			"kiste":
 				_box(Vector3(w, 0.6, dp), Vector3(cx, BODEN_OBEN + 0.3, cz), holz, 0.8)
+			_:
+				_stelle_modell(str(d.kind), platz, str(d.get("blick", "sued")), 0.0, moebel_wand_seiten(cfg.target, r))
 	return
 
 ## Wandbild: flache Bildfläche an der Wand, zeigt in den Raum.
@@ -961,7 +964,7 @@ func _moebel_darstellen(typ: String, r: Array, blick := "") -> void:
 ## auf dem Boden. Ohne "hoehe" passt es sich der Fläche an (MOEBEL_MAX_SKALA, MOEBEL_MAX_HOEHE), sonst gilt die Höhe.
 ## "waende" nennt die Seiten mit Wand: Wandmöbel rücken mit dem Rücken an sie heran.
 func _stelle_modell(typ: String, grund: AABB, blick: String, hoehe := 0.0, waende := []) -> Node3D:
-	var eintrag: Dictionary = GameData.MOEBEL_MODELL[typ]
+	var eintrag: Dictionary = GameData.MOEBEL_MODELL[_modellwahl(typ)]
 	if eintrag.get("strecken", false):
 		blick = laengs_blick(blick, Vector2(grund.size.x, grund.size.z))
 	var modell := _lade_modell(eintrag.pfad)
@@ -981,9 +984,17 @@ func _stelle_modell(typ: String, grund: AABB, blick: String, hoehe := 0.0, waend
 	modell.transform = Transform3D(basis, Vector3(grund.get_center().x - mitte.x, fuss - gestellt.position.y, grund.get_center().z - mitte.z))
 	if eintrag.get("wand", false):
 		modell.position += _an_die_wand(grund, modell.transform * box, blick, waende)
-	if grund.position.y <= BODEN_OBEN:
+	if grund.position.y <= BODEN_OBEN and not eintrag.get("flach", false):
 		_modell_schatten(modell, Transform3D.IDENTITY)
 	return modell
+
+## Ein Gebäude kann für eine Möbelart andere Modelle wählen (Zieldaten "modellwahl"); bei mehreren reihum, damit
+## nicht zwei Stücke nebeneinander gleich aussehen.
+func _modellwahl(typ: String) -> String:
+	var wahl: Array = cfg.get("target", {}).get("modellwahl", {}).get(typ, [typ])
+	var nummer: int = _modell_zaehler.get(typ, 0)
+	_modell_zaehler[typ] = nummer + 1
+	return str(wahl[nummer % wahl.size()])
 
 ## Verschiebung, mit der der Rücken eines Möbels an die Wand hinter ihm rückt. Die Wand steht mittig in ihrem Feld,
 ## ihre Fläche liegt also ein Stück hinter der Feldkante.
@@ -1119,6 +1130,12 @@ func _build_lichter(liste: Array) -> void:
 		_static_floor[lampe] = _floor_idx_z(lampe.position.z) if cfg.target.has("floors") else -1
 		_in_etage_heben(lampe)
 		add_child(lampe)
+
+## Möbel an der Wand stehen bündig und in einer Flucht, alle anderen bekommen den kleinen Versatz.
+static func deko_versatz(d: Dictionary) -> Vector2:
+	if GameData.MOEBEL_MODELL.get(str(d.kind), {}).get("wand", false):
+		return Vector2.ZERO
+	return versatz(d.rect)
 
 ## Versatz eines Bildes: höchstens ein Achtel Feld in beide Richtungen, fest aus der Lage berechnet.
 ## Die Logik bleibt unverändert, nur die Darstellung wirkt lebendiger (Raumregeln, Abschnitt 6).

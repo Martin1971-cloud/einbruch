@@ -102,14 +102,7 @@
         },
         "kind": {
           "description": "Art des Objekts.",
-          "enum": [
-            "bild",
-            "pflanze",
-            "rundtisch",
-            "sessel",
-            "stuhl",
-            "tisch"
-          ],
+          "enum": ["bild", "buestensockel", "fass", "koffer", "pferdesockel", "pflanze", "regal_buecher", "regal_keramik", "regal_messing", "rundtisch", "schachtisch", "schiffstisch", "sessel", "spiegel", "standuhr", "stuhl", "teppich", "teppich_laeufer", "tisch"],
           "type": "string"
         },
         "rect": {
@@ -456,6 +449,17 @@
         "type": "object"
       },
       "type": "array"
+    },
+    "modellwahl": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "description": "Möbelarten, für die dieses Gebäude andere Modelle aus daten/moebel.json zeigt, mehrere reihum, z. B. regal: [regal_keramik, regal_buecher].",
+      "type": "object"
     },
     "oberflaeche": {
       "additionalProperties": false,

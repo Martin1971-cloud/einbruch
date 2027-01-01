@@ -105,6 +105,19 @@
     }
   },
   "modelle": {
+    "regal_keramik": {"front": "sued", "pfad": "res://assets/objekte/moebel/regal_keramik.glb", "quelle": "eigen:tools/laden_bauen.py", "strecken": true, "wand": true},
+    "regal_messing": {"front": "sued", "pfad": "res://assets/objekte/moebel/regal_messing.glb", "quelle": "eigen:tools/laden_bauen.py", "strecken": true, "wand": true},
+    "regal_buecher": {"front": "sued", "pfad": "res://assets/objekte/moebel/regal_buecher.glb", "quelle": "eigen:tools/laden_bauen.py", "strecken": true, "wand": true},
+    "pferdesockel": {"front": "sued", "pfad": "res://assets/objekte/moebel/pferdesockel.glb", "quelle": "eigen:tools/laden_bauen.py"},
+    "schachtisch": {"front": "sued", "pfad": "res://assets/objekte/moebel/schachtisch.glb", "quelle": "eigen:tools/laden_bauen.py"},
+    "schiffstisch": {"front": "sued", "pfad": "res://assets/objekte/moebel/schiffstisch.glb", "quelle": "eigen:tools/laden_bauen.py"},
+    "koffer": {"front": "sued", "pfad": "res://assets/objekte/moebel/koffer.glb", "quelle": "eigen:tools/laden_bauen.py", "wand": true},
+    "spiegel": {"front": "sued", "pfad": "res://assets/objekte/moebel/spiegel.glb", "quelle": "eigen:tools/laden_bauen.py", "wand": true},
+    "fass": {"front": "sued", "pfad": "res://assets/objekte/moebel/fass.glb", "quelle": "eigen:tools/laden_bauen.py"},
+    "teppich_laeufer": {"front": "sued", "pfad": "res://assets/objekte/moebel/teppich_laeufer.glb", "quelle": "eigen:tools/laden_bauen.py", "flach": true},
+    "standuhr": {"front": "sued", "pfad": "res://assets/objekte/moebel/standuhr.glb", "quelle": "eigen:tools/laden_bauen.py", "wand": true},
+    "buestensockel": {"front": "sued", "pfad": "res://assets/objekte/moebel/buestensockel.glb", "quelle": "eigen:tools/laden_bauen.py"},
+    "teppich": {"front": "sued", "pfad": "res://assets/objekte/moebel/teppich.glb", "quelle": "eigen:tools/laden_bauen.py", "flach": true},
     "kasse": {
       "front": "sued",
       "pfad": "res://assets/objekte/moebel/kasse.glb",

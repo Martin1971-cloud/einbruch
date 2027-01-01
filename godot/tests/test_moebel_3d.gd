@@ -70,6 +70,14 @@ func _run() -> void:
 	quit(_fails)
 
 
+## Gehweg und Straße sind kein Innenraum: sonst bekäme eine Figur draußen den Umriss für "hinter der Wand".
+## Wandmöbel aus der Dekoliste stehen ohne Versatz, damit sie in einer Flucht an der Wand stehen.
+func _pruefe_innenraum(welt) -> void:
+	var draussen: Array = welt._innenraeume.filter(func(r): return welt._aussen_g[int(r[1] * Sim.SUB) * int(welt._aussen_spec.w) + int(r[0] * Sim.SUB)] == 1)
+	_check(draussen.is_empty(), "%d Felder draußen zählen als Innenraum" % draussen.size())
+	_check(welt.deko_versatz({"kind": "regal", "rect": [32, 32, 64, 48]}) == Vector2.ZERO, "Wandmöbel haben keinen Versatz")
+
+
 ## Die Regale und Kommoden des Kuriositätenladens haben im gebauten Raum ihren Rücken an der Wandfläche.
 func _pruefe_wandabstand() -> void:
 	var auto: Dictionary = GameData.CARS["limo"].duplicate(true)
@@ -79,6 +87,7 @@ func _pruefe_wandabstand() -> void:
 	welt.sim = Sim.create(welt.cfg.target, [], {}, auto)
 	root.add_child(welt)
 	welt._build_world()
+	_pruefe_innenraum(welt)
 	var an_der_wand := 0
 	for m in welt.find_children("*", "Node3D", true, false):
 		# Regale und Kommoden stehen hier alle an einer Wand, die Zeitungsständer im Obergeschoss frei

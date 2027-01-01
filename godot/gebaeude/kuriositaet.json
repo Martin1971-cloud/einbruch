@@ -4,6 +4,33 @@
   },
   "deko": [
     {
+      "kind": "teppich",
+      "rect": [
+        68.0,
+        84.0,
+        136.0,
+        136.0
+      ]
+    },
+    {
+      "kind": "teppich_laeufer",
+      "rect": [
+        200.0,
+        116.0,
+        256.0,
+        144.0
+      ]
+    },
+    {
+      "kind": "teppich_laeufer",
+      "rect": [
+        88.0,
+        272.0,
+        168.0,
+        312.0
+      ]
+    },
+    {
       "kind": "tisch",
       "rect": [
         240.0,
@@ -57,6 +84,117 @@
         72.0,
         272.0,
         88.0
+      ]
+    },
+    {
+      "kind": "koffer",
+      "rect": [
+        80.0,
+        32.0,
+        96.0,
+        48.0
+      ]
+    },
+    {
+      "blick": "west",
+      "kind": "standuhr",
+      "rect": [
+        144.0,
+        48.0,
+        160.0,
+        64.0
+      ]
+    },
+    {
+      "kind": "pferdesockel",
+      "rect": [
+        144.0,
+        112.0,
+        160.0,
+        128.0
+      ]
+    },
+    {
+      "kind": "fass",
+      "rect": [
+        128.0,
+        120.0,
+        144.0,
+        136.0
+      ]
+    },
+    {
+      "blick": "ost",
+      "kind": "spiegel",
+      "rect": [
+        176.0,
+        80.0,
+        192.0,
+        96.0
+      ]
+    },
+    {
+      "kind": "buestensockel",
+      "rect": [
+        224.0,
+        80.0,
+        240.0,
+        96.0
+      ]
+    },
+    {
+      "kind": "schiffstisch",
+      "rect": [
+        176.0,
+        112.0,
+        192.0,
+        128.0
+      ]
+    },
+    {
+      "kind": "regal_keramik",
+      "rect": [
+        224.0,
+        224.0,
+        256.0,
+        240.0
+      ]
+    },
+    {
+      "kind": "schachtisch",
+      "rect": [
+        144.0,
+        256.0,
+        160.0,
+        272.0
+      ]
+    },
+    {
+      "kind": "buestensockel",
+      "rect": [
+        160.0,
+        224.0,
+        176.0,
+        240.0
+      ]
+    },
+    {
+      "blick": "west",
+      "kind": "standuhr",
+      "rect": [
+        256.0,
+        224.0,
+        272.0,
+        240.0
+      ]
+    },
+    {
+      "kind": "koffer",
+      "rect": [
+        224.0,
+        288.0,
+        240.0,
+        304.0
       ]
     }
   ],
@@ -1190,6 +1328,13 @@
     "ooW..............Woo",
     "ooWWWWWWWWWFWWWWWWoo"
   ],
+  "modellwahl": {
+    "regal": [
+      "regal_keramik",
+      "regal_messing",
+      "regal_buecher"
+    ]
+  },
   "moebel": [
     {
       "breite": 2,
