@@ -654,7 +654,9 @@ func _baue_feld(r: Array, treppenfelder: Dictionary, wandzellen: Array) -> void:
 	_box_m(Vector3(sz.x, 0.1, sz.z), p + Vector3(0, 0.05, 0), _belag_fuer_feld(r, 0.97), false)
 	match code:
 		".":
-			_innenraeume.append([feld.position.x, feld.position.y, feld.end.x, feld.end.y])
+			# Freie Felder draußen (Gehweg, Straße) sind kein Innenraum
+			if _aussen_g[int(r[1]) * int(_aussen_spec.w) + int(r[0])] != 1:
+				_innenraeume.append([feld.position.x, feld.position.y, feld.end.x, feld.end.y])
 		"W":
 			pass  # Wände werden unten als durchgehende Stücke gebaut (_build_walls)
 		"T":

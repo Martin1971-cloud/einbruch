@@ -425,6 +425,7 @@ func _figure(key: String) -> Node3D:
 	umriss.pixel_size = spr.pixel_size * 1.1
 	umriss.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	umriss.no_depth_test = true
+	umriss.render_priority = -1  # immer vor der Figur gezeichnet, sonst deckt die Kopie sie zu
 	umriss.modulate = Color(0.05, 0.05, 0.08, 0.9)
 	umriss.position = spr.position
 	umriss.visible = false

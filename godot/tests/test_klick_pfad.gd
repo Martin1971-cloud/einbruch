@@ -90,6 +90,10 @@ func _stufe_ausfuehrung_start() -> void:
 	if ex.speed != 2.0 or tempo.size() != 1 or tempo[0].get_item_text(tempo[0].selected) != "2x":
 		push_error("Ausführung beginnt nicht mit 2x")
 		quit(1)
+	for figur in ex._crew_nodes.values():
+		if figur.get_node("Umriss").render_priority >= figur.get_node("Sprite").render_priority:
+			push_error("Umriss würde die Figur zudecken")
+			quit(1)
 	ex.speed = 16.0
 	_weiter(5)
 
