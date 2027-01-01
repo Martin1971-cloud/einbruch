@@ -280,13 +280,12 @@ func _zeichne_bilder() -> void:
 	for b in bilder:
 		if b.feld.y < von or b.feld.y >= bis:
 			continue
-		var platz := Rect2(Vector2(b.feld - Vector2i(0, von)) * FELD, Vector2(b.groesse) * FELD).grow(-1.0)
-		var mass: Vector2 = b.bild.get_size()
-		var faktor := minf(platz.size.x / mass.x, platz.size.y / mass.y)
-		var mitte := platz.get_center()
+		var felder: Rect2 = b.get("platz", Rect2(b.feld, b.groesse))
+		var platz := Rect2((felder.position - Vector2(0, von)) * FELD, felder.size * FELD).grow(-1.0)
+		var ziel := EditorBilder.lage(platz, b.bild, b.get("fuellen", false))
 		if b.get("wand", "") != "":  # Gemälde rücken an ihre Wand
-			mitte -= Vector2(GebaeudeMoebel.RICHTUNG[b.wand]) * FELD * WAND_VERSATZ
-		draw_texture_rect(b.bild, Rect2(mitte - mass * faktor / 2.0, mass * faktor), false)
+			ziel.position -= Vector2(GebaeudeMoebel.RICHTUNG[b.wand]) * FELD * WAND_VERSATZ
+		draw_texture_rect(b.bild, ziel, false)
 
 
 ## Das Stück halb durchsichtig auf seiner Grundfläche, darüber die Farbe: ob der Klick geht.

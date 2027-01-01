@@ -402,7 +402,7 @@ func _zeige_etage(nr: int) -> void:
 	Sim.plan_cache_leeren()
 	_ansicht.blick_objekte = _blick_objekte()
 	var moebelbilder := EditorBilder.im_grundriss(karte, _ansicht.blick_objekte.filter(func(o): return o.has("code")) + _theken(karte))
-	_ansicht.bilder = moebelbilder + EditorBilder.beute(_daten, moebelbilder.map(func(b): return b.feld))
+	_ansicht.bilder = EditorBilder.deko(_daten.get("deko", [])) + moebelbilder + EditorBilder.beute(_daten, moebelbilder.map(func(b): return b.feld))
 	_ansicht.von = 0
 	_ansicht.bis = karte.size()
 	if not etagen.is_empty():

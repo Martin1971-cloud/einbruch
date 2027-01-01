@@ -354,24 +354,21 @@ func _zeichne_einrichtung(code: String, rect: Rect2) -> void:
 			draw_rect(rect.grow(-rect.size.x * 0.1), Color(0.5, 0.5, 0.55))
 			draw_rect(rect.grow(-rect.size.x * 0.1), Color(0.9, 0.9, 0.95), false, 2.0)
 
-## Farben der Einrichtung im Grundriss, nach Art des Stücks
-const DEKO_FARBE := {"tisch": Color(0.55, 0.37, 0.2), "stuhl": Color(0.45, 0.27, 0.14),"pflanze": Color(0.2, 0.55, 0.25), "rundtisch": Color(0.55, 0.37, 0.2), "sessel": Color(0.45, 0.12, 0.14), "bild":Color(0.85, 0.7, 0.35), "regal": Color(0.4, 0.28, 0.16),
-	"standuhr": Color(0.45, 0.27, 0.14), "teppich": Color(0.45, 0.1, 0.1, 0.45),
-	"teppich_laeufer": Color(0.15, 0.3, 0.35, 0.45), "regal_keramik": Color(0.4, 0.28, 0.16), "regal_messing": Color(0.4, 0.28, 0.16), "regal_buecher": Color(0.4, 0.28, 0.16),
-	"buestensockel": Color(0.8, 0.78, 0.72), "pferdesockel": Color(0.6, 0.45, 0.25), "spiegel": Color(0.7, 0.8, 0.85), "fass": Color(0.5, 0.33, 0.18),
-	"koffer": Color(0.5, 0.33, 0.18), "schachtisch": Color(0.55, 0.37, 0.2), "schiffstisch": Color(0.55, 0.37, 0.2)}
+## Farbe der Wandbilder im Grundriss, sie haben kein Möbelbild
+const DEKO_BILD_FARBE := Color(0.85, 0.7, 0.35)
 
-## Einrichtung ohne Beute (DEKO-Liste): nur zur Ansicht, im Grundriss als Symbol in ihrem Feld.
-## Runde Stücke (Tisch, Pflanze) als Kreis, die übrigen als Rechteck.
+## Einrichtung ohne Beute (DEKO-Liste): nur zur Ansicht, jedes Stück mit dem Bild seines Modells auf seiner Fläche.
 func _draw_deko() -> void:
-	for e in GameData.DEKO.get(str(target.get("id", "")), []):
+	var eintraege: Array = GameData.DEKO.get(str(target.get("id", "")), [])
+	for d in EditorBilder.deko(eintraege):
+		var f: Rect2 = d.platz
+		var sb := float(Sim.SUB)
+		var flaeche := _frect(f.position.x * sb, f.position.y * sb, f.end.x * sb, f.end.y * sb)
+		draw_texture_rect(d.bild, EditorBilder.lage(flaeche, d.bild, d.fuellen), false)
+	for e in eintraege.filter(func(x): return str(x.kind) == "bild"):
 		var r: Array = e.rect
 		var rect := _frect(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
-		var farbe: Color = DEKO_FARBE.get(String(e.kind), Color(0.5, 0.5, 0.5))
-		if String(e.kind) == "rundtisch" or String(e.kind) == "pflanze":
-			draw_circle(rect.get_center(), minf(rect.size.x, rect.size.y) * 0.4, farbe)
-		else:
-			draw_rect(rect.grow(-rect.size.x * 0.15), farbe)
+		draw_rect(rect.grow(-rect.size.x * 0.15), DEKO_BILD_FARBE)
 
 ## Zustandsbild aus assets/objekte/zustand/2d (Draufsicht), einmal geladen.
 func _zustand(name: String) -> Texture2D:

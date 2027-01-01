@@ -75,6 +75,39 @@ static func beute(d: Dictionary, belegt: Array) -> Array:
 	return out
 
 
+## Bilder der Dekoliste: {feld, groesse, platz, bild, fuellen}. "platz" ist die genaue Fläche in Feldern, Teppiche und
+## Reihenmöbel füllen sie ganz. Flaches kommt zuerst, damit Möbel darauf stehen. Wandbilder ("bild") haben kein Möbelbild.
+static func deko(eintraege: Array) -> Array:
+	var flach := []
+	var stehend := []
+	for e in eintraege:
+		var art := str(e.kind)
+		if not GameData.MOEBEL_BILD.has(art):
+			continue
+		var sb := float(Sim.SUB)
+		var platz := Rect2(e.rect[0] / sb, e.rect[1] / sb, (e.rect[2] - e.rect[0]) / sb, (e.rect[3] - e.rect[1]) / sb)
+		var modell: Dictionary = GameData.MOEBEL_MODELL[art]
+		var blick := str(e.get("blick", "sued"))
+		if modell.get("strecken", false):
+			blick = ExecWelt.laengs_blick(blick, platz.size)
+		var bild_dazu := zugeschnitten(GameData.MOEBEL_BILD[art][blick])
+		if bild_dazu == null:
+			continue
+		var eintrag := {"feld": Vector2i(platz.position.floor()), "groesse": Vector2i(platz.size.ceil()), "platz": platz,
+			"bild": bild_dazu, "fuellen": modell.get("flach", false) or modell.get("strecken", false)}
+		(flach if modell.get("flach", false) else stehend).append(eintrag)
+	return flach + stehend
+
+
+## Wohin ein Bild in seiner Fläche kommt: füllend oder eingepasst, ohne verzerrt zu werden.
+static func lage(flaeche: Rect2, tex: Texture2D, fuellen: bool) -> Rect2:
+	if fuellen:
+		return flaeche
+	var mass: Vector2 = tex.get_size()
+	var faktor := minf(flaeche.size.x / mass.x, flaeche.size.y / mass.y)
+	return Rect2(flaeche.get_center() - mass * faktor / 2.0, mass * faktor)
+
+
 ## Zeichen vor einem Legendeneintrag: das Bild, sonst ein Farbfeld mit hellem Rand, damit auch Dunkles zu sehen ist.
 static func legende(zeichen: String, farbe: Color) -> Control:
 	var t := bild(zeichen)
