@@ -29,6 +29,8 @@ for f in tests/test_*.gd; do
   if [ "$rc" -ne 0 ] || [ "$fails" -ne 0 ] || [ "$errs" -ne 0 ] || [ "$warns" -ne 0 ]; then
     fail=$((fail+1))
     echo "FEHLER  $t  (rc=$rc, fehlgeschlagen=$fails, Skriptfehler=$errs, Warnungen=$warns)" | tee -a "$SUMMARY"
+    # Wortlaut mit ausgeben: auf dem CI-Rechner kommt man an die Ausgabedateien nicht heran
+    grep -A2 'WARNING' "$OUT/$t.txt" | grep -v -E "$UMGEBUNGS_WARNUNGEN" | head -12
   else
     echo "ok      $t" >> "$SUMMARY"
   fi
