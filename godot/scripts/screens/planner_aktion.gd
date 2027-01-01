@@ -453,11 +453,20 @@ func _speicher_warnung() -> String:
 	var zeilen: Array = []
 	if _sitze_zu_klein():
 		zeilen.append(Texte.t("plan.sitze_zu_klein") % [Game.team.size(), _sitze()])
-	if _zuladung_luecke() > 0.0:
-		zeilen.append(Texte.t("plan.zuladung_passt_nicht") % [_beute_gewicht(), _zuladung()])
+	if alles_bekannt() and Game.car_id != "" and _geplantes_gewicht() > _zuladung():
+		zeilen.append(Texte.t("plan.zuladung_plan") % [ceili(_geplantes_gewicht()), _zuladung()])
 	elif _koennte_zuladung():
 		zeilen.append(Texte.t("plan.zuladung_vielleicht") % _zuladung())
 	return "\n\n".join(zeilen)
+
+## Gewicht (kg) der Beute, die in den Plänen zum Nehmen steht, jedes Stück einmal.
+func _geplantes_gewicht() -> float:
+	var genommen := {}
+	for plan in plans.values():
+		for schritt in plan:
+			if schritt.t == "TAKE":
+				genommen[schritt.loot] = "plan"
+	return GameData.beute_zahlen(target, genommen).gewicht
 
 ## Gespeicherte Planung laden. Nur Personen, die im Team sind, bekommen ihren Plan.
 func _load_plan(idx: int) -> void:

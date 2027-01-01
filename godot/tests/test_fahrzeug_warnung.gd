@@ -93,8 +93,23 @@ func _pruefe_sitze(p) -> void:
 	_check(not p._sitze_zu_klein(), "2 Personen im Kleinwagen (2 Sitze): passt")
 
 
+## Beim Speichern zählt nur die Beute, die im Plan zum Nehmen steht.
+func _pruefe_geplantes_gewicht(p) -> void:
+	var vorher: Dictionary = p.target
+	var plaene: Dictionary = p.plans
+	p.target = vorher.duplicate(true)
+	p.target.loot[0]["weight"] = 30.0
+	p.plans = {}
+	_check(p._speicher_warnung() == "", "Schwere Beute im Gebäude, aber nicht geplant: keine Speicherwarnung")
+	p.plans = {"teo": [{"t": "TAKE", "loot": p.target.loot[0].id}]}
+	_check(p._speicher_warnung() == Texte.t("plan.zuladung_plan") % [30, 6], "Geplante Beute zu schwer: Speicherwarnung nennt ihr Gewicht")
+	p.target = vorher
+	p.plans = plaene
+
+
 ## Warnungen beim Speichern eines Plans.
 func _pruefe_speicherwarnung(p) -> void:
+	_pruefe_geplantes_gewicht(p)
 	print("Warnung beim Speichern")
 	_check(p._speicher_warnung() == "", "2 Personen, Kleinwagen, alle Informationen: keine Speicherwarnung")
 	_setze_team(3)
