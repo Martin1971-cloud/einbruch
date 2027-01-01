@@ -12,7 +12,16 @@ const PUNKTE_AM_BODEN := ["alarmpanel"]
 
 ## Ob auf dem Feld etwas liegt, das sich verschieben lässt: ein Möbel oder ein Beute-Gegenstand.
 static func ist_verschiebbar(d: Dictionary, feld: Vector2i) -> bool:
-	return not stueck(d, feld).is_empty() or not GebaeudeBeute.eintrag_bei(d, feld).is_empty()
+	return not flaeche(d, feld).is_empty() or not GebaeudeBeute.eintrag_bei(d, feld).is_empty()
+
+
+## Alle Felder dessen, was man auf feld anfasst: das Möbel, sonst das Zierstück auf freiem Boden.
+static func flaeche(d: Dictionary, feld: Vector2i) -> Array:
+	var felder := stueck(d, feld)
+	var deko := GebaeudeDeko.eintrag_bei(d, feld)
+	if felder.is_empty() and not deko.is_empty() and GebaeudeBeute.eintrag_bei(d, feld).is_empty():
+		return GebaeudeDeko.felder(deko)
+	return felder
 
 
 ## Alle Felder des Möbels auf feld, leer ohne Möbel. Ein Objekt aus der Liste hat seine Grundfläche. Sonst zählt wie
@@ -48,7 +57,7 @@ static func verschiebe(d: Dictionary, von: Vector2i, nach: Vector2i, nur_beute :
 		return _moebel(d, felder, nach - von)
 	var beute := GebaeudeBeute.eintrag_bei(d, von)
 	if beute.is_empty():
-		return "editor.verschieben_nichts"
+		return GebaeudeDeko.verschiebe(d, von, nach)
 	var fehler := GebaeudeBeute.entferne(d, von)
 	if fehler != "":
 		return fehler
@@ -78,7 +87,7 @@ static func _ziel_frei(d: Dictionary, felder: Array, weg: Vector2i) -> String:
 			return "moebel.nicht_frei"
 		if not GebaeudeBeute.eintrag_bei(d, ziel).is_empty():
 			return "moebel.beute_dort"
-		if d.get("deko", []).any(func(e): return _liegt_auf(e.rect, ziel)):
+		if d.get("deko", []).any(func(e): return not GebaeudeDeko.ist_flach(e) and _liegt_auf(e.rect, ziel)):
 			return "moebel.nicht_frei"
 		for id in PUNKTE_AM_BODEN:
 			if d.get("points", {}).has(id) and Sim._v2i(d.points[id]) == ziel:
@@ -100,7 +109,7 @@ static func _verschiebe_anhang(d: Dictionary, felder: Array, weg: Vector2i) -> v
 		if d.get("points", {}).has(id) and Sim._v2i(d.points[id]) in felder:
 			var p := Sim._v2i(d.points[id]) + weg
 			d.points[id] = [p.x, p.y]
-	var rechtecke: Array = d.get("deko", []).map(func(e): return e.rect)
+	var rechtecke: Array = d.get("deko", []).filter(func(e): return not GebaeudeDeko.ist_flach(e)).map(func(e): return e.rect)
 	for r in rechtecke + d.get("vitrinen_lang", []):
 		if felder.any(func(f): return _liegt_auf(r, f)):
 			for i in 4:

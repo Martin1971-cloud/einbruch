@@ -15,5 +15,26 @@
   {"gruppe": "metall", "eintraege": ["muenzen", "goldbarren", "besteck"]},
   {"gruppe": "bargeld", "eintraege": ["kasse", "kassette", "safe", "tresor"]},
   {"gruppe": "pruefung", "eintraege": ["muenzen_og"]}
- ]
+ ],
+  "stuecke": [
+    {"gruppe": "teppiche", "eintraege": [
+      {"art": "teppich", "breite": 3, "tiefe": 2},
+      {"art": "teppich_laeufer", "breite": 3, "tiefe": 2}
+    ]},
+    {"gruppe": "wandstuecke", "eintraege": [
+      {"art": "regal_keramik", "breite": 2, "tiefe": 1},
+      {"art": "regal_messing", "breite": 2, "tiefe": 1},
+      {"art": "regal_buecher", "breite": 2, "tiefe": 1},
+      {"art": "standuhr", "breite": 1, "tiefe": 1},
+      {"art": "spiegel", "breite": 1, "tiefe": 1},
+      {"art": "koffer", "breite": 1, "tiefe": 1}
+    ]},
+    {"gruppe": "schaustuecke", "eintraege": [
+      {"art": "buestensockel", "breite": 1, "tiefe": 1},
+      {"art": "pferdesockel", "breite": 1, "tiefe": 1},
+      {"art": "schachtisch", "breite": 1, "tiefe": 1},
+      {"art": "schiffstisch", "breite": 1, "tiefe": 1},
+      {"art": "fass", "breite": 1, "tiefe": 1}
+    ]}
+  ]
 }

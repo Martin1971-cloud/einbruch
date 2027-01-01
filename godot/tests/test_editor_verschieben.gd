@@ -98,7 +98,7 @@ func _frei(d: Dictionary, ausser: Vector2i, modus: String) -> Vector2i:
 		var zeile := String(d.map[y])
 		for x in range(zeile.length()):
 			var f := Vector2i(x, y)
-			if f == ausser or zeile.substr(x, 1) != "." or not GebaeudeBeute.eintrag_bei(d, f).is_empty() or not GebaeudeMoebel.objekt_bei(d, f).is_empty():
+			if f == ausser or zeile.substr(x, 1) != "." or not GebaeudeBeute.eintrag_bei(d, f).is_empty() or not GebaeudeMoebel.objekt_bei(d, f).is_empty() or not GebaeudeDeko.eintrag_bei(d, f).is_empty():
 				continue
 			var hat_wand := GebaeudeBeute.wand_blick(d, f) != ""
 			if modus == "wand" and not hat_wand:

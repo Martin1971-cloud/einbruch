@@ -552,13 +552,15 @@ func _zeige_vorschau(feld: Vector2i, gezogen_von := OHNE_FELD) -> void:
 	var beute := not GebaeudeBeute.eintrag_bei(_daten, feld).is_empty()
 	if not _pinsel.is_empty():
 		_ansicht.vorschau = EditorVorschau.kachel(_pinsel, feld, zeichen, beute, _pruefe_vorschau)
+		if _pinsel.kind == "deko":
+			_ansicht.vorschau.groesse = GebaeudeDeko.groesse_bei(_daten, feld, _pinsel.param)
 		_status.text = _mit_ende(_ansicht.vorschau.text)
 	elif _werkzeuge.aktiv != AUSWAHL:
-		_ansicht.vorschau = EditorVorschau.werkzeug(EditorWerkzeuge.befehl(_werkzeuge.aktiv, zeichen, beute), feld, _pruefe_vorschau)
+		_ansicht.vorschau = EditorVorschau.werkzeug(_befehl(_werkzeuge.aktiv, feld), feld, _pruefe_vorschau)
 		_status.text = _mit_ende(_ansicht.vorschau.text)
 	elif gezogen_von != OHNE_FELD and gezogen_von != feld and GebaeudeVerschieben.ist_verschiebbar(_daten, gezogen_von):
 		var ziehen := {"kind": "verschieben", "name": "", "ziel": feld, "nur_beute": _ansicht.mit_umschalt}
-		var felder := [] if _ansicht.mit_umschalt else GebaeudeVerschieben.stueck(_daten, gezogen_von)
+		var felder := [] if _ansicht.mit_umschalt else GebaeudeVerschieben.flaeche(_daten, gezogen_von)
 		_ansicht.vorschau = EditorVorschau.ziehen(ziehen, felder, gezogen_von, EditorBilder.zugeschnitten(_objekt_bild(gezogen_von)), _pruefe_vorschau)
 		_status.text = _ansicht.vorschau.text
 	else:
@@ -574,7 +576,7 @@ func _greifbare_felder() -> Array:
 		return []
 	if not GebaeudeVerschieben.ist_verschiebbar(_daten, _markiert):
 		return []
-	var felder := GebaeudeVerschieben.stueck(_daten, _markiert)
+	var felder := GebaeudeVerschieben.flaeche(_daten, _markiert)
 	return felder if _markiert in felder else felder + [_markiert]
 
 
@@ -631,6 +633,9 @@ func _objekt_name(feld: Vector2i) -> String:
 		return Texte.t(art) % Texte.t("editor.material_%s" % _material_bei(feld))
 	if z == "F" and GebaeudeFenster.ist_sicher(_daten, feld):
 		return Texte.t("editor.kachel_fenster_sicher")
+	var deko := GebaeudeDeko.eintrag_bei(_daten, feld)
+	if z == GebaeudeMoebel.FREI and not deko.is_empty():
+		return Texte.t("deko.%s" % deko.kind)
 	return _feldart(z)
 
 
@@ -647,6 +652,9 @@ func _objekt_bild(feld: Vector2i) -> String:
 			return "res://assets/objekte/zustand/2d/fenster_intakt.png"
 		"W":
 			return GameData.WAND_BILD
+	var deko := GebaeudeDeko.eintrag_bei(_daten, feld)
+	if _zeichen_bei(feld) == GebaeudeMoebel.FREI and not deko.is_empty():
+		return GameData.MOEBEL_BILD[deko.kind].sued
 	return EditorBilder.pfad(_zeichen_bei(feld))
 
 
@@ -743,6 +751,9 @@ func _aendern_aktionen(feld: Vector2i, z: String) -> Array:
 	var aendern := []
 	if z == "T":
 		aendern.append(_aktion(feld, "treppe_entfernen", "", Texte.t("editor.aktion_treppe_entfernen")))
+	if not GebaeudeDeko.eintrag_bei(_daten, feld).is_empty():
+		aendern.append(_aktion(feld, "deko_drehen", "", Texte.t("editor.aktion_deko_drehen")))
+		aendern.append(_aktion(feld, "deko_entfernen", "", Texte.t("editor.aktion_deko_entfernen")))
 	if z in GebaeudeMoebel.CODES:
 		aendern.append(_aktion(feld, "moebel_drehen", "", Texte.t("editor.aktion_moebel_drehen")))
 	if z in GebaeudeMoebel.CODES + GebaeudeMoebel.BEDIENSTELLEN:
@@ -849,16 +860,14 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 			return GebaeudeFenster.setze_sicher(d, feld, not GebaeudeFenster.ist_sicher(d, feld))
 		"moebel":
 			return GebaeudeMoebel.setze(d, feld, a.param, a.get("quer", false))
+		"deko", "deko_entfernen", "deko_drehen":
+			return GebaeudeDeko.wende_an(d, feld, a)
 		"moebel_entfernen":
 			return GebaeudeMoebel.entferne(d, feld)
 		"verschieben":
 			return GebaeudeVerschieben.verschiebe(d, feld, a.ziel, a.nur_beute)
 		"moebel_drehen":
-			# Die Drehung beginnt bei der angezeigten Richtung, nicht bei Süd
-			var gedreht := GebaeudeMoebel.objekt_bei(d, feld)
-			if not gedreht.is_empty() and not gedreht.has("blick"):
-				gedreht["blick"] = _blick_von(gedreht)
-			return GebaeudeMoebel.drehe(d, feld)
+			return _drehe_moebel(d, feld)
 		"fluchtwagen":
 			return GebaeudeFluchtwagen.setze(d, feld)
 		"beute_setzen":
@@ -885,6 +894,14 @@ func _wende_an(d: Dictionary, feld: Vector2i, a: Dictionary) -> String:
 					return ""
 			return "editor.keine_aenderung"
 	return "editor.keine_aenderung"
+
+
+## Die Drehung beginnt bei der angezeigten Richtung, nicht bei Süd.
+func _drehe_moebel(d: Dictionary, feld: Vector2i) -> String:
+	var gedreht := GebaeudeMoebel.objekt_bei(d, feld)
+	if not gedreht.is_empty() and not gedreht.has("blick"):
+		gedreht["blick"] = _blick_von(gedreht)
+	return GebaeudeMoebel.drehe(d, feld)
 
 
 func _zeichen_in(d: Dictionary, feld: Vector2i) -> String:
@@ -1081,13 +1098,22 @@ func _male(feld: Vector2i) -> void:
 
 
 func _wirke(werkzeug: String, feld: Vector2i, schluessel := "") -> void:
-	var befehl := EditorWerkzeuge.befehl(werkzeug, _zeichen_bei(feld), not GebaeudeBeute.eintrag_bei(_daten, feld).is_empty())
+	var befehl := _befehl(werkzeug, feld)
 	if befehl.is_empty():
 		return
 	if befehl.kind == "treppe_entfernen":
 		_treppe_klick(feld, false)
 	else:
 		_fuehre_aus(feld, befehl, schluessel)
+
+
+## Was das Werkzeug auf diesem Feld tut. Löschen nimmt auf freiem Boden auch das Zierstück weg.
+func _befehl(werkzeug: String, feld: Vector2i) -> Dictionary:
+	var beute := not GebaeudeBeute.eintrag_bei(_daten, feld).is_empty()
+	var befehl := EditorWerkzeuge.befehl(werkzeug, _zeichen_bei(feld), beute)
+	if befehl.is_empty() and werkzeug == "loeschen" and not GebaeudeDeko.eintrag_bei(_daten, feld).is_empty():
+		return {"kind": "deko_entfernen", "param": "", "name": Texte.t("editor.aktion_deko_entfernen")}
+	return befehl
 
 
 ## Leertaste wechselt zwischen Auswahl und dem zuletzt benutzten Werkzeug.

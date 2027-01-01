@@ -43,6 +43,7 @@ static func lokal(zid: String, daten: Dictionary) -> Array:
 	befunde.append_array(alarm_einstieg(karte, daten))
 	befunde.append_array(bedienstellen_frei(karte))
 	befunde.append_array(regale_an_wand(karte))
+	befunde.append_array(wandstuecke(karte, daten))
 	befunde.append_array(tueren_werkzeug(daten.get("doors", []), _lautstaerke(zid)))
 	if not polizei_gesetzt(zid):
 		befunde.append(_befund("B03", WARNUNG, "regel.b03", OHNE_FELD))
@@ -337,6 +338,16 @@ static func regale_an_wand(karte: Array) -> Array:
 					gruppe.append(n)
 		if not an_wand:
 			out.append(_befund("R08", WARNUNG, "regel.r08", start))
+	return out
+
+
+## R11 (Warnung): Standuhr, Spiegel und Regale der Deko stehen mit dem Rücken an einer Wand und zeigen in den Raum.
+static func wandstuecke(karte: Array, daten: Dictionary) -> Array:
+	var out := []
+	for e in daten.get("deko", []):
+		if GebaeudeDeko.braucht_wand(e) and not GebaeudeDeko.an_wand(karte, e):
+			var feld: Vector2i = GebaeudeDeko.felder(e)[0]
+			out.append(_befund("R11", WARNUNG, "regel.r11", feld, str(e.kind)))
 	return out
 
 

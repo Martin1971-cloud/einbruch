@@ -48,6 +48,7 @@ func _init() -> void:
 	_fuelle_bauen()
 	_fuelle_moebel("moebel")
 	_fuelle_moebel("deko")
+	_fuelle_stuecke()
 	_fuelle_beute()
 
 
@@ -195,6 +196,15 @@ func _fuelle_moebel(kategorie: String) -> void:
 				var g := GebaeudeMoebel.groesse_von(code, quer)
 				var name := Texte.t("editor.kachel_moebel") % [moebel_name(code), g.x, g.y]
 				_kachel_in(raster, name, EditorBilder.pfad(code), {"kind": "moebel", "param": code, "quer": quer})
+
+
+## Zierstücke unter „Deko“: keine Zeichen der Karte, sondern Einträge der Dekoliste.
+func _fuelle_stuecke() -> void:
+	for gruppe in GameData.KATALOG.stuecke:
+		var raster := _abschnitt("deko", Texte.t("editor.kat_%s" % gruppe.gruppe))
+		for e in gruppe.eintraege:
+			var name := Texte.t("editor.kachel_moebel") % [Texte.t("deko.%s" % e.art), int(e.breite), int(e.tiefe)]
+			_kachel_in(raster, name, GameData.MOEBEL_BILD[e.art].sued, {"kind": "deko", "param": e.art})
 
 
 static func moebel_name(code: String) -> String:

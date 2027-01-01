@@ -59,7 +59,7 @@ func _feld(editor: Control, zeichen: String) -> Vector2i:
 	for y in range(editor._ansicht.von, editor._ansicht.bis):
 		for x in String(editor._daten.map[y]).length():
 			var f := Vector2i(x, y)
-			if editor._zeichen_bei(f) == zeichen and GebaeudeBeute.eintrag_bei(editor._daten, f).is_empty():
+			if editor._zeichen_bei(f) == zeichen and GebaeudeBeute.eintrag_bei(editor._daten, f).is_empty() and GebaeudeDeko.eintrag_bei(editor._daten, f).is_empty():
 				return f
 	return Vector2i(-1, -1)
 

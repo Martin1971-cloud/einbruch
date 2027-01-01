@@ -56,7 +56,7 @@ func _erstes_freie_feld(daten: Dictionary) -> Vector2i:
 	for y in range(daten.map.size()):
 		var zeile: String = daten.map[y]
 		for x in range(zeile.length()):
-			if zeile[x] == "." and _gebaeude_innen(daten, Vector2i(x, y)):
+			if zeile[x] == "." and _gebaeude_innen(daten, Vector2i(x, y)) and GebaeudeDeko.eintrag_bei(daten, Vector2i(x, y)).is_empty() and GebaeudeBeute.eintrag_bei(daten, Vector2i(x, y)).is_empty():
 				return Vector2i(x, y)
 	return Vector2i(-1, -1)
 

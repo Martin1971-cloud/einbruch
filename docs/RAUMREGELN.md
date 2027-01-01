@@ -186,6 +186,7 @@ Jede Sperre oder Warnung nennt dem Nutzer den Grund in Klartext, zum Beispiel: �
 | B02 | Lautstärke der Werkzeuge unter der Lautstärkegrenze des Ortes (Original: je Ort 100 bis 250) | Warnung |
 | B03 | Polizeizeit je Ort gesetzt (Original: 90 bis 1000 Sekunden) | Warnung |
 | R10 | Bargeld liegt auf Theke, Kasse oder Tresor | hart |
+| R11 | Wandstücke der Deko (Standuhr, Spiegel, Regale, Koffer) längs mit dem Rücken an der Wand, Blick in den Raum | Warnung |
 
 Entschieden (ohne Regel-ID):
 - Zwei unabhängige Fluchtwege pro Ziel gelten **nicht**.

@@ -26,7 +26,8 @@ func _pruefe_vollstaendig() -> void:
 	var ohne_namen := []
 	for kategorie in GameData.KATALOG:
 		for gruppe in GameData.KATALOG[kategorie]:
-			(beute if kategorie == "beute" else moebel).append_array(gruppe.eintraege)
+			if kategorie != "stuecke":  # Zierstücke sind keine Zeichen der Karte, siehe test_editor_deko
+				(beute if kategorie == "beute" else moebel).append_array(gruppe.eintraege)
 			for sprache in ["de", "en"]:
 				Texte.sprache = sprache
 				if Texte.t("editor.kat_%s" % gruppe.gruppe) == "editor.kat_%s" % gruppe.gruppe:
@@ -107,7 +108,7 @@ func _freies_feld(editor: Control) -> Vector2i:
 	for y in range(editor._ansicht.von, editor._ansicht.bis):
 		for x in String(editor._daten.map[y]).length():
 			var f := Vector2i(x, y)
-			if editor._zeichen_bei(f) == "." and GebaeudeBeute.eintrag_bei(editor._daten, f).is_empty():
+			if editor._zeichen_bei(f) == "." and GebaeudeBeute.eintrag_bei(editor._daten, f).is_empty() and not GebaeudeDeko.steht_dort(editor._daten, f):
 				return f
 	return Vector2i(-1, -1)
 

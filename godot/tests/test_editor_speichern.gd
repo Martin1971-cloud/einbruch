@@ -31,7 +31,7 @@ func _init() -> void:
 func _freies_feld(daten: Dictionary) -> Vector2i:
 	for y in range(daten.map.size()):
 		for x in range(daten.map[y].length()):
-			if daten.map[y][x] == "." and not _beute_dort(daten, Vector2i(x, y)):
+			if daten.map[y][x] == "." and not _beute_dort(daten, Vector2i(x, y)) and GebaeudeDeko.eintrag_bei(daten, Vector2i(x, y)).is_empty():
 				return Vector2i(x, y)
 	return Vector2i(-1, -1)
 

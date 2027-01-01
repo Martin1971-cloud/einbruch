@@ -29,6 +29,9 @@ static func setze(daten: Dictionary, feld: Vector2i, code: String, quer := false
 			return "moebel.nicht_frei"
 		if _beute_auf(daten, f):
 			return "moebel.beute_dort"
+		# Auf einem Zierstück steht kein Möbel; die Kasse darf auf ihren Tisch
+		if code != "K" and GebaeudeDeko.steht_dort(daten, f):
+			return "moebel.nicht_frei"
 	for f in flaeche:
 		_setze_zeichen(daten, f, code)
 	if code in CODES:

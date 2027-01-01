@@ -107,7 +107,7 @@ func _freies_feld(editor: Control) -> Vector2i:
 	for y in range(editor._ansicht.von, editor._ansicht.bis):
 		for x in String(editor._daten.map[y]).length():
 			var f := Vector2i(x, y)
-			if editor._zeichen_bei(f) == "." and GebaeudeBeute.eintrag_bei(editor._daten, f).is_empty():
+			if editor._zeichen_bei(f) == "." and GebaeudeBeute.eintrag_bei(editor._daten, f).is_empty() and not GebaeudeDeko.steht_dort(editor._daten, f):
 				return f
 	return Vector2i(-1, -1)
 
