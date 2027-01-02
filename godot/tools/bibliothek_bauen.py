@@ -313,13 +313,16 @@ def blechschild(angabe):
 
 def kuehltheke(name):
     """Offene Getränkekühlung mit Glasdeckel, zwei Böden voller Flaschen und Dosen ohne Markennamen."""
-    gehaeuse = farbstoff("kuehl_weiss", (0.75, 0.77, 0.78))
-    innen = farbstoff("kuehl_innen", (0.12, 0.16, 0.2))
+    gehaeuse = farbstoff("kuehl_holz", (0.16, 0.06, 0.025))
+    innen = farbstoff("kuehl_innen", (0.09, 0.05, 0.03))
+    messing = farbstoff("messing", GOLD)
     quader(0, 0, 0, 1.9, 0.62, 0.28, gehaeuse)
     quader(0, 0.29, 0.28, 1.9, 0.04, 0.72, innen)
     for x in (-0.93, 0.93):
         quader(x, 0, 0.28, 0.04, 0.62, 0.72, gehaeuse)
     quader(0, 0.02, 0.62, 1.82, 0.5, 0.025, gehaeuse)
+    for z in (0.25, 0.97):  # Messingleisten wie an Tresor und Kasse
+        quader(0, -0.305, z, 1.9, 0.015, 0.03, messing)
     zufall = random.Random(name)
     for z, y in ((0.28, -0.14), (0.645, 0.06)):
         x = -0.85
@@ -356,6 +359,35 @@ def lottostand(name):
             quader(0.097 + spalte * 0.023, -0.135 + reihe * 0.022, 0.985, 0.016, 0.014, 0.006, weiss)
     for i, x in enumerate((0.27, 0.285, 0.26)):
         quader(x, 0.08, 0.94 + i * 0.008, 0.16, 0.22, 0.008, weiss if i < 2 else gelb)
+
+
+def zeitung(name):
+    """Ein Stapel Tageszeitungen: leicht versetzte Bögen, obenauf Titelkopf, Bild und Spalten."""
+    papier = farbstoff("zeitung_papier", (0.55, 0.45, 0.28))
+    kante = farbstoff("zeitung_kante", (0.3, 0.23, 0.13))
+    druck = farbstoff("zeitung_druck", (0.04, 0.04, 0.045))
+    grau = farbstoff("zeitung_spalte", (0.25, 0.25, 0.24))
+    zufall = random.Random(name)
+    z = 0.0
+    for i in range(9):
+        dx, dy = zufall.uniform(-0.012, 0.012), zufall.uniform(-0.012, 0.012)
+        quader(dx, dy, z, 0.34, 0.46, 0.009, papier)
+        quader(dx, dy, z + 0.009, 0.34, 0.46, 0.002, kante if i < 8 else papier)
+        z += 0.011
+    oben = z + 0.001
+    bpy.ops.object.text_add(location=(dx, dy + 0.17, oben))
+    kopf = bpy.context.object
+    kopf.data.body, kopf.data.size, kopf.data.extrude = "KURIER", 0.075, 0.001
+    kopf.data.align_x, kopf.data.align_y = "CENTER", "CENTER"
+    bpy.ops.object.convert(target="MESH")
+    bpy.context.object.data.materials.append(druck)
+    quader(dx, dy + 0.11, oben, 0.3, 0.008, 0.001, druck)
+    quader(dx - 0.075, dy + 0.02, oben, 0.14, 0.13, 0.001, grau)
+    for reihe in range(13):
+        y = dy + 0.08 - reihe * 0.022
+        quader(dx + 0.078, y, oben, 0.14, 0.008, 0.001, grau)
+        if reihe > 5:
+            quader(dx - 0.075, y, oben, 0.14, 0.008, 0.001, grau)
 
 
 def verschlanken(grenze):
@@ -398,6 +430,8 @@ def bauen(art, bau, teile):
         kuehltheke(art)
     elif art_bau == "lottostand":
         lottostand(art)
+    elif art_bau == "zeitung":
+        zeitung(art)
     elif art_bau == "schild":
         blechschild(teile[0])
     else:
@@ -435,6 +469,8 @@ def modell_eintrag(art, gruppe, bau, mass):
         modell["flach"] = True
     if art_bau in ("wand", "bild", "warenregal", "reihenregal", "kuehltheke", "schild", "lottostand") or gruppe == "wandstuecke":
         modell["wand"] = True
+    if art_bau == "zeitung":
+        modell["auflage"] = True
     if art_bau == "reihenregal":  # steht auf dem Regalzeichen der Karte und folgt dessen Länge
         modell["strecken"] = True
     if ueber or art_bau == "bild":

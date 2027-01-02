@@ -51,7 +51,7 @@ func _init() -> void:
 		# Wandbilder hängen an der Wand und werden hier nicht geprüft.
 		# Ohne Beute gilt keine Nachbarregel: Dekoobjekte dürfen neben Beute, Türen und Alarm stehen.
 		for e in GameData.DEKO.get(tid, []):
-			if e.kind == "bild" or GebaeudeDeko.haengt(e):
+			if e.kind == "bild" or GebaeudeDeko.haengt(e) or GebaeudeDeko.ist_auflage(e):
 				continue
 			var r: Array = e.rect
 			var cell := Vector2i(floori((float(r[0]) + float(r[2])) * 0.5 / Sim.SUB), floori((float(r[1]) + float(r[3])) * 0.5 / Sim.SUB))

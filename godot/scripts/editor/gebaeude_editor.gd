@@ -634,7 +634,7 @@ func _objekt_name(feld: Vector2i) -> String:
 	if z == "F" and GebaeudeFenster.ist_sicher(_daten, feld):
 		return Texte.t("editor.kachel_fenster_sicher")
 	var deko := GebaeudeDeko.eintrag_bei(_daten, feld)
-	if z == GebaeudeMoebel.FREI and not deko.is_empty():
+	if not deko.is_empty() and (z == GebaeudeMoebel.FREI or GebaeudeDeko.ist_auflage(deko)):
 		return Texte.t("deko.%s" % deko.kind)
 	return _feldart(z)
 
@@ -653,7 +653,7 @@ func _objekt_bild(feld: Vector2i) -> String:
 		"W":
 			return GameData.WAND_BILD
 	var deko := GebaeudeDeko.eintrag_bei(_daten, feld)
-	if _zeichen_bei(feld) == GebaeudeMoebel.FREI and not deko.is_empty():
+	if not deko.is_empty() and (_zeichen_bei(feld) == GebaeudeMoebel.FREI or GebaeudeDeko.ist_auflage(deko)):
 		return GameData.MOEBEL_BILD[deko.kind].sued
 	return EditorBilder.pfad(_zeichen_bei(feld))
 

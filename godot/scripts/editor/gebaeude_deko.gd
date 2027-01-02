@@ -87,13 +87,15 @@ static func groesse_von(art: String) -> Vector2i:
 
 ## Das oberste Stück auf dem Feld: was steht vor dem, was flach liegt. Leer ohne Stück. Wandbilder zählen nicht.
 static func eintrag_bei(d: Dictionary, feld: Vector2i) -> Dictionary:
-	var flach := {}
+	var treffer := {}
+	var rang := 0
 	for e in d.get("deko", []):
 		if GameData.MOEBEL_MODELL.has(str(e.kind)) and GebaeudeVerschieben._liegt_auf(e.rect, feld):
-			if not ist_flach(e):
-				return e
-			flach = e
-	return flach
+			var neu := 3 if ist_auflage(e) else (1 if ist_flach(e) else 2)
+			if neu > rang:
+				treffer = e
+				rang = neu
+	return treffer
 
 
 static func ist_flach(e: Dictionary) -> bool:
@@ -101,8 +103,25 @@ static func ist_flach(e: Dictionary) -> bool:
 
 
 static func steht_dort(d: Dictionary, feld: Vector2i) -> bool:
-	var e := eintrag_bei(d, feld)
-	return not e.is_empty() and not ist_flach(e)
+	return d.get("deko", []).any(func(e): return GameData.MOEBEL_MODELL.has(str(e.kind)) and not ist_flach(e) \
+		and not ist_auflage(e) and GebaeudeVerschieben._liegt_auf(e.rect, feld))
+
+
+## Kleines wie ein Zeitungsstapel: Es liegt auf der Theke oder einem Tisch, nicht auf dem Boden.
+static func ist_auflage(e: Dictionary) -> bool:
+	return GameData.MOEBEL_MODELL.get(str(e.kind), {}).get("auflage", false)
+
+
+## Ob auf dem Feld eine Theke oder ein Tisch steht, auf dem noch nichts liegt.
+static func ablage_frei(d: Dictionary, feld: Vector2i) -> bool:
+	var traegt: bool = GebaeudeVerschieben._zeichen(d, feld) == "H"
+	for e in d.get("deko", []):
+		if not GebaeudeVerschieben._liegt_auf(e.rect, feld):
+			continue
+		if ist_auflage(e):
+			return false
+		traegt = traegt or GameData.MOEBEL_MODELL.get(str(e.kind), {}).get("traegt", false)
+	return traegt
 
 
 static func felder(e: Dictionary) -> Array:
@@ -171,6 +190,8 @@ static func _ersetze(d: Dictionary, alt: Dictionary, lagen: Array) -> String:
 
 ## Flaches braucht nur Boden darunter, auch unter Möbeln. Was steht, braucht freien Boden ohne Beute, Punkt und Stück.
 static func _platz_frei(d: Dictionary, e: Dictionary) -> String:
+	if ist_auflage(e):
+		return "" if felder(e).all(func(f): return ablage_frei(d, f)) else "moebel.braucht_ablage"
 	for f in felder(e):
 		var z := GebaeudeVerschieben._zeichen(d, f)
 		if z in KEIN_BODEN:

@@ -19,7 +19,7 @@ teppich_rahmen_ocker	teppiche	teppich	rahmen:ocker	Bordürenteppich ocker	Border
 teppich_rahmen_braun	teppiche	teppich	rahmen:braun	Bordürenteppich braun	Bordered rug brown
 kiosk_kuehltheke	kiosk	kuehltheke	-	Kühltheke	Chiller counter
 kiosk_bonbons	kiosk	bonbontisch	-	Bonbonglas auf Tisch	Candy jar on table
-kiosk_zeitungsstapel	kiosk	frei	ox/000-090/c4311a0b918643af97904e10c7a34efc:0.2	Zeitungsstapel	Newspaper stack
+kiosk_zeitungsstapel	kiosk	zeitung	-	Zeitungsstapel	Newspaper stack
 kiosk_getraenkekisten	kiosk	wand	ox/000-075/4e73b67a61a54abcb917592aa3e76ea0:0.55	Getränkekisten	Drink crates
 kiosk_pinnwand	kiosk	wand:1.0	ox/000-141/da1301f7148f421698d6b9dc1858d45b:0.75	Reklamewand	Advertising board
 kiosk_tabakregal	kiosk	warenregal	-	Tabakregal	Tobacco shelf

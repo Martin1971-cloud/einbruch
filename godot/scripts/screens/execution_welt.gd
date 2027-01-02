@@ -24,6 +24,8 @@ func _build_deko(liste: Array) -> void:
 		var v := deko_versatz(d)
 		# Möbel der Dekoliste: nur zur Ansicht, ohne Kollision. Stuhl und Sessel zeigen zu dem, woran sie stehen.
 		var platz := AABB(Vector3(x0 + v.x, 0, y0 + v.y), Vector3(w, 0, dp))
+		if GebaeudeDeko.ist_auflage(d):
+			platz.position.y = _ablage_hoehe(r)
 		match String(d.kind):
 			"stuhl", "sessel":
 				_stelle_modell(str(d.kind), platz, str(d.get("blick", "west")))
@@ -675,7 +677,7 @@ func _baue_feld(r: Array, treppenfelder: Dictionary, wandzellen: Array) -> void:
 			_baue_theke(r, feld)
 		"K":
 			# Die Kasse steht auf der Oberkante der Theke oder des Tisches
-			var platz := AABB(Vector3(feld.position.x, _kasse_ablage(r), feld.position.y), Vector3(feld.size.x, 0, feld.size.y))
+			var platz := AABB(Vector3(feld.position.x, _ablage_hoehe(r), feld.position.y), Vector3(feld.size.x, 0, feld.size.y))
 			var kasse := _stelle_modell(_typ_fuer_code("K"), platz, blick_name(moebel_front(cfg.target, r)), GameData.OBJEKT_HOEHE.kasse)
 			_merke_zustaende(kasse, _feld_anker(r))
 		"C":
@@ -920,14 +922,14 @@ func _moebel_grund(r: Array) -> AABB:
 	var feld := _feld_grenzen(r)
 	return AABB(Vector3(feld.position.x, 0, feld.position.y), Vector3(feld.size.x, 0, feld.size.y))
 
-## Höhe der Fläche, auf der die Kasse steht: ein Tisch an derselben Stelle, sonst die Theke.
-func _kasse_ablage(r: Array) -> float:
+## Höhe der Fläche, auf der Kasse oder Aufgelegtes liegt: ein Tisch an derselben Stelle, sonst die Theke.
+func _ablage_hoehe(r: Array) -> float:
 	for e in GameData.DEKO.get(str(cfg.target.get("id", "")), []):
 		var t: Array = e.rect
 		var ueberlappt := int(r[0]) < int(t[2]) and int(t[0]) < int(r[2]) and int(r[1]) < int(t[3]) and int(t[1]) < int(r[3])
-		if e.kind == "tisch" and ueberlappt:
+		if ueberlappt and GameData.MOEBEL_MODELL.get(str(e.kind), {}).get("traegt", false):
 			var platz := _feld_grenzen(t)
-			return BODEN_OBEN + _modell_hoehe("tisch", Vector3(platz.size.x, 0, platz.size.y))
+			return BODEN_OBEN + _modell_hoehe(str(e.kind), Vector3(platz.size.x, 0, platz.size.y))
 	# Die Theke wird nur in der Länge gestreckt, ihre Höhe bleibt die des Modells
 	return BODEN_OBEN + GameData.OBJEKT_HOEHE.H
 

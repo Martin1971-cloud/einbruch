@@ -15,7 +15,7 @@ func _init() -> void:
 		var d: Dictionary = GebaeudeDatei.lade("res://gebaeude/%s.json" % datei)
 		var zugestellt := []
 		for e in d.get("deko", []):
-			if not GebaeudeDeko.ist_flach(e) and not GebaeudeDeko.haengt(e):
+			if not GebaeudeDeko.ist_flach(e) and not GebaeudeDeko.haengt(e) and not GebaeudeDeko.ist_auflage(e):
 				zugestellt.append_array(GebaeudeDeko.felder(e).filter(func(f): return GebaeudeDeko.sperrt_durchgang(d, f))
 						.map(func(f): return "%s %s" % [e.kind, f]))
 		_check(zugestellt.is_empty(), "%s: Laufwege frei %s" % [datei, zugestellt])
