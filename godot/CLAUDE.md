@@ -15,7 +15,9 @@
 - Beim Platzieren eines Objekts in 3D die Körpergröße berücksichtigen (Halbe Breite plus Abstand zur Wand), nicht nur das Raster. Der Fluchtwagen steht vom Gebäuderand aus, nicht von einer festen Zahl.
 - Dekoobjekte nutzen dieselben Grundrisskacheln wie die Beute (C, S, K) oder die Dekotypen R, Z, P, damit Kollision und Sichtregel gleich sind.
 - Jedes neu verwendete Möbelmodell bekommt seine Grundfläche in `daten/moebel.json` (`groesse`): das, was man im Spiel sieht, auf ganze Felder gerundet. Soll ein Stuhl mittig davor passen, ist die Breite ungerade (1 oder 3). Modelle werden nie über ihre echte Größe vergrößert; Reihenmöbel (`strecken`) füllen ihre Länge.
-- Schatten: eine Regel für alles, was auf dem Boden steht (`_schatten`, `SCHATTEN_VERSATZ` in `scripts/data.gd`): gleiche Richtung, gleiche Länge. Raumlampen werfen zusätzlich weiche Schatten, der Mond nicht. `tests/test_bodenschatten.gd` prüft das.
+- Schatten: eine Regel für alles, was auf dem Boden steht (`_schatten`, `SCHATTEN_VERSATZ` in `scripts/data.gd`): gleiche Richtung, gleiche Länge. Nur sichtbare Leuchten werfen zusätzlich weiche Schatten, Raumlampen und Mond nicht. `tests/test_bodenschatten.gd` prüft das.
+
+- Raumabnahme: Nach Änderungen an Räumen `tools/raumpruefung.sh` laufen lassen und nur die dort gemeldeten Etagen im Bild prüfen (Licht, Schatten, Wandabstand, Laufwege). Mit `tools/raumabnahme.gd -- abnehmen <Gebäude> [Etage]` wird erst abgenommen, wenn der Auftraggeber den Raum für fertig erklärt.
 
 ## Alarm und Einstieg
 - Jedes Gebäude mit Alarmanlage braucht einen Einstieg ohne Alarm. Entweder eine Schwachstelle (Tür oder Fenster ohne Alarmkontakt) oder die Eintrittskarte des Informanten für die Haupttür (`karte_tuer` im Ziel).

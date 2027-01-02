@@ -1120,7 +1120,8 @@ func _kollisionskasten(size: Vector3, pos: Vector3, col := Color(0.93, 0.9, 0.86
 
 ## Standard-Fuß: die Oberkante der Bodenplatte (0,1 m), sonst steht ein Möbel im Boden.
 
-## Lampen je Eintrag der Zieldaten "lichter": warmes Licht mit weichem Schattenwurf. Jede Lampe gehört zu ihrer Etage,
+## Warmes Licht je Lampe. Schatten wirft nur, was man als Leuchte sieht: Ein Schatten ohne erkennbare Quelle wirkt
+## falsch. Die Raumlampen der Zieldaten "lichter" hellen nur auf. Jede Lampe gehört zu ihrer Etage,
 ## sonst leuchtete das ausgeblendete Obergeschoss ins Erdgeschoss.
 func _build_lichter(liste: Array) -> void:
 	for l in liste:
@@ -1129,7 +1130,7 @@ func _build_lichter(liste: Array) -> void:
 		lampe.light_energy = float(l.energie)
 		lampe.omni_range = float(l.reichweite)
 		lampe.omni_attenuation = 1.1
-		lampe.shadow_enabled = true
+		lampe.shadow_enabled = l.get("schatten", false)
 		lampe.shadow_blur = 2.0
 		lampe.position = Vector3(float(l.feld[0]) + 0.5, float(l.hoehe), float(l.feld[1]) + 0.5)
 		_static_floor[lampe] = _floor_idx_z(lampe.position.z) if cfg.target.has("floors") else -1
@@ -1143,7 +1144,7 @@ static func moebel_lichter(deko: Array) -> Array:
 		var licht: Dictionary = GameData.MOEBEL_MODELL.get(str(d.kind), {}).get("licht", {})
 		if not licht.is_empty():
 			var feld := [floorf(float(d.rect[0]) / Sim.SUB), floorf(float(d.rect[1]) / Sim.SUB)]
-			aus.append(licht.merged({"feld": feld}))
+			aus.append(licht.merged({"feld": feld, "schatten": true}))
 	return aus
 
 ## Möbel an der Wand stehen bündig und in einer Flucht, alle anderen bekommen den kleinen Versatz.
