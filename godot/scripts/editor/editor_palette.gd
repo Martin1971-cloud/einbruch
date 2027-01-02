@@ -146,6 +146,22 @@ func _abschnitt(kategorie: String, titel: String) -> GridContainer:
 	return raster
 
 
+## Abschnitt, der zugeklappt beginnt: die Deko-Bibliothek wäre sonst eine sehr lange Liste.
+func _klappabschnitt(kategorie: String, titel: String, anzahl: int) -> GridContainer:
+	var kopf := Button.new()
+	kopf.text = "%s (%d)" % [titel, anzahl]
+	kopf.toggle_mode = true
+	kopf.focus_mode = Control.FOCUS_NONE
+	kopf.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	inhalte[kategorie].add_child(kopf)
+	var raster := GridContainer.new()
+	raster.columns = 2
+	raster.visible = false
+	inhalte[kategorie].add_child(raster)
+	kopf.toggled.connect(func(offen: bool): raster.visible = offen)
+	return raster
+
+
 func _kachel_in(raster: GridContainer, name: String, bild: String, aktion: Dictionary) -> void:
 	var eintrag := {"param": "", "material": "", "quer": false, "name": name, "bild": bild}
 	eintrag.merge(aktion, true)
@@ -201,7 +217,7 @@ func _fuelle_moebel(kategorie: String) -> void:
 ## Zierstücke unter „Deko“: keine Zeichen der Karte, sondern Einträge der Dekoliste.
 func _fuelle_stuecke() -> void:
 	for gruppe in GameData.KATALOG.stuecke:
-		var raster := _abschnitt("deko", Texte.t("editor.kat_%s" % gruppe.gruppe))
+		var raster := _klappabschnitt("deko", Texte.t("editor.kat_%s" % gruppe.gruppe), gruppe.eintraege.size())
 		for e in gruppe.eintraege:
 			var name := Texte.t("editor.kachel_moebel") % [Texte.t("deko.%s" % e.art), int(e.breite), int(e.tiefe)]
 			_kachel_in(raster, name, GameData.MOEBEL_BILD[e.art].sued, {"kind": "deko", "param": e.art})

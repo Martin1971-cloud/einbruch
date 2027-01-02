@@ -264,17 +264,22 @@ def teppich(name, muster, breite, tiefe):
     speichern(name)
 
 
-for name, waren in REGALE.items():
-    regal(name, waren)
-standuhr()
-auf_saeule("buestensockel", "marble_bust_01", 0.55, 9.0)
-auf_saeule("pferdesockel", "horse_statue_01", 0.5, 0.75)
-tisch_mit("schachtisch", "chess_set", 0.16, 0.6)
-tisch_mit("schiffstisch", "dutch_ship_medium", 0.75, 0.95)
-gruppe("koffer", (("vintage_suitcase", 0, 0, 0, 0.34, 0.9, 0.0), ("vintage_suitcase", 0.06, 0, 0.34, 0.27, 0.72, 0.25),
-                  ("Ukulele_01", 0.5, -0.05, 0, 0.7, 0.4, -0.3)))
-gruppe("spiegel", (("ornate_mirror_01", 0, 0, 0, 1.7, 1.0, 0.0),), spiegelglas)
-gruppe("fass", (("wine_barrel_01", -0.15, 0, 0, 0.9, 0.7, 0.0), ("wicker_basket_02", 0.4, -0.1, 0, 0.45, 0.45, 0.4)))
-teppich("teppich", muster_medaillon, 3.0, 2.25)
-teppich("teppich_laeufer", muster_streifen, 3.2, 1.5)
-print("GEBAUT alles")
+def main():
+    for name, waren in REGALE.items():
+        regal(name, waren)
+    standuhr()
+    auf_saeule("buestensockel", "marble_bust_01", 0.55, 9.0)
+    auf_saeule("pferdesockel", "horse_statue_01", 0.5, 0.75)
+    tisch_mit("schachtisch", "chess_set", 0.16, 0.6)
+    tisch_mit("schiffstisch", "dutch_ship_medium", 0.75, 0.95)
+    gruppe("koffer", (("vintage_suitcase", 0, 0, 0, 0.34, 0.9, 0.0), ("vintage_suitcase", 0.06, 0, 0.34, 0.27, 0.72, 0.25),
+                      ("Ukulele_01", 0.5, -0.05, 0, 0.7, 0.4, -0.3)))
+    gruppe("spiegel", (("ornate_mirror_01", 0, 0, 0, 1.7, 1.0, 0.0),), spiegelglas)
+    gruppe("fass", (("wine_barrel_01", -0.15, 0, 0, 0.9, 0.7, 0.0), ("wicker_basket_02", 0.4, -0.1, 0, 0.45, 0.45, 0.4)))
+    teppich("teppich", muster_medaillon, 3.0, 2.25)
+    teppich("teppich_laeufer", muster_streifen, 3.2, 1.5)
+    print("GEBAUT alles")
+
+
+if __name__ == "__main__":
+    main()

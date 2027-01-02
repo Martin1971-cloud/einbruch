@@ -59,8 +59,18 @@ func _pruefe_stueck(m: Node3D, wand_hoch: float) -> void:
 	_check(box.position.y >= 0.05, "%s: steht auf dem Boden oder auf der Theke (Fuß %.2f m)" % [typ, box.position.y])
 	_check(box.end.y <= wand_hoch, "%s: unter der Wandhöhe (%.2f m von %.1f m)" % [typ, box.end.y, wand_hoch])
 	var mitte := box.get_center()
-	var sub := Vector2i(floori(mitte.x * Sim.SUB), floori(mitte.z * Sim.SUB))
+	# Flaches an der Wand (Aushang, Bild) liegt im Feld der Wand, aber vor ihrer sichtbaren Fläche
+	var pruefpunkt := Vector2(mitte.x, mitte.z)
+	if GameData.MOEBEL_MODELL[typ].get("haengt", 0.0) > 0.0:
+		pruefpunkt += Vector2(GebaeudeMoebel.RICHTUNG[str(m.get_meta("blick"))]) * (1.0 - _ex.WAND_DICKE_3D) * 0.5
+	var sub := Vector2i((pruefpunkt * Sim.SUB).floor())
 	_check(not (_ex.sim.ftile(sub) in WAND_CODES), "%s: liegt nicht in einer Wand" % typ)
+	if GameData.MOEBEL_MODELL[typ].get("wand", false):
+		# Gleich hinter dem Rücken (Luft bis zur Wandfläche plus eine Handbreit) liegt die Wand
+		var hinten := -Vector2(GebaeudeMoebel.RICHTUNG[str(m.get_meta("blick"))])
+		var halb := (box.size.x if hinten.x != 0.0 else box.size.z) * 0.5
+		var dahinter: Vector2 = Vector2(mitte.x, mitte.z) + hinten * (halb + (1.0 - _ex.WAND_DICKE_3D) * 0.5 + 0.08)
+		_check(_ex.sim.ftile(Vector2i((dahinter * Sim.SUB).floor())) in WAND_CODES, "%s: steht mit dem Rücken an der Wand" % typ)
 	if typ == "kasse":
 		_check(absf(box.size.y - GameData.OBJEKT_HOEHE.kasse) < 0.02, "kasse: Höhe %.2f m (Soll %.2f m)" % [box.size.y, GameData.OBJEKT_HOEHE.kasse])
 	if typ == "stuhl":

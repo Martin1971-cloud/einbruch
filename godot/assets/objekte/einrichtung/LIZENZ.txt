@@ -10,3 +10,21 @@ modellbilder/*.png sind Bilder dieser Modelle aus tools/modellbilder.gd (Editor)
 
 vitrine_modell.glb, vitrine_lang_modell.glb   Eigene Geometrie, mit tools/vitrine_bauen.py in Blender 5.3 erzeugt; keine fremde Vorlage. Holz: vitrine_holz.jpg.
 vitrine_holz.jpg   "Sapele Veneer" von Poly Haven (https://polyhaven.com/a/sapele_veneer), CC0; verkleinert und auf den Holzton der Vorlage umgefärbt.
+
+Aus Objaverse 1.0 (https://huggingface.co/datasets/allenai/objaverse), Lizenz CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/), gebaut mit tools/objaverse_bauen.py (skaliert, Material matt):
+ledersessel.glb   "old_leather_armchair" von VoGAn, https://sketchfab.com/3d-models/ae47fb3d061045569f1089aaabd840ca
+kiste_stapel.glb  "Simple Classic Crate" von Blender3D, https://sketchfab.com/3d-models/d774928d546144019d0103f9c63f3d19 (dreimal gestapelt)
+lampentisch.glb   "Old Table Lamp V03" von MAR.COS., https://sketchfab.com/3d-models/a5feb56f36514b8fa9766d75735ff785
+                  (Schirm leuchtet; Tisch: rundtisch.glb)
+
+assets/objekte/bibliothek/ (gebaut mit tools/bibliothek_bauen.py: skaliert, Material matt, Texturen verkleinert).
+Teile ohne eigene Zeile stammen von Poly Haven (CC0) oder sind eigene Geometrie.
+Aus Objaverse 1.0, Lizenz CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
+lampe_banker.glb            "Banker Lamp" von metagrundierung, https://sketchfab.com/3d-models/9c97e41b7e4345ecb3796500e036eae7
+lampe_schreibtisch.glb      "Desk lamp" von HASSAN, https://sketchfab.com/3d-models/b9458e04d30e4b6284d46d35880a9b95
+uhr_buero.glb               "clock" von ScienceLifeNY, https://sketchfab.com/3d-models/8c6c6356a7a648d79c1e4c050d9011e4
+kiosk_kuehltheke.glb        "HL2 inspired Display Cooler" von Kidney_02, https://sketchfab.com/3d-models/e15d0e48656f4bd8a0efe7fedffd24b4
+kiosk_zeitungsstapel.glb    "[CC0] Newspaper Stack - Ready to Unity HDRP" von karlwirbelwind, https://sketchfab.com/3d-models/c4311a0b918643af97904e10c7a34efc
+kiosk_getraenkekisten.glb   "Box Of Bottles" von Blender3D, https://sketchfab.com/3d-models/4e73b67a61a54abcb917592aa3e76ea0
+kiosk_pinnwand.glb          "Messy Tack Board" von M.Reslan, https://sketchfab.com/3d-models/da1301f7148f421698d6b9dc1858d45b

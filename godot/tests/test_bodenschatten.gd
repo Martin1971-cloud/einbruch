@@ -1,6 +1,6 @@
 extends SceneTree
 ## Schattenregel: alles, was steht (Möbel, Tresor, Vitrinen, Figuren), hat denselben Bodenschatten in dieselbe
-## Richtung und mit derselben Länge. Keine Lichtquelle wirft eigene Schatten.
+## Richtung und mit derselben Länge. Raumlampen werfen zusätzlich weiche Schatten, Mondlicht keine.
 ## Aufruf: godot --headless --path . --script res://tests/test_bodenschatten.gd
 var _fails := 0
 
@@ -31,8 +31,9 @@ func _pruefe(tid: String) -> void:
 	var schatten: Array = alle.filter(func(n): return n.has_meta("stand"))
 	var soll := Vector3(GameData.SCHATTEN_VERSATZ.x, 0.004, GameData.SCHATTEN_VERSATZ.y)
 	_check(not schatten.is_empty() and schatten.all(func(s): return (s.position - _stand(s)).distance_to(soll) < 0.001), "%s: %d Schatten, alle in dieselbe Richtung und gleich lang" % [tid, schatten.size()])
-	var werfer: Array = alle.filter(func(n): return n is Light3D and n.shadow_enabled)
-	_check(werfer.is_empty(), "%s: keine Lichtquelle wirft eigene Schatten (%d)" % [tid, werfer.size()])
+	var lampen: Array = alle.filter(func(n): return n is OmniLight3D and n.light_color.is_equal_approx(Color(1.0, 0.72, 0.42)))
+	_check(lampen.size() == ziel.get("lichter", []).size() + welt.moebel_lichter(GameData.DEKO.get(tid, [])).size() and lampen.all(func(n): return n.shadow_enabled), "%s: alle %d Raumlampen werfen Schatten" % [tid, lampen.size()])
+	_check(alle.filter(func(n): return n is DirectionalLight3D).all(func(n): return not n.shadow_enabled), "%s: das Mondlicht wirft keinen Schatten" % tid)
 	var figuren: Array = welt._crew_nodes.values() + welt._guard_nodes.values()
 	_check(figuren.all(func(f): return f.get_children().any(func(k): return k.has_meta("stand"))), "%s: jede Figur hat ihren Schatten" % tid)
 	var vitrinen: int = alle.filter(func(n): return n.name.begins_with("Glasdeckel")).size()

@@ -174,9 +174,27 @@ static func _platz_frei(d: Dictionary, e: Dictionary) -> String:
 			continue
 		if z != GebaeudeMoebel.FREI or steht_dort(d, f):
 			return "moebel.nicht_frei"
+		if sperrt_durchgang(d, f):
+			return "moebel.durchgang"
 		if not GebaeudeBeute.eintrag_bei(d, f).is_empty() or d.get("points", {}).values().any(func(p): return Sim._v2i(p) == f):
 			return "moebel.beute_dort"
 	return ""
+
+
+## Laufwege: Ein stehendes Stück darf weder vor einer Tür stehen noch eine ein Feld breite Stelle zwischen zwei
+## Hindernissen der Karte (Wand, Theke, Möbel) zustellen, durch die man hindurchgeht.
+static func sperrt_durchgang(d: Dictionary, feld: Vector2i) -> bool:
+	for achse: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		var quer := Vector2i(achse.y, achse.x)
+		if GebaeudeVerschieben._zeichen(d, feld - achse) == "D" or GebaeudeVerschieben._zeichen(d, feld + achse) == "D":
+			return true
+		if _fest(d, feld - achse) and _fest(d, feld + achse) and not _fest(d, feld - quer) and not _fest(d, feld + quer):
+			return true
+	return false
+
+
+static func _fest(d: Dictionary, feld: Vector2i) -> bool:
+	return not GebaeudeVerschieben._zeichen(d, feld) in [GebaeudeMoebel.FREI, "D"]
 
 
 static func _rechteck(feld: Vector2i, groesse: Vector2i) -> Array:

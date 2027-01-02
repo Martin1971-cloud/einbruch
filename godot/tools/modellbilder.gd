@@ -31,7 +31,10 @@ func _init() -> void:
 	for code in ["S", "K"]:
 		await _zustandsbilder(buehne, GameData.MOEBEL_TYP_FUER_CODE[code])
 	buehne.size = Vector2i(KANTE_MOEBEL, KANTE_MOEBEL)
+	var nur := OS.get_cmdline_user_args()  # "-- art ...": nur diese Stücke neu zeichnen
 	for typ in GameData.MOEBEL_MODELL:
+		if not nur.is_empty() and not typ in nur:
+			continue
 		var eintrag: Dictionary = GameData.MOEBEL_MODELL[typ]
 		for blick in BLICKE:
 			var dreh := ExecWelt._blick_winkel(blick) - ExecWelt._blick_winkel(eintrag.front)

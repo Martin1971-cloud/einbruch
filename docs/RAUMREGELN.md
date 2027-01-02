@@ -58,7 +58,7 @@ Diese Regeln folgen dem, wie ein Architekt ein Gebäude plant. Sie gelten für E
 
 ## 5. Sicht und Transparenz
 
-- **Keine Schatten:** Im Spiel gibt es keine Schattenwürfe. Die Lichtquellen (Mond, Lampen, Scheinwerfer) werfen keine Schatten.
+- **Licht und Schatten:** Warmes Licht. Die Raumlampen werfen weiche Schatten, Mond und Scheinwerfer nicht. Dazu kommt der kurze Bodenschatten unter allem, was steht.
 - **Kamera:** fest, orthografisch, Neigung wie im Spiel (etwa 44 Grad von oben). Der Grundriss ist die Draufsicht derselben Ebene, deshalb passen Feld und Bild zusammen.
 - **Wände:** volle Blöcke über die Feldbreite (1 m). Ecken und Wandenden stoßen von selbst zusammen. Im Grundriss gilt dafür: Hat ein Wandfeld einen Wandnachbarn, läuft sein Balken bis zur gemeinsamen Feldkante. Lange Wandstücke werden feldweise gezeichnet und danach zusammengefasst. Eine Ecke ist eine saubere L-Form ohne Lücke und ohne Überstand. Tür und Fenster sind Aussparungen in der Wand und liegen in ihrer Zelle. Die Türzarge reicht bis zum Boden und ist so tief wie die Wand.
 - **Vorderwand (zur Straße):** Betritt eine Figur das Gebäude und ist ein Zugang offen, wird die Vorderwand gerastert durchlässig, auf 50 % (`GameData.VORDERWAND_DRINNEN`). Dazu gehören Wandkrone und Sturz über der Tür. Der Übergang gleitet über einige Bilder.
@@ -100,6 +100,32 @@ Diese Regeln folgen dem, wie ein Architekt ein Gebäude plant. Sie gelten für E
 - **Sitzmöbel:** in einer natürlichen Gruppe mit Bewegungsfläche. Stuhl und Sessel blicken zu einem Objekt (Tisch, Schreibtisch, Theke) oder in den Raum, nie auf eine nahe Wand.
 - **Dekoration:** Bilder an Wandfeldern, Pflanzen in freien Ecken, Teppiche in Aufenthaltsbereichen, Lampen an sinnvollen Stellen. Teppiche und Lampen brauchen Grafiken, die noch fehlen.
 - **Blickachsen:** Vom Eingang oder der Innentür aus fällt der Blick auf einen Blickpunkt (Kasse, Vitrine, Bild), nicht auf eine leere Wand.
+
+## 6a2. Einrichten wie ein Innenarchitekt
+
+- **Gruppen mit Zweck:** Leseecke (Sessel, Lampentisch, Pflanze), Sitzgruppe (zwei Sessel, Lampentisch, Teppich), Lagerecke (Kisten, Fass).
+- **Blickpunkt je Wand:** Bild oder Regal in der Mitte, links und rechts ein passendes Paar oder Gegenstück.
+- **Türen rahmen:** gleiche Sockel als Paar neben einer Innentür.
+- **Licht gehört zu Möbeln:** Jede Leuchte steht an einem Sitzplatz oder einer Wandgruppe.
+- **Teppiche tragen Gruppen,** sie liegen nicht leer im Raum.
+- **Luft lassen:** Die Wege von Tür zu Tür bleiben frei.
+- **Jedes Stück braucht einen Grund:** Wer benutzt es, wozu, und wozu gehört es? Ohne Antwort bleibt es weg. Ein Fass mit Korb im Verkaufsraum hat keine.
+- **Sichtbar:** Nichts Niedriges direkt hinter der Vorderwand.
+- **Vorbild:** Vor dem Einrichten ein Foto oder eine Skizze des Raumtyps festlegen und am Ende damit vergleichen.
+
+## 6a3. Was in ein Gebäude gehört
+
+Stücke werden vom Gebäudetyp aus gewählt, nicht vom Katalog aus: Grundlage ist das freigegebene Blatt in
+[AUSSTATTUNG.md](AUSSTATTUNG.md). Kandidaten werden vor dem Einbau als Bildbogen gezeigt.
+
+## 6a4. Laufwege
+
+- Vor jeder Tür bleibt das Feld frei.
+- Eine ein Feld breite Stelle zwischen Wand, Theke oder Möbeln, durch die man hindurchgeht, wird nicht zugestellt.
+  Das gilt besonders für den Weg hinter die Theke.
+- Der Zugang zur Arbeitsseite muss im Bild zu sehen sein, nicht nur hinter der Vorderwand liegen.
+
+Die ersten beiden Regeln prüfen der Editor beim Setzen und `godot/tests/test_deko_laufweg.gd` für alle Gebäude.
 
 ## 6b. Stil
 

@@ -19,22 +19,64 @@
   "stuecke": [
     {"gruppe": "teppiche", "eintraege": [
       {"art": "teppich", "breite": 3, "tiefe": 2},
-      {"art": "teppich_laeufer", "breite": 3, "tiefe": 2}
+      {"art": "teppich_laeufer", "breite": 3, "tiefe": 2},
+      {"art": "teppich_rahmen_rot", "breite": 3, "tiefe": 3},
+      {"art": "teppich_rahmen_blau", "breite": 3, "tiefe": 3},
+      {"art": "teppich_rahmen_gruen", "breite": 3, "tiefe": 3},
+      {"art": "teppich_rahmen_ocker", "breite": 3, "tiefe": 3},
+      {"art": "teppich_rahmen_braun", "breite": 3, "tiefe": 3}
+    ]},
+    {"gruppe": "sitzmoebel", "eintraege": [
+      {"art": "ledersessel", "breite": 1, "tiefe": 1},
+      {"art": "sessel_barock", "breite": 1, "tiefe": 1},
+      {"art": "sessel_gruen", "breite": 1, "tiefe": 1},
+      {"art": "hocker_holz", "breite": 1, "tiefe": 1}
+    ]},
+    {"gruppe": "tische", "eintraege": [
+      {"art": "tisch_buero", "breite": 2, "tiefe": 1}
     ]},
     {"gruppe": "wandstuecke", "eintraege": [
       {"art": "regal_keramik", "breite": 2, "tiefe": 1},
       {"art": "regal_messing", "breite": 2, "tiefe": 1},
       {"art": "regal_buecher", "breite": 2, "tiefe": 1},
+      {"art": "karteischrank", "breite": 2, "tiefe": 1}
+    ]},
+    {"gruppe": "lampen", "eintraege": [
+      {"art": "lampentisch", "breite": 1, "tiefe": 1},
+      {"art": "lampe_banker", "breite": 1, "tiefe": 1},
+      {"art": "lampe_schreibtisch", "breite": 1, "tiefe": 1},
+      {"art": "lampe_industrie", "breite": 1, "tiefe": 1}
+    ]},
+    {"gruppe": "wandschmuck", "eintraege": [
+      {"art": "spiegel", "breite": 1, "tiefe": 1}
+    ]},
+    {"gruppe": "uhren", "eintraege": [
       {"art": "standuhr", "breite": 1, "tiefe": 1},
-      {"art": "spiegel", "breite": 1, "tiefe": 1},
-      {"art": "koffer", "breite": 1, "tiefe": 1}
+      {"art": "uhr_buero", "breite": 1, "tiefe": 1}
     ]},
     {"gruppe": "schaustuecke", "eintraege": [
       {"art": "buestensockel", "breite": 1, "tiefe": 1},
       {"art": "pferdesockel", "breite": 1, "tiefe": 1},
       {"art": "schachtisch", "breite": 1, "tiefe": 1},
-      {"art": "schiffstisch", "breite": 1, "tiefe": 1},
-      {"art": "fass", "breite": 1, "tiefe": 1}
+      {"art": "schiffstisch", "breite": 1, "tiefe": 1}
+    ]},
+    {"gruppe": "lager", "eintraege": [
+      {"art": "koffer", "breite": 1, "tiefe": 1},
+      {"art": "fass", "breite": 1, "tiefe": 1},
+      {"art": "kiste_stapel", "breite": 1, "tiefe": 1},
+      {"art": "kiste_brand", "breite": 1, "tiefe": 1},
+      {"art": "karton", "breite": 1, "tiefe": 1},
+      {"art": "sackkarre", "breite": 1, "tiefe": 1},
+      {"art": "leiter", "breite": 1, "tiefe": 1}
+    ]},
+    {"gruppe": "kiosk", "eintraege": [
+      {"art": "kiosk_kuehltheke", "breite": 2, "tiefe": 1},
+      {"art": "kiosk_bonbons", "breite": 1, "tiefe": 1},
+      {"art": "kiosk_zeitungsstapel", "breite": 1, "tiefe": 1},
+      {"art": "kiosk_getraenkekisten", "breite": 1, "tiefe": 1},
+      {"art": "kiosk_pinnwand", "breite": 2, "tiefe": 1},
+      {"art": "kiosk_tabakregal", "breite": 2, "tiefe": 1},
+      {"art": "kiosk_warenregal", "breite": 2, "tiefe": 1}
     ]}
   ]
 }

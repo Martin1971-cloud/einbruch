@@ -1,0 +1,26 @@
+# art	gruppe	bau	teile (Poly-Haven-Name:Höhe in m, von unten nach oben)	Name	Name englisch
+sessel_barock	sitzmoebel	frei	ArmChair_01:1.05	Barocksessel	Baroque armchair
+sessel_gruen	sitzmoebel	frei	GreenChair_01:1.1	Grüner Armlehnstuhl	Green armchair
+hocker_holz	sitzmoebel	frei	wooden_stool_01:0.55	Holzhocker	Wooden stool
+tisch_buero	tische	frei	metal_office_desk:0.78	Büroschreibtisch	Office desk
+karteischrank	wandstuecke	frei	vintage_wooden_drawer_01:0.9	Karteischrank	Card index cabinet
+kiste_brand	lager	frei	wooden_crate_02:0.45	Frachtkiste	Freight crate
+karton	lager	frei	cardboard_box_01:0.5	Karton	Cardboard box
+sackkarre	lager	frei	hand_truck:1.2	Sackkarre	Hand truck
+leiter	lager	frei	wooden_ladder:1.6	Trittleiter	Stepladder
+lampe_banker	lampen	auf	small_wooden_table_01:0.6 ox/000-131/9c97e41b7e4345ecb3796500e036eae7:0.5	Bankerlampe	Banker lamp
+lampe_schreibtisch	lampen	auf	small_wooden_table_01:0.6 ox/000-063/b9458e04d30e4b6284d46d35880a9b95:0.5	Schreibtischlampe	Desk lamp
+lampe_industrie	lampen	auf	small_wooden_table_01:0.6 industrial_pipe_lamp:0.55	Werkstattlampe	Workshop lamp
+uhr_buero	uhren	wand:1.2	ox/000-001/8c6c6356a7a648d79c1e4c050d9011e4:0.5	Büro-Wanduhr	Office clock
+teppich_rahmen_rot	teppiche	teppich	rahmen:rot	Bordürenteppich rot	Bordered rug red
+teppich_rahmen_blau	teppiche	teppich	rahmen:blau	Bordürenteppich blau	Bordered rug blue
+teppich_rahmen_gruen	teppiche	teppich	rahmen:gruen	Bordürenteppich grün	Bordered rug green
+teppich_rahmen_ocker	teppiche	teppich	rahmen:ocker	Bordürenteppich ocker	Bordered rug ochre
+teppich_rahmen_braun	teppiche	teppich	rahmen:braun	Bordürenteppich braun	Bordered rug brown
+kiosk_kuehltheke	kiosk	wand	ox/000-027/e15d0e48656f4bd8a0efe7fedffd24b4:0.95	Kühltheke	Chiller counter
+kiosk_bonbons	kiosk	bonbontisch	-	Bonbonglas auf Tisch	Candy jar on table
+kiosk_zeitungsstapel	kiosk	frei	ox/000-090/c4311a0b918643af97904e10c7a34efc:0.2	Zeitungsstapel	Newspaper stack
+kiosk_getraenkekisten	kiosk	wand	ox/000-075/4e73b67a61a54abcb917592aa3e76ea0:0.55	Getränkekisten	Drink crates
+kiosk_pinnwand	kiosk	wand:1.0	ox/000-141/da1301f7148f421698d6b9dc1858d45b:0.75	Reklamewand	Advertising board
+kiosk_tabakregal	kiosk	warenregal	-	Tabakregal	Tobacco shelf
+kiosk_warenregal	kiosk	reihenregal	-	Warenregal	Goods shelf

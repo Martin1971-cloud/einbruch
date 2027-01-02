@@ -204,7 +204,7 @@ func _build_world() -> void:
 	if fine_on:
 		_build_fine(Sim.fine_spec(cfg.target))
 		_build_deko(GameData.DEKO.get(str(cfg.target.get("id", "")), []))
-		_build_lichter(cfg.target.get("lichter", []))
+		_build_lichter(cfg.target.get("lichter", []) + moebel_lichter(GameData.DEKO.get(str(cfg.target.get("id", "")), [])))
 	_build_extras()
 	_baue_beute(fine_on)
 	_baue_etagen()
@@ -226,7 +226,7 @@ func _baue_umgebung() -> void:
 	bg_layer.add_child(bg_pic)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.42, 0.44, 0.52)
-	env.ambient_light_energy = 0.32
+	env.ambient_light_energy = 0.26
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC  # warme Lampen laufen weich aus statt zu überstrahlen
 	env.tonemap_white = 4.0
 	env.glow_enabled = true
@@ -984,7 +984,9 @@ func _stelle_modell(typ: String, grund: AABB, blick: String, hoehe := 0.0, waend
 	modell.transform = Transform3D(basis, Vector3(grund.get_center().x - mitte.x, fuss - gestellt.position.y, grund.get_center().z - mitte.z))
 	if eintrag.get("wand", false):
 		modell.position += _an_die_wand(grund, modell.transform * box, blick, waende)
-	if grund.position.y <= BODEN_OBEN and not eintrag.get("flach", false):
+	var haengt: float = eintrag.get("haengt", 0.0)  # Bilder, Wanduhren: Höhe der Unterkante über dem Boden
+	modell.position.y += haengt
+	if grund.position.y <= BODEN_OBEN and haengt == 0.0 and not eintrag.get("flach", false):
 		_modell_schatten(modell, Transform3D.IDENTITY)
 	return modell
 
@@ -1116,20 +1118,31 @@ func _kollisionskasten(size: Vector3, pos: Vector3, col := Color(0.93, 0.9, 0.86
 
 ## Standard-Fuß: die Oberkante der Bodenplatte (0,1 m), sonst steht ein Möbel im Boden.
 
-## Lampen je Eintrag der Zieldaten "lichter": warmes Licht ohne Schattenwurf (siehe SCHATTEN_VERSATZ). Jede Lampe gehört zu ihrer Etage,
+## Lampen je Eintrag der Zieldaten "lichter": warmes Licht mit weichem Schattenwurf. Jede Lampe gehört zu ihrer Etage,
 ## sonst leuchtete das ausgeblendete Obergeschoss ins Erdgeschoss.
 func _build_lichter(liste: Array) -> void:
 	for l in liste:
 		var lampe := OmniLight3D.new()
-		lampe.light_color = Color(1.0, 0.78, 0.48)
+		lampe.light_color = Color(1.0, 0.72, 0.42)
 		lampe.light_energy = float(l.energie)
 		lampe.omni_range = float(l.reichweite)
 		lampe.omni_attenuation = 1.1
-		lampe.shadow_enabled = false
+		lampe.shadow_enabled = true
+		lampe.shadow_blur = 2.0
 		lampe.position = Vector3(float(l.feld[0]) + 0.5, float(l.hoehe), float(l.feld[1]) + 0.5)
 		_static_floor[lampe] = _floor_idx_z(lampe.position.z) if cfg.target.has("floors") else -1
 		_in_etage_heben(lampe)
 		add_child(lampe)
+
+## Leuchtende Möbel (Eigenschaft "licht" in moebel.json) bringen ihre Lampe selbst mit, auch wenn sie im Editor gesetzt wurden.
+static func moebel_lichter(deko: Array) -> Array:
+	var aus := []
+	for d in deko:
+		var licht: Dictionary = GameData.MOEBEL_MODELL.get(str(d.kind), {}).get("licht", {})
+		if not licht.is_empty():
+			var feld := [floorf(float(d.rect[0]) / Sim.SUB), floorf(float(d.rect[1]) / Sim.SUB)]
+			aus.append(licht.merged({"feld": feld}))
+	return aus
 
 ## Möbel an der Wand stehen bündig und in einer Flucht, alle anderen bekommen den kleinen Versatz.
 static func deko_versatz(d: Dictionary) -> Vector2:

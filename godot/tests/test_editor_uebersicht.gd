@@ -26,11 +26,10 @@ func _init() -> void:
 	var rand := gewaehlt.get_theme_stylebox("pressed") as StyleBoxFlat
 	_pruefe("Die gewählte Kachel hat einen gelben Rand", rand != null and rand.border_width_left >= 3 and rand.border_color.g > 0.7 and rand.border_color.b < 0.4)
 	var zu_breit := []
-	for k: Button in editor._palette.find_children("*", "Button", true, false):
-		if k.toggle_mode:
-			var name: Label = k.find_child("Name", true, false)
-			if EditorPalette.laengstes_wort(name.text, name.get_theme_font_size("font_size")) > k.custom_minimum_size.x - 12.0:
-				zu_breit.append(name.text)
+	for k: Button in editor._palette.kacheln:
+		var name: Label = k.find_child("Name", true, false)
+		if EditorPalette.laengstes_wort(name.text, name.get_theme_font_size("font_size")) > k.custom_minimum_size.x - 12.0:
+			zu_breit.append(name.text)
 	_pruefe("Kein Name auf den Kacheln ist abgeschnitten: %s" % str(zu_breit), zu_breit.is_empty())
 	var frei := Vector2i(-1, -1)
 	for y in editor._daten.map.size():
