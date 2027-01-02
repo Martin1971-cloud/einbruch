@@ -107,8 +107,28 @@
       ]
     },
     {
+      "blick": "sued",
+      "kind": "kiosk_schild_zeitung",
+      "rect": [
+        112.0,
+        16.0,
+        128.0,
+        32.0
+      ]
+    },
+    {
+      "blick": "sued",
+      "kind": "kiosk_schild_getraenke",
+      "rect": [
+        176.0,
+        16.0,
+        192.0,
+        32.0
+      ]
+    },
+    {
       "blick": "west",
-      "kind": "kiosk_getraenkekisten",
+      "kind": "kiosk_lottostand",
       "rect": [
         208.0,
         32.0,

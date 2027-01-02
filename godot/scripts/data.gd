@@ -745,6 +745,7 @@ const LAUT_MIN_S := 120.0
 const LAUT_MAX_S := 240.0
 const POLIZEI := {
 	"kiosk": {"reaktion": 5.0, "km": 0.84},
+	"kuriositaet": {"reaktion": 5.0, "km": 0.84},
 	"testhaus": {"reaktion": 5.0, "km": 0.8},  # Prüfgebäude, nicht auf der Karte
 }
 

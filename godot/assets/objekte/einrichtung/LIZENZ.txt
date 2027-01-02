@@ -24,7 +24,6 @@ Aus Objaverse 1.0, Lizenz CC BY 4.0 (https://creativecommons.org/licenses/by/4.0
 lampe_banker.glb            "Banker Lamp" von metagrundierung, https://sketchfab.com/3d-models/9c97e41b7e4345ecb3796500e036eae7
 lampe_schreibtisch.glb      "Desk lamp" von HASSAN, https://sketchfab.com/3d-models/b9458e04d30e4b6284d46d35880a9b95
 uhr_buero.glb               "clock" von ScienceLifeNY, https://sketchfab.com/3d-models/8c6c6356a7a648d79c1e4c050d9011e4
-kiosk_kuehltheke.glb        "HL2 inspired Display Cooler" von Kidney_02, https://sketchfab.com/3d-models/e15d0e48656f4bd8a0efe7fedffd24b4
 kiosk_zeitungsstapel.glb    "[CC0] Newspaper Stack - Ready to Unity HDRP" von karlwirbelwind, https://sketchfab.com/3d-models/c4311a0b918643af97904e10c7a34efc
 kiosk_getraenkekisten.glb   "Box Of Bottles" von Blender3D, https://sketchfab.com/3d-models/4e73b67a61a54abcb917592aa3e76ea0
 kiosk_pinnwand.glb          "Messy Tack Board" von M.Reslan, https://sketchfab.com/3d-models/da1301f7148f421698d6b9dc1858d45b

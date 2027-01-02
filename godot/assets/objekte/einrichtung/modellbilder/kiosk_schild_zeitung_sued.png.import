@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0klxy0d5swlv"
-path="res://.godot/imported/kiosk_kuehltheke_Image_0.png-86e576699abf07f9c0157e6f712b0b69.ctex"
+uid="uid://c84jytblritdc"
+path="res://.godot/imported/kiosk_schild_zeitung_sued.png-c7dd938bfa25c15bbfc5115fdc56af38.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "6a7e323642104fe8d648732926a08bc4"
 }
 
 [deps]
 
-source_file="res://assets/objekte/bibliothek/kiosk_kuehltheke_Image_0.png"
-dest_files=["res://.godot/imported/kiosk_kuehltheke_Image_0.png-86e576699abf07f9c0157e6f712b0b69.ctex"]
+source_file="res://assets/objekte/einrichtung/modellbilder/kiosk_schild_zeitung_sued.png"
+dest_files=["res://.godot/imported/kiosk_schild_zeitung_sued.png-c7dd938bfa25c15bbfc5115fdc56af38.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

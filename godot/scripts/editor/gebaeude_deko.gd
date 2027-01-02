@@ -28,6 +28,11 @@ static func setze(d: Dictionary, feld: Vector2i, art: String) -> String:
 	return fehler
 
 
+## Bilder, Schilder, Wanduhren: Sie hängen an der Wand, der Boden darunter bleibt frei.
+static func haengt(e: Dictionary) -> bool:
+	return GameData.MOEBEL_MODELL.get(str(e.kind), {}).get("haengt", 0.0) > 0.0
+
+
 ## Standuhr, Spiegel, Regale: Sie haben eine Rückseite und gehören an eine Wand.
 static func braucht_wand(e: Dictionary) -> bool:
 	return GameData.MOEBEL_MODELL.get(str(e.kind), {}).get("wand", false)
@@ -174,7 +179,7 @@ static func _platz_frei(d: Dictionary, e: Dictionary) -> String:
 			continue
 		if z != GebaeudeMoebel.FREI or steht_dort(d, f):
 			return "moebel.nicht_frei"
-		if sperrt_durchgang(d, f):
+		if not haengt(e) and sperrt_durchgang(d, f):
 			return "moebel.durchgang"
 		if not GebaeudeBeute.eintrag_bei(d, f).is_empty() or d.get("points", {}).values().any(func(p): return Sim._v2i(p) == f):
 			return "moebel.beute_dort"

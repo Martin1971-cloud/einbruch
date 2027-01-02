@@ -34,7 +34,19 @@ static func speichere(pfad: String, daten: Dictionary) -> bool:
 
 ## Zeichnung aus der Karte neu bauen, bevor gespeichert wird. Sonst zeigt das Spiel die alten Felder.
 static func aktualisiere_zeichnung(daten: Dictionary) -> void:
-	daten["fine"]["paint"] = paint_aus_karte(daten.map, daten.get("deko", []))
+	var paint := paint_aus_karte(daten.map, daten.get("deko", []))
+	_zusaetze_uebernehmen(daten["fine"].get("paint", []), paint)
+	daten["fine"]["paint"] = paint
+
+
+## Angaben, die nicht aus der Karte folgen (die Stufenzahl einer Treppe), bleiben am unveränderten Feld erhalten.
+static func _zusaetze_uebernehmen(alt: Array, neu: Array) -> void:
+	for eintrag: Array in alt:
+		if eintrag.size() <= 5:
+			continue
+		for ziel: Array in neu:
+			if range(4).all(func(i): return float(ziel[i]) == float(eintrag[i])) and ziel[4] == eintrag[4]:
+				ziel.append_array(eintrag.slice(5))
 
 
 ## Zeichnung aus der Karte: zuerst die Theken als durchgehende Stücke, dann je Zeile zusammenhängende Felder

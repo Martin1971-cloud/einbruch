@@ -247,7 +247,7 @@ def warenregal(name):
             x += 0.03
 
 
-def ware(form, x, z, stoff):
+def ware(form, x, z, stoff, y=-0.17):
     """Eine Packung an die Stelle setzen; liefert die Breite, die sie im Regal braucht."""
     weiss = farbstoff("packung_weiss", (0.8, 0.78, 0.72))
     if form == "schachtel":
@@ -259,10 +259,10 @@ def ware(form, x, z, stoff):
         quader(x, -0.211, z + 0.06, 0.08, 0.002, 0.07, weiss)
         return 0.11
     radius, hoehe = (0.035, 0.17) if form == "flasche" else (0.045, 0.11)
-    walze(x, -0.17, z, radius, hoehe, stoff)
-    walze(x, -0.17, z + hoehe * 0.35, radius + 0.002, hoehe * 0.3, weiss)
+    walze(x, y, z, radius, hoehe, stoff)
+    walze(x, y, z + hoehe * 0.35, radius + 0.002, hoehe * 0.3, weiss)
     if form == "flasche":
-        walze(x, -0.17, z + hoehe, 0.014, 0.07, stoff)
+        walze(x, y, z + hoehe, 0.014, 0.07, stoff)
     return radius * 2 + 0.012
 
 
@@ -290,6 +290,72 @@ def bonbontisch(name):
         for radius, hoehe, z, mat in ((0.1, 0.25, 0.125, glas), (0.075, 0.04, 0.27, deckel)):
             bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=radius, depth=hoehe, location=(x, 0, oben + z))
             bpy.context.object.data.materials.append(mat)
+
+
+def text_auf(inhalt, groesse, x, y, z, stoff):
+    """Aufrechte Beschriftung, Vorderseite nach -y."""
+    bpy.ops.object.text_add(location=(x, y, z), rotation=(math.radians(90), 0, 0))
+    o = bpy.context.object
+    o.data.body, o.data.size, o.data.extrude = inhalt, groesse, 0.004
+    o.data.align_x, o.data.align_y = "CENTER", "CENTER"
+    bpy.ops.object.convert(target="MESH")
+    bpy.context.object.data.materials.append(stoff)
+
+
+def blechschild(angabe):
+    inhalt, f = angabe.split(":")
+    creme = farbstoff("schild_creme", (0.85, 0.8, 0.65))
+    grund = farbstoff("schild_" + f, tuple(min(1.0, k * 1.6) for k in FARBEN[f][0]))
+    quader(0, 0, 0, 0.86, 0.02, 0.5, creme)
+    quader(0, -0.008, 0.035, 0.79, 0.02, 0.43, grund)
+    text_auf(inhalt, min(0.26, 1.1 / len(inhalt)), 0, -0.023, 0.25, creme)
+
+
+def kuehltheke(name):
+    """Offene Getränkekühlung mit Glasdeckel, zwei Böden voller Flaschen und Dosen ohne Markennamen."""
+    gehaeuse = farbstoff("kuehl_weiss", (0.75, 0.77, 0.78))
+    innen = farbstoff("kuehl_innen", (0.12, 0.16, 0.2))
+    quader(0, 0, 0, 1.9, 0.62, 0.28, gehaeuse)
+    quader(0, 0.29, 0.28, 1.9, 0.04, 0.72, innen)
+    for x in (-0.93, 0.93):
+        quader(x, 0, 0.28, 0.04, 0.62, 0.72, gehaeuse)
+    quader(0, 0.02, 0.62, 1.82, 0.5, 0.025, gehaeuse)
+    zufall = random.Random(name)
+    for z, y in ((0.28, -0.14), (0.645, 0.06)):
+        x = -0.85
+        while x < 0.84:
+            sorte = zufall.choice(sorted(FARBEN))
+            stoff = farbstoff("getraenk_" + sorte, tuple(min(1.0, k * 2.4) for k in FARBEN[sorte][0]))
+            form = zufall.choice(("flasche", "dose"))
+            for _ in range(3):
+                if x < 0.84:
+                    ware(form, x, z, stoff, y)
+                    x += 0.085
+            x += 0.025
+    quader(0, -0.3, 0.28, 1.86, 0.015, 0.3, farbstoff("glas", (0.75, 0.85, 0.9), 0.18))
+    quader(0, 0, 1.0, 1.9, 0.62, 0.03, farbstoff("glas", (0.75, 0.85, 0.9), 0.18))
+
+
+def lottostand(name):
+    """Stehpult der Lottoannahme mit Bildschirm, Kartenleser und Spielscheinen."""
+    holz = farbstoff("pult_holz", (0.2, 0.09, 0.04))
+    gelb = farbstoff("lotto_gelb", (0.9, 0.62, 0.02))
+    schwarz = farbstoff("geraet", (0.03, 0.03, 0.035))
+    weiss = farbstoff("packung_weiss", (0.8, 0.78, 0.72))
+    quader(0, 0, 0, 0.72, 0.44, 0.9, holz)
+    quader(0, 0, 0.9, 0.82, 0.52, 0.04, holz)
+    quader(0, -0.225, 0.45, 0.6, 0.012, 0.3, gelb)
+    text_auf("LOTTO", 0.16, 0, -0.237, 0.6, schwarz)
+    quader(-0.2, 0.08, 0.94, 0.26, 0.04, 0.2, schwarz)
+    quader(-0.2, 0.057, 0.96, 0.22, 0.004, 0.16, farbstoff("bildschirm", (0.1, 0.45, 0.65)))
+    quader(-0.2, -0.1, 0.94, 0.24, 0.14, 0.025, schwarz)
+    quader(0.12, -0.08, 0.94, 0.09, 0.15, 0.045, schwarz)
+    quader(0.12, -0.045, 0.985, 0.07, 0.05, 0.004, farbstoff("bildschirm", (0.1, 0.45, 0.65)))
+    for reihe in range(3):
+        for spalte in range(3):
+            quader(0.097 + spalte * 0.023, -0.135 + reihe * 0.022, 0.985, 0.016, 0.014, 0.006, weiss)
+    for i, x in enumerate((0.27, 0.285, 0.26)):
+        quader(x, 0.08, 0.94 + i * 0.008, 0.16, 0.22, 0.008, weiss if i < 2 else gelb)
 
 
 def verschlanken(grenze):
@@ -328,6 +394,12 @@ def bauen(art, bau, teile):
         warenregal(art)
     elif art_bau == "bonbontisch":
         bonbontisch(art)
+    elif art_bau == "kuehltheke":
+        kuehltheke(art)
+    elif art_bau == "lottostand":
+        lottostand(art)
+    elif art_bau == "schild":
+        blechschild(teile[0])
     else:
         objekte = stapeln(teile, art_bau == "topf" or "potted" in teile[-1])
         if art.startswith(("lampe", "laterne", "leuchter")):
@@ -361,7 +433,7 @@ def modell_eintrag(art, gruppe, bau, mass):
     modell = {"front": "sued", "pfad": f"res://assets/objekte/bibliothek/{art}.glb", "quelle": "eigen:tools/bibliothek_bauen.py"}
     if art_bau == "teppich":
         modell["flach"] = True
-    if art_bau in ("wand", "bild", "warenregal", "reihenregal") or gruppe == "wandstuecke":
+    if art_bau in ("wand", "bild", "warenregal", "reihenregal", "kuehltheke", "schild", "lottostand") or gruppe == "wandstuecke":
         modell["wand"] = True
     if art_bau == "reihenregal":  # steht auf dem Regalzeichen der Karte und folgt dessen Länge
         modell["strecken"] = True

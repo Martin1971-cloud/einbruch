@@ -30,18 +30,18 @@ Kleiner Laden mit einem Raum: Kundschaft kommt herein, kauft an der Theke, geht 
 |---|---|---|---|---|
 | Theke | Verkaufstheke | bedienen | 1 | da |
 | Theke | Registrierkasse | kassieren | 1 | da |
-| Theke | Kartenlesegerät, Lottoterminal | bezahlen, Lotto | je 1 | fehlt |
-| Theke | Bonbongläser | Süßwaren einzeln verkaufen | 2–3 | fehlt |
-| Theke | Zeitungsstapel | Tagesblätter griffbereit | 1 | fehlt |
-| Hinter der Theke | Tabak- und Zigarettenregal | Ware außer Reichweite | 1 | fehlt |
+| Theke | Kartenlesegerät, Lottoterminal | bezahlen, Lotto | je 1 | da, als Lottopult hinter der Theke (`kiosk_lottostand`) |
+| Theke | Bonbongläser | Süßwaren einzeln verkaufen | 2–3 | da (`kiosk_bonbons`) |
+| Theke | Zeitungsstapel | Tagesblätter griffbereit | 1 | da (`kiosk_zeitungsstapel`) |
+| Hinter der Theke | Tabak- und Zigarettenregal | Ware außer Reichweite | 1 | da (`kiosk_tabakregal`) |
 | Hinter der Theke | Hocker | Sitzplatz der Bedienung | 1 | Bibliothek (`hocker_holz`) |
 | Hinter der Theke | Tresor | Tageseinnahmen | 1 | da |
 | Verkaufsraum | Zeitungs- und Zeitschriftenständer | Auslage | 1 | da |
 | Verkaufsraum | Warenregal | Auslage | 1–2 | da |
-| Verkaufsraum | Getränkekisten | Nachschub, Pfand | 1–2 | fehlt |
-| Verkaufsraum | Getränkekühlschrank | kalte Getränke | 1 | fehlt |
-| Wand | Reklameschilder aus Blech | Werbung | 2–3 | fehlt |
-| Wand | Wanduhr | Öffnungszeiten, Wartende | 1 | Bibliothek (`uhr_buero`) |
+| Verkaufsraum | Getränkekisten | Nachschub, Pfand | 1–2 | Bibliothek (`kiosk_getraenkekisten`) |
+| Verkaufsraum | Getränkekühlschrank | kalte Getränke | 1 | da, als Kühltheke (`kiosk_kuehltheke`) |
+| Wand | Reklameschilder aus Blech | Werbung | 2–3 | da (`kiosk_schild_zeitung`, `kiosk_schild_getraenke`) |
+| Wand | Wanduhr | Öffnungszeiten, Wartende | 1 | da (`uhr_buero`) |
 | Ecke | Stehtisch | Kaffee oder Bier im Stehen | 0–1 | fehlt |
 | Lager | Kartons, Kisten, Sackkarre | Anlieferung | 2–4 | Bibliothek (`karton`, `kiste_brand`, `sackkarre`) |
 

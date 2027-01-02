@@ -24,8 +24,18 @@ func _init() -> void:
 	_pruefe("Die Formatversion steht in der Datei", int(gelesen.get("version", 0)) == GebaeudeDatei.FORMAT_VERSION)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(pfad))
 
+	var vorher := _stufen(daten)
+	_pruefe("Das Gebäude gibt eine Stufenzahl vor", not vorher.is_empty())
+	GebaeudeDatei.aktualisiere_zeichnung(daten)
+	_pruefe("Die Stufenzahl bleibt beim Speichern erhalten", _stufen(daten) == vorher)
+	_pruefe("Das Gebäude hat eine eigene Polizeizeit wie der Kiosk", GameData.POLIZEI.get("kuriositaet") == GameData.POLIZEI["kiosk"])
+
 	print("Ergebnis: %d Fehler" % _fails)
 	quit(_fails)
+
+
+func _stufen(daten: Dictionary) -> Array:
+	return daten.fine.paint.filter(func(r): return r.size() > 5).map(func(r): return [float(r[0]), float(r[1]), float(r[5])])
 
 
 func _freies_feld(daten: Dictionary) -> Vector2i:

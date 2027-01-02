@@ -76,7 +76,10 @@
       {"art": "kiosk_getraenkekisten", "breite": 1, "tiefe": 1},
       {"art": "kiosk_pinnwand", "breite": 2, "tiefe": 1},
       {"art": "kiosk_tabakregal", "breite": 2, "tiefe": 1},
-      {"art": "kiosk_warenregal", "breite": 2, "tiefe": 1}
+      {"art": "kiosk_warenregal", "breite": 2, "tiefe": 1},
+      {"art": "kiosk_schild_getraenke", "breite": 1, "tiefe": 1},
+      {"art": "kiosk_schild_zeitung", "breite": 1, "tiefe": 1},
+      {"art": "kiosk_lottostand", "breite": 1, "tiefe": 1}
     ]}
   ]
 }
