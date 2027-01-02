@@ -45,7 +45,8 @@
       {"art": "lampentisch", "breite": 1, "tiefe": 1},
       {"art": "lampe_banker", "breite": 1, "tiefe": 1},
       {"art": "lampe_schreibtisch", "breite": 1, "tiefe": 1},
-      {"art": "lampe_industrie", "breite": 1, "tiefe": 1}
+      {"art": "lampe_industrie", "breite": 1, "tiefe": 1},
+      {"art": "lampe_steh", "breite": 1, "tiefe": 1}
     ]},
     {"gruppe": "wandschmuck", "eintraege": [
       {"art": "spiegel", "breite": 1, "tiefe": 1}

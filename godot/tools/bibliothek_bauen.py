@@ -390,6 +390,19 @@ def zeitung(name):
             quader(dx - 0.075, y, oben, 0.14, 0.008, 0.001, grau)
 
 
+def stehlampe(_name):
+    """Stehlampe mit Messingfuß und leuchtendem Stoffschirm."""
+    messing = farbstoff("messing", GOLD)
+    walze(0, 0, 0, 0.17, 0.035, messing)
+    walze(0, 0, 0.035, 0.018, 1.36, messing)
+    schirm = farbstoff("schirm_stoff", (0.5, 0.24, 0.07))
+    bsdf = schirm.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Emission Color"].default_value = LICHTFARBE
+    bsdf.inputs["Emission Strength"].default_value = 0.12
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.25, radius2=0.15, depth=0.3, location=(0, 0, 1.5))
+    bpy.context.object.data.materials.append(schirm)
+
+
 def verschlanken(grenze):
     """Nur die Farbtextur (klein) und eine begrenzte Zahl Dreiecke: im Spiel sieht man die Stücke aus einigen Metern."""
     for stoff in bpy.data.materials:
@@ -432,6 +445,8 @@ def bauen(art, bau, teile):
         lottostand(art)
     elif art_bau == "zeitung":
         zeitung(art)
+    elif art_bau == "stehlampe":
+        stehlampe(art)
     elif art_bau == "schild":
         blechschild(teile[0])
     else:

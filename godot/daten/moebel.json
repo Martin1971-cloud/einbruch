@@ -105,6 +105,7 @@
     }
   },
   "modelle": {
+    "lampe_steh": {"front": "sued", "pfad": "res://assets/objekte/bibliothek/lampe_steh.glb", "quelle": "eigen:tools/bibliothek_bauen.py", "licht": {"energie": 1.3, "hoehe": 1.4, "reichweite": 3.5}},
     "kiosk_kuehltheke": {"front": "sued", "pfad": "res://assets/objekte/bibliothek/kiosk_kuehltheke.glb", "quelle": "eigen:tools/bibliothek_bauen.py", "wand": true},
     "kiosk_zeitungsstapel": {"front": "sued", "pfad": "res://assets/objekte/bibliothek/kiosk_zeitungsstapel.glb", "quelle": "eigen:tools/bibliothek_bauen.py", "auflage": true},
     "kiosk_schild_getraenke": {"front": "sued", "pfad": "res://assets/objekte/bibliothek/kiosk_schild_getraenke.glb", "quelle": "eigen:tools/bibliothek_bauen.py", "wand": true, "haengt": 1.3},

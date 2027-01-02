@@ -58,7 +58,7 @@ Diese Regeln folgen dem, wie ein Architekt ein Gebäude plant. Sie gelten für E
 
 ## 5. Sicht und Transparenz
 
-- **Licht und Schatten:** Warmes Licht. Die Raumlampen werfen weiche Schatten, Mond und Scheinwerfer nicht. Dazu kommt der kurze Bodenschatten unter allem, was steht.
+- **Licht und Schatten:** Warmes Licht. Weiche Schatten werfen nur sichtbare Leuchten (Steh- und Tischlampen); Raumlampen ohne sichtbaren Körper, Mond und Scheinwerfer nicht. Dazu kommt der kurze Bodenschatten unter allem, was steht.
 - **Kamera:** fest, orthografisch, Neigung wie im Spiel (etwa 44 Grad von oben). Der Grundriss ist die Draufsicht derselben Ebene, deshalb passen Feld und Bild zusammen.
 - **Wände:** volle Blöcke über die Feldbreite (1 m). Ecken und Wandenden stoßen von selbst zusammen. Im Grundriss gilt dafür: Hat ein Wandfeld einen Wandnachbarn, läuft sein Balken bis zur gemeinsamen Feldkante. Lange Wandstücke werden feldweise gezeichnet und danach zusammengefasst. Eine Ecke ist eine saubere L-Form ohne Lücke und ohne Überstand. Tür und Fenster sind Aussparungen in der Wand und liegen in ihrer Zelle. Die Türzarge reicht bis zum Boden und ist so tief wie die Wand.
 - **Vorderwand (zur Straße):** Betritt eine Figur das Gebäude und ist ein Zugang offen, wird die Vorderwand gerastert durchlässig, auf 50 % (`GameData.VORDERWAND_DRINNEN`). Dazu gehören Wandkrone und Sturz über der Tür. Der Übergang gleitet über einige Bilder.
@@ -107,6 +107,8 @@ Diese Regeln folgen dem, wie ein Architekt ein Gebäude plant. Sie gelten für E
 - **Blickpunkt je Wand:** Bild oder Regal in der Mitte, links und rechts ein passendes Paar oder Gegenstück.
 - **Türen rahmen:** gleiche Sockel als Paar neben einer Innentür.
 - **Licht gehört zu Möbeln:** Jede Leuchte steht an einem Sitzplatz oder einer Wandgruppe.
+- **Nie zwei gleiche Leuchten nebeneinander:** Eine Sitzgruppe bekommt einen Lampentisch. Braucht der Raum mehr Licht,
+  kommt eine Stehlampe oder Wandleuchte dazu. Das prüft `godot/tests/test_deko_laufweg.gd`.
 - **Teppiche tragen Gruppen,** sie liegen nicht leer im Raum.
 - **Luft lassen:** Die Wege von Tür zu Tür bleiben frei.
 - **Jedes Stück braucht einen Grund:** Wer benutzt es, wozu, und wozu gehört es? Ohne Antwort bleibt es weg. Ein Fass mit Korb im Verkaufsraum hat keine.

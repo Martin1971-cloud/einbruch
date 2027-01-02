@@ -27,3 +27,4 @@ kiosk_warenregal	kiosk	reihenregal	-	Warenregal	Goods shelf
 kiosk_schild_getraenke	kiosk	schild:1.3	GETRÄNKE:blau	Blechschild Getränke	Tin sign: drinks
 kiosk_schild_zeitung	kiosk	schild:1.3	ZEITUNG:rot	Blechschild Zeitung	Tin sign: newspapers
 kiosk_lottostand	kiosk	lottostand	-	Lottopult mit Kartenleser	Lottery desk with card reader
+lampe_steh	lampen	stehlampe	-	Stehlampe	Floor lamp
