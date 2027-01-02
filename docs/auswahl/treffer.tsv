@@ -1,0 +1,31 @@
+# Nummern der Bildbögen buero.png und juwelier.png (Treffer aus Objaverse; Pfad im Datensatz allenai/objaverse).
+# nummer	stueck	name	autor	lizenz	uid	pfad
+B127	Bürostuhl	Office Chair Modern	thethieme	by	675f34f7304e4d92812a41e9750539aa	glbs/000-042/675f34f7304e4d92812a41e9750539aa.glb
+B132	Bürostuhl	Office Chair	FangedAnteater	by	db03012c3c484314a480b4137da8eb30	glbs/000-144/db03012c3c484314a480b4137da8eb30.glb
+B133	Bürostuhl	M Chair	firebird854	by	3ab97073cb804c928a53880cd00572a5	glbs/000-128/3ab97073cb804c928a53880cd00572a5.glb
+B139	Computer	Desktop Computer	Tyler P Halterman	by	561abc2fc95941609fc7bc6f232895c2	glbs/000-111/561abc2fc95941609fc7bc6f232895c2.glb
+B145	Computer	Computer Monitor	Etherlyte	by	d6c02c88cf574f9db8be40761a070b45	glbs/000-159/d6c02c88cf574f9db8be40761a070b45.glb
+B156	Drucker / Kopierer	Printer- Low Poly	CG Buzz	by	8a3a68f84f4d4a34973b527875a7314b	glbs/000-010/8a3a68f84f4d4a34973b527875a7314b.glb
+B151	Drucker / Kopierer	MFP Office Printer	Red Fox / nokillnando	by	d55f6fca7c3d45c883bbff770672970d	glbs/000-081/d55f6fca7c3d45c883bbff770672970d.glb
+B164	Telefon	Office Phone	DPMA	by	ecefa2359e574c69b0926ea253646332	glbs/000-049/ecefa2359e574c69b0926ea253646332.glb
+B167	Telefon	Rotary Phone	vikashmurmoo	by	7c6eb5c9c81d4e368c2af87001ca8de2	glbs/000-139/7c6eb5c9c81d4e368c2af87001ca8de2.glb
+B168	Telefon	Rotary Telephone	Tyler Duncanson	by	fc71df6bb1c34cbb93e16a1a81e8b0c8	glbs/000-159/fc71df6bb1c34cbb93e16a1a81e8b0c8.glb
+B174	Garderobe	Coat Rack	Whostea	by	72e821fc75d9473183a63d548959693b	glbs/000-148/72e821fc75d9473183a63d548959693b.glb
+B176	Garderobe	Coat Rack	martn00	by	cb8fc6499d694c789550fe829e573887	glbs/000-017/cb8fc6499d694c789550fe829e573887.glb
+B178	Garderobe	Coat Rack	KurtSteiner	by	df67fa2a371a483b80be5fb62e5fafce	glbs/000-135/df67fa2a371a483b80be5fb62e5fafce.glb
+B186	Schirmständer	Victorian Umbrella Stand	cdm21b	by	08045f47cdba4206b6895e9f18952821	glbs/000-128/08045f47cdba4206b6895e9f18952821.glb
+B187	Papierkorb	Office Bin	Bryan	by	bb540fc9fcb04a5aa13a5d9b72918f8f	glbs/000-044/bb540fc9fcb04a5aa13a5d9b72918f8f.glb
+B194	Aktenschrank	Rusty Filing Cabinet	Amiel Goco	by	619484b78fbe449ea5c0cdb68e8f2bd6	glbs/000-118/619484b78fbe449ea5c0cdb68e8f2bd6.glb
+B196	Aktenschrank	File Cabinet	Dmitriy Mitroshin	by	f0742791a0ea432db1f432c24de83867	glbs/000-108/f0742791a0ea432db1f432c24de83867.glb
+B197	Aktenschrank	Office Filing Cabinet (FREE)	Brandon Westlake	by	cd6f9016db8644129af1b6026f9e46bd	glbs/000-133/cd6f9016db8644129af1b6026f9e46bd.glb
+B205	Ordner / Ablage	Ring Binder	Jura	by	a0026e7d1b244b9a9223daf4223c9372	glbs/000-032/a0026e7d1b244b9a9223daf4223c9372.glb
+B206	Ordner / Ablage	Paper Tray (with paper for bank)	abdillaamy	by	cdd20be32ea94a1ba761c4df3cc5380a	glbs/000-079/cdd20be32ea94a1ba761c4df3cc5380a.glb
+B213	Wandkalender	Calendar of George A. Romero's "Day of the Dead"	seirogan	by	cfd9d564fb0d4fd0b06ab59b79215e93	glbs/000-138/cfd9d564fb0d4fd0b06ab59b79215e93.glb
+B215	Wandkalender	December Calendar 1999	m31odyr	by	41c3ebce72d84e4da9bd6561d98451b1	glbs/000-070/41c3ebce72d84e4da9bd6561d98451b1.glb
+B221	Kaffeemaschine	Coffee Maker	Ryan_Nein	by	383923d4412f4b66937d9c1779a9a0a2	glbs/000-151/383923d4412f4b66937d9c1779a9a0a2.glb
+B227	Kaffeemaschine	Coffee Maker	insya	by	2cd762456f334cee973619bd813680cf	glbs/000-070/2cd762456f334cee973619bd813680cf.glb
+J86	Schmuckbüste	Jewellery Display Bust	biserborislawow	by	b69635ff02e04264beef538ae38bd003	glbs/000-026/b69635ff02e04264beef538ae38bd003.glb
+J108	Handspiegel	Silver Handmirror	Asylum Nox	by	4db73a160737479b9f345375b9c3d792	glbs/000-018/4db73a160737479b9f345375b9c3d792.glb
+J110	Handspiegel	Aristocratic Hand Mirror	Karol Kłaput	by	a3348d3e4a674350af738e8cf20ec378	glbs/000-016/a3348d3e4a674350af738e8cf20ec378.glb
+J115	Werktisch	Old Work Bench	Oliver Triplett	by	9fbc30ba31a546fe9370e6de2dcc0707	glbs/000-050/9fbc30ba31a546fe9370e6de2dcc0707.glb
+J116	Werktisch	Workbench	JJ Chalupnik	by	9634d6a81a494925a909512c8048f446	glbs/000-065/9634d6a81a494925a909512c8048f446.glb

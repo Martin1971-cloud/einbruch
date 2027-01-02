@@ -47,6 +47,8 @@ Kleiner Laden mit einem Raum: Kundschaft kommt herein, kauft an der Theke, geht 
 
 Im heutigen Kiosk stehen ein runder Tisch mit drei Stühlen. Ob der Kiosk eine Sitzecke behalten soll, ist offen.
 
+Für Büro und Juwelier liegen geprüfte Treffer in `docs/auswahl/` (Bildbögen und `treffer.tsv` mit Fundstelle, Urheber und Lizenz). Noch nichts davon ist gebaut.
+
 ## Juwelier
 
 Ruhig, hochwertig, übersichtlich: wenige Stücke mit Abstand, Licht auf der Ware. Die Wertsachen selbst sind Beute und
